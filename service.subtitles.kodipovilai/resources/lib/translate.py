@@ -811,6 +811,100 @@ def _pool_source_text(info, source_hash, cache_only=False):
     return text, stable_id
 
 
+# Pooled embedded copies the 0.3.112 Windows bug cut (field report, 28 Nov
+# 2026). Until 0.3.113 an MKV text track's CR LF line breaks reached a file
+# that Windows wrote as CR CR LF: read back, every cue lost its second line,
+# and a cue under a speaker tag ("[Charley]" / the words) was lost whole. The
+# translations made that way are in the pool as embedded copies (ai_emb), and
+# such a copy of the playing release leads the AI list and hides "translate
+# the video's own subtitle" (_pool_has_emb) -- so every viewer of that release
+# kept getting it, even after the fix.
+#
+# A cut copy has almost no two-line cue: Dexter: Resurrection S02E05 14 of
+# 846, the QA's Aldi copies 0 of ~1,700, a pooled copy in the QA cache 0 of
+# 546; every healthy AI translation measured has a quarter or more (QA cache,
+# 28 Nov: 25-70%). A copy of the playing release uploaded before the fix
+# reached the devices (and 14 days on, for the devices that update late) is
+# read once -- the fetch a pick makes anyway, kept in the same local copy --
+# and when it looks cut it is left out: the device then translates the track
+# itself, and that translation is shared like any other. A copy that cannot be
+# read in time stays, as it was.
+_EMB_CUT_FIX_MS = 1795890265000     # 0.3.113's manifest, 28 Nov 2026 18:24 UTC
+_EMB_CUT_TRUST_MS = _EMB_CUT_FIX_MS + 14 * 86400 * 1000
+_EMB_CUT_MIN_CUES = 80
+_EMB_CUT_MAX_TWO_LINE = 0.05
+_EMB_CUT_BUDGET_S = 6.0
+
+
+def _two_line_share(text):
+    """(cues, share of the cues with two text lines or more) of an SRT."""
+    cues = two = 0
+    for block in srt.parse_blocks(text or ''):
+        lines = block.split('\n')
+        ti = srt._block_timecode_index(lines)
+        if ti < 0:
+            continue
+        cues += 1
+        if len([line for line in lines[ti + 1:] if line.strip()]) >= 2:
+            two += 1
+    return cues, (float(two) / cues if cues else 0.0)
+
+
+def _emb_copy_cut(info, variant, budget_end):
+    """True when a pooled embedded copy is one the bug above cut; False when
+    it is not, or could not be read before `budget_end` (it stays). The answer
+    is kept next to the local copy, so it is worked out once per device."""
+    sid = _pool_local_id(variant.get('hash') or '')
+    if not sid:
+        return False
+    mark = os.path.join(kodi_utils.cache_dir(), 'pool_{0}.embcut'.format(sid))
+    try:
+        with open(mark, 'r', encoding='utf-8') as f:
+            return f.read().strip() == 'cut'
+    except (IOError, OSError):
+        pass
+    text, _sid = _pool_source_text(info, variant.get('hash'), cache_only=True)
+    if not text and time.monotonic() < budget_end:
+        text, _sid = _pool_source_text(info, variant.get('hash'))
+    if not text:
+        return False
+    cues, share = _two_line_share(text)
+    cut = cues >= _EMB_CUT_MIN_CUES and share < _EMB_CUT_MAX_TWO_LINE
+    try:
+        with open(mark, 'w', encoding='utf-8') as f:
+            f.write('cut' if cut else 'ok')
+    except (IOError, OSError):
+        pass
+    if cut:
+        kodi_utils.log('pool: embedded copy {0} of "{1}" left out -- {2:.1%} of '
+                       'its {3} cues have two lines (cut before 0.3.113); the '
+                       'track is translated here instead'.format(
+                           sid, variant.get('release') or '', share, cues),
+                       level='INFO')
+    return cut
+
+
+def _without_cut_embedded(info, variants, video_ref):
+    """`variants` without the pooled embedded copies of the playing release
+    that the bug above cut. Never raises; on any doubt a copy stays."""
+    try:
+        out, end = [], time.monotonic() + _EMB_CUT_BUDGET_S
+        for v in variants or []:
+            try:
+                if ((v.get('kind') or '') == 'ai_emb'
+                        and int(v.get('ts') or 0) < _EMB_CUT_TRUST_MS
+                        and _is_same_source(video_ref,
+                                            (v.get('release') or '').strip())
+                        and _emb_copy_cut(info, v, end)):
+                    continue
+            except Exception:
+                pass
+            out.append(v)
+        return out
+    except Exception:
+        return list(variants or [])
+
+
 # ---- search ----------------------------------------------------------
 
 def _mark_current(results):
@@ -1260,6 +1354,8 @@ def list_candidates(info, modal_progress=True, quick=False):
             _pool_variants = pool.lookup(info)
         except Exception:
             _pool_variants = []
+        # an embedded copy the 0.3.112 Windows bug cut is left out (above)
+        _pool_variants = _without_cut_embedded(info, _pool_variants, _video_ref)
 
     def _norm_rel(s):
         import re as _re_nr
