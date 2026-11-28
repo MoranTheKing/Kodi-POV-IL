@@ -2674,6 +2674,15 @@ def _decode_frame(frame, codec):
         text = _ASS_TAG.sub('', text)
     elif up == 'S_TEXT/WEBVTT':
         text = _VTT_TAG.sub('', text)
+    # One line break, LF. Many releases (AMZN WEB-DL, DARKFLiX HDTV) store a
+    # cue's two lines with CR LF between them. Kept as is, the file written
+    # from these cues on Windows holds CR CR LF, which reads back as a BLANK
+    # line inside the cue: its second line became a block of its own with no
+    # timecode and was dropped, and a cue whose first line is only a speaker
+    # tag ('[Charley]' / the words) lost its words too. Field report, 28 Nov
+    # 2026, a Dexter episode: 35 cues gone, the second line of 317 others.
+    # The MP4 reader (embedded_mp4) already does the same.
+    text = text.replace('\r\n', '\n').replace('\r', '\n')
     return text.strip('﻿').strip()
 
 
