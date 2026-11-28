@@ -252,5 +252,49 @@ class BackOverATrailer(unittest.TestCase):
                          [('Control.IsVisible(55)', 'SetFocus(55)'), ('!Control.IsVisible(55)', 'SetFocus(51)')])
 
 
+KEEP = 'SetProperty(povil.tr.kept,$ESCINFO[Window(home).Property(povil.tr.ask)],home)'
+KEPT = '!String.IsEqual(Window(home).Property(povil.tr.kept),Window(home).Property(povil.tr.ask))'
+
+
+class TheScreenBackBroughtBackStays(unittest.TestCase):
+    """Onyx 1.0.40. A viewer, Nov 2026: "on the films' list I cannot go back from page 3 to page 2, the same with series".
+    QA Kodi (Onyx 1.0.39): page 3 of a film list, the trailer to itself; Back brought the list back, 3 s later the trailer
+    had the screen again, and Back did the same -- three Backs over 15 s, still page 3."""
+
+    def test_back_over_the_trailer_in_a_view_marks_it(self):
+        views = (XML / 'View_POVIL.xml').read_text(encoding='utf-8')
+        button = re.search(r'<control type="button" id="9810"[^>]*>(.*?)</control>', views, re.S).group(1)
+        focus = re.findall(r'<onfocus[^>]*>([^<]*)</onfocus>', button)
+        self.assertEqual(focus[0], KEEP, 'marked before the focus goes back to the view')
+        self.assertIn('<onfocus>%s</onfocus>' % KEEP, button, 'whichever view it is')
+
+    def test_back_over_the_trailer_on_the_home_marks_it(self):
+        starts = timers()['povil_trailer_a_back'].findall('onstart')
+        self.assertIn(('Skin.TimerIsRunning(povil_trailer_alone)', KEEP), [(s.get('condition'), s.text) for s in starts])
+        self.assertEqual(starts[0].text, 'Action(FullScreen)')
+
+    def test_a_marked_trailer_never_has_the_screen_to_itself_again(self):
+        alone = timers()['povil_trailer_alone']
+        self.assertIn(KEPT, alone.findtext('start'))
+        self.assertIn(KEPT, alone.findtext('stop'))
+        # ... so the view does not fade away over it either (the fade is the same condition)
+        views = (XML / 'View_POVIL.xml').read_text(encoding='utf-8')
+        fades = [c for c in re.findall(r'<animation effect="fade"[^>]*condition="([^"]*)"', views)
+                 if 'Skin.TimerIsRunning(povil_trailer_shown)' in c]
+        self.assertTrue(fades)
+        self.assertTrue(all(KEPT in c for c in fades))
+
+    def test_another_titles_trailer_may_again(self):
+        starts = [s.text for s in timers()['povil_trailer_stop'].findall('onstart')]
+        self.assertIn('ClearProperty(povil.tr.kept,home)', starts)
+        self.assertLess(starts.index('ClearProperty(povil.tr.ask,home)'), starts.index('ClearProperty(povil.tr.kept,home)'))
+
+    def test_a_trailer_never_marked_has_the_screen_as_before(self):
+        # the mark empty: the condition holds for any trailer asked (an empty ask has no trailer at all)
+        alone = timers()['povil_trailer_alone'].findtext('start')
+        self.assertIn('Skin.TimerIsRunning(povil_trailer_shown) + ' + KEPT + ' + ', alone)
+        self.assertEqual(alone.count('povil.tr.kept'), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

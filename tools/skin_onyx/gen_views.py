@@ -202,13 +202,15 @@ def view(x, vid, label, layout):
         x(2, '<control type="label" id="%d"><left>-2000</left><top>0</top><width>10</width><height>10</height>'
              '<label>$VAR[POVIL_V_Plot]</label></control>' % H.PLOT_LABEL)
         # ... and the button Back gives the focus to while the trailer has the screen to itself: off the screen, it
-        # gives the focus straight back to the view. (Its "focus" animation, of no time, has Kodi run onfocus a frame
+        # gives the focus straight back to the view, and the view stays over that trailer (gen_home.py KEEP_SCREEN: the
+        # next Back goes to the page before). (Its "focus" animation, of no time, has Kodi run onfocus a frame
         # later: run at once, inside the move that focused it, the view and the button would both hold the focus.)
         x(2, '<control type="button" id="%d" description="Back over a trailer"><left>-2000</left><top>0</top>'
              '<width>10</width><height>10</height>'
              '<animation effect="fade" start="100" end="100" time="0">Focus</animation>'
+             '<onfocus>%s</onfocus>'
              '<onfocus condition="Control.IsVisible(55)">SetFocus(55)</onfocus>'
-             '<onfocus condition="!Control.IsVisible(55)">SetFocus(51)</onfocus></control>' % H.TRAILER_BACK)
+             '<onfocus condition="!Control.IsVisible(55)">SetFocus(51)</onfocus></control>' % (H.TRAILER_BACK, H.KEEP_SCREEN))
     x(1, '</include>')
 
 
