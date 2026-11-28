@@ -237,6 +237,11 @@ def _preflight_srt(text, allow_instant=False):
     """
     if not isinstance(text, str) or not text.strip():
         return [], 'empty subtitle'
+    if allow_instant:
+        # The subtitle being re-timed: a small leading run timed before 0 is
+        # read as absent (_without_pre_zero_lead); apply_verdict() leaves it
+        # out of the rewrite the same way.
+        text = _without_pre_zero_lead(text)[0]
     cues = []
     previous_start = None
     blocks = [b for b in re.split(r'\r?\n\r?\n+', text.lstrip('\ufeff'))
@@ -273,6 +278,64 @@ def _preflight_srt(text, allow_instant=False):
     if not any(cue['end'] > cue['start'] for cue in cues):
         return [], 'no cue with a duration'
     return cues, ''
+
+
+# Cues a release has BEFORE the playing file begins.  A broadcast episode
+# opens with "Previously on..." that the Blu-ray does not have (field log,
+# 28 Nov 2026, Strike Back S02E02, a BluRay REMUX: every HDTV Hebrew file
+# carries 12 such cues in its first 34 s).  Re-timed by hand for a Blu-ray,
+# they are left at NEGATIVE times ("-00:00:32,845 --> -00:00:31,536" -- the
+# ITSat file of that episode); re-timed by SubSync, they land before 0.  No
+# player shows a cue there (Kodi skips the line), but the strict preflight
+# refused the whole file at block 1 and apply_verdict() refused the whole map,
+# so the viewer's subtitle stayed out of sync.  Only a LEADING run is ever
+# dropped, and only a small one: a cue timed before 0 anywhere later, or a
+# run above either cap, still leaves the file untouched.
+_PRE_ZERO_MAX_SHARE = 0.15
+_PRE_ZERO_MAX_CUES = 60
+# ...and it lies at most 5 minutes before 0 (a recap runs well under that):
+# a map that would put cues further back keeps the old refusal.
+_PRE_ZERO_MAX_MS = 300000
+_NEG_TIMING_RE = re.compile(
+    r'^[ \t]*-(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})[ \t]*-->[ \t]*-?'
+    r'\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}', re.M)
+_BLOCK_SEP_RE = re.compile(r'\r?\n(?:[ \t]*\r?\n)+')
+
+
+def _pre_zero_cap(dropped, total):
+    return (dropped <= _PRE_ZERO_MAX_CUES
+            and dropped <= _PRE_ZERO_MAX_SHARE * max(total, 1))
+
+
+def _without_pre_zero_lead(text):
+    """(text, dropped): the SRT without a leading run of blocks whose start is
+    a negative time; (text, 0) unchanged when there is none, when one comes
+    later, or when the run is above the caps."""
+    if not isinstance(text, str) or '-->' not in text:
+        return text, 0
+    body = text.lstrip('\ufeff')
+    pos = len(body) - len(body.lstrip())
+    dropped = 0
+    while pos < len(body):
+        sep = _BLOCK_SEP_RE.search(body, pos)
+        end = sep.start() if sep else len(body)
+        block = body[pos:end]
+        neg = _NEG_TIMING_RE.search(block) if block.count('-->') == 1 else None
+        if neg is None:
+            break
+        if _to_ms(*neg.group(1, 2, 3, 4)) > _PRE_ZERO_MAX_MS:
+            return text, 0
+        dropped += 1
+        pos = sep.end() if sep else len(body)
+    if not dropped:
+        return text, 0
+    rest = body[pos:]
+    if '-->' not in rest or _NEG_TIMING_RE.search(rest):
+        return text, 0
+    total = dropped + len([b for b in _BLOCK_SEP_RE.split(rest) if '-->' in b])
+    if not _pre_zero_cap(dropped, total):
+        return text, 0
+    return rest, dropped
 
 
 def _tolerant_reference(text):
@@ -2972,10 +3035,14 @@ def _gate(ref, cand, min_vote=None, min_overlap=None, scales=None,
     return verdict
 
 
-def retime(cand_srt_text, scale, offset_ms, segments=None, strict=False):
+def retime(cand_srt_text, scale, offset_ms, segments=None, strict=False,
+           drop_lead=False):
     """Apply the INVERSE of the estimated map to the candidate so it lands on
     the reference timeline: t' = (t - offset_ms) / scale. Rewrites every
-    timestamp, renumbers blocks, preserves text/formatting untouched."""
+    timestamp, renumbers blocks, preserves text/formatting untouched.
+    ``drop_lead`` (strict only): cues the map starts before 0 are dropped while
+    none has been kept yet -- what the release has before the playing file
+    begins; the caller caps how many (apply_verdict)."""
     if not cand_srt_text:
         return cand_srt_text
     scale = float(scale) or 1.0
@@ -2999,6 +3066,8 @@ def retime(cand_srt_text, scale, offset_ms, segments=None, strict=False):
             applied_offset = float(segments[si].get('offset_ms') or 0.0)
         ns = (start - applied_offset) / scale
         ne = (end - applied_offset) / scale
+        if strict and drop_lead and not idx and -_PRE_ZERO_MAX_MS <= ns < 0:
+            continue   # before the playing file begins ("Previously on...")
         # (A cue that had no length keeps none; any other must keep one.)
         if strict and (ns < 0 or ne < ns or (ne == ns and end != start)):
             raise ValueError('retime would create invalid/negative cue')
@@ -3045,7 +3114,10 @@ def apply_verdict(cand_srt_text, verdict):
 
     Cue count/order/text are immutable.  Negative/non-positive timestamps,
     reordered starts and new adjacent overlaps refuse the candidate rather than
-    silently clamping, dropping or bunching cues at zero.
+    silently clamping, dropping or bunching cues at zero.  The one exception is
+    a small LEADING run that lies before the playing file begins: cues already
+    timed below 0, and cues the map starts below 0 (``_PRE_ZERO_*``).  They are
+    left out; every cue after them keeps all of the invariants.
     """
     if not verdict or verdict.get('status') != STATUS_FIXABLE:
         return cand_srt_text
@@ -3251,6 +3323,7 @@ def apply_verdict(cand_srt_text, verdict):
                     and not envelope_proof and not native_lane
                     and not native_pgs and not native_text)):
             raise ValueError('piecewise proposal lacks holdout/family validation')
+    cand_srt_text, pre_dropped = _without_pre_zero_lead(cand_srt_text)
     _all_cues, preflight_error = _preflight_srt(cand_srt_text, True)
     if preflight_error:
         raise ValueError('source subtitle failed structural preflight: '
@@ -3263,8 +3336,15 @@ def apply_verdict(cand_srt_text, verdict):
     fixed = retime(
         cand_srt_text, verdict.get('scale', 1.0),
         verdict.get('offset_ms', 0.0),
-        segments=verdict.get('segments'), strict=True)
+        segments=verdict.get('segments'), strict=True, drop_lead=True)
     after = _timed_signature(fixed)
+    lead = len(before) - len(after)
+    if lead < 0 or not after:
+        raise ValueError('retime changed cue count')
+    if lead and not _pre_zero_cap(pre_dropped + lead, pre_dropped + len(before)):
+        raise ValueError('retime would create invalid/negative cue')
+    # what is kept is exactly the cues after the leading run, in order
+    before = before[lead:]
     if len(after) != len(before):
         raise ValueError('retime changed cue count')
     if [x[2] for x in after] != [x[2] for x in before]:
