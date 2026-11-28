@@ -1,3 +1,6 @@
+[B]Kodi POV IL - Onyx 1.0.40[/B]
+- Back on a list goes to the page before again (a viewer, Nov 2026: "on the films' list I cannot go back from page 3 to page 2, the same with series"). Once a title's trailer had the screen to itself, Back only brought the list back -- and 3 seconds later the trailer had the screen again, so the next Back did the same; reproduced in the QA Kodi, page 3 of a film list, three Backs over 15 seconds, still page 3. Now the screen Back brings back stays: that trailer plays on behind it and does not take the screen again, and the next Back goes to the page before (on a service's page, to the tabs). Another title's trailer takes the screen as before.
+
 [B]Kodi POV IL - Onyx 1.0.39[/B]
 - "המשך צפייה" shows the episodes you started (a viewer, Nov 2026: "even after 12 minutes it does not show"). Without Trakt, "הפרק הבא" stays empty until an episode is finished, and the screen's rows stood at fixed places: with it and "סרטים שהתחלתם" empty, "פרקים שהתחלתם" was a row under the bottom of the screen, and loaded only after a step down -- the screen looked empty with episodes in it. An empty row now gives its room to the rows under it, and those load as soon as the first row comes back empty. The search screen's two rows the same.
 - A film in "סרטים שהתחלתם" no longer shows the next episode's season, episode and name above it.

@@ -902,7 +902,9 @@ class SkinTests(unittest.TestCase):
                           'String.IsEmpty(Window(home).Property(povil.tr.opening))'))
         self.assertEqual(opening.find('start').get('reset'), 'true')
         self.assertEqual([n.text for n in timers['povil_trailer_stop'].findall('onstart')],
-                         ['Skin.TimerStop(povil_trailer_shown)', 'ClearProperty(povil.tr.ask,home)', 'NotifyAll(povil.trailer,stop)'])
+                         ['Skin.TimerStop(povil_trailer_shown)', 'ClearProperty(povil.tr.ask,home)',
+                          'ClearProperty(povil.tr.kept,home)',   # (Onyx 1.0.40: test_trailer_back.py)
+                          'NotifyAll(povil.trailer,stop)'])
         for name in ('povil_trailer', 'povil_trailer_stop', 'povil_trailer_peek'):
             self.assertEqual(timers[name].findtext('stop'), 'true', 'ready for the next title')
         # the title the screen is on is named at once: the Wizard reads its trailer while the screen rests

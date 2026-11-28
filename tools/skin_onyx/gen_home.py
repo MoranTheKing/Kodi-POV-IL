@@ -117,7 +117,10 @@ TRAILER_FULL, TRAILER_ALONE_AFTER_S, TRAILER_FULLS, TRAILER_STILL_S = 'POVILTrai
 # (Skin.TimerIsRunning: a stopped timer keeps its last count -- 39.7 s, read in the QA Kodi after a title
 # change -- and until Kodi starts it again for the next trailer, about half a second later, that count was
 # read: the home faded at the new trailer's first picture, 2 titles of 6 on 0.5.19)
-TRAILER_ALONE = '%s + Skin.TimerIsRunning(povil_trailer_shown) + %s' % (TRAILER_SHOWN, by_choice(
+# ... and never again for the trailer the viewer took the screen back from with Back (TRAILER_KEPT, see KEEP_SCREEN)
+TRAILER_KEPT = 'Window(home).Property(povil.tr.kept)'
+TRAILER_ALONE = '%s + Skin.TimerIsRunning(povil_trailer_shown) + !String.IsEqual(%s,Window(home).Property(povil.tr.ask)) + %s' % (
+    TRAILER_SHOWN, TRAILER_KEPT, by_choice(
     TRAILER_FULL, TRAILER_ALONE_AFTER_S, TRAILER_FULLS,
     lambda seconds: 'Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),%d) + System.IdleTime(%d)'
                     % (seconds, min(seconds, TRAILER_STILL_S))))
@@ -170,6 +173,14 @@ TRAILER_LINE = 'Window(home).Property(povil.tsub.line)'
 # busy again before the skin reads anything, and Kodi looks at the timers only every 500 ms.
 TRAILER_BACK = 9810
 TRAILER_WAS_ALONE = 'Skin.TimerIsRunning(povil_trailer_alone)'
+# THE SCREEN BACK BROUGHT BACK STAYS (Onyx 1.0.40). A viewer, Nov 2026: "on the films' list I cannot go back from page 3
+# to page 2, the same with series". The trailer took the screen again 3 s after each Back (TRAILER_ALONE: the remote
+# still), so a viewer who looked at the list before the next Back only ever brought the list back -- reproduced in the
+# QA Kodi: page 3 of a film list, Back three times over 15 s, still page 3. Back over a trailer that has the screen to
+# itself now also marks that trailer (TRAILER_KEPT): it plays on behind the screen, never to itself again, and the next
+# Back does what Back does -- the page before; on a service's page, the tabs. Another title's trailer may have the
+# screen as before: the trailer's stop clears the mark.
+KEEP_SCREEN = 'SetProperty(povil.tr.kept,$ESCINFO[Window(home).Property(povil.tr.ask)],home)'
 # (the trailer's own file: a film or a channel started from the home has Kodi's player come up before the Wizard hears of
 # it and clears povil.tr.on -- that player is never taken away -- the reviewer)
 TRAILER_PLAYER = ('Window.IsActive(fullscreenvideo) + !String.IsEmpty(Window(home).Property(povil.tr.on)) + '
@@ -1067,6 +1078,8 @@ def gen_timers():
     x(2, '<onstart>Action(FullScreen)</onstart>')
     x(2, '<onstart condition="Window.Previous(home) + String.IsEqual(Window(home).Property(povil.tab),%s) + !%s">'
          'SetFocus(9000)</onstart>' % (HUB, TRAILER_WAS_ALONE))
+    # ... and the page it brought back stays (KEEP_SCREEN)
+    x(2, '<onstart condition="%s">%s</onstart>' % (TRAILER_WAS_ALONE, KEEP_SCREEN))
     x(2, '<stop>true</stop>')
     x(1, '</timer>')
     x(1, '<timer>')
@@ -1098,6 +1111,7 @@ def gen_timers():
          '%s | [%s + %s]]</start>' % (asked, TRAILER_SCREEN, TRAILER_PLAYER, dialog, TRAILERS_OFF, TRAILER_SCREEN, changed))
     x(2, '<onstart>Skin.TimerStop(povil_trailer_shown)</onstart>')
     x(2, '<onstart>ClearProperty(povil.tr.ask,home)</onstart>')
+    x(2, '<onstart>ClearProperty(povil.tr.kept,home)</onstart>')
     x(2, '<onstart>NotifyAll(povil.trailer,stop)</onstart>')
     x(2, '<stop>true</stop>')
     x(1, '</timer>')
