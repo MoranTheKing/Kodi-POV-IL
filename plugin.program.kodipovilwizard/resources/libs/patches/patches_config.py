@@ -111,6 +111,22 @@ PATCH_CONFIG = [
      'target_file': 'resources/lib/menus/seasons.py', 'marker': '# WIZARD_POV_RATING_SEASON_EPISODE_v1',
      'anchor': 'infotag = info_tagger(listitem, episode_infodict(show.meta, **item))', 'action': 'append_after',
      'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport pov_rating\n\tpov_rating.stamp(listitem, show.imdb_id, 'episode', item_get('rating'), season, episode)\nexcept Exception:\n\tpass\n"},
+    # POV's favourites line inside a series (Wizard 0.5.53; patches/pov_series_favourites.py). A viewer, Nov 2026:
+    # "in POV's search, when you find a series you cannot add it to POV's favourites" -- he had opened the series and
+    # long-pressed a season, whose menu has no favourites line (POV shows it on the series' poster only). The season,
+    # and an episode of a season's list (a one-season series opens as its episodes), now carry the series' own line:
+    # POV's favorites_choice for the whole series, before the watched marks as on the series. Optional: a POV that
+    # changed these lines keeps its menus.
+    {'id': 'pov_series_favourites_season', 'name': "A season's menu: the series' favourites line",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/menus/seasons.py', 'marker': '# WIZARD_POV_SERIES_FAVOURITES_SEASON_v1',
+     'anchor': 'if not playcount: cm_append((watched_str % self.watched_title, run_plugin % build_url({', 'action': 'prepend_before',
+     'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport pov_series_favourites\n\tpov_series_favourites.append(self, cm_append, show, build_url, run_plugin)\nexcept Exception:\n\tpass\n"},
+    {'id': 'pov_series_favourites_episode', 'name': "An episode's menu in its season: the series' favourites line",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/menus/seasons.py', 'marker': '# WIZARD_POV_SERIES_FAVOURITES_EPISODE_v1',
+     'anchor': "clearprog_params, unwatched_params, watched_params = '', '', ''", 'action': 'prepend_before',
+     'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport pov_series_favourites\n\tpov_series_favourites.append(self, cm_append, show, build_url, run_plugin)\nexcept Exception:\n\tpass\n"},
     # YouTube refuses every read past about a minute of a stream it handed to the add-on's 'android_vr' client
     # (403; add-on 7.4.4, its issues 1481/1483, open since Aug 2026), and that client's addresses are the ones
     # the add-on plays: a video stood still some fifteen seconds in. The client stays in the request (the
