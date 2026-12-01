@@ -1,3 +1,7 @@
+0.5.55
+- A new POV the Wizard installs while Kodi is open now runs safely from that moment. Until now it ran in POV's shared mode, which can close the whole Kodi app when several home rows load at once, for the rest of that session and the whole next one. A viewer's Android box closed 19 seconds after the move to POV 6.12.02.
+- Viewers who turned fast navigation on in MoranSubs keep it.
+
 0.5.54
 - POV 6.12.02 fits, so devices can move to it (POV refactored its threading and now hands MDBList and Trakt requests over as a path plus parameters). MDBList lists are still read page by page in full, and a failed page is still not taken for an empty list.
 - Your own MDBList lists stay newest first on 6.12: the order step would have failed there without a word and left POV's own order.
