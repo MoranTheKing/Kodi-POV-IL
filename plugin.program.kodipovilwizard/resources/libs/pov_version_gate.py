@@ -33,6 +33,9 @@ check, and never moves the newer copy back.
 Legacy POV devices (old MoranSubs edits in POV) get the hold too; the install
 itself is left to the clean-host migration, which already installs exactly
 the pinned POV.
+
+A POV this gate installs gets the viewer's interpreter mode written into its
+addon.xml before UpdateLocalAddons (align_invoker below).
 """
 
 import io
@@ -42,6 +45,8 @@ import zipfile
 
 ADDON_ID = 'plugin.video.pov'
 RULE_AUTO_UPDATE_OFF = 1
+INVOKER_FLAG = re.compile(
+    br'(<reuselanguageinvoker\s*>)(\s*)(true|false)(\s*)(</reuselanguageinvoker\s*>)')
 # add-on id -> (manifest key, log label)
 TARGETS = {
     'plugin.video.pov': ('pov_host_migration', 'POV'),
@@ -126,6 +131,49 @@ def unmet_requirements(package, local_version, addon_id):
     return unmet
 
 
+def align_invoker(addon_xml, wanted):
+    """Write the viewer's interpreter mode into a POV copy Kodi has not read yet.
+
+    POV ships <reuselanguageinvoker>true</reuselanguageinvoker>. The build runs
+    POV with a fresh interpreter for every call unless the viewer turned
+    MoranSubs' pov_fast_navigation on: concurrent widget loads in one shared
+    interpreter take the whole Kodi app down (HANDOFF Z2c/Z2d). The two guards
+    that keep the flag (pov_invoker_safe in POV's service, MoranSubs'
+    pov_language_invoker_guard) run after Kodi has read addon.xml, so a POV
+    this gate installed during a session ran shared for the rest of it and for
+    the whole next one. Field log (1 Dec 2026, Android box, 6.11.04 -> 6.12.02
+    in-session): Kodi read "true" at the gate's UpdateLocalAddons and the app
+    died 19 s later while the home rows loaded. Call it between the swap and
+    UpdateLocalAddons, which is when Kodi reads the flag. True when the file
+    now says `wanted`; a file without exactly one flag is left as it is."""
+    if wanted not in ('true', 'false'):
+        return False
+    with open(addon_xml, 'rb') as source:
+        original = source.read()
+    if len(INVOKER_FLAG.findall(original)) != 1:
+        return False
+    changed = INVOKER_FLAG.sub(
+        lambda m: m.group(1) + m.group(2) + wanted.encode('ascii') + m.group(4) + m.group(5),
+        original)
+    if changed != original:
+        pending = addon_xml + '.povil-tmp'
+        try:
+            with open(pending, 'wb') as out:
+                out.write(changed)
+            os.replace(pending, addon_xml)
+        finally:
+            if os.path.isfile(pending):
+                os.remove(pending)
+    return True
+
+
+def viewer_invoker():
+    """'true' only when the viewer chose MoranSubs' fast navigation."""
+    import xbmcaddon
+    fast = xbmcaddon.Addon('service.subtitles.kodipovilai').getSetting('pov_fast_navigation')
+    return 'true' if fast == 'true' else 'false'
+
+
 def user_disabled(db_path, addon_id, sqlite=None):
     """True when Kodi's add-on database marks the add-on disabled."""
     if sqlite is None:
@@ -160,7 +208,8 @@ def still_waiting(ota, addon_id, sha256, local_version):
 
 def sync(updater, manifest, fresh, config, log, db_path,
          legacy_host=None, install=None, register=None, repatch=None,
-         install_allowed=True, recover=None, addon_id=ADDON_ID, moransubs_repair=None):
+         install_allowed=True, recover=None, addon_id=ADDON_ID, moransubs_repair=None,
+         invoker=None):
     """Hold the add-on and move it to the verified version. Never raises.
 
     Returns 'installed <ver>', 'held', 'deferred', 'legacy', 'no_pin',
@@ -244,6 +293,24 @@ def sync(updater, manifest, fresh, config, log, db_path,
                 os.remove(package)
             except OSError:
                 pass
+        if addon_id == ADDON_ID:
+            # Before register(): its UpdateLocalAddons is where Kodi reads the flag.
+            try:
+                try:
+                    wanted = (invoker or viewer_invoker)()
+                except Exception:
+                    # MoranSubs off for a moment (its own restart handoff) or
+                    # absent: 'false' is the build's default, and a viewer who
+                    # chose fast navigation gets it back from pov_invoker_safe
+                    # at the next POV start. Keeping "true" here would be the
+                    # very crash window this closes.
+                    wanted = 'false'
+                if align_invoker(os.path.join(host, 'addon.xml'), wanted):
+                    log('[{0} gate] new copy: reuselanguageinvoker {1}'.format(label, wanted))
+                else:
+                    log('[{0} gate] new copy: interpreter flag left as shipped'.format(label))
+            except Exception as exc:
+                log('[{0} gate] new copy: interpreter flag not set: {1}'.format(label, exc))
         if register is None:
             def register():
                 from resources.libs import db
