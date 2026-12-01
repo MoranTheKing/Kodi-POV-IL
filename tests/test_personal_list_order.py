@@ -108,6 +108,43 @@ class PersonalListOrderTests(unittest.TestCase):
             self.assertNotIn('sort=', cache.call_args.args[2])
         self.assertEqual(cache.call_count, 2)
 
+    def test_pov_6_12_mdbl_request_dict_sorted_newest_first(self):
+        # Issue 443: 6.12.02 builds {'path', 'params'}; `url + '&povil_personal=1'` raised
+        # and the bare except quietly dropped the newest-first order.
+        config = runpy.run_path(str(WIZ / 'patches_config.py'))['PATCH_CONFIG']
+        entry = next(e for e in config if e['id'] == 'pov_mdblist_personal_newest')
+        native = ("def get_mdbl_list_contents(list_type, list_id):\n"
+                  "\tstring = 'mdbl_list_contents_%s_%s' % (list_type, list_id)\n"
+                  "\tif list_type == 'external': path = '/external/lists/%s/items'\n"
+                  "\telse: path = '/lists/%s/items'\n"
+                  "\turl = {'path': path % list_id, 'params': {'unified': 'true'}}\n"
+                  "\treturn mdbl_cache.cache_mdbl_object(_get_mdbl_paginated_list, string, url)['items']\n")
+        self.assertIn(entry['anchor'], native)
+        source = native.replace(entry['anchor'], entry['hook'] + entry['anchor'])
+        cache = Mock(return_value={'items': rows()})
+        ns = {'mdbl_cache': types.SimpleNamespace(cache_mdbl_object=cache), '_get_mdbl_paginated_list': object()}
+        with patch.dict(sys.modules, {'xbmcvfs': types.SimpleNamespace(translatePath=lambda _: str(WIZ)),
+                                      'pov_mdblist_patch_logic': logic}):
+            exec(source, ns)
+            ns['get_mdbl_list_contents']('my_lists', 7)
+            args = cache.call_args.args
+            self.assertEqual(args[1], 'mdbl_list_contents_my_lists_7_newest_v1')
+            self.assertEqual(args[2], {'path': '/lists/7/items',
+                                       'params': {'unified': 'true', 'sort': 'added', 'order': 'desc'}})
+            ns['get_mdbl_list_contents']('liked_lists', 7)
+            self.assertEqual(cache.call_args.args[1:], ('mdbl_list_contents_liked_lists_7',
+                                                        {'path': '/lists/7/items', 'params': {'unified': 'true'}}))
+        self.assertEqual(cache.call_count, 2)
+        # an explicit sort in the request gives way; the caller's dict is a copy
+        request = {'path': '/lists/7/items', 'params': {'sort': 'rank', 'order': 'asc', 'cursor': 'c'}}
+        self.assertEqual(logic.personal_mdbl_request(request)['params'],
+                         {'cursor': 'c', 'sort': 'added', 'order': 'desc'})
+        self.assertEqual(request['params'], {'sort': 'rank', 'order': 'asc', 'cursor': 'c'})
+        self.assertEqual(logic.personal_mdbl_request(request, False)['params'], request['params'])
+        # the old path form is unchanged (6.11 and older)
+        self.assertEqual(logic.personal_mdbl_request('/lists/7/items?unified=true'),
+                         logic.personal_mdbl_url('/lists/7/items?unified=true&povil_personal=1'))
+
     def test_umbrella_watchlist_widgets_and_directory_pages_all_media(self):
         for media in ('movies', 'tvshows'):
             values = {'trakt.paginate.lists': 'true'}

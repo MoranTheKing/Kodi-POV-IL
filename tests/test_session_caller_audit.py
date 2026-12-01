@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VERIFY = runpy.run_path(str(ROOT / '.github/scripts/verify_pov_patches.py'))
 audit = VERIFY['audit_session_callers']
 FIXTURE = ROOT / 'tests/fixtures/http_session/session.py'
+FIXTURE_612 = ROOT / 'tests/fixtures/http_session/session_6_12_02.py'
 
 OK_CALLER = '''from modules.session import session, HTTPAdapter, Retry
 retry = Retry(total=None, status=1, status_forcelist=(429,), backoff_factor=1)
@@ -58,15 +59,44 @@ class SessionCallerAudit(unittest.TestCase):
     def test_the_shapes_pov_uses_pass(self):
         self.assertEqual(self.problems(), [])
 
-    def test_the_fixture_is_the_wizards_verified_session(self):
-        self.assertEqual(self.digest, VERIFY['_session_digest'](ROOT))
+    def test_the_fixtures_are_the_wizards_verified_sessions(self):
+        digests = VERIFY['_session_digest'](ROOT)
+        self.assertIsInstance(digests, tuple)
+        self.assertIn(self.digest, digests)
+        self.assertIn(hashlib.sha256(FIXTURE_612.read_bytes().replace(b'\r\n', b'\n')).hexdigest(), digests)
+        self.assertEqual(audit(self.host, digests), [])
 
-    def test_the_real_digest_check_switches_the_audit_off(self):
-        # A changed session.py keeps the proxy off on devices: nothing to audit.
-        self.assertEqual(audit(self.host, '0' * 64), [])
-        (self.indexers / 'bad.py').write_text('from modules.session import session\nx = session\n')
-        self.assertEqual(audit(self.host, '0' * 64), [])
-        self.assertTrue(audit(self.host, self.digest))
+    def test_an_unverified_session_module_stops_the_pin(self):
+        # Issue 443: 6.12.02 changed session.py; install() fell back to stock POV on
+        # every device and the faster start was gone without a word.
+        found = audit(self.host, '0' * 64)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn('no session.py matches', found[0])
+        self.assertIn('resources/lib/modules/session.py ' + self.digest, found[0])
+        (self.host / 'resources/lib/modules/session.py').unlink()
+        self.assertIn('none found', audit(self.host, self.digest)[0])
+
+    def test_pov_6_12_rate_limiter_shapes(self):
+        modules = self.host / 'resources/lib/modules'
+        (modules / 'session.py').write_bytes(FIXTURE_612.read_bytes())
+        digests = VERIFY['_session_digest'](ROOT)
+        tmdb = ('from modules.session import session, HTTPAdapter, Retry, TokenBucket\n'
+                'limiter = TokenBucket(rate=50, capacity=40)\n'
+                'session.mount("https://api", HTTPAdapter(pool_maxsize=10))\n'
+                'def get(path):\n    limiter.acquire()\n    return session.request("get", path)\n')
+        (self.indexers / 'tmdb_api.py').write_text(tmdb)
+        self.assertEqual(audit(self.host, digests), [])
+        for source, expected in {
+                'from modules.session import TokenBucket\ndef f():\n    b = TokenBucket(1, 1)\n': 'module-level name',
+                'from modules.session import TokenBucket\nb = TokenBucket(1, 1)\nuse(b)\n': 'TokenBucket(...) value',
+                'from modules.session import TokenBucket\nb = TokenBucket(1, 1)\nb.rate = 0\n': 'TokenBucket(...) value',
+                'from modules.session import TokenBucket\nisinstance(x, TokenBucket)\n': 'other than by calling',
+                'from modules.session import TokenBucket\nuse(TokenBucket(1, 1))\n': 'module-level name'}.items():
+            with self.subTest(source=source):
+                (self.indexers / 'new_api.py').write_text(source)
+                found = audit(self.host, digests)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(expected, found[0])
 
     def test_unsupported_shapes_stop_the_pin(self):
         cases = {

@@ -363,6 +363,31 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(self.env.built, 2)
         self.assertEqual(len(list((self.env.profile / 'povil_snapshots').glob('*.snap'))), 1)
 
+    def test_external_browse_is_pinned_when_pov_reads_the_screen_itself(self):
+        # POV 6.12: external_browse() reads Container.PluginName through xbmc, so
+        # pinning get_infolabel alone no longer reached is_widget / set_view_mode.
+        env = self.env
+        real = lambda: 'pov' not in env.xbmc.getInfoLabel('Container.PluginName')
+        env.ku.external_browse = real
+        seen, route = [], env.route
+
+        def reading(sys_obj):
+            seen.append(env.ku.external_browse())
+            env.labels_gui['Container.PluginName'] = ''               # the screen moves mid-build
+            seen.append(env.ku.external_browse())
+            route(sys_obj)
+            seen.append(env.ku.external_browse())                     # after endOfDirectory: the real screen
+        env.route = reading
+        self.routing = self.m.wrap(lambda so: env.route(so), {'kodi_utils': env.ku})
+        self.open()
+        self.assertEqual(seen, [False, False, False])
+        self.assertIs(env.ku.external_browse, real)                    # restored
+        # a prebuild for a full-screen list, while Kodi shows the home screen
+        env.parent = {'Container.PluginName': '', 'Container.FolderPath': ''}
+        seen.clear()
+        self.open('?mode=build_movie_list&action=tmdb_movies_trending')
+        self.assertEqual(seen[:2], [True, True])
+
     def test_labels_are_pinned_in_menus_kept_from_an_earlier_request(self):
         menu = types.SimpleNamespace(get_infolabel=self.env.ku.get_infolabel)   # reused interpreter
         seen = []

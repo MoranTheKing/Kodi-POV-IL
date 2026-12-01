@@ -10,18 +10,26 @@ import sys
 import threading
 import types
 
-# The digest pins the module side of the contract: everything the proxy
+# The digests pin the module side of the contract: everything the proxy
 # assumes (session, http, HTTPAdapter, Retry, retry, http.connection_pool_kw,
-# TimeoutSession) is defined in this one file, executed from these same
-# bytes; any byte change falls back to stock POV. The caller side -- POV's
-# other files using session/http only as `X.attr`, HTTPAdapter(...) only in
-# session.mount(...), Retry(...) only inside HTTPAdapter(...) -- is checked
+# TimeoutSession, TokenBucket) is defined in that one file, executed from
+# those same bytes; any other bytes fall back to stock POV. The caller side --
+# POV's other files using session/http only as `X.attr`, HTTPAdapter(...)
+# only in session.mount(...), Retry(...) only inside HTTPAdapter(...),
+# TokenBucket(...) only as a module-level name used as `X.attr` -- is checked
 # on every official POV before its pin moves (.github/scripts/
-# verify_pov_patches.audit_session_callers). The hand-kept POV version list
-# this replaced cost a Wizard update per POV release (6.10.17-6.10.19).
+# verify_pov_patches.audit_session_callers), and a session.py matching none of
+# these digests stops the pin too. The hand-kept POV version list this
+# replaced cost a Wizard update per POV release (6.10.17-6.10.19).
 # 6.10.16 moved the same bytes to modules/session.py (imported as
 # modules.session); the hook passes that path and module name.
-SESSION_SHA256 = '4f9ece685c857d6f0f596c290dd78cf04b237ca852539fb65be3e9df845bfc2c'
+# 6.12 added an ssl context, a module-level Timeout and TokenBucket (TMDb's
+# rate limiter, built by tmdb_api at import): the first file still serves a
+# device whose POV is older.
+SESSION_SHA256 = (
+    '4f9ece685c857d6f0f596c290dd78cf04b237ca852539fb65be3e9df845bfc2c',  # 6.10.16-6.11.04
+    '11bd48ee23ae9b7484a642a3e8d99d675bb0547f8dd5c993cc456feb87352edd',  # 6.12.02
+)
 _install_lock = threading.Lock()
 
 
@@ -108,6 +116,9 @@ class _SessionModule(types.ModuleType):
         self.http = _Client(self, 'http')
         self.HTTPAdapter = lambda *args, **kwargs: _Constructor(self, 'HTTPAdapter', args, kwargs)
         self.Retry = lambda *args, **kwargs: _Constructor(self, 'Retry', args, kwargs)
+        # 6.12: tmdb_api builds its rate limiter at import; the native one is
+        # made at its first use (limiter.acquire()), like the client itself.
+        self.TokenBucket = lambda *args, **kwargs: _Constructor(self, 'TokenBucket', args, kwargs)
 
     def arguments(self, value):
         if isinstance(value, _Constructor):
@@ -168,7 +179,7 @@ def install(path, version='', name='session'):
             with open(path, 'rb') as handle:
                 source = handle.read()
                 digest = hashlib.sha256(source.replace(b'\r\n', b'\n')).hexdigest()
-            if digest != SESSION_SHA256:
+            if digest not in SESSION_SHA256:
                 return False
         except OSError:
             return False

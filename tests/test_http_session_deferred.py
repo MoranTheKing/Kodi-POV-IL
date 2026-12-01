@@ -16,6 +16,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT/'plugin.program.kodipovilwizard/resources/libs/patches/pov_http_session.py'
 FIXTURE = ROOT/'tests/fixtures/http_session/session.py'
+FIXTURE_612 = ROOT/'tests/fixtures/http_session/session_6_12_02.py'
 spec = importlib.util.spec_from_file_location('deferred_http_test', SOURCE)
 lazy = importlib.util.module_from_spec(spec); spec.loader.exec_module(lazy)
 
@@ -211,6 +212,59 @@ assert sys.modules['session']._native is None
             module=sys.modules['session']
             path.write_text('raise RuntimeError("new host during invocation")')
             self.assertEqual(module.session.timeout,(3.05,6.05))
+
+
+class SharedHttp612Tests(unittest.TestCase):
+    """POV 6.12.02 changed session.py (issue 443): without its digest the faster
+    start turned itself off on every device. tmdb_api now builds a TokenBucket
+    from the module at import and calls only limiter.acquire()."""
+    def setUp(self):
+        self.saved = {key:sys.modules.get(key) for key in ('modules.session','_povil_native_session')}
+        for key in self.saved: sys.modules.pop(key, None)
+        self.addCleanup(self.restore)
+
+    def restore(self):
+        module = sys.modules.pop('modules.session', None)
+        if isinstance(module, lazy._SessionModule) and module._native:
+            module._native.session.close()
+            module._native.http.clear()
+        for key,value in self.saved.items():
+            sys.modules.pop(key, None)
+            if value is not None:sys.modules[key] = value
+
+    def test_both_verified_files_defer(self):
+        for path in (FIXTURE, FIXTURE_612):
+            with self.subTest(path=path.name):
+                self.assertTrue(lazy.install(str(path), '', 'modules.session'))
+                sys.modules.pop('modules.session')
+
+    def test_tmdb_api_import_with_its_rate_limiter_stays_cold(self):
+        code = """import importlib.util,sys
+spec=importlib.util.spec_from_file_location('lazy',sys.argv[1]);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+assert m.install(sys.argv[2],'','modules.session')
+from modules.session import session,HTTPAdapter,Retry,TokenBucket
+limiter=TokenBucket(rate=50,capacity=40)
+session.mount('https://api.themoviedb.org',HTTPAdapter(pool_maxsize=10,max_retries=Retry(total=None,status=1,status_forcelist=(429,502,503,504),backoff_factor=1)))
+assert 'requests' not in sys.modules and 'urllib3' not in sys.modules
+limiter.acquire()
+native=sys.modules['modules.session']._native
+assert native is not None and isinstance(limiter.resolve(),native.TokenBucket)
+assert (limiter.rate,limiter.capacity)==(50.0,40.0) and limiter.tokens<40
+assert native.http.connection_pool_kw['retries'].total==2
+assert session.get_adapter('https://api.themoviedb.org/3/x')._pool_maxsize==10
+"""
+        subprocess.run([sys.executable,'-c',code,str(SOURCE),str(FIXTURE_612)],check=True,capture_output=True)
+
+    def test_an_unlimited_bucket_and_concurrent_first_use_share_one_limiter(self):
+        self.assertTrue(lazy.install(str(FIXTURE_612), '', 'modules.session'))
+        module = sys.modules['modules.session']
+        unlimited = module.TokenBucket(rate=0, capacity=40)
+        unlimited.acquire()
+        limiter = module.TokenBucket(rate=1000, capacity=5)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(lambda _: limiter.acquire(), range(16)))
+        self.assertIsInstance(limiter.resolve(), module._native.TokenBucket)
+        self.assertIs(limiter.resolve(), limiter.resolve())
 
 
 if __name__=='__main__':unittest.main()
