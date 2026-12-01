@@ -138,12 +138,26 @@ def list_response_pagination(result, response):
     return result
 
 
+def _mdbl_request(url):
+    """(path, a copy of its params) of a POV MDBList request: a path (its own
+    query kept), or POV 6.12's {'path': ..., 'params': {...}}. Never mutated:
+    POV's call_mdblist pops 'path' from a dict it is given."""
+    if isinstance(url, dict):
+        return str(url['path']), dict(url.get('params') or {})
+    return url, {}
+
+
 def paginated_list(url, max_items=250000):
     """Accept complete valid pages only, including genuinely empty lists."""
     items = {'movies': [], 'shows': [], 'seasons': [], 'episodes': [], 'items': []}
-    params, cursors, received = {'limit': 1000}, set(), 0
+    path, params = _mdbl_request(url)
+    try:
+        params['limit'] = max(1, int(params.get('limit', 1000)))
+    except (TypeError, ValueError):
+        params['limit'] = 1000
+    cursors, received = set(), 0
     for _ in range(max_items // params['limit']):
-        result = _call_mdblist(url, params=dict(params))
+        result = _call_mdblist(path, params=dict(params))
         if not isinstance(result, dict):
             raise MDBListUnavailable('MDBList page unavailable')
         pagination = result.get('pagination')
@@ -560,6 +574,20 @@ def newest_personal_items(items):
             except (ValueError, TypeError, OverflowError): pass
         return float('-inf')
     return sorted(items, key=added, reverse=True) if isinstance(items, list) else items
+
+
+def personal_mdbl_request(url, enabled=True):
+    """A personal list's request sorted newest first by the server (documented
+    sort, before cursor pagination): a path through personal_mdbl_url, POV
+    6.12's {'path', 'params'} with the same two parameters."""
+    if isinstance(url, dict):
+        path, params = _mdbl_request(url)
+        if enabled:
+            for key in ('sort', 'order'):
+                params.pop(key, None)
+            params.update((('sort', 'added'), ('order', 'desc')))
+        return {'path': path, 'params': params}
+    return personal_mdbl_url(url + ('&' if '?' in url else '?') + 'povil_personal=1', enabled)
 
 
 def personal_mdbl_url(url, enabled=True):

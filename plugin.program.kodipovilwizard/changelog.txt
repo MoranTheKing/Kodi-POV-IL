@@ -1,3 +1,10 @@
+0.5.54
+- POV 6.12.02 fits, so devices can move to it (POV refactored its threading and now hands MDBList and Trakt requests over as a path plus parameters). MDBList lists are still read page by page in full, and a failed page is still not taken for an empty list.
+- Your own MDBList lists stay newest first on 6.12: the order step would have failed there without a word and left POV's own order.
+- POV's faster start (no network libraries for a list it already has) keeps working on 6.12, which changed the file it relies on; without the update it would have turned itself off on every device. TMDb's new rate limiter in POV is built only when POV really asks TMDb something.
+- A list built ahead of time from the home screen is still built for the screen it will open on: 6.12 reads that screen another way.
+- Before moving devices to a new POV, the automatic check now also stops when that faster start would turn off, instead of letting it go quietly.
+
 0.5.53
 - POV's "ניהול מועדפים" is on a season and on an episode of a season's list too (a viewer, Nov 2026: "in POV's search, when you find a series you cannot add it to POV's favourites" -- he had opened the series and long-pressed a season, whose menu had options, extras and the watched mark only; POV shows the line on the series' poster alone). POV's favourites are per series, so the line there adds or removes the whole series, with POV's own question naming it; a one-season series opens as its episodes, so they carry it as well. It sits before the watched marks as on the series, and follows POV's own setting for the line.
 

@@ -781,6 +781,14 @@ class Recorder(object):
                 if menu is not None and hasattr(menu, 'get_infolabel'):
                     self.menus.append((menu, menu.get_infolabel))
                     menu.get_infolabel = pinned
+        if 'Container.PluginName' in self.labels and ku is not None and hasattr(ku, 'external_browse'):
+            # POV 6.12 reads Container.PluginName in external_browse() through
+            # xbmc itself (is_widget of every menu, set_view_mode); before, it
+            # went through the pinned get_infolabel above. Same answer either way.
+            real_browse, labels = ku.external_browse, self.labels
+            self.saved['ku.external_browse'] = real_browse
+            ku.external_browse = lambda: ('pov' not in labels['Container.PluginName']
+                                          if not state['ended'] else real_browse())
 
         def plugin_call(name, original):
             def call(handle, *args, **kwargs):

@@ -19,13 +19,18 @@ _CLIENTS = ('session', 'http')
 
 
 def _session_digest(root):
-    """SESSION_SHA256 of the Wizard's shared-HTTP proxy, read without importing it."""
+    """SESSION_SHA256 of the Wizard's shared-HTTP proxy (a tuple of verified digests), read without importing it."""
     source = (root / 'plugin.program.kodipovilwizard/resources/libs/patches/pov_http_session.py').read_text('utf-8')
     for node in ast.parse(source).body:
         if (isinstance(node, ast.Assign) and len(node.targets) == 1 and
                 getattr(node.targets[0], 'id', '') == 'SESSION_SHA256'):
-            return node.value.value
+            value = ast.literal_eval(node.value)
+            return (value,) if isinstance(value, str) else tuple(value)
     raise ValueError('pov_http_session.py has no SESSION_SHA256')
+
+
+def _sha256_lf(path):
+    return hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
 
 
 def audit_session_callers(host, digest):
@@ -37,7 +42,9 @@ def audit_session_callers(host, digest):
       session / http        -- only as `X.attr` (any attribute, call or store);
       HTTPAdapter(...)      -- only as an argument of `session.mount(...)`;
       Retry(...)            -- only inside HTTPAdapter(...), directly or through
-                               a module-level name used nowhere else.
+                               a module-level name used nowhere else;
+      TokenBucket(...)      -- (6.12) only as a module-level `name = TokenBucket(...)`,
+                               that name only as `name.<attribute>`.
     Anything else (passing the client object around, `with session:`,
     isinstance on HTTPAdapter/Retry, importing the module object itself in
     any spelling -- `import modules.session`, `from modules import session`,
@@ -46,11 +53,18 @@ def audit_session_callers(host, digest):
     imports are resolved against the importing file's folder.
     Not covered (accepted): importlib.import_module('modules.session') and a
     client re-exported through another module (`from indexers.x import session`).
-    Returns [] when no session file matches the digest: the proxy stays off."""
-    files = [path for path in host.rglob('session.py')
-             if hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest() == digest]
+    digest: one verified digest or a tuple of them (pov_http_session.SESSION_SHA256).
+    A POV whose session.py matches none of them is a problem too: install()
+    would fall back to stock POV on every device and its faster start would be
+    gone without a word (6.12.02 changed the file); the new file is reviewed
+    and its digest added before the pin moves."""
+    digests = (digest,) if isinstance(digest, str) else tuple(digest)
+    found = sorted(host.rglob('session.py'))
+    files = [path for path in found if _sha256_lf(path) in digests]
     if not files:
-        return []
+        seen = ', '.join('%s %s' % (path.relative_to(host).as_posix(), _sha256_lf(path)) for path in found)
+        return ["no session.py matches pov_http_session.SESSION_SHA256 (%s): POV's faster start would turn off; "
+                'review the new file and add its digest' % (seen or 'none found')]
     problems = []
     for path in sorted(host.rglob('*.py')):
         if path in files:
@@ -91,7 +105,7 @@ def audit_session_callers(host, digest):
                 for alias in node.names:
                     if alias.name == '*':
                         problems.append('%s:%d imports * from the session module' % (rel, node.lineno))
-                    elif alias.name in _CLIENTS + ('HTTPAdapter', 'Retry'):
+                    elif alias.name in _CLIENTS + ('HTTPAdapter', 'Retry', 'TokenBucket'):
                         names[alias.asname or alias.name] = alias.name
         if not names:
             continue
@@ -106,12 +120,16 @@ def audit_session_callers(host, digest):
                 parent = parents.get(parent)
             return adapter_call(parent) and node is not parent.func
 
-        retry_names = set()
+        retry_names, bucket_names = set(), set()
         for node in tree.body:
             if (isinstance(node, ast.Assign) and len(node.targets) == 1 and
                     isinstance(node.targets[0], ast.Name) and isinstance(node.value, ast.Call) and
-                    isinstance(node.value.func, ast.Name) and names.get(node.value.func.id) == 'Retry'):
-                retry_names.add(node.targets[0].id)
+                    isinstance(node.value.func, ast.Name)):
+                built = names.get(node.value.func.id)
+                if built == 'Retry':
+                    retry_names.add(node.targets[0].id)
+                elif built == 'TokenBucket':
+                    bucket_names.add(node.targets[0].id)
         for node in ast.walk(tree):
             if not isinstance(node, ast.Name):
                 continue
@@ -120,6 +138,13 @@ def audit_session_callers(host, digest):
             if role is None and node.id in retry_names:
                 if isinstance(node.ctx, ast.Load) and not adapter_argument(node):
                     problems.append('%s:%d uses a Retry(...) value outside HTTPAdapter(...)' % (rel, node.lineno))
+                continue
+            if role is None and node.id in bucket_names:
+                if isinstance(node.ctx, ast.Load) and not (
+                        isinstance(parent, ast.Attribute) and parent.value is node and
+                        isinstance(parent.ctx, ast.Load)):
+                    problems.append('%s:%d uses a TokenBucket(...) value other than as X.<attribute>' % (
+                        rel, node.lineno))
                 continue
             if role is None or not isinstance(node.ctx, ast.Load):
                 continue
@@ -142,6 +167,12 @@ def audit_session_callers(host, digest):
                             len(owner.targets) == 1 and isinstance(owner.targets[0], ast.Name))
                 if not (assigned or adapter_argument(parent)):
                     problems.append('%s:%d builds Retry(...) outside HTTPAdapter(...)' % (rel, node.lineno))
+            elif role == 'TokenBucket':
+                owner = parents.get(parent)
+                if not (isinstance(owner, ast.Assign) and owner in tree.body and len(owner.targets) == 1 and
+                        isinstance(owner.targets[0], ast.Name) and owner.value is parent):
+                    problems.append('%s:%d builds TokenBucket(...) other than as a module-level name' % (
+                        rel, node.lineno))
     return problems
 
 

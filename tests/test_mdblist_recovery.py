@@ -482,6 +482,36 @@ class MDBListRecoveryTests(unittest.TestCase):
                     self.assertEqual(instance.list, expected)
             self.assertEqual(self.api.session.request.call_count, 2 if media == 'movies' else 4)
 
+    def test_pov_6_12_request_dict_pages_with_its_own_params(self):
+        # Issue 443: POV 6.12.02 passes list contents as {'path', 'params'} and moved the anchor.
+        source = ("def _get_mdbl_paginated_list(url):\n"
+                  "\tif isinstance(url, dict): url, params = url['path'], url.get('params')\n"
+                  "\telse: params = None\n\tparams = params or {}\n\tparams.setdefault('limit', 1000)\n"
+                  "\treturn 'native'\n")
+        engine = load('qa_mdbl_engine_612', WIZ / 'patch_engine.py').PatchEngine([])
+        entry = next(e for e in runpy.run_path(str(WIZ / 'patches/patches_config.py'))['PATCH_CONFIG']
+                     if e['id'] == 'mdblist_complete_pagination')
+        source, _, status = engine._apply_single_patch(source, entry, '\n')
+        self.assertEqual(status, 'applied')
+        self.assertEqual(engine._apply_single_patch(source, entry, '\n')[2], 'skipped_current')
+        ns = {'MAX_LIST_ITEMS': 250000}
+        exec(compile(source, 'mdblist_api.py', 'exec'), ns)
+        self.api.session.request.side_effect = [
+            self.response(200, {'items': [{'id': 1}], 'pagination': {'has_more': True, 'next_cursor': 'c+1'}}),
+            self.response(200, {'items': [{'id': 2}], 'pagination': {'has_more': False}})]
+        url = {'path': '/lists/7/items', 'params': {'unified': 'true'}}
+        self.assertEqual(ns['_get_mdbl_paginated_list'](url)['items'], [{'id': 1}, {'id': 2}])
+        self.assertEqual(url, {'path': '/lists/7/items', 'params': {'unified': 'true'}})   # never mutated
+        calls = self.api.session.request.call_args_list
+        self.assertEqual([c.args[1] for c in calls], ['https://api.mdblist.com/lists/7/items'] * 2)
+        self.assertEqual([(c.kwargs['params']['unified'], c.kwargs['params']['limit'], c.kwargs['params'].get('cursor'))
+                          for c in calls], [('true', 1000, None), ('true', 1000, 'c+1')])
+        # a request that names its own page size keeps it; a failed page still caches nothing
+        self.api.session.request.side_effect = [self.response(500, {})]
+        with self.assertRaises(self.logic.MDBListUnavailable):
+            ns['_get_mdbl_paginated_list']({'path': '/watchlist/items', 'params': {'limit': '250'}})
+        self.assertEqual(self.api.session.request.call_args.kwargs['params']['limit'], 250)
+
 
 if __name__ == '__main__':
     unittest.main()
