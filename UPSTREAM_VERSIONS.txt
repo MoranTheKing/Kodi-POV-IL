@@ -13,7 +13,7 @@
 # retired it on 24 Nov 2026 and removed it from his repositories, and the
 # build ships its last version (1.2.1a, with script.module.acctvwr 1.1.6a)
 # from this repo.
-plugin.video.pov: 6.12.02
+plugin.video.pov: 6.12.03
 plugin.video.idanplus: 4.0.6
 skin.arctic.fuse.3: 3.4.22
 plugin.video.umbrella: 6.8.02
