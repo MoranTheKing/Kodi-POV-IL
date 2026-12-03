@@ -1,3 +1,6 @@
+[B]Kodi POV IL - Onyx 1.0.41[/B]
+- Up on the keyboard reaches the search suggestions from every key of its top row (a viewer, Dec 2026: "no way to go up to the search suggestions while searching"). Only the two arrows and the delete key went up to them; Up from a number of the top row went round to the space bar at the bottom, so typing with a remote never got there -- reproduced in the QA Kodi. Now Up from any key of the top row goes to the suggestions when there are any, as in the build's other skins, and to the space bar when there are none.
+
 [B]Kodi POV IL - Onyx 1.0.40[/B]
 - Back on a list goes to the page before again (a viewer, Nov 2026: "on the films' list I cannot go back from page 3 to page 2, the same with series"). Once a title's trailer had the screen to itself, Back only brought the list back -- and 3 seconds later the trailer had the screen again, so the next Back did the same; reproduced in the QA Kodi, page 3 of a film list, three Backs over 15 seconds, still page 3. Now the screen Back brings back stays: that trailer plays on behind it and does not take the screen again, and the next Back goes to the page before (on a service's page, to the tabs). Another title's trailer takes the screen as before.
 

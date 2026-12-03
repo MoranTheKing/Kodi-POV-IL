@@ -54,6 +54,12 @@ EDITS = [
     ('DialogKeyboard.xml',
      '<onup>309</onup>',
      '<onup condition="Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="!Integer.IsGreater(Container(9010).NumItems,0)">309</onup>'),
+    # ...from its letters and numbers too, as in Estuary and FENtastic (a viewer, Dec 2026: no way up to the
+    # suggestions while searching). Only the arrows and the delete key went up; Up from a letter of the top row
+    # went round to the space bar, so a remote never reached the suggestions. Onyx gives exactly those 12 keys 32.
+    ('DialogKeyboard.xml',
+     '<onup>32</onup>',
+     '<onup condition="Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="!Integer.IsGreater(Container(9010).NumItems,0)">32</onup>'),
     # Voice search (Android's speech recogniser; Kodi only has it on Android)
     ('DialogKeyboard.xml',
      '\t\t\t\t\t\t\t<control type="button" id="309" description="Layout">' + NL + '\t\t\t\t\t\t\t\t<width>380</width>',
