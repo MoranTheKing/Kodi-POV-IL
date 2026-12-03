@@ -80,6 +80,26 @@ class SkinPackageTests(unittest.TestCase):
         self.assertIn('<onclick>VoiceRecognizer</onclick>', keyboard)
         self.assertIn('id="9010"', keyboard)
 
+    def test_up_from_every_key_of_the_top_row_reaches_the_search_suggestions(self):
+        # A viewer, Dec 2026: no way up to the suggestions while searching. Up from a
+        # letter of the top row went round to the space bar; only the arrows and the
+        # delete key went up to them.
+        import xml.etree.ElementTree as ET
+        root = ET.parse(str(XML / 'DialogKeyboard.xml')).getroot()
+        rows = [g for g in root.iter('control')
+                if g.get('type') == 'grouplist' and (g.findtext('description') or '') == '1st Row']
+        self.assertEqual(len(rows), 1)
+        keys = [c for c in rows[0] if c.tag == 'control']
+        self.assertEqual(len(keys), 15)
+        has = 'Integer.IsGreater(Container(9010).NumItems,0)'
+        for key in keys:
+            ups = {(u.get('condition'), u.text) for u in key.findall('onup')}
+            self.assertIn((has, '9010'), ups, key.get('id'))
+            self.assertEqual(len(ups), 2, key.get('id'))
+            self.assertIn('!' + has, {c for c, _ in ups}, key.get('id'))
+        suggestions = [c for c in root.iter('control') if c.get('id') == '9010']
+        self.assertEqual(suggestions[0].findtext('ondown'), '100')
+
 
 def tab_include(tab_id):
     """The text of the include that draws a tab's button (gen_home.py tab_button_include)."""
