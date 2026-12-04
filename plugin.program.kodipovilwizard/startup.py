@@ -1112,6 +1112,18 @@ try:
 except Exception as _subtitle_style_err:
     logging.log('[Subtitle style] skipped: {0}'.format(_subtitle_style_err), level=xbmc.LOGWARNING)
 
+# KODI-POV-IL - a film that closed about 25 s after a long pause (Dec 2026):
+# Kodi finds a dead connection while its cache still has film, and connects
+# again from the same byte (see stream_reconnect.py). From the next start.
+try:
+    if CONFIG.get_setting('buildname'):
+        from resources.libs import stream_reconnect
+        _stream_reconnect = stream_reconnect.ensure()
+        logging.log('[Stream reconnect] advancedsettings.xml curllowspeedtime: {0}'.format(_stream_reconnect),
+                    level=xbmc.LOGINFO if _stream_reconnect != 'already_set' else xbmc.LOGDEBUG)
+except Exception as _stream_reconnect_err:
+    logging.log('[Stream reconnect] skipped: {0}'.format(_stream_reconnect_err), level=xbmc.LOGWARNING)
+
 # KODI-POV-IL - Kodi's own settings back at Kodi's defaults (English, Estuary,
 # 12-hour clock: field report 28 Oct 2026): offer the build's settings back.
 # Last, so an unanswered question holds nothing else up; never on a kids
