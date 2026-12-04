@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-03T21:05:42Z",
+  "generated": "2026-12-04T20:49:32Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -16,12 +16,12 @@
   },
   "umbrella_pin": {
     "id": "plugin.video.umbrella",
-    "version": "6.8.02",
-    "filename": "plugin.video.umbrella-6.8.02.zip",
-    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.umbrella-6.8.02.zip",
-    "size": 14249945,
-    "sha256": "30a437e8cf87f92447305e31f9b943f2c623c4e494010a89f283dce78782a5a5",
-    "upstream_zip": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.02.zip"
+    "version": "6.8.03",
+    "filename": "plugin.video.umbrella-6.8.03.zip",
+    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.umbrella-6.8.03.zip",
+    "size": 14261355,
+    "sha256": "df2961e7e8f90f0eb2294c7adfce785b28de011b462835ce71066992533ee63c",
+    "upstream_zip": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.03.zip"
   },
   "config": {
     "config_version": "2.0.12",
@@ -46,13 +46,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR yellow]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.55",
+      "version": "0.5.56",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.55.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.55.zip",
-      "size": 2728933,
-      "sha256": "6be514f7efa9bcdabd08b17fae7ebb5ba34c09b3d8a4b39ba6b2777cbabf3ad2",
-      "updated": "2026-12-01T20:53:38Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.56.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.56.zip",
+      "size": 2732448,
+      "sha256": "58a5ab27c53b53ca94b9ddb348728edb9f27944eb18932fd442412828bd5ccd8",
+      "updated": "2026-12-04T19:43:24Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
