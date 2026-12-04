@@ -34,6 +34,24 @@ PATCH_CONFIG = [
      'marker': '# WIZARD_UMBRELLA_RTL_ROWS_v1',
      'anchor': 'from resources.lib.modules import router', 'action': 'prepend_before',
      'hook': "import sys, xbmcvfs\n_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\nif _povil_p not in sys.path: sys.path.append(_povil_p)\ntry:\n\timport povil_rtl\n\tpovil_rtl.install(umbrella=True)\nexcept Exception:\n\tpass\n"},
+    # Umbrella and AllDebrid's links without a file extension (Wizard 0.5.56; patches/umbrella_ad_links.py). A viewer,
+    # 4 Dec 2026: Umbrella with AllDebrid stopped working the day before. AllDebrid's link/unlock now answers with a
+    # link that has no file name in it (the name comes beside it, "filename"). Umbrella plays a link only if it holds
+    # a video extension (TorBox and Plex let through by name), so every AllDebrid source ended in "Playback not
+    # supported": its list, its autoplay, the next episode's pre-resolve. Right after the unlock answer, the link it
+    # names a video file passes Umbrella's test, that link only; the link Kodi plays is not changed.
+    {'id': 'umbrella_ad_extensionless', 'name': "Umbrella plays AllDebrid's links without a file extension",
+     'addon_id': 'plugin.video.umbrella', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/debrid/alldebrid.py', 'marker': '# WIZARD_UMBRELLA_AD_EXTENSIONLESS_v1',
+     'anchor': 'if returnAll: return response', 'action': 'prepend_before',
+     'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport umbrella_ad_links\n\tumbrella_ad_links.admit(response)\nexcept Exception:\n\tpass\n"},
+    # Its AllDebrid cloud keeps the links it unlocked for 48 h and may not ask AllDebrid again: a link AllDebrid named
+    # a video file before passes again.
+    {'id': 'umbrella_ad_cloud_extensionless', 'name': "Umbrella's AllDebrid cloud plays links without a file extension",
+     'addon_id': 'plugin.video.umbrella', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/cloud_scrapers/ad_cloud.py', 'marker': '# WIZARD_UMBRELLA_AD_CLOUD_EXTENSIONLESS_v1',
+     'anchor': 'url = cache.get(AllDebrid().unrestrict_link, 48, url)', 'action': 'append_after',
+     'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport umbrella_ad_links\n\tumbrella_ad_links.readmit(url)\nexcept Exception:\n\tpass\n"},
     # Clear logos in the build's language (Hebrew logos with Hebrew posters).
     {'id': 'pov_logo_language', 'name': 'Clear logo in the meta language',
      'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,

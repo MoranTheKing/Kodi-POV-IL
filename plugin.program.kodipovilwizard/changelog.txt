@@ -1,3 +1,6 @@
+0.5.56
+- Umbrella with AllDebrid plays again (a viewer, Dec 2026: "it stopped working since yesterday"). AllDebrid now gives download links without the file name in them, and Umbrella refused every link without a video extension in it, so each AllDebrid source ended in "No stream available": in its source list, its autoplay and the next episode. Now a link AllDebrid names a video file plays, and only that link; the link itself is not changed. Also for files in your AllDebrid cloud. POV was not affected. Checked in the QA Kodi with a stand-in AllDebrid link: refused before, plays now.
+
 0.5.55
 - A new POV the Wizard installs while Kodi is open now runs safely from that moment. Until now it ran in POV's shared mode, which can close the whole Kodi app when several home rows load at once, for the rest of that session and the whole next one. A viewer's Android box closed 19 seconds after the move to POV 6.12.02.
 - Viewers who turned fast navigation on in MoranSubs keep it.
