@@ -1,3 +1,6 @@
+0.5.60
+- "מה רואים הערב?" (tonight.py, mode=tonight; the button on Onyx 1.0.50's films and series screens): three titles drawn from POV's own lists (popular, trending, premieres) through Kodi, without the ones already watched, shown with their pictures and a line of their plot; "הגרילו שוב" brings titles not shown yet. A film starts as POV starts it, a series opens on its seasons. Nothing is fetched from anywhere but POV. Checked in the QA Kodi.
+
 0.5.59
 - Onyx's Top 10 row: a home row whose address says povil_top=N shows the list's first N titles and no "more" tile after them (povil_rtl.py; the films' and the series' first row on Onyx 1.0.47).
 - The Wizard's own menu in the build's colours: gold and warm white instead of pure blue and yellow (the blue was all but unreadable on a dark screen), the line's own words without "Kodi POV IL -" before each, and no rows of "=====" (a section's title stays, in gold). Checked in the QA Kodi.

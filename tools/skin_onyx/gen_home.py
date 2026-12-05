@@ -359,7 +359,7 @@ IDAN_RESHET_VOD = ('plugin://plugin.video.idanplus/?iconimage=13.jpg&mode=0&modu
 TABS = [
     dict(id='movies', label='סרטים', click=videos(pov_mode('navigator.main', action='MovieList')),
          blurb='סרטים חדשים, פופולריים וכל מה שאתם באמצע לראות.',
-         rows=[('10 המובילים היום', pov_movies('tmdb_movies_popular', povil_top=TOP_N), 'ranked', False),
+         rows=[('פופולריים עכשיו', pov_movies('tmdb_movies_popular'), 'poster', False),
                ('טרנדיים השבוע', pov_movies('tmdb_movies_trending'), 'landscape', False),
                ('ממשיכים לצפות', pov_movies('in_progress_movies'), 'landscape', True)],
          chips=[(s[0], hub_open(s, 'movie')) for s in SERVICES[:4]] + [('בכורות', videos(pov_movies('tmdb_movies_premieres'))),
@@ -369,7 +369,7 @@ TABS = [
                 ('Umbrella', videos(UMB + '?action=movieNavigator'), 'System.HasAddon(plugin.video.umbrella)')]),
     dict(id='tv', label='סדרות', click=videos(pov_mode('navigator.main', action='TVShowList')),
          blurb='הסדרות שכולם מדברים עליהן, והפרק הבא שלכם.',
-         rows=[('10 המובילות היום', pov_tv('trakt_tv_trending', povil_top=TOP_N), 'ranked', False),
+         rows=[('טרנדיות עכשיו', pov_tv('trakt_tv_trending'), 'poster', False),
                ('פופולריות', pov_tv('tmdb_tv_popular'), 'landscape', False),
                ('הפרק הבא', pov_mode('build_next_episode'), 'landscape', True)],
          chips=[(s[0], hub_open(s, 'tv')) for s in SERVICES[:4]] + [
@@ -726,6 +726,29 @@ for _tab in TABS:
         _tab['rows'] = list(_tab['rows']) + [('$VAR[POVIL_RowName_%s_%d]' % (_tab['id'], _n), 'custom:%s_%d' % (_tab['id'], _n),
                                              'poster', True) for _n in range(1, CUSTOM_SLOTS + 1)]
 
+# The Top 10 (TOP_N): a row of its own, PINNED first on the films' and the series' screens -- the week's most
+# watched, a list no other row of the screen shows. Onyx 1.0.47 had put it in the place of each screen's first row,
+# and the owner missed that row at once ("I do not see the rows that were under it ... as if they vanished"): every
+# row the screens had stands under the Top 10 now, exactly as before. The pinned row is the LAST of the screen's
+# list (so no row's number changes: a viewer's saved order names rows by number) and always stands in the first
+# slot; the viewer's order -- its places and its settings -- is of the rows under it (shows_raw, order_slot).
+PINNED = {}
+for _tab, _row in (('movies', ('10 הנצפים ביותר השבוע', pov_movies('trakt_movies_most_watched', povil_top=TOP_N), 'ranked', False)),
+                   ('tv', ('10 הנצפות ביותר השבוע', pov_tv('trakt_tv_most_watched', povil_top=TOP_N), 'ranked', False))):
+    _rows = next(t for t in TABS if t['id'] == _tab)['rows']
+    PINNED[_tab] = len(_rows)
+    _rows.append(_row)
+
+
+def order_rows(tab):
+    """How many rows of a screen the viewer may order: all but its pinned one (which is the last of the list)."""
+    return len(tab['rows']) - (1 if tab['id'] in PINNED else 0)
+
+
+def order_slot(tab, place):
+    """The slot on the screen of a place in the viewer's order (POVILSlot_<tab>_<place>): one down under a pinned row."""
+    return place + (1 if tab['id'] in PINNED else 0)
+
 
 # The viewer's own chips (Onyx 1.0.27 / Wizard 0.5.28; a viewer, via the owner, Nov 2026: "how can I add a button that
 # takes me into my films library, like the buttons on top -- Netflix, Disney?"): CUSTOM_CHIPS on each screen of
@@ -828,6 +851,17 @@ def hero_button(ti, n):
     return 9560 + ti * 2 + n
 
 
+# "מה רואים הערב?" (the owner's pick of the ideas, Dec 2026): a third button beside them on the films' and the
+# series' screens -- the Wizard draws three titles from POV's lists (tonight.py). Only while the Wizard is enabled
+# (WIZARD_ON): on Onyx alone there is no one to draw.
+TONIGHT = {'movies': 'movie', 'tv': 'tv'}
+TONIGHT_LABEL = 'מה רואים הערב?'
+
+
+def tonight_button(ti):
+    return 9590 + ti
+
+
 RTL_ADDONS = ('plugin.video.pov', 'plugin.video.umbrella', 'plugin.video.idanplus')   # patches_config.py's povil_rtl hooks
 
 
@@ -858,6 +892,11 @@ def shows(ti, k, i):
 
 def shows_raw(ti, k, i):
     tid = TABS[ti]['id']
+    if tid in PINNED:
+        # the pinned row, always and only in the first slot; the others a slot down from their place in the order
+        if k == 0 or i == PINNED[tid]:
+            return 'true' if (k == 0 and i == PINNED[tid]) else 'false'
+        k -= 1
     ordered = 'Skin.HasSetting(POVILOrdered_%s)' % tid
     chosen = 'String.IsEqual(Skin.String(POVILSlot_%s_%d),%d)' % (tid, k, i)
     return ('[!%s | %s]' % (ordered, chosen)) if i == k else ('[%s + %s]' % (ordered, chosen))
@@ -867,7 +906,10 @@ def candidates(ti, k):
     """[(row, condition)]: the rows slot k may show and when ('' = always: a screen whose order is the build's)."""
     if not slot_tab(TABS[ti]):
         return [(k, '')]
-    return [(i, shows(ti, k, i)) for i in range(len(TABS[ti]['rows']))]
+    pinned = PINNED.get(TABS[ti]['id'])
+    if pinned is not None and k == 0:
+        return [(pinned, 'true')]
+    return [(i, shows(ti, k, i)) for i in range(len(TABS[ti]['rows'])) if i != pinned]
 
 
 def slot_kinds(ti, k):
@@ -1535,11 +1577,13 @@ def gen_includes():
                 if tab['rows'][i][2] != 'ranked':
                     continue
                 cid = row_id(ti, k)
-                top = 'TOP %d  ·  ' % TOP_N if 'povil_top=' in tab['rows'][i][1] else ''
+                # (the Top 10 is the week's most watched; a service's ranked row is its titles of the day)
+                top = 'povil_top=' in tab['rows'][i][1]
                 where = {'movies': 'בסרטים ', 'tv': 'בסדרות '}.get(tab['id'], '')
                 x(2, '<value condition="%s%s + !String.IsEmpty(Container(%d).ListItem.Property(povil_rank))">'
-                     '%sמקום $INFO[Container(%d).ListItem.Property(povil_rank)] %sהיום</value>'
-                  % (row_focus(ti, k), (' + ' + when) if when else '', cid, top, cid, where))
+                     '%sמקום $INFO[Container(%d).ListItem.Property(povil_rank)] %s%s</value>'
+                  % (row_focus(ti, k), (' + ' + when) if when else '', cid, 'TOP %d  ·  ' % TOP_N if top else '', cid,
+                     where, 'השבוע' if top else 'היום'))
     for cond, cid in plain_sources:
         x(2, '<value condition="%s + String.IsEqual(Container(%d).ListItem.DBType,episode)">$INFO[Container(%d).ListItem.Season,עונה , · ]$INFO[Container(%d).ListItem.Episode,פרק ]$INFO[Container(%d).ListItem.Title,  ·  ]</value>'
           % (cond, cid, cid, cid, cid))
@@ -1777,7 +1821,7 @@ def item_layouts(x):
     # A show's own episodes: each tile names its episode, not the show again
     item_layout(x, 'POVIL_ViewItem_episodes', 'landscape', title='POVIL_ItemEpisodeTitle', subtitle='POVIL_ItemEpisodeNumber')
     # a slot of a screen in SLOT_TABS: the layout of the kind of row it shows now
-    for kind in ('poster', 'landscape', 'square', 'ranked'):
+    for kind in ('poster', 'landscape', 'square'):
         item_layout(x, 'POVIL_SlotItem_%s' % kind, kind, '$PARAM[when]', params=('when',))
 
 
@@ -2441,6 +2485,22 @@ def chips(x, d):
                 own_chips(x, d + 1, ti, tab, down, 'mid')
         if editable:
             own_chips(x, d + 1, ti, tab, down, 'start')
+        if tab['id'] in TONIGHT and down:
+            cid = tonight_button(ti)
+            x(d + 1, '<control type="button" id="%d" description="tonight">' % cid)
+            x(d + 2, '<width>auto</width><height>48</height><textoffsetx>30</textoffsetx>')
+            x(d + 2, '<font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>')
+            x(d + 2, '<textcolor>povil_gold</textcolor><focusedcolor>povil_ink</focusedcolor>')
+            x(d + 2, '<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus>')
+            x(d + 2, '<texturefocus border="24" colordiffuse="%s">povil/pill48.png</texturefocus>' % GOLD)
+            x(d + 2, '<label>%s</label>' % e(TONIGHT_LABEL))
+            x(d + 2, '<onclick>%s</onclick>' % e(plugin_run(WIZARD + '?mode=tonight&kind=%s' % TONIGHT[tab['id']])))
+            x(d + 2, '<onfocus>SetProperty(povil.tab,%s,home)</onfocus>' % tab['id'])
+            x(d + 2, '<onfocus>SetProperty(povil.focus,%d,home)</onfocus>' % cid)
+            x(d + 2, '<onup>%s</onup>' % to_tab(tab['id']))
+            x(d + 2, '<ondown>%d</ondown>' % down)
+            x(d + 2, '<visible>%s + %s</visible>' % (tab_cond(tab), WIZARD_ON))
+            x(d + 1, '</control>')
         if tab['id'] in HERO_BUTTONS and down:
             # (XML order is left to right: "more information", then "play" at the row's right end)
             for n, label, action, rest, text in ((1, HERO_INFO, 'Action(Info)', '40FFFFFF', 'povil_white'),

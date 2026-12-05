@@ -32,15 +32,16 @@ class TopTen(unittest.TestCase):
 
     def test_the_films_and_the_series_start_with_ten_ranked_titles(self):
         paths = dict(re.findall(r'<variable name="(POVIL_Path_\d+)">(.*?)</variable>', self.includes, re.S))
-        for rid, action in (('5011', 'tmdb_movies_popular'), ('5021', 'trakt_tv_trending')):
+        # (Onyx 1.0.50: a row of its own, the week's most watched -- no other row of the screen shows that list)
+        for rid, action in (('5011', 'trakt_movies_most_watched'), ('5021', 'trakt_tv_most_watched')):
             body = paths['POVIL_Path_' + rid]
             self.assertIn('action=%s&amp;povil_top=10&amp;' % action, body, rid)
             self.assertIn('povil_rtl=1', body, 'the Wizard cuts a flagged home row only')
 
     def test_a_slot_screen_draws_the_ranked_row_with_its_numerals(self):
         for rid in ('5011', '5021'):
-            self.assertRegex(self.home, r'<include content="POVIL_SlotItem_ranked"><param name="id" value="%s" />' % rid)
-        layout = re.search(r'<include name="POVIL_SlotItem_ranked">(.*?)</include>', self.includes, re.S).group(1)
+            self.assertRegex(self.home, r'<include content="POVIL_Item_ranked"><param name="id" value="%s" />' % rid)
+        layout = re.search(r'<include name="POVIL_Item_ranked">(.*?)</include>', self.includes, re.S).group(1)
         self.assertEqual(layout.count('povil/rank/$INFO[ListItem.Property(povil_rank)].png'), 2, 'at rest and focused')
         # never asked for a title without a place (Onyx without the Wizard), nor for a place with no picture
         self.assertEqual(layout.count('!String.IsEmpty(ListItem.Property(povil_rank)) + '
@@ -59,6 +60,61 @@ class TopTen(unittest.TestCase):
             self.assertTrue((SKIN / ('media/povil/rank/%d.png' % n)).is_file(), n)
         source = (ROOT / 'tools/skin_onyx/gen_rank.py').read_text(encoding='utf-8')
         self.assertIn('LAST = 30', source)
+
+
+class EveryRowUnderTheTopTen(unittest.TestCase):
+    """Onyx 1.0.50. The owner, hours after 1.0.47: "I do not see the rows that were under it -- new films, popular
+    films, the same on the series -- as if they vanished". 1.0.47 had put the Top 10 in the place of each screen's
+    first row. Now it is a row of its own, pinned first, and each screen's rows are what they were before 1.0.47.
+    QA Kodi: films -- "10 הנצפים ביותר השבוע", then "פופולריים עכשיו" (21), "טרנדיים השבוע"; series the same way."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / 'tools/skin_onyx'))
+        try:
+            import gen_home as GH
+        finally:
+            sys.path.pop(0)
+        self.H = GH
+
+    def test_the_screens_rows_are_the_ones_they_had(self):
+        rows = {t['id']: t['rows'] for t in self.H.TABS}
+        self.assertEqual([(r[0], r[2]) for r in rows['movies'][:3]],
+                         [('פופולריים עכשיו', 'poster'), ('טרנדיים השבוע', 'landscape'), ('ממשיכים לצפות', 'landscape')])
+        self.assertEqual([(r[0], r[2]) for r in rows['tv'][:3]],
+                         [('טרנדיות עכשיו', 'poster'), ('פופולריות', 'landscape'), ('הפרק הבא', 'landscape')])
+        self.assertNotIn('povil_top', rows['movies'][0][1] + rows['tv'][0][1])
+
+    def test_the_top_ten_is_a_row_of_its_own_pinned_first(self):
+        H = self.H
+        self.assertEqual(sorted(H.PINNED), ['movies', 'tv'])
+        for ti, tab in enumerate(H.TABS):
+            if tab['id'] not in H.PINNED:
+                self.assertEqual((H.order_rows(tab), H.order_slot(tab, 2)), (len(tab['rows']), 2))
+                continue
+            row = tab['rows'][H.PINNED[tab['id']]]
+            self.assertEqual(row[2:], ('ranked', False))
+            self.assertIn('most_watched&povil_top=10', row[1])
+            self.assertEqual(H.candidates(ti, 0), [(H.PINNED[tab['id']], 'true')])
+            self.assertEqual([i for i, _w in H.candidates(ti, 1)], list(range(H.order_rows(tab))))
+            self.assertEqual(H.order_slot(tab, 0), 1)
+            # the build's order: the screen's rows as they were, one slot down
+            self.assertEqual(H.shows_raw(ti, 1, 0), '[!Skin.HasSetting(POVILOrdered_%s) | String.IsEqual(Skin.String(POVILSlot_%s_0),0)]'
+                             % (tab['id'], tab['id']))
+
+    def test_the_order_window_and_the_wizards_list_are_of_the_rows_under_it(self):
+        import json
+        order = (XML / 'Custom_POVILOrder.xml').read_text(encoding='utf-8')
+        self.assertNotIn('הנצפים ביותר השבוע', order)
+        self.assertNotIn('הנצפות ביותר השבוע', order)
+        data = json.loads((SKIN / 'extras/povil_rows.json').read_text(encoding='utf-8'))
+        films = next(t for t in data['tabs'] if t['id'] == 'movies')
+        self.assertEqual([r['title'] for r in films['rows'][:3]], ['פופולריים עכשיו', 'טרנדיים השבוע', 'ממשיכים לצפות'])
+        self.assertEqual(len(films['rows']), 6)
+        # a place's name in the skin's own window is read from the slot that draws it
+        includes = (XML / 'Includes_POVIL_Home.xml').read_text(encoding='utf-8')
+        first = re.search(r'<variable name="POVIL_OrderSlot_5012">(.*?)</variable>', includes, re.S).group(1)
+        self.assertIn('>מקום 1: פופולריים עכשיו</value>', first)
+        self.assertNotIn('<variable name="POVIL_OrderSlot_5011">', includes)
 
 
 class BoldAndDark(unittest.TestCase):
@@ -86,8 +142,8 @@ class BoldAndDark(unittest.TestCase):
     def test_the_place_of_a_ranked_title_under_its_name(self):
         body = re.search(r'<variable name="POVIL_HeroEpisode">(.*?)</variable>', self.includes, re.S).group(1)
         values = re.findall(r'<value condition="([^"]*)">([^<]*)</value>', body)
-        films = [(c, v) for c, v in values if v == 'TOP 10  ·  מקום $INFO[Container(5011).ListItem.Property(povil_rank)] בסרטים היום']
-        series = [(c, v) for c, v in values if v == 'TOP 10  ·  מקום $INFO[Container(5021).ListItem.Property(povil_rank)] בסדרות היום']
+        films = [(c, v) for c, v in values if v == 'TOP 10  ·  מקום $INFO[Container(5011).ListItem.Property(povil_rank)] בסרטים השבוע']
+        series = [(c, v) for c, v in values if v == 'TOP 10  ·  מקום $INFO[Container(5021).ListItem.Property(povil_rank)] בסדרות השבוע']
         self.assertEqual((len(films), len(series)), (1, 1))
         for cond, _v in films + series:
             self.assertIn('!String.IsEmpty(Container(50', cond, 'only a title that has a place')
@@ -173,6 +229,24 @@ class HeroButtons(unittest.TestCase):
                 self.assertEqual(re.findall(r'<value(?: condition="[^"]*")?>(\d+)</value>', body)[0],
                                  str(self.H.hero_button(ti, 0)))
                 self.assertTrue(body.lstrip().startswith('<value>'), 'always: the button is always there')
+
+    def test_what_to_watch_tonight_beside_them_while_the_wizard_is_enabled(self):
+        """Onyx 1.0.50 / Wizard 0.5.60: the third button, left of "מידע נוסף" (XML order is left to right)."""
+        H = self.H
+        self.assertEqual(H.TONIGHT, {'movies': 'movie', 'tv': 'tv'})
+        order = [c.get('id') for c in self.by_id['9100'].findall('control') if c.get('id')]
+        for ti, tab in enumerate(H.TABS):
+            cid = str(H.tonight_button(ti))
+            if tab['id'] not in H.TONIGHT:
+                self.assertNotIn(cid, self.by_id)
+                continue
+            button = self.by_id[cid]
+            self.assertEqual(button.findtext('label'), 'מה רואים הערב?')
+            self.assertEqual(button.findtext('onclick'),
+                             'RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=tonight&kind=%s)' % H.TONIGHT[tab['id']])
+            self.assertTrue(button.findtext('visible').endswith(' + System.AddonIsEnabled(plugin.program.kodipovilwizard)'))
+            self.assertEqual(order.index(cid) + 1, order.index(str(H.hero_button(ti, 1))))
+            self.assertEqual(button.findtext('ondown'), str(H.row_id(ti, 0)))
 
     def test_the_ids_are_the_buttons_alone(self):
         ids = [c.get('id') for c in self.home.iter('control') if c.get('id')]
