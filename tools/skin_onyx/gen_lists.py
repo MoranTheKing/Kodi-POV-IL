@@ -9,7 +9,8 @@ home (the owner, Dec 2026: "more beauty in every part of the build ... you did a
 every screen in the QA Kodi: the list screens were the weakest). Here it is the home's: the warm backdrop, the list on
 the right in the menu's type with each line's own picture in a small rounded tile and the home's gold frame on the
 line in focus, and on the left one card of the focused line -- its picture, its name, its words. Nothing overlaps.
-Wired into the Videos window, the favourites and the programs (the Wizard's menu).
+Wired into the Videos window, the favourites and the programs (the Wizard's menu), and -- with a narrower card, beside
+that window's side menu -- into the add-on browser (Onyx 1.0.51).
 """
 import os
 import re
@@ -43,8 +44,8 @@ def variables(x):
     x(1, '<variable name="POVIL_L_Plot">')
     x(2, '<value condition="!String.IsEmpty(Container(50).ListItem.Plot) + '
          '!String.IsEqual(Container(50).ListItem.Plot,Container(50).ListItem.Label)">$INFO[Container(50).ListItem.Plot]</value>')
-    x(2, '<value condition="!String.IsEmpty(Container(50).ListItem.Property(Addon.Summary))">'
-         '$INFO[Container(50).ListItem.Property(Addon.Summary)]</value>')
+    x(2, '<value condition="!String.IsEmpty(Container(50).ListItem.AddonSummary)">'
+         '$INFO[Container(50).ListItem.AddonSummary]</value>')
     x(1, '</variable>')
 
 
@@ -78,9 +79,15 @@ def line(x, d, focused):
       % ((ROW_H - 26) // 2))
 
 
-def view(x):
+# The add-on browser keeps its side menu (sort, updates, settings) on the screen's left 462 pixels: its card is
+# narrower and stands between that menu and the list.
+SIDE_MENU = 462
+ADDONS_CARD = 300
+
+
+def view(x, name='View_50_POVIL', card=CARD, card_left=CARD_LEFT, words=CARD + 280, side_menu=False):
     right = 1920 - H.MARGIN
-    x(1, '<include name="View_50_POVIL">')
+    x(1, '<include name="%s">' % name)
     x(2, MARK)
     x(2, '<control type="group" description="רשימה">')
     x(3, '<visible>Control.IsVisible(50)</visible>')
@@ -96,18 +103,19 @@ def view(x):
          '<texture colordiffuse="povil_gold">povil/underline.png</texture></control>' % (right - 44))
     # the focused line's card, on the left
     x(3, '<control type="group" description="card">')
-    x(4, '<left>%d</left><top>%d</top>' % (CARD_LEFT, CARD_TOP))
+    side = (card - words) // 2          # the words are centred under the picture
+    x(4, '<left>%d</left><top>%d</top>' % (card_left, CARD_TOP))
     x(4, '<control type="image"><left>-28</left><top>-28</top><width>%d</width><height>%d</height>'
-         '<texture border="30" colordiffuse="12FFFFFF">povil/rounded_fill.png</texture></control>' % (CARD + 56, CARD + 56))
+         '<texture border="30" colordiffuse="12FFFFFF">povil/rounded_fill.png</texture></control>' % (card + 56, card + 56))
     x(4, '<control type="image"><left>0</left><top>0</top><width>%d</width><height>%d</height>'
          '<texture background="true" diffuse="povil/mask_square.png">$VAR[POVIL_L_Art]</texture>'
-         '<aspectratio>scale</aspectratio><fadetime>180</fadetime></control>' % (CARD, CARD))
-    x(4, '<control type="label"><left>-140</left><top>%d</top><width>%d</width><height>50</height><font>povil_menu</font>'
+         '<aspectratio>scale</aspectratio><fadetime>180</fadetime></control>' % (card, card))
+    x(4, '<control type="label"><left>%d</left><top>%d</top><width>%d</width><height>50</height><font>povil_menu</font>'
          '<textcolor>povil_white</textcolor><align>center</align><aligny>center</aligny>'
-         '<label>$INFO[Container(50).ListItem.Label]</label></control>' % (CARD + 52, CARD + 280))
-    x(4, '<control type="textbox"><left>-140</left><top>%d</top><width>%d</width><height>132</height><font>povil_small</font>'
+         '<label>$INFO[Container(50).ListItem.Label]</label></control>' % (side, card + 52, words))
+    x(4, '<control type="textbox"><left>%d</left><top>%d</top><width>%d</width><height>132</height><font>povil_small</font>'
          '<textcolor>povil_faint</textcolor><align>center</align><label>$VAR[POVIL_L_Plot]</label></control>'
-      % (CARD + 110, CARD + 280))
+      % (side, card + 110, words))
     x(3, '</control>')
     # the list
     x(3, '<control type="list" id="50">')
@@ -115,8 +123,13 @@ def view(x):
     x(4, '<viewtype label="535">list</viewtype>')
     x(4, '<orientation>vertical</orientation><preloaditems>2</preloaditems>')
     x(4, '<scrolltime tween="cubic" easing="out">200</scrolltime>')
-    x(4, '<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>')
-    x(4, '<onright>noop</onright>')
+    if side_menu:
+        # the add-on browser's 9000 is its own menu (sort, updates, settings, search), always there: never behind the
+        # skin setting that hides the other windows' view options (review of Onyx 1.0.51)
+        x(4, '<onleft>9000</onleft><onright>9000</onright>')
+    else:
+        x(4, '<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>')
+        x(4, '<onright>noop</onright>')
     x(4, '<itemlayout width="%d" height="%d">' % (LIST_W, ROW_H))
     line(x, 5, False)
     x(4, '</itemlayout>')
@@ -141,6 +154,8 @@ def gen():
     x(0, '<includes>')
     variables(x)
     view(x)
+    room = 1920 - H.MARGIN - LIST_W - SIDE_MENU          # between the side menu and the list
+    view(x, 'View_50_POVIL_Addons', ADDONS_CARD, SIDE_MENU + (room - ADDONS_CARD) // 2, room - 40, side_menu=True)
     x(0, '</includes>')
     return x.text()
 
@@ -181,6 +196,38 @@ def wire(folder):
                 raise SystemExit('gen_lists: view 50 not found in %s' % name)
             with open(path, 'w', encoding='utf-8', newline=NL) as f:
                 f.write(text.replace(old, use, 1))
+    # the add-on browser: its list, its one big picture and its words give way to the include (its side menu and
+    # background stay); the window's own heading goes -- the view writes the list's name
+    path = os.path.join(folder, 'AddonBrowser.xml')
+    text = open(path, encoding='utf-8').read()
+    addons = '<include condition="true">View_50_POVIL_Addons</include>'
+    if addons not in text:
+        # (Onyx's dark side panel too: the view's backdrop covers it)
+        for opening in ('<control type="group" description="Thumbs no info">', '<control type="group" description="Media info">',
+                        '<control type="image" description="Sidebar">'):
+            start, end = group_span(text, opening)
+            text = text[:start] + text[end:]
+        start, end = group_span(text, '<control type="group" description="Slider and List">')
+        text = text[:start] + addons + text[end:]
+        text = text.replace('\t\t<include>Header</include>' + NL, '', 1)
+        with open(path, 'w', encoding='utf-8', newline=NL) as f:
+            f.write(text)
+    # its side menu's buttons (sort, updates, settings, search) as the home's pills: a faint fill at rest, gold with
+    # dark words in focus, the home's type, the words on the right (Onyx's grey bars with a white frame)
+    text = open(path, encoding='utf-8').read()
+    new = text
+    for kind in ('', 'alt'):
+        new = new.replace('<%stexturenofocus border="4">img/SettingsButtonNF.png</%stexturenofocus>' % (kind, kind),
+                          '<%stexturenofocus border="24" colordiffuse="14FFFFFF">povil/pill48.png</%stexturenofocus>' % (kind, kind))
+        new = new.replace('<%stexturefocus border="4">img/SettingsButtonFO.png</%stexturefocus>' % (kind, kind),
+                          '<%stexturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</%stexturefocus>' % (kind, kind))
+    new = new.replace('<width>390</width>' + NL + '\t\t\t\t<font>size20</font>',
+                      '<width>390</width><height>56</height><textoffsetx>28</textoffsetx><align>right</align>'
+                      '<aligny>center</aligny><textcolor>povil_white</textcolor><focusedcolor>povil_ink</focusedcolor>' + NL +
+                      '\t\t\t\t<font>povil_chip_home</font>')
+    if new != text:
+        with open(path, 'w', encoding='utf-8', newline=NL) as f:
+            f.write(new)
     # the programs window (the Wizard's menu) draws its list 50 in place: the whole group gives way to the include
     path = os.path.join(folder, 'MyPrograms.xml')
     text = open(path, encoding='utf-8').read()
@@ -195,7 +242,7 @@ def main():
     with open(os.path.join(folder, 'View_POVIL_List.xml'), 'w', encoding='utf-8', newline=NL) as f:
         f.write(gen())
     wire(folder)
-    print('list view generated: 50 (videos, favourites, programs)')
+    print('list view generated: 50 (videos, favourites, programs, add-on browser)')
 
 
 if __name__ == '__main__':
