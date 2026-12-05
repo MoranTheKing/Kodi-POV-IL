@@ -208,11 +208,12 @@ class MoranSubsTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {'resources.lib.pool': pool, 'xbmc': xbmc, 'xbmcvfs': xbmcvfs}):
             sys.modules['resources.lib'].pool = pool
             self.assertTrue(self.ms.say_seen(now=1795190000))
-            self.assertEqual(said, [{'sync': False, 'onyx': True}])
+            self.assertEqual(said, [{'sync': False, 'onyx': True, 'skin': 'skin.povil.onyx'}], 'the skin rides in the same request')
             self.assertFalse(self.ms.say_seen(now=1795190000 + 3600), 'once a UTC day')
             open(tokens, 'w').close()
+            xbmc.getSkinDir = lambda: 'skin.fentastic'
             self.assertTrue(self.ms.say_seen(now=1795190000 + 86400))
-            self.assertEqual(said[-1], {'sync': True, 'onyx': True}, 'the Wizard\'s cloud sync connected')
+            self.assertEqual(said[-1], {'sync': True, 'onyx': False, 'skin': 'skin.fentastic'}, 'the Wizard\'s cloud sync connected')
             switches.update(use=False, share=False)
             n = len(said)
             self.assertFalse(self.ms.say_seen(now=1795190000 + 2 * 86400), 'both pool switches off: nothing leaves the device')
