@@ -119,8 +119,8 @@
 		</font>
 		<font>
 			<name>povil_hero</name>
-			<filename>Heebo-Light.ttf</filename>
-			<size>66</size>
+			<filename>Heebo-Bold.ttf</filename>
+			<size>68</size>
 		</font>
 		<font>
 			<name>povil_hero_small</name>
@@ -189,7 +189,7 @@
 		</font>
 		<font>
 			<name>povil_tab</name>
-			<filename>Heebo-Medium.ttf</filename>
+			<filename>Heebo-SemiBold.ttf</filename>
 			<size>34</size>
 		</font>
 		<font>
@@ -211,6 +211,11 @@
 			<name>povil_trailer_sub</name>
 			<filename>Heebo-SemiBold.ttf</filename>
 			<size>46</size>
+		</font>
+		<font>
+			<name>povil_row_title</name>
+			<filename>Heebo-Bold.ttf</filename>
+			<size>31</size>
 		</font>
 		<font>
 			<name>Mono30</name>
@@ -344,7 +349,8 @@
 		<font>
 			<name>povil_hero</name>
 			<filename>arial.ttf</filename>
-			<size>65</size>
+			<size>67</size>
+			<style>bold</style>
 		</font>
 		<font>
 			<name>povil_hero_small</name>
@@ -418,6 +424,7 @@
 			<name>povil_tab</name>
 			<filename>arial.ttf</filename>
 			<size>33</size>
+			<style>bold</style>
 		</font>
 		<font>
 			<name>povil_chip_home</name>
@@ -439,6 +446,12 @@
 			<name>povil_trailer_sub</name>
 			<filename>arial.ttf</filename>
 			<size>45</size>
+			<style>bold</style>
+		</font>
+		<font>
+			<name>povil_row_title</name>
+			<filename>arial.ttf</filename>
+			<size>30</size>
 			<style>bold</style>
 		</font>
 		<font>

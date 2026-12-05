@@ -61,6 +61,65 @@ class TopTen(unittest.TestCase):
         self.assertIn('LAST = 30', source)
 
 
+class BoldAndDark(unittest.TestCase):
+    """Onyx 1.0.48, the second slice: bold names over the rows, the title's place under its name while a ranked row
+    has the focus, the tile in focus a little further forward, and the picture darker where the words and rows stand.
+    QA Kodi: "TOP 10 · מקום 2 בסרטים היום" in gold under the logo on the films' screen; the kids' screen unchanged in
+    its words, darker behind them."""
+
+    def setUp(self):
+        self.includes = (XML / 'Includes_POVIL_Home.xml').read_text(encoding='utf-8')
+        self.home = (XML / 'Home.xml').read_text(encoding='utf-8')
+
+    def test_the_names_over_the_rows_are_bold(self):
+        fonts = (XML / 'Font.xml').read_text(encoding='utf-8')
+        default = fonts.split('<fontset id="Arial"')[0]
+        self.assertRegex(default, r'<name>povil_row_title</name>\s*<filename>Heebo-Bold.ttf</filename>\s*<size>31</size>')
+        self.assertRegex(default, r'<name>povil_hero</name>\s*<filename>Heebo-Bold.ttf</filename>')
+        self.assertRegex(default, r'<name>povil_tab</name>\s*<filename>Heebo-SemiBold.ttf</filename>')
+        self.assertIn('<name>povil_row_title</name>', fonts.split('<fontset id="Arial"')[1], 'the Arial set has it too')
+        titles = re.findall(r'<font>(povil_row\w*)</font><align>right</align><aligny>center</aligny>\s*'
+                            r'<textcolor>\$VAR\[POVIL_RowTitleColor_\d+\]', self.home)
+        self.assertGreater(len(titles), 30)
+        self.assertEqual(set(titles), {'povil_row_title'})
+
+    def test_the_place_of_a_ranked_title_under_its_name(self):
+        body = re.search(r'<variable name="POVIL_HeroEpisode">(.*?)</variable>', self.includes, re.S).group(1)
+        values = re.findall(r'<value condition="([^"]*)">([^<]*)</value>', body)
+        films = [(c, v) for c, v in values if v == 'TOP 10  ·  מקום $INFO[Container(5011).ListItem.Property(povil_rank)] בסרטים היום']
+        series = [(c, v) for c, v in values if v == 'TOP 10  ·  מקום $INFO[Container(5021).ListItem.Property(povil_rank)] בסדרות היום']
+        self.assertEqual((len(films), len(series)), (1, 1))
+        for cond, _v in films + series:
+            self.assertIn('!String.IsEmpty(Container(50', cond, 'only a title that has a place')
+        # before the row's own "nothing" value: Kodi takes the first value whose condition holds
+        first_plain = next(i for i, (c, v) in enumerate(values) if v == '' and 'Control.HasFocus(5011)' in c)
+        self.assertLess(values.index(films[0]), first_plain)
+        # a service's ranked row says the place without "TOP 10" (it lists twenty)
+        self.assertTrue(any(v == 'מקום $INFO[Container(5091).ListItem.Property(povil_rank)] היום' for _c, v in values))
+
+    def test_the_tile_in_focus_comes_further_forward_inside_its_room(self):
+        sys.path.insert(0, str(ROOT / 'tools/skin_onyx'))
+        try:
+            import gen_home as GH
+        finally:
+            sys.path.pop(0)
+        self.assertEqual(GH.FOCUS_ZOOM, {'poster': 108, 'landscape': 106, 'square': 106})
+        layout = re.search(r'<include name="POVIL_Item_poster">(.*?)</include>', self.includes, re.S).group(1)
+        self.assertIn('effect="zoom" start="100" end="108"', layout)
+        for kind, zoom in GH.FOCUS_ZOOM.items():
+            g = GH.GEOM[kind]
+            # the gold frame (the tile's own edge) stays inside the list's padding at full zoom
+            self.assertLessEqual(g['w'] * (zoom - 100) / 200.0, GH.PAD, kind)
+
+    def test_the_picture_is_darker_where_the_words_and_the_rows_stand(self):
+        shades = re.findall(r'<control type="image" description="(hero shade[^"]*|rows shade[^"]*)">\s*<left>[-\d]+</left>'
+                            r'<top>[-\d]+</top><width>\d+</width><height>\d+</height>\s*<texture([^>]*)>', self.home)
+        names = [name for name, _attr in shades]
+        self.assertEqual(names, ['hero shade', 'hero shade, near', 'rows shade', 'rows shade, near'])
+        self.assertEqual([attr.strip() for _n, attr in shades],
+                         ['', 'colordiffuse="8CFFFFFF"', '', 'colordiffuse="99FFFFFF"'])
+
+
 class TopOfTheList(unittest.TestCase):
     """povil_rtl: a flagged home row whose address says povil_top=N keeps the list's first N titles."""
 

@@ -139,9 +139,19 @@
 			<texture>povil/grad_right.png</texture>
 			<animation effect="fade" start="100" end="0" time="900" tween="sine" easing="inout" condition="Player.HasVideo + !String.IsEmpty(Window(home).Property(povil.tr.on)) + String.IsEqual(Window(home).Property(povil.tr.on),Window(home).Property(povil.tr.ask)) + String.IsEmpty(Window(home).Property(povil.tr.opening)) + Skin.TimerIsRunning(povil_trailer_shown) + !String.IsEqual(Window(home).Property(povil.tr.kept),Window(home).Property(povil.tr.ask)) + [[String.IsEqual(Skin.String(POVILTrailerFull),2) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),2) + System.IdleTime(2)] | [String.IsEqual(Skin.String(POVILTrailerFull),3) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),3) + System.IdleTime(3)] | [[String.IsEqual(Skin.String(POVILTrailerFull),4) | String.IsEmpty(Skin.String(POVILTrailerFull))] + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),4) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),6) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),6) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),8) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),8) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),12) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),12) + System.IdleTime(3)]]">Conditional</animation>
 		</control>
+		<control type="image" description="hero shade, near">
+			<left>900</left><top>-160</top><width>1020</width><height>1400</height>
+			<texture colordiffuse="8CFFFFFF">povil/grad_right.png</texture>
+			<animation effect="fade" start="100" end="0" time="900" tween="sine" easing="inout" condition="Player.HasVideo + !String.IsEmpty(Window(home).Property(povil.tr.on)) + String.IsEqual(Window(home).Property(povil.tr.on),Window(home).Property(povil.tr.ask)) + String.IsEmpty(Window(home).Property(povil.tr.opening)) + Skin.TimerIsRunning(povil_trailer_shown) + !String.IsEqual(Window(home).Property(povil.tr.kept),Window(home).Property(povil.tr.ask)) + [[String.IsEqual(Skin.String(POVILTrailerFull),2) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),2) + System.IdleTime(2)] | [String.IsEqual(Skin.String(POVILTrailerFull),3) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),3) + System.IdleTime(3)] | [[String.IsEqual(Skin.String(POVILTrailerFull),4) | String.IsEmpty(Skin.String(POVILTrailerFull))] + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),4) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),6) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),6) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),8) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),8) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),12) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),12) + System.IdleTime(3)]]">Conditional</animation>
+		</control>
 		<control type="image" description="rows shade">
 			<left>-320</left><top>330</top><width>2560</width><height>750</height>
 			<texture>povil/grad_bottom.png</texture>
+			<animation effect="fade" start="100" end="0" time="900" tween="sine" easing="inout" condition="Player.HasVideo + !String.IsEmpty(Window(home).Property(povil.tr.on)) + String.IsEqual(Window(home).Property(povil.tr.on),Window(home).Property(povil.tr.ask)) + String.IsEmpty(Window(home).Property(povil.tr.opening)) + Skin.TimerIsRunning(povil_trailer_shown) + !String.IsEqual(Window(home).Property(povil.tr.kept),Window(home).Property(povil.tr.ask)) + [[String.IsEqual(Skin.String(POVILTrailerFull),2) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),2) + System.IdleTime(2)] | [String.IsEqual(Skin.String(POVILTrailerFull),3) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),3) + System.IdleTime(3)] | [[String.IsEqual(Skin.String(POVILTrailerFull),4) | String.IsEmpty(Skin.String(POVILTrailerFull))] + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),4) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),6) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),6) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),8) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),8) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),12) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),12) + System.IdleTime(3)]]">Conditional</animation>
+		</control>
+		<control type="image" description="rows shade, near">
+			<left>-320</left><top>520</top><width>2560</width><height>560</height>
+			<texture colordiffuse="99FFFFFF">povil/grad_bottom.png</texture>
 			<animation effect="fade" start="100" end="0" time="900" tween="sine" easing="inout" condition="Player.HasVideo + !String.IsEmpty(Window(home).Property(povil.tr.on)) + String.IsEqual(Window(home).Property(povil.tr.on),Window(home).Property(povil.tr.ask)) + String.IsEmpty(Window(home).Property(povil.tr.opening)) + Skin.TimerIsRunning(povil_trailer_shown) + !String.IsEqual(Window(home).Property(povil.tr.kept),Window(home).Property(povil.tr.ask)) + [[String.IsEqual(Skin.String(POVILTrailerFull),2) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),2) + System.IdleTime(2)] | [String.IsEqual(Skin.String(POVILTrailerFull),3) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),3) + System.IdleTime(3)] | [[String.IsEqual(Skin.String(POVILTrailerFull),4) | String.IsEmpty(Skin.String(POVILTrailerFull))] + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),4) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),6) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),6) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),8) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),8) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerFull),12) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_trailer_shown),12) + System.IdleTime(3)]]">Conditional</animation>
 		</control>
 		<control type="image" description="top shade">
@@ -2439,7 +2449,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5012) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5012)]] | [Control.HasFocus(5013) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5013)]] | [Control.HasFocus(5014) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5014)]] | [Control.HasFocus(5015) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5015)]] | [Control.HasFocus(5016) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5016)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5011]</textcolor><label>$VAR[POVIL_SlotTitle_5011]</label>
 						<visible>Integer.IsGreater(Container(5011).NumItems,0) | $EXP[POVIL_Shows_5011_0] | $EXP[POVIL_Shows_5011_1]</visible>
 					</control>
@@ -2548,7 +2558,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5013) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5013)]] | [Control.HasFocus(5014) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5014)]] | [Control.HasFocus(5015) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5015)]] | [Control.HasFocus(5016) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5016)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5012]</textcolor><label>$VAR[POVIL_SlotTitle_5012]</label>
 						<visible>Integer.IsGreater(Container(5012).NumItems,0) | $EXP[POVIL_Shows_5012_0] | $EXP[POVIL_Shows_5012_1]</visible>
 					</control>
@@ -2657,7 +2667,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5014) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5014)]] | [Control.HasFocus(5015) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5015)]] | [Control.HasFocus(5016) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5016)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5013]</textcolor><label>$VAR[POVIL_SlotTitle_5013]</label>
 						<visible>Integer.IsGreater(Container(5013).NumItems,0) | $EXP[POVIL_Shows_5013_0] | $EXP[POVIL_Shows_5013_1]</visible>
 					</control>
@@ -2766,7 +2776,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5015) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5015)]] | [Control.HasFocus(5016) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5016)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5014]</textcolor><label>$VAR[POVIL_SlotTitle_5014]</label>
 						<visible>Integer.IsGreater(Container(5014).NumItems,0) | $EXP[POVIL_Shows_5014_0] | $EXP[POVIL_Shows_5014_1]</visible>
 					</control>
@@ -2875,7 +2885,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5016) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5016)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5015]</textcolor><label>$VAR[POVIL_SlotTitle_5015]</label>
 						<visible>Integer.IsGreater(Container(5015).NumItems,0) | $EXP[POVIL_Shows_5015_0] | $EXP[POVIL_Shows_5015_1]</visible>
 					</control>
@@ -2983,7 +2993,7 @@
 					<left>0</left><top>2010</top>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5016]</textcolor><label>$VAR[POVIL_SlotTitle_5016]</label>
 						<visible>Integer.IsGreater(Container(5016).NumItems,0) | $EXP[POVIL_Shows_5016_0] | $EXP[POVIL_Shows_5016_1]</visible>
 					</control>
@@ -3101,7 +3111,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5022) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5022)]] | [Control.HasFocus(5023) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5023)]] | [Control.HasFocus(5024) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5024)]] | [Control.HasFocus(5025) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5025)]] | [Control.HasFocus(5026) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5026)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5021]</textcolor><label>$VAR[POVIL_SlotTitle_5021]</label>
 						<visible>Integer.IsGreater(Container(5021).NumItems,0) | $EXP[POVIL_Shows_5021_0] | $EXP[POVIL_Shows_5021_1]</visible>
 					</control>
@@ -3210,7 +3220,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5023) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5023)]] | [Control.HasFocus(5024) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5024)]] | [Control.HasFocus(5025) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5025)]] | [Control.HasFocus(5026) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5026)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5022]</textcolor><label>$VAR[POVIL_SlotTitle_5022]</label>
 						<visible>Integer.IsGreater(Container(5022).NumItems,0) | $EXP[POVIL_Shows_5022_0] | $EXP[POVIL_Shows_5022_1]</visible>
 					</control>
@@ -3319,7 +3329,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5024) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5024)]] | [Control.HasFocus(5025) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5025)]] | [Control.HasFocus(5026) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5026)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5023]</textcolor><label>$VAR[POVIL_SlotTitle_5023]</label>
 						<visible>Integer.IsGreater(Container(5023).NumItems,0) | $EXP[POVIL_Shows_5023_0] | $EXP[POVIL_Shows_5023_1]</visible>
 					</control>
@@ -3428,7 +3438,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5025) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5025)]] | [Control.HasFocus(5026) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5026)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5024]</textcolor><label>$VAR[POVIL_SlotTitle_5024]</label>
 						<visible>Integer.IsGreater(Container(5024).NumItems,0) | $EXP[POVIL_Shows_5024_0] | $EXP[POVIL_Shows_5024_1]</visible>
 					</control>
@@ -3537,7 +3547,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5026) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5026)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5025]</textcolor><label>$VAR[POVIL_SlotTitle_5025]</label>
 						<visible>Integer.IsGreater(Container(5025).NumItems,0) | $EXP[POVIL_Shows_5025_0] | $EXP[POVIL_Shows_5025_1]</visible>
 					</control>
@@ -3645,7 +3655,7 @@
 					<left>0</left><top>2010</top>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5026]</textcolor><label>$VAR[POVIL_SlotTitle_5026]</label>
 						<visible>Integer.IsGreater(Container(5026).NumItems,0) | $EXP[POVIL_Shows_5026_0] | $EXP[POVIL_Shows_5026_1]</visible>
 					</control>
@@ -3760,7 +3770,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5032) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5032)]] | [Control.HasFocus(5033) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5033)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5031]</textcolor><label>קשת 12</label>
 					</control>
 					<control type="group" description="loading">
@@ -3816,7 +3826,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5033) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5033)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5032]</textcolor><label>רשת 13</label>
 					</control>
 					<control type="group" description="loading">
@@ -3865,7 +3875,7 @@
 					<left>0</left><top>764</top>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5033]</textcolor><label>כאן 11</label>
 					</control>
 					<control type="group" description="loading">
@@ -3927,7 +3937,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5042) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5042)]] | [Control.HasFocus(5043) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5043)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5041]</textcolor><label>ערוצים</label>
 					</control>
 					<control type="group" description="loading">
@@ -3976,7 +3986,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5043) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5043)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5042]</textcolor><label>רדיו</label>
 					</control>
 					<control type="group" description="loading">
@@ -4024,7 +4034,7 @@
 					<left>0</left><top>704</top>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5043]</textcolor><label>ערוצי ה-IPTV שלי</label>
 						<visible>Integer.IsGreater(Container(5043).NumItems,0)</visible>
 					</control>
@@ -4076,7 +4086,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5052) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5052)]] | [Control.HasFocus(5053) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5053)]] | [Control.HasFocus(5054) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5054)]] | [Control.HasFocus(5055) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5055)]] | [Control.HasFocus(5056) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5056)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5051]</textcolor><label>$VAR[POVIL_SlotTitle_5051]</label>
 						<visible>Integer.IsGreater(Container(5051).NumItems,0) | $EXP[POVIL_Shows_5051_0] | $EXP[POVIL_Shows_5051_1] | $EXP[POVIL_Shows_5051_2]</visible>
 					</control>
@@ -4168,7 +4178,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5053) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5053)]] | [Control.HasFocus(5054) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5054)]] | [Control.HasFocus(5055) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5055)]] | [Control.HasFocus(5056) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5056)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5052]</textcolor><label>$VAR[POVIL_SlotTitle_5052]</label>
 						<visible>Integer.IsGreater(Container(5052).NumItems,0) | $EXP[POVIL_Shows_5052_0] | $EXP[POVIL_Shows_5052_1] | $EXP[POVIL_Shows_5052_2]</visible>
 					</control>
@@ -4260,7 +4270,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5054) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5054)]] | [Control.HasFocus(5055) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5055)]] | [Control.HasFocus(5056) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5056)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5053]</textcolor><label>$VAR[POVIL_SlotTitle_5053]</label>
 						<visible>Integer.IsGreater(Container(5053).NumItems,0) | $EXP[POVIL_Shows_5053_0] | $EXP[POVIL_Shows_5053_1] | $EXP[POVIL_Shows_5053_2]</visible>
 					</control>
@@ -4352,7 +4362,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5055) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5055)]] | [Control.HasFocus(5056) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5056)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5054]</textcolor><label>$VAR[POVIL_SlotTitle_5054]</label>
 						<visible>Integer.IsGreater(Container(5054).NumItems,0) | $EXP[POVIL_Shows_5054_0] | $EXP[POVIL_Shows_5054_1] | $EXP[POVIL_Shows_5054_2]</visible>
 					</control>
@@ -4444,7 +4454,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5056) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5056)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5055]</textcolor><label>$VAR[POVIL_SlotTitle_5055]</label>
 						<visible>Integer.IsGreater(Container(5055).NumItems,0) | $EXP[POVIL_Shows_5055_0] | $EXP[POVIL_Shows_5055_1] | $EXP[POVIL_Shows_5055_2]</visible>
 					</control>
@@ -4535,7 +4545,7 @@
 					<left>0</left><top>2010</top>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5056]</textcolor><label>$VAR[POVIL_SlotTitle_5056]</label>
 						<visible>Integer.IsGreater(Container(5056).NumItems,0) | $EXP[POVIL_Shows_5056_0] | $EXP[POVIL_Shows_5056_1] | $EXP[POVIL_Shows_5056_2]</visible>
 					</control>
@@ -4638,7 +4648,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5062) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5062)]] | [Control.HasFocus(5063) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5063)]] | [Control.HasFocus(5064) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5064)]] | [Control.HasFocus(5065) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5065)]] | [Control.HasFocus(5066) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5066)]] | [Control.HasFocus(5067) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5067)]] | [Control.HasFocus(5068) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5068)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5061]</textcolor><label>$VAR[POVIL_SlotTitle_5061]</label>
 						<visible>Integer.IsGreater(Container(5061).NumItems,0)</visible>
 					</control>
@@ -4718,7 +4728,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5063) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5063)]] | [Control.HasFocus(5064) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5064)]] | [Control.HasFocus(5065) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5065)]] | [Control.HasFocus(5066) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5066)]] | [Control.HasFocus(5067) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5067)]] | [Control.HasFocus(5068) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5068)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5062]</textcolor><label>$VAR[POVIL_SlotTitle_5062]</label>
 						<visible>Integer.IsGreater(Container(5062).NumItems,0)</visible>
 					</control>
@@ -4798,7 +4808,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5064) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5064)]] | [Control.HasFocus(5065) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5065)]] | [Control.HasFocus(5066) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5066)]] | [Control.HasFocus(5067) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5067)]] | [Control.HasFocus(5068) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5068)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5063]</textcolor><label>$VAR[POVIL_SlotTitle_5063]</label>
 						<visible>Integer.IsGreater(Container(5063).NumItems,0)</visible>
 					</control>
@@ -4878,7 +4888,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5065) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5065)]] | [Control.HasFocus(5066) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5066)]] | [Control.HasFocus(5067) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5067)]] | [Control.HasFocus(5068) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5068)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5064]</textcolor><label>$VAR[POVIL_SlotTitle_5064]</label>
 						<visible>Integer.IsGreater(Container(5064).NumItems,0)</visible>
 					</control>
@@ -4958,7 +4968,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5066) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5066)]] | [Control.HasFocus(5067) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5067)]] | [Control.HasFocus(5068) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5068)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5065]</textcolor><label>$VAR[POVIL_SlotTitle_5065]</label>
 						<visible>Integer.IsGreater(Container(5065).NumItems,0)</visible>
 					</control>
@@ -5038,7 +5048,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5067) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5067)]] | [Control.HasFocus(5068) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5068)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5066]</textcolor><label>$VAR[POVIL_SlotTitle_5066]</label>
 						<visible>Integer.IsGreater(Container(5066).NumItems,0)</visible>
 					</control>
@@ -5118,7 +5128,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5068) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5068)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5067]</textcolor><label>$VAR[POVIL_SlotTitle_5067]</label>
 						<visible>Integer.IsGreater(Container(5067).NumItems,0)</visible>
 					</control>
@@ -5197,7 +5207,7 @@
 					<left>0</left><top>2814</top>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5068]</textcolor><label>$VAR[POVIL_SlotTitle_5068]</label>
 						<visible>Integer.IsGreater(Container(5068).NumItems,0)</visible>
 					</control>
@@ -5282,7 +5292,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5072) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5072)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5071]</textcolor><label>חיפושי סרטים אחרונים</label>
 						<visible>Integer.IsGreater(Container(5071).NumItems,0)</visible>
 					</control>
@@ -5324,7 +5334,7 @@
 					<animation effect="slide" end="0,-352" time="0" condition="![Integer.IsGreater(Container(5071).NumItems,0) | Container(5071).IsUpdating]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5072]</textcolor><label>חיפושי סדרות אחרונים</label>
 						<visible>Integer.IsGreater(Container(5072).NumItems,0)</visible>
 					</control>
@@ -5369,7 +5379,7 @@
 					<left>0</left><top>0</top>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5081]</textcolor><label>קיצורי דרך</label>
 					</control>
 					<control type="group" description="loading">
@@ -5575,7 +5585,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5092) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5092)]] | [Control.HasFocus(5093) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5093)]] | [Control.HasFocus(5094) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5094)]] | [Control.HasFocus(5095) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5095)]] | [Control.HasFocus(5096) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5096)]] | [Control.HasFocus(5097) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5097)]] | [Control.HasFocus(5098) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5098)]] | [Control.HasFocus(5099) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5099)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5091]</textcolor><label>$VAR[POVIL_HubTitle_0]</label>
 					</control>
 					<control type="group" description="loading">
@@ -5625,7 +5635,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5093) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5093)]] | [Control.HasFocus(5094) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5094)]] | [Control.HasFocus(5095) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5095)]] | [Control.HasFocus(5096) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5096)]] | [Control.HasFocus(5097) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5097)]] | [Control.HasFocus(5098) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5098)]] | [Control.HasFocus(5099) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5099)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5092]</textcolor><label>$VAR[POVIL_HubTitle_1]</label>
 					</control>
 					<control type="group" description="loading">
@@ -5682,7 +5692,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5094) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5094)]] | [Control.HasFocus(5095) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5095)]] | [Control.HasFocus(5096) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5096)]] | [Control.HasFocus(5097) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5097)]] | [Control.HasFocus(5098) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5098)]] | [Control.HasFocus(5099) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5099)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5093]</textcolor><label>$VAR[POVIL_HubTitle_2]</label>
 					</control>
 					<control type="group" description="loading">
@@ -5745,7 +5755,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5095) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5095)]] | [Control.HasFocus(5096) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5096)]] | [Control.HasFocus(5097) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5097)]] | [Control.HasFocus(5098) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5098)]] | [Control.HasFocus(5099) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5099)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5094]</textcolor><label>$VAR[POVIL_HubTitle_3]</label>
 					</control>
 					<control type="group" description="loading">
@@ -5802,7 +5812,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5096) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5096)]] | [Control.HasFocus(5097) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5097)]] | [Control.HasFocus(5098) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5098)]] | [Control.HasFocus(5099) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5099)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5095]</textcolor><label>$VAR[POVIL_HubTitle_4]</label>
 					</control>
 					<control type="group" description="loading">
@@ -5865,7 +5875,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5097) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5097)]] | [Control.HasFocus(5098) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5098)]] | [Control.HasFocus(5099) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5099)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5096]</textcolor><label>$VAR[POVIL_HubTitle_5]</label>
 					</control>
 					<control type="group" description="loading">
@@ -5922,7 +5932,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5098) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5098)]] | [Control.HasFocus(5099) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5099)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5097]</textcolor><label>$VAR[POVIL_HubTitle_6]</label>
 					</control>
 					<control type="group" description="loading">
@@ -5985,7 +5995,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5099) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5099)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5098]</textcolor><label>$VAR[POVIL_HubTitle_7]</label>
 					</control>
 					<control type="group" description="loading">
@@ -6041,7 +6051,7 @@
 					<left>0</left><top>3056</top>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5099]</textcolor><label>$VAR[POVIL_HubTitle_8]</label>
 					</control>
 					<control type="group" description="loading">
@@ -6110,7 +6120,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5102) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5102)]] | [Control.HasFocus(5103) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5103)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5101]</textcolor><label>הפרק הבא</label>
 						<visible>Integer.IsGreater(Container(5101).NumItems,0)</visible>
 					</control>
@@ -6155,7 +6165,7 @@
 					<animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5103) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5103)]]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5102]</textcolor><label>סרטים שהתחלתם</label>
 						<visible>Integer.IsGreater(Container(5102).NumItems,0)</visible>
 					</control>
@@ -6200,7 +6210,7 @@
 					<animation effect="slide" end="0,-362" time="0" condition="![Integer.IsGreater(Container(5102).NumItems,0) | Container(5102).IsUpdating]">Conditional</animation>
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
-						<font>povil_row</font><align>right</align><aligny>center</aligny>
+						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
 						<textcolor>$VAR[POVIL_RowTitleColor_5103]</textcolor><label>פרקים שהתחלתם</label>
 						<visible>Integer.IsGreater(Container(5103).NumItems,0)</visible>
 					</control>
