@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-05T09:45:59Z",
+  "generated": "2026-12-05T10:39:10Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -46,13 +46,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR yellow]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.57",
+      "version": "0.5.58",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.57.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.57.zip",
-      "size": 2736247,
-      "sha256": "e81f07bdd5cd31eb60f5fe639841c1ab0d66a44f628ced7ccba088f1bafed6b7",
-      "updated": "2026-12-04T22:48:28Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.58.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.58.zip",
+      "size": 2738410,
+      "sha256": "722a2f7502398d024267e0b0ada8d46821966c6f98b3419991580b61c2e10018",
+      "updated": "2026-12-05T10:39:10Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
@@ -200,13 +200,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Kodi POV IL - Onyx",
-      "version": "1.0.42",
+      "version": "1.0.43",
       "type": "skin",
-      "filename": "skin.povil.onyx-1.0.42.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-1.0.42.zip",
-      "size": 3203166,
-      "sha256": "01800d0960b799a332a1e96d8603af9a9151fdc53940fba30187c448aa153db0",
-      "updated": "2026-12-05T09:45:59Z"
+      "filename": "skin.povil.onyx-1.0.43.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-1.0.43.zip",
+      "size": 3205303,
+      "sha256": "136f1e2feb786244c2de9862fb424a78fbe78ef35429a311c2bf2beab7744749",
+      "updated": "2026-12-05T10:39:10Z"
     }
   }
 }
