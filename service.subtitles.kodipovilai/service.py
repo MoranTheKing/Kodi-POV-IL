@@ -1475,10 +1475,11 @@ def _maybe_patch_umbrella_language():
     try:
         from resources.lib import kodi_playlist_timeout_patcher
         st = kodi_playlist_timeout_patcher.ensure_patched()
-        if st in ('patched', 'created'):
+        if st in ('patched', 'created', 'moved'):
             kodi_utils.log(
                 'kodi_playlist_timeout_patcher: ' + st, level='INFO')
-        elif st in ('unmatched', 'bad_xml', 'write_failed', 'read_failed'):
+        elif st in ('unmatched', 'bad_xml', 'write_failed', 'read_failed',
+                    'move_failed'):
             kodi_utils.log(
                 'kodi_playlist_timeout_patcher: ' + st, level='WARNING')
     except Exception as e:
