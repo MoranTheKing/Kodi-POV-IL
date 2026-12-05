@@ -1,3 +1,6 @@
+0.5.62
+- "השנה שלך בבילד" (year_review.py, mode=year_review): the year's films, episodes, series and hours, the series watched most, the busiest month, the genre and the first film -- from POV's watched.db and traktcache.db (each title once) and its metacache.db, read-only, on the device. Onyx 1.0.52 shows it in its own window; another skin gets the numbers as text. Dates are read by hand: Kodi's Python fails datetime.strptime from the second run in one interpreter (the second open said "nothing watched" in the QA Kodi).
+
 0.5.61
 - The Wizard's name in Kodi's add-on lists in the build's gold (it was pure yellow, the last of the old colours; the menus went gold and white in 0.5.59).
 

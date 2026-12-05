@@ -27,6 +27,8 @@ FONTS = [
     # the marquee look (the owner's choice, Dec 2026): bold names over the rows; the hero's own name (when a
     # title has no logo) and the top bar went a weight up with it (povil_hero was Light 66, povil_tab Medium)
     ('povil_row_title', B, 31),
+    # the numbers of the viewer's year (gen_year.py)
+    ('povil_rank_small', B, 96),
 ]
 ARIAL = {'Heebo-Regular.ttf': ('arial.ttf', ''), 'Heebo-Medium.ttf': ('arial.ttf', ''),
          'Heebo-Light.ttf': ('arial.ttf', ''), 'Heebo-SemiBold.ttf': ('arial.ttf', 'bold'),

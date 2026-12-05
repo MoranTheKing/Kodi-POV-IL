@@ -474,7 +474,10 @@ TABS = [
                ('פרקים שהתחלתם', pov_mode('build_in_progress_episode'), 'landscape', True)],
          chips=[('סדרות שהתחלתם', videos(pov_tv('in_progress_tvshows'))),
                 ('כל הסרטים שהתחלתם', videos(pov_movies('in_progress_movies'))),
-                ('כל הפרקים הבאים', videos(pov_mode('build_next_episode')))]),
+                ('כל הפרקים הבאים', videos(pov_mode('build_next_episode'))),
+                # the viewer's year in numbers (the Wizard's year_review.py, the skin's window 1170 -- gen_year.py;
+                # the owner's pick of the ideas, Dec 2026); only while the Wizard is enabled
+                ('השנה שלך בבילד', plugin_run(WIZARD + '?mode=year_review'), WIZARD_ON)]),
 ]
 
 # The build's Wizard is installed. Onyx also runs on a Kodi without it (a viewer, Nov 2026: Onyx alone on his CoreELEC

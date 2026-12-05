@@ -1,3 +1,6 @@
+[B]Kodi POV IL - Onyx 1.0.52[/B]
+- "השנה שלך בבילד": a new button on the continue-watching screen opens your year in numbers -- the year in giant numerals, films, episodes, series and hours of watching coming up one after the other, the year's series with its poster and its picture behind everything, the busiest month, your genre and the first film of the year. It is read on the box from what POV remembers watching in this profile; nothing is sent anywhere. With the build's Wizard 0.5.62; hidden without the Wizard. Checked in the QA Kodi with test views.
+
 [B]Kodi POV IL - Onyx 1.0.51[/B]
 - The inner screens in the home's look. Kodi's TV channels window: the channels on the right, each with its logo in a rounded tile, its number in gold and what is on now, the gold frame on the channel in focus; on the left one card of that channel -- the picture that plays or its logo, what is on now with its times and a bar of how far it is, its words, and what comes next. The add-on browser: its list as the build's other lists, a card of the add-on in focus with its summary, and its side menu (sort, updates, settings, search) as the home's buttons. Checked in the QA Kodi with IPTV Simple and in the add-on browser.
 
