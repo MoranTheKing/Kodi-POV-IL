@@ -32,6 +32,8 @@ FALLBACK = {
              'settings': {'label': 'הגדרות', 'width': 146, 'always': True},
              'own1': {'label': '', 'width': 140}, 'own2': {'label': '', 'width': 140}},
     'chips': {}, 'own_chips': 6}
+# (the same words as custom_rows.ADDON_LIST: a row's source offers it too)
+ADDON_LIST = 'רשימה מתוך תוסף (למשל ב-POV)'
 
 
 def menu(read_file=None):
@@ -150,15 +152,22 @@ def clean_name(name, default):
 
 # ---------------------------------------------------------------- what a chip or a button does
 def pick_target(dialog, rpc, heading='מה הכפתור יפתח?'):
-    """{'path': folder} (opened in the Videos window) or {'cmd': builtin} -- or None."""
-    kinds =['ספריית הווידאו של קודי או תיקייה', 'מועדף של קודי', 'הפעלת תוסף או תוכנה', 'ספריית המוזיקה או תיקיית מוזיקה',
-             'טלוויזיה חיה ורדיו', 'כתובת או פקודה ידנית']
+    """{'path': folder} (opened in the Videos window) or {'cmd': builtin} -- or None. A list inside an add-on (a
+    viewer, Dec 2026: "my series list in POV", custom_rows.addon_list) stands right after the add-on itself."""
+    kinds = ['ספריית הווידאו של קודי או תיקייה', 'מועדף של קודי', 'הפעלת תוסף או תוכנה', ADDON_LIST,
+             'ספריית המוזיקה או תיקיית מוזיקה', 'טלוויזיה חיה ורדיו', 'כתובת או פקודה ידנית']
     k = dialog.select(heading, kinds)
     if k < 0:
         return None
+    if kinds[k] == ADDON_LIST:
+        from resources.libs import custom_rows
+        found = custom_rows.addon_list(dialog, rpc)
+        return {'path': found[0], 'name': found[1]} if found else None
+    if k > 3:
+        k -= 1              # (the kinds below the add-on's lists keep their numbers)
     if k == 0:
         from resources.libs import custom_rows
-        path = custom_rows.pick_source(dialog, 'הכפתור', favourites=False)
+        path = custom_rows.pick_source(dialog, 'הכפתור', favourites=False, addon_lists=False, rpc=rpc)
         return {'path': path} if path else None
     if k == 1:
         favs = favourites(rpc)
