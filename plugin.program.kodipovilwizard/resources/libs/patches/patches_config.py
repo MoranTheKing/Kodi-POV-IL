@@ -2,6 +2,23 @@
 
 # Registry schema for Engine v2 patches
 PATCH_CONFIG = [
+    # Otaku's start-up threads wait two minutes (patches/otaku_quiet_start.py; Wizard 0.5.67): Kodi updating Otaku at start
+    # stopped its busy service ("let's kill it") and Kodi froze -- the owner and many viewers, 5 Dec 2026. Optional: an
+    # Otaku whose service file changed is left as it is and never holds a fresh install up.
+    {'id': 'otaku_quiet_start', 'name': "Otaku's start-up prefetches wait until Kodi's update check is past",
+     'addon_id': 'plugin.video.otaku', 'enabled': True, 'optional': True,
+     'target_file': 'service.py', 'marker': '# WIZARD_OTAKU_QUIET_START_v1',
+     'anchor': '    threading.Thread(target=retry_pending_updates, daemon=True).start()', 'action': 'prepend_before',
+     'hook': ("    try:\n"
+              "        import sys, xbmcvfs\n"
+              "        _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "        if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
+              "        import otaku_quiet_start\n"
+              "        retry_pending_updates = otaku_quiet_start.later(retry_pending_updates)\n"
+              "        prefetch_watchlist = otaku_quiet_start.later(prefetch_watchlist)\n"
+              "        prefetch_calendar = otaku_quiet_start.later(prefetch_calendar)\n"
+              "    except Exception:\n"
+              "        pass\n")},
     # Right-to-left rows for skin.povil.onyx: first thing in each entry script,
     # ahead of the saved-list blocks, so a saved list is reversed the same way.
     {'id': 'pov_rtl_rows', 'name': 'Right-to-left rows for the Onyx skin',

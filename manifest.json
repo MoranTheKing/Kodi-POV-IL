@@ -3,25 +3,25 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-05T20:15:32Z",
+  "generated": "2026-12-05T20:32:54Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
-    "version": "6.12.03",
-    "filename": "plugin.video.pov-6.12.03.zip",
-    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.12.03.zip",
-    "size": 799812,
-    "sha256": "c8006de6838124f07e7590f08a286379ff861ad6f9365c10f46aaf4d829aa141",
-    "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.12.03.zip"
+    "version": "6.12.04",
+    "filename": "plugin.video.pov-6.12.04.zip",
+    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.12.04.zip",
+    "size": 799719,
+    "sha256": "d75a9c53d691972a4c6ea74cf2d31c7a78e1552b25d95f6cf21a1cc936376eb1",
+    "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.12.04.zip"
   },
   "umbrella_pin": {
     "id": "plugin.video.umbrella",
-    "version": "6.8.03",
-    "filename": "plugin.video.umbrella-6.8.03.zip",
-    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.umbrella-6.8.03.zip",
-    "size": 14261355,
-    "sha256": "df2961e7e8f90f0eb2294c7adfce785b28de011b462835ce71066992533ee63c",
-    "upstream_zip": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.03.zip"
+    "version": "6.8.04",
+    "filename": "plugin.video.umbrella-6.8.04.zip",
+    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.umbrella-6.8.04.zip",
+    "size": 14261828,
+    "sha256": "f1a599721c53d6c35c180734d5d004461979833c7f8b397e69aa617892eb1da4",
+    "upstream_zip": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.04.zip"
   },
   "config": {
     "config_version": "2.0.12",
@@ -46,13 +46,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.65",
+      "version": "0.5.66",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.65.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.65.zip",
-      "size": 2760366,
-      "sha256": "f112a2b575befbb796eb54be6049b2d30d3e4dd415fd8f65a82d1821b2183b61",
-      "updated": "2026-12-05T20:15:32Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.66.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.66.zip",
+      "size": 2761036,
+      "sha256": "f46f15e383096d359369a21116bba59dffeaae9cd4fcac21afd5e8f4cb9a55df",
+      "updated": "2026-12-05T20:30:53Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
