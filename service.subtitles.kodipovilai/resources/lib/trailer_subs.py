@@ -867,8 +867,11 @@ def share(job, cues):
 # ---------------------------------------------------------------- the device, once a day
 def say_seen(now=None):
     """Once a UTC day: this device to the pool's dashboard -- whether it keeps its lists in sync through its own Google
-    Drive (the Wizard's cloud sync) and runs Onyx. The owner, 20 Nov 2026: "how many have connected to the syncs" --
-    their Drives are theirs alone, nothing else could tell. The install's anonymous id only (as every pool request)."""
+    Drive (the Wizard's cloud sync), runs Onyx, and which skin it shows (0.3.117: the dashboard's devices per skin over
+    time -- the owner, 5 Dec 2026: "how many are active in the build and in each skin over time"; the skin's add-on id
+    rides in this same daily request, nothing more is sent). The owner, 20 Nov 2026: "how many have connected to the
+    syncs" -- their Drives are theirs alone, nothing else could tell. The install's anonymous id only (as every pool
+    request)."""
     try:
         day = time.strftime('%Y%m%d', time.gmtime(now or time.time()))
         with _LOCK:
@@ -886,7 +889,8 @@ def say_seen(now=None):
             data = _load()
             data['seen_day'] = day
             _save(data)
-        status, answer = pool.say_seen({'sync': os.path.isfile(tokens), 'onyx': xbmc.getSkinDir() == 'skin.povil.onyx'})
+        skin = xbmc.getSkinDir()
+        status, answer = pool.say_seen({'sync': os.path.isfile(tokens), 'onyx': skin == 'skin.povil.onyx', 'skin': skin})
         return status == 200 and bool((answer or {}).get('ok'))
     except Exception:
         pass
