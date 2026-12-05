@@ -120,6 +120,67 @@ class BoldAndDark(unittest.TestCase):
                          ['', 'colordiffuse="8CFFFFFF"', '', 'colordiffuse="99FFFFFF"'])
 
 
+class HeroButtons(unittest.TestCase):
+    """Onyx 1.0.49, the third part: "play" and "more information" under the title, at the head of the chips' row on
+    the films', the series' and the kids' screens. They act on the first row's title -- the one the hero shows while
+    the focus is above the rows. QA Kodi: Down from the tab lands on "ניגון", Left goes to "מידע נוסף" and on to
+    Netflix, Up from the row comes back to "ניגון"; "מידע נוסף" opened the information screen of the row's title."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / 'tools/skin_onyx'))
+        try:
+            import gen_home as GH
+        finally:
+            sys.path.pop(0)
+        self.H = GH
+        self.home = ET.parse(str(XML / 'Home.xml')).getroot()
+        self.by_id = {c.get('id'): c for c in self.home.iter('control') if c.get('id')}
+
+    def test_two_buttons_at_the_rows_right_end_on_three_screens(self):
+        H = self.H
+        self.assertEqual(sorted(H.HERO_BUTTONS), ['kids', 'movies', 'tv'])
+        chips = self.by_id['9100']
+        order = [c.get('id') for c in chips.findall('control') if c.get('id')]
+        for ti, tab in enumerate(H.TABS):
+            if tab['id'] not in H.HERO_BUTTONS:
+                continue
+            play, info = str(H.hero_button(ti, 0)), str(H.hero_button(ti, 1))
+            row = str(H.row_id(ti, 0))
+            self.assertEqual(self.by_id[play].findtext('label'), H.HERO_BUTTONS[tab['id']])
+            self.assertEqual(self.by_id[info].findtext('label'), 'מידע נוסף')
+            self.assertEqual([o.text for o in self.by_id[play].findall('onclick')], ['SetFocus(%s)' % row, 'Action(Select)'])
+            self.assertEqual([o.text for o in self.by_id[info].findall('onclick')], ['SetFocus(%s)' % row, 'Action(Info)'])
+            # never on an empty or loading row: the list would not take the focus, and the press that follows
+            # would press the button itself, again and again (review of 1.0.49)
+            for button in (play, info):
+                for click in self.by_id[button].findall('onclick'):
+                    cond = click.get('condition') or ''
+                    self.assertTrue(cond.startswith('Integer.IsGreater(Container(%s).NumItems,0) + '
+                                                    '!Container(%s).IsUpdating + ![' % (row, row)), button)
+            for button in (play, info):
+                self.assertEqual(self.by_id[button].findtext('ondown'), row)
+                self.assertIn('POVIL_TabButton_%s' % tab['id'], self.by_id[button].findtext('onup'))
+            # XML order is left to right: the information button, then play -- the last of the screen's controls
+            self.assertEqual(order.index(play), order.index(info) + 1)
+            mine = [o for o in order if (self.by_id[o].findtext('visible') or '').startswith(H.tab_cond(tab))]
+            self.assertEqual(mine[-1], play, tab['id'])
+
+    def test_the_rows_and_the_tabs_land_on_play(self):
+        text = (XML / 'Includes_POVIL_Home.xml').read_text(encoding='utf-8')
+        for ti, tab in enumerate(self.H.TABS):
+            if tab['id'] in self.H.HERO_BUTTONS:
+                body = re.search(r'<variable name="POVIL_FirstChip_%s">(.*?)</variable>' % tab['id'], text, re.S).group(1)
+                self.assertEqual(re.findall(r'<value(?: condition="[^"]*")?>(\d+)</value>', body)[0],
+                                 str(self.H.hero_button(ti, 0)))
+                self.assertTrue(body.lstrip().startswith('<value>'), 'always: the button is always there')
+
+    def test_the_ids_are_the_buttons_alone(self):
+        ids = [c.get('id') for c in self.home.iter('control') if c.get('id')]
+        for ti, tab in enumerate(self.H.TABS):
+            for n in (0, 1):
+                self.assertEqual(ids.count(str(self.H.hero_button(ti, n))), 1 if tab['id'] in self.H.HERO_BUTTONS else 0)
+
+
 class TopOfTheList(unittest.TestCase):
     """povil_rtl: a flagged home row whose address says povil_top=N keeps the list's first N titles."""
 

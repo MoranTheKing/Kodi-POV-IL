@@ -936,6 +936,36 @@
 					<ondown>5011</ondown>
 					<visible>String.IsEqual(Window(home).Property(povil.tab),movies) + [!String.IsEmpty(Skin.String(POVILChip_movies_1_path)) | !String.IsEmpty(Skin.String(POVILChip_movies_1_cmd))] + [String.IsEqual(Skin.String(POVILChip_movies_1_at),start)]</visible>
 				</control>
+				<control type="button" id="9561" description="hero button">
+					<width>auto</width><height>48</height><textoffsetx>36</textoffsetx>
+					<font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>
+					<textcolor>povil_white</textcolor><focusedcolor>povil_ink</focusedcolor>
+					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus>
+					<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
+					<label>מידע נוסף</label>
+					<onclick condition="Integer.IsGreater(Container(5011).NumItems,0) + !Container(5011).IsUpdating + ![!Container(5011).IsUpdating + Integer.IsGreater(Container(5011).NumItems,1) + Integer.IsEqual(Container(5011).CurrentItem,1) + String.IsEqual(Container(5011).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5011).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5011))]">SetFocus(5011)</onclick>
+					<onclick condition="Integer.IsGreater(Container(5011).NumItems,0) + !Container(5011).IsUpdating + ![!Container(5011).IsUpdating + Integer.IsGreater(Container(5011).NumItems,1) + Integer.IsEqual(Container(5011).CurrentItem,1) + String.IsEqual(Container(5011).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5011).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5011))]">Action(Info)</onclick>
+					<onfocus>SetProperty(povil.tab,movies,home)</onfocus>
+					<onfocus>SetProperty(povil.focus,9561,home)</onfocus>
+					<onup>SetFocus($VAR[POVIL_TabButton_movies])</onup>
+					<ondown>5011</ondown>
+					<visible>String.IsEqual(Window(home).Property(povil.tab),movies)</visible>
+				</control>
+				<control type="button" id="9560" description="hero button">
+					<width>auto</width><height>48</height><textoffsetx>36</textoffsetx>
+					<font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>
+					<textcolor>povil_ink</textcolor><focusedcolor>povil_ink</focusedcolor>
+					<texturenofocus border="24" colordiffuse="FFF5F2EC">povil/pill48.png</texturenofocus>
+					<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
+					<label>ניגון</label>
+					<onclick condition="Integer.IsGreater(Container(5011).NumItems,0) + !Container(5011).IsUpdating + ![!Container(5011).IsUpdating + Integer.IsGreater(Container(5011).NumItems,1) + Integer.IsEqual(Container(5011).CurrentItem,1) + String.IsEqual(Container(5011).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5011).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5011))]">SetFocus(5011)</onclick>
+					<onclick condition="Integer.IsGreater(Container(5011).NumItems,0) + !Container(5011).IsUpdating + ![!Container(5011).IsUpdating + Integer.IsGreater(Container(5011).NumItems,1) + Integer.IsEqual(Container(5011).CurrentItem,1) + String.IsEqual(Container(5011).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5011).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5011))]">Action(Select)</onclick>
+					<onfocus>SetProperty(povil.tab,movies,home)</onfocus>
+					<onfocus>SetProperty(povil.focus,9560,home)</onfocus>
+					<onup>SetFocus($VAR[POVIL_TabButton_movies])</onup>
+					<ondown>5011</ondown>
+					<visible>String.IsEqual(Window(home).Property(povil.tab),movies)</visible>
+				</control>
 				<control type="button" id="9275">
 					<width>auto</width><height>48</height><textoffsetx>28</textoffsetx>
 					<font>povil_chip_home</font><align>center</align><aligny>center</aligny>
@@ -1420,6 +1450,36 @@
 					<ondown>5021</ondown>
 					<visible>String.IsEqual(Window(home).Property(povil.tab),tv) + [!String.IsEmpty(Skin.String(POVILChip_tv_1_path)) | !String.IsEmpty(Skin.String(POVILChip_tv_1_cmd))] + [String.IsEqual(Skin.String(POVILChip_tv_1_at),start)]</visible>
 				</control>
+				<control type="button" id="9563" description="hero button">
+					<width>auto</width><height>48</height><textoffsetx>36</textoffsetx>
+					<font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>
+					<textcolor>povil_white</textcolor><focusedcolor>povil_ink</focusedcolor>
+					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus>
+					<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
+					<label>מידע נוסף</label>
+					<onclick condition="Integer.IsGreater(Container(5021).NumItems,0) + !Container(5021).IsUpdating + ![!Container(5021).IsUpdating + Integer.IsGreater(Container(5021).NumItems,1) + Integer.IsEqual(Container(5021).CurrentItem,1) + String.IsEqual(Container(5021).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5021).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5021))]">SetFocus(5021)</onclick>
+					<onclick condition="Integer.IsGreater(Container(5021).NumItems,0) + !Container(5021).IsUpdating + ![!Container(5021).IsUpdating + Integer.IsGreater(Container(5021).NumItems,1) + Integer.IsEqual(Container(5021).CurrentItem,1) + String.IsEqual(Container(5021).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5021).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5021))]">Action(Info)</onclick>
+					<onfocus>SetProperty(povil.tab,tv,home)</onfocus>
+					<onfocus>SetProperty(povil.focus,9563,home)</onfocus>
+					<onup>SetFocus($VAR[POVIL_TabButton_tv])</onup>
+					<ondown>5021</ondown>
+					<visible>String.IsEqual(Window(home).Property(povil.tab),tv)</visible>
+				</control>
+				<control type="button" id="9562" description="hero button">
+					<width>auto</width><height>48</height><textoffsetx>36</textoffsetx>
+					<font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>
+					<textcolor>povil_ink</textcolor><focusedcolor>povil_ink</focusedcolor>
+					<texturenofocus border="24" colordiffuse="FFF5F2EC">povil/pill48.png</texturenofocus>
+					<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
+					<label>לצפייה</label>
+					<onclick condition="Integer.IsGreater(Container(5021).NumItems,0) + !Container(5021).IsUpdating + ![!Container(5021).IsUpdating + Integer.IsGreater(Container(5021).NumItems,1) + Integer.IsEqual(Container(5021).CurrentItem,1) + String.IsEqual(Container(5021).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5021).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5021))]">SetFocus(5021)</onclick>
+					<onclick condition="Integer.IsGreater(Container(5021).NumItems,0) + !Container(5021).IsUpdating + ![!Container(5021).IsUpdating + Integer.IsGreater(Container(5021).NumItems,1) + Integer.IsEqual(Container(5021).CurrentItem,1) + String.IsEqual(Container(5021).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5021).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5021))]">Action(Select)</onclick>
+					<onfocus>SetProperty(povil.tab,tv,home)</onfocus>
+					<onfocus>SetProperty(povil.focus,9562,home)</onfocus>
+					<onup>SetFocus($VAR[POVIL_TabButton_tv])</onup>
+					<ondown>5021</ondown>
+					<visible>String.IsEqual(Window(home).Property(povil.tab),tv)</visible>
+				</control>
 				<control type="button" id="9143">
 					<width>auto</width><height>48</height><textoffsetx>28</textoffsetx>
 					<font>povil_chip_home</font><align>center</align><aligny>center</aligny>
@@ -1893,6 +1953,36 @@
 					<onup>SetFocus($VAR[POVIL_TabButton_kids])</onup>
 					<ondown>5051</ondown>
 					<visible>String.IsEqual(Window(home).Property(povil.tab),kids) + [!String.IsEmpty(Skin.String(POVILChip_kids_1_path)) | !String.IsEmpty(Skin.String(POVILChip_kids_1_cmd))] + [String.IsEqual(Skin.String(POVILChip_kids_1_at),start)]</visible>
+				</control>
+				<control type="button" id="9569" description="hero button">
+					<width>auto</width><height>48</height><textoffsetx>36</textoffsetx>
+					<font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>
+					<textcolor>povil_white</textcolor><focusedcolor>povil_ink</focusedcolor>
+					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus>
+					<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
+					<label>מידע נוסף</label>
+					<onclick condition="Integer.IsGreater(Container(5051).NumItems,0) + !Container(5051).IsUpdating + ![!Container(5051).IsUpdating + Integer.IsGreater(Container(5051).NumItems,1) + Integer.IsEqual(Container(5051).CurrentItem,1) + String.IsEqual(Container(5051).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5051).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5051))]">SetFocus(5051)</onclick>
+					<onclick condition="Integer.IsGreater(Container(5051).NumItems,0) + !Container(5051).IsUpdating + ![!Container(5051).IsUpdating + Integer.IsGreater(Container(5051).NumItems,1) + Integer.IsEqual(Container(5051).CurrentItem,1) + String.IsEqual(Container(5051).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5051).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5051))]">Action(Info)</onclick>
+					<onfocus>SetProperty(povil.tab,kids,home)</onfocus>
+					<onfocus>SetProperty(povil.focus,9569,home)</onfocus>
+					<onup>SetFocus($VAR[POVIL_TabButton_kids])</onup>
+					<ondown>5051</ondown>
+					<visible>String.IsEqual(Window(home).Property(povil.tab),kids)</visible>
+				</control>
+				<control type="button" id="9568" description="hero button">
+					<width>auto</width><height>48</height><textoffsetx>36</textoffsetx>
+					<font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>
+					<textcolor>povil_ink</textcolor><focusedcolor>povil_ink</focusedcolor>
+					<texturenofocus border="24" colordiffuse="FFF5F2EC">povil/pill48.png</texturenofocus>
+					<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
+					<label>ניגון</label>
+					<onclick condition="Integer.IsGreater(Container(5051).NumItems,0) + !Container(5051).IsUpdating + ![!Container(5051).IsUpdating + Integer.IsGreater(Container(5051).NumItems,1) + Integer.IsEqual(Container(5051).CurrentItem,1) + String.IsEqual(Container(5051).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5051).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5051))]">SetFocus(5051)</onclick>
+					<onclick condition="Integer.IsGreater(Container(5051).NumItems,0) + !Container(5051).IsUpdating + ![!Container(5051).IsUpdating + Integer.IsGreater(Container(5051).NumItems,1) + Integer.IsEqual(Container(5051).CurrentItem,1) + String.IsEqual(Container(5051).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5051).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5051))]">Action(Select)</onclick>
+					<onfocus>SetProperty(povil.tab,kids,home)</onfocus>
+					<onfocus>SetProperty(povil.focus,9568,home)</onfocus>
+					<onup>SetFocus($VAR[POVIL_TabButton_kids])</onup>
+					<ondown>5051</ondown>
+					<visible>String.IsEqual(Window(home).Property(povil.tab),kids)</visible>
 				</control>
 				<control type="button" id="9347">
 					<width>auto</width><height>48</height><textoffsetx>28</textoffsetx>

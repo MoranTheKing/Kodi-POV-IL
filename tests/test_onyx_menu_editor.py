@@ -85,6 +85,9 @@ class BarTests(unittest.TestCase):
         ti = [t['id'] for t in H.TABS].index('movies')
         first = variable('POVIL_FirstChip_movies')
         values = re.findall(r'<value(?: condition="([^"]*)")?>(\d+)</value>', first)
+        # (Onyx 1.0.49: the hero's play button stands before every chip on the films' screen, always)
+        self.assertEqual(values[0], ('', str(H.hero_button(ti, 0))))
+        values = values[1:]
         # the viewer's at the start first, then Netflix (unless he hid it) ...
         self.assertEqual(int(values[0][1]), H.custom_chip_id(ti, 1, 'start'))
         netflix = [v for v in values if int(v[1]) == H.chip_ids(ti, H.TABS[ti])[0]][0]
