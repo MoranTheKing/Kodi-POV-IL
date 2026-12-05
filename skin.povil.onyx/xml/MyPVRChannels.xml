@@ -285,5 +285,6 @@
 			</control>
 		</control>
 		<include>PVRSideBlade</include>
+		<control type="label" id="29"><left>-2000</left><top>0</top><width>10</width><height>10</height><label></label></control>
 	</controls>
 </window>

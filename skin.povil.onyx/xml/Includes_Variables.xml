@@ -562,7 +562,8 @@
 		<value condition="Window.IsActive(TVSearch)">$LOCALIZE[137]</value>
 		<value condition="Window.IsVisible(MyPVRTimers.xml)">$LOCALIZE[19040]</value>
 		<value condition="Window.IsVisible(MyPVRRecordings.xml)">$LOCALIZE[20007]</value>
-		<value condition="Window.IsVisible(MyPVRChannels.xml)">$LOCALIZE[10700] ($INFO[Container.FolderName])</value>
+		<value condition="Window.IsActive(RadioChannels)">$LOCALIZE[10705]$INFO[Control.GetLabel(29), (,)]</value>
+		<value condition="Window.IsVisible(MyPVRChannels.xml)">$LOCALIZE[10700]$INFO[Control.GetLabel(29), (,)]</value>
 		<value condition="Window.IsVisible(MyPVRGuide.xml)">$LOCALIZE[10702] ($INFO[Control.GetLabel(30)])</value>
 		<value>$INFO[Container.FolderName]</value>
 	</variable>

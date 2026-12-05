@@ -235,6 +235,19 @@ EDITS = [
     ('Includes_Variables.xml',
      '\t\t<value condition="Skin.HasSetting(MenuOff)">MenuOff</value>' + NL + '\t\t<value>MenuMedLow</value>',
      '\t\t<value condition="Skin.HasSetting(MenuOff)">MenuOff</value>' + NL + '\t\t<value>povil_panel</value>'),
+    # Kodi's TV channels window: its heading named the channel group by the folder's name, which Kodi 21 writes with
+    # the group's client id -- "ערוצי טלוויזיה (כל הערוצים@-1)" (QA Kodi, Dec 2026, IPTV Simple). The group's own name
+    # is the label Kodi gives control 29 in that window (Estuary reads it so); Onyx had no control 29 there. The radio
+    # channels (the same window file) are named so, not "TV channels".
+    ('Includes_Variables.xml',
+     '\t\t<value condition="Window.IsVisible(MyPVRChannels.xml)">$LOCALIZE[10700] ($INFO[Container.FolderName])</value>',
+     '\t\t<value condition="Window.IsActive(RadioChannels)">$LOCALIZE[10705]$INFO[Control.GetLabel(29), (,)]</value>' + NL +
+     '\t\t<value condition="Window.IsVisible(MyPVRChannels.xml)">$LOCALIZE[10700]$INFO[Control.GetLabel(29), (,)]</value>'),
+    ('MyPVRChannels.xml',
+     '\t\t<include>PVRSideBlade</include>' + NL + '\t</controls>',
+     '\t\t<include>PVRSideBlade</include>' + NL +
+     '\t\t<control type="label" id="29"><left>-2000</left><top>0</top><width>10</width><height>10</height><label></label></control>' +
+     NL + '\t</controls>'),
 ]
 
 
