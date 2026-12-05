@@ -814,6 +814,20 @@ def first_chip(ti, tab):
     return 'SetFocus($VAR[POVIL_FirstChip_%s])' % tab['id']
 
 
+# The hero's two buttons (the marquee look the owner chose, Dec 2026: "play" and "more information" under the
+# title): at the head of the chips' row, the rightmost, on the screens whose first row is titles of POV's. Above the
+# rows the hero shows the first row's title, so that is the title they act on: they give the focus to that row
+# and press OK, or ask for its information. They are the row's first stop: Up from the rows and Down from the
+# tabs land on "play", the chips are a step to the left -- no extra stop between the rows and the tabs.
+HERO_BUTTONS = {'movies': 'ניגון', 'tv': 'לצפייה', 'kids': 'ניגון'}
+HERO_INFO = 'מידע נוסף'
+
+
+def hero_button(ti, n):
+    """The id of a screen's play button (n = 0) or its information button (1)."""
+    return 9560 + ti * 2 + n
+
+
 RTL_ADDONS = ('plugin.video.pov', 'plugin.video.umbrella', 'plugin.video.idanplus')   # patches_config.py's povil_rtl hooks
 
 
@@ -2281,6 +2295,9 @@ def bar_variables(x):
         if not tab['chips'] or tab.get('hidden'):
             continue
         x(1, '<variable name="POVIL_FirstChip_%s">' % tab['id'])
+        if tab['id'] in HERO_BUTTONS:
+            # the play button stands before every chip, and is always there
+            x(2, '<value>%d</value>' % hero_button(ti, 0))
         for cond, cid in chip_order(ti, tab):
             x(2, ('<value condition="%s">%d</value>' % (e(cond), cid)) if cond else '<value>%d</value>' % cid)
         x(2, '<value>%d</value>' % chip_ids(ti, tab)[0])
@@ -2424,6 +2441,30 @@ def chips(x, d):
                 own_chips(x, d + 1, ti, tab, down, 'mid')
         if editable:
             own_chips(x, d + 1, ti, tab, down, 'start')
+        if tab['id'] in HERO_BUTTONS and down:
+            # (XML order is left to right: "more information", then "play" at the row's right end)
+            for n, label, action, rest, text in ((1, HERO_INFO, 'Action(Info)', '40FFFFFF', 'povil_white'),
+                                                 (0, HERO_BUTTONS[tab['id']], 'Action(Select)', 'FFF5F2EC', 'povil_ink')):
+                x(d + 1, '<control type="button" id="%d" description="hero button">' % hero_button(ti, n))
+                x(d + 2, '<width>auto</width><height>48</height><textoffsetx>36</textoffsetx>')
+                x(d + 2, '<font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>')
+                x(d + 2, '<textcolor>%s</textcolor><focusedcolor>povil_ink</focusedcolor>' % text)
+                x(d + 2, '<texturenofocus border="24" colordiffuse="%s">povil/pill48.png</texturenofocus>' % rest)
+                x(d + 2, '<texturefocus border="24" colordiffuse="%s">povil/pill48.png</texturefocus>' % GOLD)
+                x(d + 2, '<label>%s</label>' % e(label))
+                # Only while the row has its titles and stands on the one it starts with: an empty list takes no
+                # focus, so the press that follows would press this button again, and again (review of 1.0.49);
+                # and a row still waiting for its start (rtl_waiting) stands on its far end, not on the title shown.
+                ready = ('Integer.IsGreater(Container(%d).NumItems,0) + !Container(%d).IsUpdating + ![%s]'
+                         % (down, down, rtl_waiting(down)))
+                x(d + 2, '<onclick condition="%s">SetFocus(%d)</onclick>' % (ready, down))
+                x(d + 2, '<onclick condition="%s">%s</onclick>' % (ready, action))
+                x(d + 2, '<onfocus>SetProperty(povil.tab,%s,home)</onfocus>' % tab['id'])
+                x(d + 2, '<onfocus>SetProperty(povil.focus,%d,home)</onfocus>' % hero_button(ti, n))
+                x(d + 2, '<onup>%s</onup>' % to_tab(tab['id']))
+                x(d + 2, '<ondown>%d</ondown>' % down)
+                x(d + 2, '<visible>%s</visible>' % tab_cond(tab))
+                x(d + 1, '</control>')
     chip_edge(x, d + 1)
     x(d, '</control>')
 

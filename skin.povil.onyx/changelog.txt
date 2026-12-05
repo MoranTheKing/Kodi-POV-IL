@@ -1,3 +1,6 @@
+[B]Kodi POV IL - Onyx 1.0.49[/B]
+- The new look, third part: two buttons under the title on the films', the series' and the kids' screens -- "ניגון" ("לצפייה" on the series) and "מידע נוסף" -- at the head of the row of buttons. They act on the title the top of the screen shows, the first row's: play it, or open its information. Down from the screen's tab and Up from the rows land on "ניגון"; the other buttons are a step to the left, as before, so there is no extra stop on the way to the tabs. Checked in the QA Kodi: the way in and out with the remote, "מידע נוסף" opened the title's information, "ניגון" started it as a press on its poster does.
+
 [B]Kodi POV IL - Onyx 1.0.48[/B]
 - The new look, second part: the names over the home's rows are bold, and the top bar and a title without a logo went a weight up with them. While a ranked row has the focus, the title's place is written under its name in gold -- "TOP 10 · מקום 2 בסרטים היום". The tile in focus comes a little further forward. The picture behind is darker where the words and the rows stand and stays bright on its far side, as a film's billboard. Checked in the QA Kodi on the films', the series' and the kids' screens.
 

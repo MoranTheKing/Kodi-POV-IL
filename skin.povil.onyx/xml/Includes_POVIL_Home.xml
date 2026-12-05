@@ -6188,6 +6188,7 @@
 		<value>9600</value>
 	</variable>
 	<variable name="POVIL_FirstChip_movies">
+		<value>9560</value>
 		<value condition="[!String.IsEmpty(Skin.String(POVILChip_movies_1_path)) | !String.IsEmpty(Skin.String(POVILChip_movies_1_cmd))] + [String.IsEqual(Skin.String(POVILChip_movies_1_at),start)]">9240</value>
 		<value condition="[!String.IsEmpty(Skin.String(POVILChip_movies_2_path)) | !String.IsEmpty(Skin.String(POVILChip_movies_2_cmd))] + [String.IsEqual(Skin.String(POVILChip_movies_2_at),start)]">9243</value>
 		<value condition="[!String.IsEmpty(Skin.String(POVILChip_movies_3_path)) | !String.IsEmpty(Skin.String(POVILChip_movies_3_cmd))] + [String.IsEqual(Skin.String(POVILChip_movies_3_at),start)]">9246</value>
@@ -6222,6 +6223,7 @@
 		<value>9112</value>
 	</variable>
 	<variable name="POVIL_FirstChip_tv">
+		<value>9562</value>
 		<value condition="[!String.IsEmpty(Skin.String(POVILChip_tv_1_path)) | !String.IsEmpty(Skin.String(POVILChip_tv_1_cmd))] + [String.IsEqual(Skin.String(POVILChip_tv_1_at),start)]">9258</value>
 		<value condition="[!String.IsEmpty(Skin.String(POVILChip_tv_2_path)) | !String.IsEmpty(Skin.String(POVILChip_tv_2_cmd))] + [String.IsEqual(Skin.String(POVILChip_tv_2_at),start)]">9261</value>
 		<value condition="[!String.IsEmpty(Skin.String(POVILChip_tv_3_path)) | !String.IsEmpty(Skin.String(POVILChip_tv_3_cmd))] + [String.IsEqual(Skin.String(POVILChip_tv_3_at),start)]">9264</value>
@@ -6277,6 +6279,7 @@
 		<value>9148</value>
 	</variable>
 	<variable name="POVIL_FirstChip_kids">
+		<value>9568</value>
 		<value condition="[!String.IsEmpty(Skin.String(POVILChip_kids_1_path)) | !String.IsEmpty(Skin.String(POVILChip_kids_1_cmd))] + [String.IsEqual(Skin.String(POVILChip_kids_1_at),start)]">9312</value>
 		<value condition="[!String.IsEmpty(Skin.String(POVILChip_kids_2_path)) | !String.IsEmpty(Skin.String(POVILChip_kids_2_cmd))] + [String.IsEqual(Skin.String(POVILChip_kids_2_at),start)]">9315</value>
 		<value condition="[!String.IsEmpty(Skin.String(POVILChip_kids_3_path)) | !String.IsEmpty(Skin.String(POVILChip_kids_3_cmd))] + [String.IsEqual(Skin.String(POVILChip_kids_3_at),start)]">9318</value>
