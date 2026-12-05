@@ -519,6 +519,10 @@ SETTINGS_ITEMS = [
     # label, icon, onclick (one action, or [(condition, action)] run in order), visible
     ('הוויזארד', '$INFO[System.AddonIcon(plugin.program.kodipovilwizard)]', videos(WIZARD), WIZ),
     ('החלפת סקין', '$INFO[System.AddonIcon(plugin.program.kodipovilwizard)]', plugin_run(WIZARD + '?mode=profile_skin'), WIZ),
+    # the phone as the remote and the keyboard (the Wizard's phone_remote.py, Wizard 0.5.63; the owner's pick, Dec 2026):
+    # the QR in its own window (gen_phone.py); only with a Wizard that has it
+    ('הטלפון כשלט ומקלדת', 'povil/phone.png', plugin_run(WIZARD + '?mode=phone_remote'),
+     'String.Contains(%s,phone_remote)' % WIZARD_MODES),
     ('כתוביות', '$INFO[System.AddonIcon(service.subtitles.kodipovilai)]', 'Addon.OpenSettings(service.subtitles.kodipovilai)', 'System.HasAddon(service.subtitles.kodipovilai)'),
     ('מנוע החיפוש', 'special://home/addons/plugin.video.pov/resources/skins/Default/media/search.png',
      'RunScript(service.subtitles.kodipovilai,action=search_provider)', 'System.HasAddon(service.subtitles.kodipovilai)'),

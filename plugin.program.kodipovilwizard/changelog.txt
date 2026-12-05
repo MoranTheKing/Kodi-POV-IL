@@ -1,3 +1,6 @@
+0.5.63
+- "הטלפון כשלט ומקלדת" (phone_remote.py, mode=phone_remote): a small page served from the device on the home network while it is asked for (ports 8686-8695), behind a new random address each start; a request without it gets 404. Typing goes to Kodi's keyboard (Input.SendText; the text of a hidden-input keyboard is never sent back), the buttons are Kodi's own input actions (no stop: a YouTube stream stopped from outside freezes Kodi). It stops after 30 minutes without a request, when asked (action=stop) and with Kodi; one at a time, each with its own id, so a start right after a stop waits for the old one to end. Onyx shows the QR in its window 1171 and in the keyboard; another skin gets the Wizard's QR dialog.
+
 0.5.62
 - "השנה שלך בבילד" (year_review.py, mode=year_review): the year's films, episodes, series and hours, the series watched most, the busiest month, the genre and the first film -- from POV's watched.db and traktcache.db (each title once) and its metacache.db, read-only, on the device. Onyx 1.0.52 shows it in its own window; another skin gets the numbers as text. Dates are read by hand: Kodi's Python fails datetime.strptime from the second run in one interpreter (the second open said "nothing watched" in the QA Kodi).
 

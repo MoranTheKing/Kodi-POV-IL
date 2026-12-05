@@ -16,6 +16,41 @@ GOLD = 'FFD9B77E'
 AUTOCOMPLETE = ('plugin://plugin.program.autocompletion?info=autocomplete&amp;&amp;id='
                 '$INFO[Control.GetLabel(312).index(1)]&amp;&amp;limit=9&amp;&amp;povil_rtl=1')
 
+# The phone as the keyboard (the Wizard's phone_remote.py, Onyx 1.0.53 / Wizard 0.5.63; the owner's pick, Dec 2026): a
+# button "מהטלפון" in the keyboard's last row starts the Wizard's small page on the home network (no window), and while
+# it runs a card above the keyboard shows its QR: what is typed on the phone appears in the keyboard as it is typed.
+# Only with a Wizard that says it has it (povil.wizard.modes); the voice button and the space bar make room for it.
+PHONE_ON = 'String.Contains(Window(home).Property(povil.wizard.modes),phone_remote)'
+PHONE_QR = 'Window(home).Property(povil.phone.qr)'
+PHONE_BUTTON = ('\t\t\t\t\t\t\t<control type="button" id="3011" description="Phone keyboard">' + NL +
+                '\t\t\t\t\t\t\t\t<width>180</width>' + NL +
+                '\t\t\t\t\t\t\t\t<label>מהטלפון</label>' + NL +
+                '\t\t\t\t\t\t\t\t<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=phone_remote&amp;quiet=1)</onclick>' + NL +
+                '\t\t\t\t\t\t\t\t<onup>302</onup>' + NL + '\t\t\t\t\t\t\t\t<ondown>8</ondown>' + NL +
+                '\t\t\t\t\t\t\t\t<font>size20</font>' + NL +
+                '\t\t\t\t\t\t\t\t<visible>' + PHONE_ON + '</visible>' + NL +
+                '\t\t\t\t\t\t\t\t<include>KeyboardButtons</include>' + NL + '\t\t\t\t\t\t\t</control>' + NL)
+PHONE_CARD = ('\t\t<control type="group" description="Phone keyboard card">' + NL +
+              '\t\t\t<left>560</left><top>26</top><width>800</width><height>272</height>' + NL +
+              '\t\t\t<visible>!String.IsEmpty(' + PHONE_QR + ') + !Window.IsVisible(numericinput)</visible>' + NL +
+              '\t\t\t<animation effect="fade" start="0" end="100" time="260">Visible</animation>' + NL +
+              '\t\t\t<animation effect="slide" start="0,-24" end="0,0" time="320" tween="cubic" easing="out">Visible</animation>' + NL +
+              '\t\t\t<control type="image"><left>0</left><top>0</top><width>800</width><height>272</height>'
+              '<texture border="30" colordiffuse="F2141416">povil/rounded_fill.png</texture></control>' + NL +
+              '\t\t\t<control type="image"><left>548</left><top>20</top><width>232</width><height>232</height>'
+              '<texture border="20" colordiffuse="FFFFFFFF">povil/rounded_fill.png</texture></control>' + NL +
+              '\t\t\t<control type="image"><left>556</left><top>28</top><width>216</width><height>216</height>'
+              '<texture>$INFO[' + PHONE_QR + ']</texture><aspectratio>keep</aspectratio></control>' + NL +
+              '\t\t\t<control type="label"><left>36</left><top>36</top><width>480</width><height>50</height><font>size28</font>'
+              '<textcolor>povil_gold</textcolor><align>right</align><aligny>center</aligny><label>הקלדה מהטלפון</label></control>' + NL +
+              '\t\t\t<control type="textbox"><left>36</left><top>98</top><width>480</width><height>88</height><font>size20</font>'
+              '<textcolor>povil_white</textcolor><align>right</align>'
+              '<label>סרקו את הקוד בטלפון שבאותה רשת: מה שתקלידו שם יופיע כאן.</label></control>' + NL +
+              '\t\t\t<control type="label"><left>36</left><top>206</top><width>480</width><height>36</height><font>size20</font>'
+              '<textcolor>88FFFFFF</textcolor><align>right</align><aligny>center</aligny>'
+              '<label>$INFO[Window(home).Property(povil.phone.url)]</label></control>' + NL +
+              '\t\t</control>' + NL)
+
 EDITS = [
     # Three of Onyx's textures named as they are not in its Textures.xbt (a findings report on 1.0.33, Nov 2026):
     # Kodi's screen calibration grid (a misspelt name), a PVR timer's row at rest, the custom fanart's background
@@ -157,6 +192,16 @@ EDITS = [
      '\t\t\t\t\t\t</control>\n\t\t\t\t\t\t<control type="label" description="Keyboard language"><left>0</left><top>312</top><width>330</width><height>72</height><font>size20</font><align>center</align><aligny>center</aligny><textcolor>povil_white</textcolor><label>$VAR[POVIL_KbLang]</label><visible>!Control.HasFocus(309)</visible></control>\n\t\t\t\t\t\t<control type="label" description="Keyboard language"><left>0</left><top>312</top><width>330</width><height>72</height><font>size20</font><align>center</align><aligny>center</aligny><textcolor>povil_ink</textcolor><label>$VAR[POVIL_KbLang]</label><visible>Control.HasFocus(309)</visible></control>\n\t\t\t\t\t</control>\n\t\t\t\t</control>\n\t\t\t</control>\n\t\t</control>\n\t\t<control type="list" id="9010"', 'description="Keyboard language"'),
     ('Includes_Variables.xml', '\t<variable name="FrameColor"',
      '\t<variable name="POVIL_KbLang" description="The keyboard layout button, in Hebrew">\n\t\t<value condition="String.Contains(Control.GetLabel(309),Hebrew)">מקלדת: עברית</value>\n\t\t<value condition="String.Contains(Control.GetLabel(309),English)">מקלדת: אנגלית</value>\n\t\t<value>$INFO[Control.GetLabel(309)]</value>\n\t</variable>\n\t<variable name="FrameColor"', 'name="POVIL_KbLang"'),
+    # the phone as the keyboard (PHONE_BUTTON, PHONE_CARD above)
+    ('DialogKeyboard.xml',
+     '\t\t\t\t\t\t\t<control type="button" id="3010" description="Voice search">' + NL + '\t\t\t\t\t\t\t\t<width>250</width>',
+     '\t\t\t\t\t\t\t<control type="button" id="3010" description="Voice search">' + NL + '\t\t\t\t\t\t\t\t<width>200</width>'),
+    ('DialogKeyboard.xml',
+     '\t\t\t\t\t\t\t<control type="button" id="32">' + NL + '\t\t\t\t\t\t\t\t<description>SPACE button</description>' + NL + '\t\t\t\t\t\t\t\t<width>335</width>',
+     PHONE_BUTTON + '\t\t\t\t\t\t\t<control type="button" id="32">' + NL + '\t\t\t\t\t\t\t\t<description>SPACE button</description>' + NL +
+     '\t\t\t\t\t\t\t\t<width>200</width>', 'id="3011" description="Phone keyboard"'),
+    ('DialogKeyboard.xml', '\t\t<control type="list" id="9010" description="Suggestions">',
+     PHONE_CARD + '\t\t<control type="list" id="9010" description="Suggestions">', 'description="Phone keyboard card"'),
     # A page is dark, not black (field report: "Kodi's settings and the skin are less lit than another
     # skin"): every full page without art was pure black with plates five percent above it, which a
     # television shows as one black surface. A faint veil over the page's background lifts it.

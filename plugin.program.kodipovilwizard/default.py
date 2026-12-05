@@ -53,6 +53,10 @@ if __name__ == '__main__':
         # "השנה שלך בבילד": the viewer's year in numbers (the Onyx home's chip on the continue-watching screen)
         from resources.libs import year_review
         year_review.run()
+    elif _query.get('mode') == 'phone_remote':
+        # "הטלפון כשלט ומקלדת": a small page on the home network, the phone types into Kodi's keyboard and is a remote
+        from resources.libs import phone_remote
+        phone_remote.run(_query)
     else:
         from resources.libs.common import router
         dispatcher = router.Router()

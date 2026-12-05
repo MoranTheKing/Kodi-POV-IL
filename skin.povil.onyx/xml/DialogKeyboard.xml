@@ -460,7 +460,7 @@
 								<include>KeyboardButtons</include>
 							</control>
 							<control type="button" id="3010" description="Voice search">
-								<width>250</width>
+								<width>200</width>
 								<label>חיפוש קולי</label>
 								<onclick>VoiceRecognizer</onclick>
 								<onclick>SetFocus(300)</onclick>
@@ -469,9 +469,19 @@
 								<visible>System.Platform.Android</visible>
 								<include>KeyboardButtons</include>
 							</control>
+							<control type="button" id="3011" description="Phone keyboard">
+								<width>180</width>
+								<label>מהטלפון</label>
+								<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=phone_remote&amp;quiet=1)</onclick>
+								<onup>302</onup>
+								<ondown>8</ondown>
+								<font>size20</font>
+								<visible>String.Contains(Window(home).Property(povil.wizard.modes),phone_remote)</visible>
+								<include>KeyboardButtons</include>
+							</control>
 							<control type="button" id="32">
 								<description>SPACE button</description>
-								<width>335</width>
+								<width>200</width>
 								<label>$LOCALIZE[20182]</label>
 								<onup>162</onup>
 								<ondown>105</ondown>
@@ -492,6 +502,18 @@
 					</control>
 				</control>
 			</control>
+		</control>
+		<control type="group" description="Phone keyboard card">
+			<left>560</left><top>26</top><width>800</width><height>272</height>
+			<visible>!String.IsEmpty(Window(home).Property(povil.phone.qr)) + !Window.IsVisible(numericinput)</visible>
+			<animation effect="fade" start="0" end="100" time="260">Visible</animation>
+			<animation effect="slide" start="0,-24" end="0,0" time="320" tween="cubic" easing="out">Visible</animation>
+			<control type="image"><left>0</left><top>0</top><width>800</width><height>272</height><texture border="30" colordiffuse="F2141416">povil/rounded_fill.png</texture></control>
+			<control type="image"><left>548</left><top>20</top><width>232</width><height>232</height><texture border="20" colordiffuse="FFFFFFFF">povil/rounded_fill.png</texture></control>
+			<control type="image"><left>556</left><top>28</top><width>216</width><height>216</height><texture>$INFO[Window(home).Property(povil.phone.qr)]</texture><aspectratio>keep</aspectratio></control>
+			<control type="label"><left>36</left><top>36</top><width>480</width><height>50</height><font>size28</font><textcolor>povil_gold</textcolor><align>right</align><aligny>center</aligny><label>הקלדה מהטלפון</label></control>
+			<control type="textbox"><left>36</left><top>98</top><width>480</width><height>88</height><font>size20</font><textcolor>povil_white</textcolor><align>right</align><label>סרקו את הקוד בטלפון שבאותה רשת: מה שתקלידו שם יופיע כאן.</label></control>
+			<control type="label"><left>36</left><top>206</top><width>480</width><height>36</height><font>size20</font><textcolor>88FFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[Window(home).Property(povil.phone.url)]</label></control>
 		</control>
 		<control type="list" id="9010" description="Suggestions">
 			<left>345</left><top>318</top><width>1230</width><height>66</height>
