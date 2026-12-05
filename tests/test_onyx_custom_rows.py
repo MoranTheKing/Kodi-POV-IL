@@ -96,7 +96,8 @@ class SkinRowsTests(unittest.TestCase):
         # (without it, Onyx 1.0.29: the same dialogs inside the skin)
         self.assertIn('<onclick condition="!%s">RunScript(special://skin/scripts/povil_menu_editor.py,custom_rows)</onclick>' % able, tile)
         startup = (WIZARD / 'startup.py').read_text(encoding='utf-8')
-        self.assertIn("xbmcgui.Window(10000).setProperty('povil.wizard.modes', 'custom_rows home_rows custom_chips menu_editor')", startup)
+        # (later modes are added at the end: phone_remote, Wizard 0.5.63)
+        self.assertIn("xbmcgui.Window(10000).setProperty('povil.wizard.modes', 'custom_rows home_rows custom_chips menu_editor", startup)
         router = (WIZARD / 'resources/libs/common/router.py').read_text(encoding='utf-8')
         self.assertRegex(router, r"mode == 'custom_rows':\s*\n(\s*#[^\n]*\n)?\s*from resources\.libs import custom_rows\s*\n\s*custom_rows\.choose\(\)")
 

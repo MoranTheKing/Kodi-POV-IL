@@ -1,3 +1,6 @@
+[B]Kodi POV IL - Onyx 1.0.53[/B]
+- "הטלפון כשלט ומקלדת": the phone types into Kodi and is a remote. In every keyboard a new "מהטלפון" button shows a QR above the keyboard; scan it with the phone (on the same Wi-Fi) and what is typed there appears in the keyboard as it is typed, "שליחה" searches. The page on the phone is a full remote too: arrows and OK, back, home, the menu, details, play/pause, skips, volume, subtitles. Also a tile in the settings ("הטלפון כשלט ומקלדת") with its own window: the QR big, three steps, "כיבוי השלט". Nothing leaves the home network; it switches itself off after half an hour unused. With the build's Wizard 0.5.63; hidden without it. Checked in the QA Kodi: OK from the page closed a window, typed text reached POV's search keyboard, "שליחה" searched.
+
 [B]Kodi POV IL - Onyx 1.0.52[/B]
 - "השנה שלך בבילד": a new button on the continue-watching screen opens your year in numbers -- the year in giant numerals, films, episodes, series and hours of watching coming up one after the other, the year's series with its poster and its picture behind everything, the busiest month, your genre and the first film of the year. It is read on the box from what POV remembers watching in this profile; nothing is sent anywhere. With the build's Wizard 0.5.62; hidden without the Wizard. Checked in the QA Kodi with test views.
 

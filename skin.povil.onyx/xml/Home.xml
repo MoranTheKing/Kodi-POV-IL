@@ -5592,6 +5592,13 @@
 								<visible>System.HasAddon(service.subtitles.kodipovilai)</visible>
 							</item>
 							<item>
+								<label>הטלפון כשלט ומקלדת</label>
+								<property name="povil_rtl">1</property>
+								<icon>povil/phone.png</icon>
+								<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=phone_remote)</onclick>
+								<visible>String.Contains(Window(home).Property(povil.wizard.modes),phone_remote)</visible>
+							</item>
+							<item>
 								<label>החלפת סקין</label>
 								<property name="povil_rtl">1</property>
 								<icon>$INFO[System.AddonIcon(plugin.program.kodipovilwizard)]</icon>
