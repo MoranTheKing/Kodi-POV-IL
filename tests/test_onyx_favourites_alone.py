@@ -51,8 +51,9 @@ class FavouritesRowAlone(unittest.TestCase):
 
     def test_the_generator_says_so(self):
         source = (ROOT / 'tools/skin_onyx/gen_home.py').read_text(encoding='utf-8')
-        self.assertIn("FAV_WIZARD_ON = '%s'" % ON, source)
+        self.assertIn("WIZARD_ON = '%s'" % ON, source)
         self.assertIn("FAV_FALLBACK = 'favourites://'", source)
+        self.assertIn("ALONE = {FAV_ROW: (FAV_FALLBACK, ''),", source)
         self.assertIn("rows=[('המועדפים שלי', FAV_ROW, 'square', True),", source)
 
     def test_the_sort_chip_only_while_the_wizard_is_enabled(self):

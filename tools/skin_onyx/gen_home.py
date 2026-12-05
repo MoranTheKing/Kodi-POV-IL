@@ -214,12 +214,29 @@ FAV_COUNT = 9890
 # comes back from Kodi's favourites window, where a favourite is renamed or moved without changing the count).
 # Without the Wizard (Onyx on its own), Kodi's own list instead -- left to right, as Kodi lists it (FAV_FALLBACK,
 # path_values): a viewer, Dec 2026: "in the favourites I see nothing under the buttons" -- the row asked a Wizard
-# that is not installed, and stayed empty. The Wizard counts while it is enabled (FAV_WIZARD_ON): Kodi 21's
+# that is not installed, and stayed empty. The Wizard counts while it is enabled (WIZARD_ON): Kodi 21's
 # System.HasAddon is true for a disabled add-on too (QA Kodi), and a disabled Wizard answers nothing;
 # System.AddonIsEnabled is false both for a disabled add-on and for one not installed (QA Kodi, Dec 2026).
-FAV_WIZARD_ON = 'System.AddonIsEnabled(plugin.program.kodipovilwizard)'
+WIZARD_ON = 'System.AddonIsEnabled(plugin.program.kodipovilwizard)'
 FAV_ROW = WIZARD + '?mode=favourites_row&r=$INFO[Container(%d).NumItems]&t=$INFO[Window(home).Property(povil.fav.t)]' % FAV_COUNT
 FAV_FALLBACK = 'favourites://'
+# The live screen's own-channels row: Kodi's live TV (IPTV Simple and the like) through the Wizard (pvr_row.py: last
+# first, so the first channel starts the row on the right; p= set once Kodi has its channels -- IPTV Simple loads its
+# list after the start, and a row asked before then would stay empty). Without the Wizard, Kodi's own list of all
+# its TV channels instead (PVR_FALLBACK: left to right as Kodi lists them, a press plays the channel), and only
+# once Kodi has them (povil.pvr): the same empty row as the favourites' on Onyx alone
+# (Dec 2026, the follow-up to the favourites row).
+PVR_ROW = WIZARD + '?mode=pvr_row&p=$INFO[Window(home).Property(povil.pvr)]'
+PVR_FALLBACK = 'pvr://channels/tv/*'
+# the first 200 channels only, as the Wizard's route lists (a provider's list may hold thousands: a row of
+# thousands on a weak box -- review of Onyx 1.0.44); Kodi's own limit on the row's list. Past it Kodi ends the row
+# with "עוד...", all the channels: opened in Kodi's TV channels window (PVR_TARGET, as the chip "IPTV שלי"), not
+# in the videos window, which showed them as a grid of bare folders (QA Kodi, 250 channels)
+PVR_LIMIT = 200
+PVR_TARGET = 'tvchannels'
+# A row through the Wizard -> (Kodi's own list without it, the extra condition for that list)
+ALONE = {FAV_ROW: (FAV_FALLBACK, ''),
+         PVR_ROW: (PVR_FALLBACK, ' + !String.IsEmpty(Window(home).Property(povil.pvr))')}
 MOVIE_GENRE = lambda gid: videos(pov_movies('tmdb_movies_genres', genre_id=gid))
 TV_GENRE = lambda gid: videos(pov_tv('tmdb_tv_genres', genre_id=gid))
 MOVIE_NET = lambda nid: videos(pov_movies('tmdb_movies_networks', network_id=nid))
@@ -365,12 +382,11 @@ TABS = [
     dict(id='live', label='שידור חי', click=videos(IDAN['idan_live']),
          blurb='ערוצי הטלוויזיה והרדיו בשידור חי.',
          # the user's own live TV (IPTV Simple and the like, Kodi's PVR): a chip and a
-         # row of its channels (the Wizard's pvr_row), both hidden without one
+         # row of its channels (PVR_ROW: the Wizard's pvr_row; Kodi's own list without the Wizard), both hidden
+         # without one
          rows=[('ערוצים', IDAN['idan_live'], 'square', False),
                ('רדיו', IDAN['radio'], 'square', False),
-               # (p= set once Kodi has its channels: IPTV Simple loads its list after
-               # the start, and a row asked before then would stay empty)
-               ('ערוצי ה-IPTV שלי', WIZARD + '?mode=pvr_row&p=$INFO[Window(home).Property(povil.pvr)]', 'square', True)],
+               ('ערוצי ה-IPTV שלי', PVR_ROW, 'square', True)],
          chips=[('ערוצים', videos(IDAN['idan_live'])),
                 # (any live-TV client of Kodi's, not IPTV Simple alone -- a viewer, Nov 2026, after moving to Onyx: "my
                 # IPTV is not found; in the earlier skins it was there"; Onyx 1.0.28)
@@ -404,9 +420,9 @@ TABS = [
                 ('סדרות ב-POV', videos(pov_tv('favorites_tvshows'))),
                 # POV's own favourites newest first or by name (a viewer: "the ascending / descending order
                 # does nothing -- it needs an A-to-Z setting"); the Wizard switches and says which. Only while
-                # the Wizard is enabled (FAV_WIZARD_ON): the order is its patch to POV, which has no such setting,
+                # the Wizard is enabled (WIZARD_ON): the order is its patch to POV, which has no such setting,
                 # so on Onyx alone there is nothing to switch (review of Onyx 1.0.42: a press only logged an error)
-                ('מיון: א-ב / חדש קודם', plugin_run(WIZARD + '?mode=pov_favorites_order'), FAV_WIZARD_ON),
+                ('מיון: א-ב / חדש קודם', plugin_run(WIZARD + '?mode=pov_favorites_order'), WIZARD_ON),
                 ('סרטים ב-Trakt', videos(pov_movies('trakt_my_movies'))),
                 ('סדרות ב-Trakt', videos(pov_tv('trakt_my_tvshows'))),
                 ('סרטים ב-MDBList', videos(pov_movies('mdblist_my_movies')), MDBLIST_ON),
@@ -1548,9 +1564,15 @@ def gen_includes():
     x(1, '</variable>')
     x(1, '<variable name="POVIL_HeroPlot">')
     detail('plot')
+    # The row on screen decides, also when its item has no plot of its own (as the episode, the ratings and the
+    # trailer): Kodi went on to the tab's first row, and a TV channel with no guide in "ערוצי ה-IPTV שלי" showed the
+    # programme Kan 11 had on in the first row (QA Kodi, Onyx 1.0.44) -- the tab's own words instead
+    row_blurb = {row_focus(ti, ri): tab['blurb'] for ti, tab in enumerate(TABS) for ri in range(len(tab['rows']))}
     for cond, cid in plain_sources:
         x(2, '<value condition="%s + !String.IsEmpty(Container(%d).ListItem.Plot) + !String.IsEqual(Container(%d).ListItem.Plot,Container(%d).ListItem.Label)">$INFO[Container(%d).ListItem.Plot]</value>' % (cond, cid, cid, cid, cid))
         x(2, '<value condition="%s + !String.IsEmpty(Container(%d).ListItem.PlotOutline)">$INFO[Container(%d).ListItem.PlotOutline]</value>' % (cond, cid, cid))
+        if cond in row_blurb:
+            x(2, '<value condition="%s">%s</value>' % (cond, e(row_blurb[cond])))
     for cond, val in tab_blurbs:
         x(2, '<value condition="%s">%s</value>' % (cond, e(val)))
     x(1, '</variable>')
@@ -1618,12 +1640,14 @@ def gen_includes():
                   % (opened, hub_type(kind), row_id(ti, ri), e(path + '&povil_retry=$INFO[Window(home).Property(povil.retry.%d)]' % row_id(ti, ri))))
                 x(2, '<value condition="' + pre + '%s + %s">%s</value>' % (opened, hub_type(kind), e(path)))
             return
-        if row[1] == FAV_ROW:
-            # the Wizard's route only while the Wizard is installed; else Kodi's own favourites (FAV_FALLBACK)
+        if row[1] in ALONE:
+            # the Wizard's route only while the Wizard is enabled; else Kodi's own list (ALONE: the favourites,
+            # the live TV channels)
+            fallback, ready = ALONE[row[1]]
             x(2, '<value condition="' + pre + '%s + !String.IsEmpty(Window(home).Property(%s))">%s</value>'
-              % (FAV_WIZARD_ON, gate, e(rtl_path(row[1]))))
-            x(2, '<value condition="' + pre + '!%s + !String.IsEmpty(Window(home).Property(%s))">%s</value>'
-              % (FAV_WIZARD_ON, gate, e(FAV_FALLBACK)))
+              % (WIZARD_ON, gate, e(rtl_path(row[1]))))
+            x(2, '<value condition="' + pre + '!%s%s + !String.IsEmpty(Window(home).Property(%s))">%s</value>'
+              % (WIZARD_ON, ready, gate, e(fallback)))
             return
         path = rtl_path(named(row[1], row[0]))
         if slot_tab(TABS[ti]) and path.startswith(POV) and not follows_no_playback(row[1]):
@@ -2616,7 +2640,9 @@ def rows(x, d):
                 # item, and the sort is stable (a reversed row's "more" tile, a folder, is first already).
                 # The viewer's own rows (in progress, the next episode, saved lists) keep following playback.
                 quiet = ' sortby="size"' if follows_no_playback(path) else ''
-                x(d + 3, '<content target="videos"%s>$VAR[POVIL_Path_%d]</content>' % (quiet, rid))
+                cap = (' limit="%d"' % PVR_LIMIT) if path == PVR_ROW else ''
+                target = PVR_TARGET if path == PVR_ROW else 'videos'
+                x(d + 3, '<content target="%s"%s%s>$VAR[POVIL_Path_%d]</content>' % (target, quiet, cap, rid))
             x(d + 2, '</control>')
             if is_rtl(path):
                 peek(x, d + 2, rid, kind, 40)
