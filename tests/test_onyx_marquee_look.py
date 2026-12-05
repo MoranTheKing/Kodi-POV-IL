@@ -117,6 +117,47 @@ class EveryRowUnderTheTopTen(unittest.TestCase):
         self.assertNotIn('<variable name="POVIL_OrderSlot_5011">', includes)
 
 
+class InnerScreens(unittest.TestCase):
+    """Onyx 1.0.51 / Wizard 0.5.61: Kodi's TV channels window (gen_pvr.py) and the add-on browser in the home's look."""
+
+    def test_the_tv_channels_window_keeps_what_kodi_asks_of_it(self):
+        window = ET.parse(str(XML / 'MyPVRChannels.xml')).getroot()
+        self.assertEqual(window.findtext('defaultcontrol'), '50')
+        lists = [c for c in window.iter('control') if c.get('id') == '50']
+        self.assertEqual(len(lists), 1)
+        self.assertEqual(lists[0].findtext('onleft'), '9000', 'the side blade: groups, hidden channels')
+        self.assertIn('PVRSideBlade', [i.text for i in window.iter('include')])
+        self.assertEqual(len([c for c in window.iter('control') if c.get('id') == '29']), 1, 'the group\'s name')
+        text = (XML / 'MyPVRChannels.xml').read_text(encoding='utf-8')
+        self.assertNotIn('System.Time', text, 'the skin draws the clock over every window')
+        for info in ('ListItem.ChannelNumberLabel', 'Container(50).ListItem.NextTitle', 'Container(50).ListItem.Progress',
+                     '<control type="videowindow">'):
+            self.assertIn(info, text)
+        self.assertIn('gen_pvr.py', (ROOT / 'tools/skin_onyx/build.py').read_text(encoding='utf-8'))
+
+    def test_the_add_on_browser_uses_the_list_view_and_the_home_s_buttons(self):
+        text = (XML / 'AddonBrowser.xml').read_text(encoding='utf-8')
+        self.assertEqual(text.count('<include condition="true">View_50_POVIL_Addons</include>'), 1)
+        self.assertNotIn('SettingsButton', text)
+        self.assertNotIn('<include>Header</include>', text)
+        self.assertEqual(text.count('povil/pill48.png</texturefocus>'), 6)
+        self.assertEqual(len(re.findall(r'<control type="fixedlist" id="50"', text)), 0)
+        sys.path.insert(0, str(ROOT / 'tools/skin_onyx'))
+        try:
+            import gen_lists as L
+            import gen_home as GH
+        finally:
+            sys.path.pop(0)
+        view = (XML / 'View_POVIL_List.xml').read_text(encoding='utf-8')
+        card = re.search(r'<include name="View_50_POVIL_Addons">.*?description="card">\s*<left>(\d+)</left>', view, re.S)
+        left = int(card.group(1))
+        self.assertGreaterEqual(left - 28, L.SIDE_MENU, 'the card stands right of the side menu')
+        self.assertLess(left + L.ADDONS_CARD + 28, 1920 - GH.MARGIN - L.LIST_W, 'and left of the list')
+
+    def test_the_wizard_is_named_in_gold(self):
+        self.assertIn('name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]"', (WIZARD / 'addon.xml').read_text(encoding='utf-8'))
+
+
 class BoldAndDark(unittest.TestCase):
     """Onyx 1.0.48, the second slice: bold names over the rows, the title's place under its name while a ranked row
     has the focus, the tile in focus a little further forward, and the picture darker where the words and rows stand.
