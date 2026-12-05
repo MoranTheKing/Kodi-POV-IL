@@ -106,7 +106,9 @@ class Sending(unittest.TestCase):
                 self.props[k] = v
         home = Home()
         self.c.show_props(home, data)
-        self.assertEqual(home.props, {'povil.community.movie': '1', 'povil.community.tv': ''}, 'only a full ten')
+        self.assertEqual(home.props, {'povil.community.movie': '1', 'povil.community.tv': ''}, 'from five titles (the owner: soon)')
+        self.assertEqual(self.c.FULL, 5)
+        self.assertLessEqual(self.c.TOP_EVERY_S, 3 * 3600, 'every 3 hours (the owner: often)')
         mylists = load(WIZARD / 'resources/libs/patches/pov_my_lists.py', 'povil_mylists_under_test')
         self.assertEqual(mylists.community_ids('movie', path), list(range(1, 11)))
         self.assertEqual(mylists.community_ids('tv', path), list(range(5, 15)))
@@ -123,6 +125,20 @@ class Sending(unittest.TestCase):
         source = (WIZARD / 'resources/libs/community_top.py').read_text(encoding='utf-8')
         self.assertNotIn('workers.dev', source)
         self.assertNotIn('base', re.findall(r"log\((.*)\)", source)[-1], 'no address in the log')
+
+
+class Places(unittest.TestCase):
+    def test_two_digit_places_stand_beside_the_poster(self):
+        """The owner, Dec 2026: on the 10th title only the 0 showed -- its 1 stood behind the poster."""
+        import struct
+        includes = (XML / 'Includes_POVIL_Home.xml').read_text(encoding='utf-8')
+        self.assertIn('Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),1) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),9)', includes)
+        self.assertIn('Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),10) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),30)', includes)
+
+        def size(n):
+            with open(str(ROOT / ('skin.povil.onyx/media/povil/rank/%d.png' % n)), 'rb') as f:
+                return struct.unpack('>II', f.read(24)[16:24])
+        self.assertLess(size(10)[0], size(1)[0] * 1.1, 'two digits drawn narrow')
 
 
 class Wiring(unittest.TestCase):
@@ -153,8 +169,11 @@ class Wiring(unittest.TestCase):
             self.assertTrue(own_values and trakt_values, kind)
             self.assertTrue(all(on in c and '![' + on + ']' not in c for c in own_values), kind)
             self.assertTrue(all('![' + on + ']' in c for c in trakt_values), 'Trakt\'s otherwise, and without the Wizard')
-        self.assertIn('10 הנצפים ביותר אצלנו השבוע', includes)
-        self.assertIn('10 הנצפות ביותר אצלנו השבוע', includes)
+        # by the build's name (the owner: "is it made clear it is our build's?"), and its place line too
+        self.assertIn('הסרטים הכי נצפים בבילד השבוע', includes)
+        self.assertIn('הסדרות הכי נצפות בבילד השבוע', includes)
+        self.assertIn('בבילד השבוע</value>', includes)
+        self.assertNotIn('אצלנו השבוע', includes)
 
 
 if __name__ == '__main__':

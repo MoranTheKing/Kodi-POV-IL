@@ -141,13 +141,15 @@ class HubTests(unittest.TestCase):
         self.assertEqual(include.get('content'), 'POVIL_Item_ranked')
         layout = next(i for i in self.includes.findall('include') if i.get('name') == 'POVIL_Item_ranked')
         ranks = [c for c in layout.iter('control') if c.get('description') == 'rank']
-        self.assertEqual(len(ranks), 2, 'at rest and focused')
+        # at rest and focused, each a room for one digit and one for two (Onyx 1.0.55: the 10th's "1" stood behind
+        # its poster)
+        self.assertEqual(len(ranks), 4, 'at rest and focused')
         for rank in ranks:
             # Onyx 1.0.47: a picture of the numeral, hollow (gen_rank.py) -- Kodi draws text filled only
             self.assertEqual(rank.get('type'), 'image')
             self.assertEqual(rank.findtext('texture'), 'povil/rank/$INFO[ListItem.Property(povil_rank)].png')
             self.assertIn('new_page=', rank.findtext('visible'), 'never beside the "more" tile')
-        self.assertEqual([r.find('texture').get('colordiffuse') for r in ranks][1], 'FFD9B77E',
+        self.assertEqual([r.find('texture').get('colordiffuse') for r in ranks][2:], ['FFD9B77E'] * 2,
                          "the focused title's numeral is gold")
         # drawn before the poster, so the poster covers the numeral's near side
         for group in layout.iter('control'):

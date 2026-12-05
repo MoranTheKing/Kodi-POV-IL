@@ -42,18 +42,22 @@ class TopTen(unittest.TestCase):
         for rid in ('5011', '5021'):
             self.assertRegex(self.home, r'<include content="POVIL_Item_ranked"><param name="id" value="%s" />' % rid)
         layout = re.search(r'<include name="POVIL_Item_ranked">(.*?)</include>', self.includes, re.S).group(1)
-        self.assertEqual(layout.count('povil/rank/$INFO[ListItem.Property(povil_rank)].png'), 2, 'at rest and focused')
+        # (at rest and focused, each with a room for one digit and one for two -- Onyx 1.0.55)
+        self.assertEqual(layout.count('povil/rank/$INFO[ListItem.Property(povil_rank)].png'), 4, 'at rest and focused')
         # never asked for a title without a place (Onyx without the Wizard), nor for a place with no picture
         self.assertEqual(layout.count('!String.IsEmpty(ListItem.Property(povil_rank)) + '
-                                      'Integer.IsLessOrEqual(ListItem.Property(povil_rank),30)'), 2)
+                                      'Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),'), 4)
+        self.assertEqual(layout.count('Integer.IsLessOrEqual(ListItem.Property(povil_rank),30)'), 2)
 
     def test_the_numeral_ends_inside_its_items_own_room(self):
         """A list cuts what it draws at its edge: the first place's numeral stood past the row's right end (QA Kodi)."""
         layout = re.search(r'<include name="POVIL_Item_ranked">(.*?)</include>', self.includes, re.S).group(1)
         step = int(re.search(r'<itemlayout width="(\d+)"', layout).group(1))
         pad = int(re.search(r'<control type="group">\s*<left>(\d+)</left>', layout).group(1))
-        left, width = map(int, re.search(r'description="rank">\s*<left>(\d+)</left><top>\d+</top><width>(\d+)</width>', layout).groups())
-        self.assertLessEqual(pad + left + width, step)
+        rooms = re.findall(r'description="rank">\s*<left>(\d+)</left><top>\d+</top><width>(\d+)</width>', layout)
+        self.assertEqual(len(rooms), 4)
+        for left, width in rooms:
+            self.assertLessEqual(pad + int(left) + int(width), step)
 
     def test_the_numerals_are_pictures_white_on_clear(self):
         for n in range(1, 31):
