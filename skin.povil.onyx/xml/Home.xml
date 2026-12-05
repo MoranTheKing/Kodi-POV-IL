@@ -3855,7 +3855,7 @@
 						<animation effect="slide" end="460,0" time="0" condition="Integer.IsEqual(Container(5043).NumItems,6)">Conditional</animation>
 						<animation effect="slide" end="230,0" time="0" condition="Integer.IsEqual(Container(5043).NumItems,7)">Conditional</animation>
 						<include content="POVIL_Item_square"><param name="id" value="5043" /></include>
-						<content target="videos">$VAR[POVIL_Path_5043]</content>
+						<content target="tvchannels" limit="200">$VAR[POVIL_Path_5043]</content>
 					</control>
 				</control>
 			</control>
