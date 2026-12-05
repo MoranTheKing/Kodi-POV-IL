@@ -42,16 +42,11 @@ def set_view():
 
 def add_separator(middle='', fanart=CONFIG.ADDON_FANART, icon=CONFIG.ADDON_ICON, themeit=CONFIG.THEME3):
     if CONFIG.HIDESPACERS == 'No':
-        char = CONFIG.SPACER  # '=' by default
-        ret = char * 40  # 40 of them
-
-        # if there should be a label
-        if not middle == '':
-            middle = '[ {0} ]'.format(middle)
-            fluff = int((40 - len(middle)) / 2)
-            ret = "{0}{1}{2}".format(ret[:fluff], middle, ret[:fluff + 2])
-
-        add_file(ret[:40], fanart=fanart, icon=icon, themeit=themeit)
+        # A section's title is its own line, in the theme's colour. A separator with no title is no line at all:
+        # it was a row of forty '=' that took the focus and said nothing (0.5.59, the design audit of Dec 2026).
+        if middle == '':
+            return
+        add_file('[B]{0}[/B]'.format(middle), fanart=fanart, icon=icon, themeit=themeit)
 
 
 def add_file(display, params=None, menu=None, description=CONFIG.ADDONTITLE, overwrite=True,

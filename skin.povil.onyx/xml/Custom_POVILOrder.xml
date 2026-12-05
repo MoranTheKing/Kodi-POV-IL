@@ -159,7 +159,7 @@
 				<onback>ClearProperty(povil.order.slot,home)</onback><onback>SetFocus(9400)</onback>
 				<control type="button" id="9601">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>פופולריים עכשיו</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>10 המובילים היום</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -455,7 +455,7 @@
 				<onback>ClearProperty(povil.order.slot,home)</onback><onback>SetFocus(9420)</onback>
 				<control type="button" id="9621">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>טרנדיות עכשיו</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>10 המובילות היום</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />

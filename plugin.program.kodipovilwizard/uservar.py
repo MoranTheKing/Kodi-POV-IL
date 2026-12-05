@@ -14,8 +14,8 @@ CUSTOM_ART = os.path.join(PATH, 'resources', 'kodi_rd_israel_art')
 #########################################################
 #        User Edit Variables                            #
 #########################################################
-ADDONTITLE = '[COLOR yellow]Kodi POV IL Wizard[/COLOR]'
-BUILDERNAME = '[COLOR yellow]Kodi POV IL[/COLOR]'
+ADDONTITLE = '[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]'
+BUILDERNAME = '[COLOR FFD9B77E]Kodi POV IL[/COLOR]'
 # KODI-POV-IL - Canonical build NAME. Used by startup.py to populate the
 # 'buildname' setting on APK installs where the user never went through a
 # wizard-driven Fresh Install (so the setting is empty), and as the single build
@@ -81,13 +81,16 @@ SPACER = '='
 
 # You can edit these however you want, just make sure that you have a %s in each of the
 # THEME's so it grabs the text from the menu item
-COLOR1 = 'blue'
-COLOR2 = 'yellow'
+# (the build's own two colours -- Onyx's gold and its warm white -- since 0.5.59: the menu was written in pure blue
+# and yellow, the blue all but unreadable on a dark screen; a design audit of every screen, Dec 2026)
+COLOR1 = 'FFD9B77E'
+COLOR2 = 'FFF5F2EC'
 COLOR_LIMEGREEN = 'limegreen'
 COLOR_YELLOW = 'yellow'
 COLOR_WHITE = 'white'
 # Primary menu items   / {0} is the menu item and is required
-THEME1 = u'[COLOR {color1}][I][COLOR {color1}][B]Kodi POV IL[/B][/COLOR][COLOR {color2}][COLOR {color1}] - [/I][/COLOR] [COLOR {color2}]{{}}[/COLOR]'.format(color1=COLOR1, color2=COLOR2)
+# (the line's own words only: "Kodi POV IL - " stood before every line of the menu and pushed the words off the row)
+THEME1 = u'[COLOR {color2}]{{}}[/COLOR]'.format(color2=COLOR2)
 # Build Names          / {0} is the menu item and is required
 THEME2 = u'[COLOR {color1}]{{}}[/COLOR]'.format(color1=COLOR1)
 # Alternate items      / {0} is the menu item and is required

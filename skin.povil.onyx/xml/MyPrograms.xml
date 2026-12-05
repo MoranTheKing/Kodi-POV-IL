@@ -4,61 +4,7 @@
 	<views>50,51,53</views>
 	<controls>
 		<include>FullBackground</include>
-		<control type="group" description="List 50">
-			<visible>Control.IsVisible(50)</visible>
-			<include>DefaultSquareThumbs</include>
-			<control type="group" description="Slider and List">
-				<include>SlimListItemCount</include>
-				<posx>1020</posx>
-				<posy>141</posy>
-				<include>SlimListSlider</include>
-				<control type="fixedlist" id="50">
-					<posx>0</posx>
-					<posy>0</posy>
-					<width>802</width>
-					<height>891</height>
-					<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>
-					<onup>50</onup>
-					<ondown>50</ondown>
-					<viewtype label="535">50_List</viewtype>
-					<scrolltime>0</scrolltime><!-- rows change instantly when the list scrolls (Kodi animates it over 200 ms by default, so the text slid from line to line) -->
-					<focusposition>5</focusposition>
-					<movement>5</movement>
-					<preloaditems>4</preloaditems>
-					<itemlayout width="802" height="81">
-						<include>ArrowNF</include>
-						<control type="label" description="Main Label">
-							<include>52MainLabel</include>
-							<label>$INFO[ListItem.Label]</label>
-						</control>
-					</itemlayout>
-					<focusedlayout width="802" height="81">
-						<include>ArrowFO</include>
-						<control type="group" description="Name (hidden while the focus-color override is shown)">
-							<!-- Focus animation: hides the add-on-colored name while this row is focused, and brings it back the instant focus leaves (no blank gap). Pair with FocusColorOverride. -->
-							<animation effect="fade" start="100" end="0" time="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
-							<control type="label" description="Main Label">
-								<include>52MainLabelFO</include>
-								<label>$VAR[FocusListLabel]</label>
-								<scroll>false</scroll>
-								<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
-							</control>
-							<control type="label" description="Main Label">
-								<include>52MainLabelFO</include>
-								<label>$VAR[FocusListLabel]</label>
-								<scroll>true</scroll>
-								<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
-							</control>
-						</control>
-					</focusedlayout>
-				</control>
-				<include content="FocusColorOverride">
-					<param name="font">size24</param>
-					<param name="maxwidth">630</param>
-					<param name="slide_time">0</param>
-				</include>
-			</control>
-		</control>
+		<include condition="true">View_50_POVIL</include>
 		<control type="group" description="51">
 			<visible>Control.IsVisible(51)</visible>
 			<include>DefaultSquareThumbs</include>

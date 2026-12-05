@@ -143,16 +143,19 @@ class HubTests(unittest.TestCase):
         ranks = [c for c in layout.iter('control') if c.get('description') == 'rank']
         self.assertEqual(len(ranks), 2, 'at rest and focused')
         for rank in ranks:
-            self.assertEqual(rank.findtext('label'), '$INFO[ListItem.Property(povil_rank)]')
-            self.assertEqual(rank.findtext('font'), 'povil_rank')
+            # Onyx 1.0.47: a picture of the numeral, hollow (gen_rank.py) -- Kodi draws text filled only
+            self.assertEqual(rank.get('type'), 'image')
+            self.assertEqual(rank.findtext('texture'), 'povil/rank/$INFO[ListItem.Property(povil_rank)].png')
             self.assertIn('new_page=', rank.findtext('visible'), 'never beside the "more" tile')
-        self.assertEqual([r.findtext('textcolor') for r in ranks][1], 'povil_gold', "the focused title's numeral is gold")
+        self.assertEqual([r.find('texture').get('colordiffuse') for r in ranks][1], 'FFD9B77E',
+                         "the focused title's numeral is gold")
         # drawn before the poster, so the poster covers the numeral's near side
         for group in layout.iter('control'):
             children = [c.get('description') for c in group if c.tag == 'control']
             if 'rank' in children:
                 self.assertEqual(children.index('rank'), 0)
-        self.assertIn('<name>povil_rank</name>', (XML / 'Font.xml').read_text('utf-8'))
+        for n in (1, 10, 20):
+            self.assertTrue((XML.parent / ('media/povil/rank/%d.png' % n)).is_file(), n)
         # the numeral is the title's place in the add-on's own order: the Wizard's reversed rows carry it
         source = (WIZARD / 'resources/libs/patches/povil_rtl.py').read_text('utf-8')
         self.assertIn("listitem.setProperty('povil_rank', str(len(items) - index))", source)

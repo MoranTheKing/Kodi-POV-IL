@@ -42,6 +42,13 @@ def pov_tv(action, **kw):
     return POV + '?' + q
 
 
+# The films' and the series' first row: the ten titles at the head of the list, each beside its place in giant
+# hollow numerals (the owner, Dec 2026, chose this look from four mock-ups of the home: "2", the marquee). The
+# Wizard's povil_rtl keeps the list's first TOP_N titles for an address that says povil_top (and no "more" tile).
+TOP_N = 10
+RANK_PICTURES = 30          # povil/rank/1.png .. 30.png (gen_rank.py LAST)
+
+
 # A row of the viewer's own saved titles is asked again the moment one is added or removed: its address
 # carries this home-window property, which the Wizard's two toggle hooks in POV set (POV's own favourites,
 # and the Trakt / MDBList / TMDb list manager). A changed address reloads that row alone; the ping that
@@ -349,7 +356,7 @@ IDAN_RESHET_VOD = ('plugin://plugin.video.idanplus/?iconimage=13.jpg&mode=0&modu
 TABS = [
     dict(id='movies', label='סרטים', click=videos(pov_mode('navigator.main', action='MovieList')),
          blurb='סרטים חדשים, פופולריים וכל מה שאתם באמצע לראות.',
-         rows=[('פופולריים עכשיו', pov_movies('tmdb_movies_popular'), 'poster', False),
+         rows=[('10 המובילים היום', pov_movies('tmdb_movies_popular', povil_top=TOP_N), 'ranked', False),
                ('טרנדיים השבוע', pov_movies('tmdb_movies_trending'), 'landscape', False),
                ('ממשיכים לצפות', pov_movies('in_progress_movies'), 'landscape', True)],
          chips=[(s[0], hub_open(s, 'movie')) for s in SERVICES[:4]] + [('בכורות', videos(pov_movies('tmdb_movies_premieres'))),
@@ -359,7 +366,7 @@ TABS = [
                 ('Umbrella', videos(UMB + '?action=movieNavigator'), 'System.HasAddon(plugin.video.umbrella)')]),
     dict(id='tv', label='סדרות', click=videos(pov_mode('navigator.main', action='TVShowList')),
          blurb='הסדרות שכולם מדברים עליהן, והפרק הבא שלכם.',
-         rows=[('טרנדיות עכשיו', pov_tv('trakt_tv_trending'), 'poster', False),
+         rows=[('10 המובילות היום', pov_tv('trakt_tv_trending', povil_top=TOP_N), 'ranked', False),
                ('פופולריות', pov_tv('tmdb_tv_popular'), 'landscape', False),
                ('הפרק הבא', pov_mode('build_next_episode'), 'landscape', True)],
          chips=[(s[0], hub_open(s, 'tv')) for s in SERVICES[:4]] + [
@@ -580,7 +587,7 @@ GEOM = {
     # size, a wider step for the numeral (the first row of a service's page)
     # (edge: what of a slot lies past the right margin -- for the other rows the gap between two tiles;
     # here the numeral is the slot's right part and must end at the margin)
-    'ranked': dict(list_h=340, block=402, w=196, h=294, step=330, edge=16),
+    'ranked': dict(list_h=340, block=402, w=196, h=294, step=356, edge=16),
 }
 
 
@@ -1740,7 +1747,7 @@ def item_layouts(x):
     # A show's own episodes: each tile names its episode, not the show again
     item_layout(x, 'POVIL_ViewItem_episodes', 'landscape', title='POVIL_ItemEpisodeTitle', subtitle='POVIL_ItemEpisodeNumber')
     # a slot of a screen in SLOT_TABS: the layout of the kind of row it shows now
-    for kind in ('poster', 'landscape', 'square'):
+    for kind in ('poster', 'landscape', 'square', 'ranked'):
         item_layout(x, 'POVIL_SlotItem_%s' % kind, kind, '$PARAM[when]', params=('when',))
 
 
@@ -1768,11 +1775,18 @@ def item_layout(x, name, kind, cond=None, title='POVIL_ItemTitle', subtitle='POV
                 # The title's place in the list (povil_rank, the Wizard's povil_rtl), to the right of its
                 # poster -- read first, right to left -- and partly behind it: drawn before the poster.
                 # Faint at rest, gold on the focused title; never beside POV's "more" tile.
-                x(5, '<control type="label" description="rank">')
-                x(6, '<left>%d</left><top>%d</top><width>%d</width><height>%d</height>' % (w - 62, top + h - 206, step - w + 46, 220))
-                x(6, '<font>povil_rank</font><align>center</align><aligny>center</aligny>')
-                x(6, '<textcolor>%s</textcolor><label>$INFO[ListItem.Property(povil_rank)]</label>' % (GOLD if focused else '4DF5F2EC'))
-                x(6, '<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder</visible>')
+                # (a picture of the numeral, hollow -- gen_rank.py: Kodi draws text filled, never as an outline)
+                x(5, '<control type="image" description="rank">')
+                # (it ends where the item's own room ends: a list cuts what it draws at its edge, and the first
+                # place's numeral stood past the row's right end -- the "1" was cut, QA Kodi)
+                x(6, '<left>%d</left><top>%d</top><width>%d</width><height>%d</height>' % (w - 64, top + h - 262, step - PAD - (w - 64), 262))
+                x(6, '<texture colordiffuse="%s">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>'
+                  % ('FFD9B77E' if focused else '8CF5F2EC'))
+                x(6, '<aspectratio align="right" aligny="bottom">keep</aspectratio>')
+                # (only for a title that has a place, and one there is a picture for: without the Wizard no item
+                # carries povil_rank, and Kodi would ask for "povil/rank/.png" at every tile it draws -- review of 1.0.47)
+                x(6, '<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder'
+                     ' + !String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),%d)</visible>' % RANK_PICTURES)
                 x(5, '</control>')
             # drop shadow
             x(5, '<control type="image">')
@@ -2720,7 +2734,7 @@ def slot_row(x, d, ti, k, ids, top):
     for kind, kcond in kinds.items():
         if kcond:
             x(d + 2, '<include content="POVIL_SlotItem_%s"><param name="id" value="%d" /><param name="when" value="%s" /></include>'
-              % (shape(kind) if kind != 'ranked' else 'poster', rid, kcond))
+              % (kind, rid, kcond))
         else:
             x(d + 2, '<include content="POVIL_Item_%s"><param name="id" value="%d" /></include>' % (kind, rid))
     # (by size: no order that a playback makes Kodi ask the row again -- unless a library row of the viewer's own
