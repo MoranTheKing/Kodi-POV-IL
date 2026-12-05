@@ -208,6 +208,18 @@ MDBLIST_ON = ('[String.IsEqual(Window(home).Property(povil.svc.mdblist),1)'
               ' | Integer.IsGreater(Container(5064).NumItems,0) | Integer.IsGreater(Container(5065).NumItems,0)]')
 # Kodi's own favourites list, off screen: only its count is read (the favourites row)
 FAV_COUNT = 9890
+# The favourites row: Kodi's favourites through the Wizard (favourites_row.py): last first, so the first favourite
+# starts the row on the right, like every other row (r= the count of Kodi's own favourites list, FAV_COUNT: Kodi
+# refreshes that one when a favourite is added or removed, and a new count reloads the row) (t= set when the home
+# comes back from Kodi's favourites window, where a favourite is renamed or moved without changing the count).
+# Without the Wizard (Onyx on its own), Kodi's own list instead -- left to right, as Kodi lists it (FAV_FALLBACK,
+# path_values): a viewer, Dec 2026: "in the favourites I see nothing under the buttons" -- the row asked a Wizard
+# that is not installed, and stayed empty. The Wizard counts while it is enabled (FAV_WIZARD_ON): Kodi 21's
+# System.HasAddon is true for a disabled add-on too (QA Kodi), and a disabled Wizard answers nothing;
+# System.AddonIsEnabled is false both for a disabled add-on and for one not installed (QA Kodi, Dec 2026).
+FAV_WIZARD_ON = 'System.AddonIsEnabled(plugin.program.kodipovilwizard)'
+FAV_ROW = WIZARD + '?mode=favourites_row&r=$INFO[Container(%d).NumItems]&t=$INFO[Window(home).Property(povil.fav.t)]' % FAV_COUNT
+FAV_FALLBACK = 'favourites://'
 MOVIE_GENRE = lambda gid: videos(pov_movies('tmdb_movies_genres', genre_id=gid))
 TV_GENRE = lambda gid: videos(pov_tv('tmdb_tv_genres', genre_id=gid))
 MOVIE_NET = lambda nid: videos(pov_movies('tmdb_movies_networks', network_id=nid))
@@ -378,13 +390,8 @@ TABS = [
                 ('אנימה', videos(IDAN['otaku']), 'System.HasAddon(plugin.video.otaku)')]),
     dict(id='favourites', label='מועדפים', click='ActivateWindow(favouritesbrowser)',
          blurb='הקיצורים והרשימות ששמרתם.',
-         # Kodi's favourites through the Wizard (favourites_row.py): last first, so the
-         # first favourite starts the row on the right, like every other row
-         # (r= the count of Kodi's own favourites list, FAV_COUNT: Kodi refreshes that
-         # one when a favourite is added or removed, and a new count reloads the row)
-         # (t= set when the home comes back from Kodi's favourites window, where a
-         # favourite is renamed or moved without changing the count)
-         rows=[('המועדפים שלי', WIZARD + '?mode=favourites_row&r=$INFO[Container(%d).NumItems]&t=$INFO[Window(home).Property(povil.fav.t)]' % FAV_COUNT, 'square', True),
+         # Kodi's favourites: FAV_ROW (the Wizard's route; Kodi's own list without the Wizard)
+         rows=[('המועדפים שלי', FAV_ROW, 'square', True),
                ('סרטים שמורים', personal(pov_movies('favorites_movies')), 'poster', True),
                ('סדרות שמורות', personal(pov_tv('favorites_tvshows')), 'poster', True),
                ('הסרטים שלי (MDBList)', personal(pov_movies('mdblist_my_movies')), 'poster', True),
@@ -396,8 +403,10 @@ TABS = [
          chips=[('סרטים ב-POV', videos(pov_movies('favorites_movies'))),
                 ('סדרות ב-POV', videos(pov_tv('favorites_tvshows'))),
                 # POV's own favourites newest first or by name (a viewer: "the ascending / descending order
-                # does nothing -- it needs an A-to-Z setting"); the Wizard switches and says which
-                ('מיון: א-ב / חדש קודם', plugin_run(WIZARD + '?mode=pov_favorites_order')),
+                # does nothing -- it needs an A-to-Z setting"); the Wizard switches and says which. Only while
+                # the Wizard is enabled (FAV_WIZARD_ON): the order is its patch to POV, which has no such setting,
+                # so on Onyx alone there is nothing to switch (review of Onyx 1.0.42: a press only logged an error)
+                ('מיון: א-ב / חדש קודם', plugin_run(WIZARD + '?mode=pov_favorites_order'), FAV_WIZARD_ON),
                 ('סרטים ב-Trakt', videos(pov_movies('trakt_my_movies'))),
                 ('סדרות ב-Trakt', videos(pov_tv('trakt_my_tvshows'))),
                 ('סרטים ב-MDBList', videos(pov_movies('mdblist_my_movies')), MDBLIST_ON),
@@ -1608,6 +1617,13 @@ def gen_includes():
                 x(2, '<value condition="' + pre + '%s + %s + !String.IsEmpty(Window(home).Property(povil.retry.%d))">%s</value>'
                   % (opened, hub_type(kind), row_id(ti, ri), e(path + '&povil_retry=$INFO[Window(home).Property(povil.retry.%d)]' % row_id(ti, ri))))
                 x(2, '<value condition="' + pre + '%s + %s">%s</value>' % (opened, hub_type(kind), e(path)))
+            return
+        if row[1] == FAV_ROW:
+            # the Wizard's route only while the Wizard is installed; else Kodi's own favourites (FAV_FALLBACK)
+            x(2, '<value condition="' + pre + '%s + !String.IsEmpty(Window(home).Property(%s))">%s</value>'
+              % (FAV_WIZARD_ON, gate, e(rtl_path(row[1]))))
+            x(2, '<value condition="' + pre + '!%s + !String.IsEmpty(Window(home).Property(%s))">%s</value>'
+              % (FAV_WIZARD_ON, gate, e(FAV_FALLBACK)))
             return
         path = rtl_path(named(row[1], row[0]))
         if slot_tab(TABS[ti]) and path.startswith(POV) and not follows_no_playback(row[1]):
