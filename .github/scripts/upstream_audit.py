@@ -50,6 +50,9 @@ AUDITED = {
         'https://raw.githubusercontent.com/jurialmunkey/repository.jurialmunkey/master/repo/zips/'),
     'plugin.video.idanplus': (
         'https://raw.githubusercontent.com/fishenzon/repo/master/zips/',),
+    # (Wizard 0.5.67: otaku_quiet_start -- an optional patch, but its anchor is watched here like the others)
+    'plugin.video.otaku': (
+        'https://raw.githubusercontent.com/Goldenfreddy0703/repository.otaku/master/repo/zips/',),
     # (Account Manager: retired upstream on 24 Nov 2026; the build ships 1.2.1a from
     # this repo, and tests/test_wizard_acctmgr_qr.py runs the patches on that tree)
     # Kodi's own repository (the mirror director sends each request to a mirror)
