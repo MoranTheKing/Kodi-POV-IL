@@ -2070,7 +2070,7 @@
 					<onfocus>SetProperty(povil.focus,9174,home)</onfocus>
 					<onup>SetFocus($VAR[POVIL_TabButton_favourites])</onup>
 					<ondown>5061</ondown>
-					<visible>String.IsEqual(Window(home).Property(povil.tab),favourites) + !Skin.HasSetting(POVILHideChip_favourites_2)</visible>
+					<visible>String.IsEqual(Window(home).Property(povil.tab),favourites) + System.AddonIsEnabled(plugin.program.kodipovilwizard) + !Skin.HasSetting(POVILHideChip_favourites_2)</visible>
 				</control>
 				<control type="button" id="9173">
 					<width>auto</width><height>48</height><textoffsetx>28</textoffsetx>
