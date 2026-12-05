@@ -66,7 +66,7 @@
 				<onback>ClearProperty(povil.order.tab,home)</onback><onback>SetFocus(9300)</onback>
 				<control type="button" id="9401">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5011]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5012]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -78,7 +78,7 @@
 				</control>
 				<control type="button" id="9402">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5012]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5013]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -90,7 +90,7 @@
 				</control>
 				<control type="button" id="9403">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5013]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5014]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -102,7 +102,7 @@
 				</control>
 				<control type="button" id="9404">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5014]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5015]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -114,7 +114,7 @@
 				</control>
 				<control type="button" id="9405">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5015]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5016]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -126,7 +126,7 @@
 				</control>
 				<control type="button" id="9406">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5016]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5017]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -159,7 +159,7 @@
 				<onback>ClearProperty(povil.order.slot,home)</onback><onback>SetFocus(9400)</onback>
 				<control type="button" id="9601">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>10 המובילים היום</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>פופולריים עכשיו</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -362,7 +362,7 @@
 				<onback>ClearProperty(povil.order.tab,home)</onback><onback>SetFocus(9300)</onback>
 				<control type="button" id="9421">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5021]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5022]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -374,7 +374,7 @@
 				</control>
 				<control type="button" id="9422">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5022]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5023]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -386,7 +386,7 @@
 				</control>
 				<control type="button" id="9423">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5023]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5024]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -398,7 +398,7 @@
 				</control>
 				<control type="button" id="9424">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5024]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5025]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -410,7 +410,7 @@
 				</control>
 				<control type="button" id="9425">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5025]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5026]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -422,7 +422,7 @@
 				</control>
 				<control type="button" id="9426">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>$VAR[POVIL_OrderSlot_5026]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>$VAR[POVIL_OrderSlot_5027]</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />
@@ -455,7 +455,7 @@
 				<onback>ClearProperty(povil.order.slot,home)</onback><onback>SetFocus(9420)</onback>
 				<control type="button" id="9621">
 					<width>640</width><height>66</height><font>size22</font>
-					<label>10 המובילות היום</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
+					<label>טרנדיות עכשיו</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<texturenofocus />

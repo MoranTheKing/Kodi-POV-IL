@@ -45,7 +45,8 @@ class SkinRowsTests(unittest.TestCase):
             if tab['id'] in ('movies', 'tv', 'kids', 'favourites'):
                 with self.subTest(tab['id']):
                     self.assertEqual([r[1] for r in custom], ['custom:%s_%d' % (tab['id'], n) for n in (1, 2, 3)])
-                    self.assertEqual(tab['rows'][-3:], custom, 'at the end, after the build\'s own rows')
+                    # (after the build's own rows; a pinned first row -- the Top 10, Onyx 1.0.50 -- is the list's last)
+                    self.assertEqual(tab['rows'][:H.order_rows(tab)][-3:], custom, 'at the end, after the build\'s own rows')
                     for n, row in enumerate(custom, 1):
                         self.assertEqual(row[0], '$VAR[POVIL_RowName_%s_%d]' % (tab['id'], n))
                         name = variable('POVIL_RowName_%s_%d' % (tab['id'], n))
@@ -57,8 +58,8 @@ class SkinRowsTests(unittest.TestCase):
     def test_a_row_reads_its_address_only_when_opened_and_set(self):
         H = gen_home()
         ti = [t['id'] for t in H.TABS].index('movies')
-        rows = H.TABS[ti]['rows']
-        rid = H.row_id(ti, len(rows) - 3)
+        rows = H.TABS[ti]['rows'][:H.order_rows(H.TABS[ti])]
+        rid = H.row_id(ti, H.order_slot(H.TABS[ti], len(rows) - 3))
         block = variable('POVIL_Path_%d' % rid)
         # (a slot holds the address of every row of its screen, each while the slot shows it: this own row's are the
         # ones that name its setting)
@@ -351,18 +352,31 @@ class HomeOrderTests(unittest.TestCase):
             if tab['id'] not in ('movies', 'tv', 'kids', 'favourites'):
                 self.assertFalse(H.slot_tab(tab))
                 continue
-            for k in range(len(tab['rows'])):
-                rid = H.row_id(ti, k)
+            # (k: a place in the viewer's order -- its setting POVILSlot_<tab>_<k>; a screen with a pinned first row,
+            # the Top 10 of Onyx 1.0.50, draws place k one slot down, and its order is of the rows under that row)
+            count = H.order_rows(tab)
+            for k in range(count):
+                rid = H.row_id(ti, H.order_slot(tab, k))
                 with self.subTest(tab=tab['id'], k=k):
                     own = '<expression name="POVIL_Shows_%d_%d">[!Skin.HasSetting(POVILOrdered_%s) | String.IsEqual(Skin.String(POVILSlot_%s_%d),%d)]</expression>' % (
                         rid, k, tab['id'], tab['id'], k, k)
                     self.assertIn(own, includes, 'no order set: the build\'s row k')
-                    for i in range(len(tab['rows'])):
+                    for i in range(count):
                         if i != k:
                             self.assertIn('<expression name="POVIL_Shows_%d_%d">[Skin.HasSetting(POVILOrdered_%s) + String.IsEqual(Skin.String(POVILSlot_%s_%d),%d)]</expression>'
                                           % (rid, i, tab['id'], tab['id'], k, i), includes)
                     title = variable('POVIL_SlotTitle_%d' % rid)
-                    self.assertEqual(title.count('<value condition="$EXP[POVIL_Shows_%d_' % rid), len(tab['rows']))
+                    self.assertEqual(title.count('<value condition="$EXP[POVIL_Shows_%d_' % rid), count)
+                    if tab['id'] in H.PINNED:
+                        self.assertIn('<expression name="POVIL_Shows_%d_%d">false</expression>' % (rid, H.PINNED[tab['id']]),
+                                      includes, 'the pinned row stands in no other slot')
+            if tab['id'] in H.PINNED:
+                first, pinned = H.row_id(ti, 0), H.PINNED[tab['id']]
+                self.assertEqual(pinned, len(tab['rows']) - 1, 'the last of the list: no other row changes its number')
+                self.assertIn('<expression name="POVIL_Shows_%d_%d">true</expression>' % (first, pinned), includes)
+                for i in range(count):
+                    self.assertIn('<expression name="POVIL_Shows_%d_%d">false</expression>' % (first, i), includes)
+                self.assertEqual(variable('POVIL_SlotTitle_%d' % first).count('<value condition="true">'), 1)
 
     def test_a_screen_whose_order_is_fixed_is_drawn_as_before(self):
         # the Israeli screen: no slot, no expression, its addresses as they were
@@ -378,7 +392,7 @@ class HomeOrderTests(unittest.TestCase):
         timers = (SKIN / 'xml/Timers.xml').read_text(encoding='utf-8')
         self.assertNotIn('$EXP[', timers)
         ti = [t['id'] for t in H.TABS].index('movies')
-        rid = H.row_id(ti, 0)
+        rid = H.row_id(ti, H.order_slot(H.TABS[ti], 0))
         timer = timers.split('<name>povil_retry_%d</name>' % rid)[1].split('</timer>')[0]
         self.assertIn('[!Skin.HasSetting(POVILOrdered_movies) | String.IsEqual(Skin.String(POVILSlot_movies_0),0)]', timer)
 
@@ -395,6 +409,10 @@ class HomeOrderTests(unittest.TestCase):
                           '$VAR[POVIL_Path_%d]</content' % (rid, rid, rid), part + '</content')
             self.assertTrue(variable('POVIL_SortBy_%d' % rid).rstrip().endswith('<value>size</value>'),
                             'by size unless a library row of the viewer\'s own is shown')
+            if k == 0:
+                # the pinned Top 10 (Onyx 1.0.50): one kind only, its own layout
+                self.assertIn('<include content="POVIL_Item_ranked"><param name="id" value="%d" /></include>' % rid, part)
+                continue
             # the movies screen's rows are posters and wide pictures: a layout for each, while it is the kind shown
             self.assertIn('<include content="POVIL_SlotItem_poster"><param name="id" value="%d" /><param name="when" value="$EXP[POVIL_SlotKind_%d_poster]" /></include>' % (rid, rid), part)
             self.assertIn('<include content="POVIL_SlotItem_landscape"><param name="id" value="%d" /><param name="when" value="$EXP[POVIL_SlotKind_%d_landscape]" /></include>' % (rid, rid), part)
@@ -439,7 +457,9 @@ class HomeOrderTests(unittest.TestCase):
         self.assertEqual([t['id'] for t in data['tabs']], ['movies', 'tv', 'kids', 'favourites'])
         for tab in data['tabs']:
             built = next(t for t in H.TABS if t['id'] == tab['id'])
-            self.assertEqual(len(tab['rows']), len(built['rows']))
+            # (the rows the viewer may order: not a screen's pinned first row)
+            self.assertEqual(len(tab['rows']), H.order_rows(built))
+            self.assertNotIn('10 הנצפים ביותר השבוע', [r['title'] for r in tab['rows']])
             self.assertEqual([r['custom'] for r in tab['rows'] if r['custom']], ['%s_%d' % (tab['id'], n) for n in (1, 2, 3)])
 
 

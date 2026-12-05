@@ -45,6 +45,10 @@ if __name__ == '__main__':
     elif _query.get('mode') == 'hero_warm':
         from resources.libs import hero_details
         hero_details.warm()
+    elif _query.get('mode') == 'tonight':
+        # "מה רואים הערב?": three titles drawn from POV's lists (the Onyx home's chip)
+        from resources.libs import tonight
+        tonight.main(_query)
     else:
         from resources.libs.common import router
         dispatcher = router.Router()

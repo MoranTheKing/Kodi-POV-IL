@@ -280,7 +280,8 @@ def order():
     x(3, '</control>')
     tabs = [(ti, tab) for ti, tab in enumerate(H.TABS) if H.slot_tab(tab)]
     for n, (ti, tab) in enumerate(tabs):
-        tid, count = tab['id'], len(tab['rows'])
+        # (a screen's pinned row -- the Top 10 -- is not one of the places: the order is of the rows under it)
+        tid, count = tab['id'], H.order_rows(tab)
         mine = 'String.IsEqual(%s,%s)' % (tab_p, tid)
         places, choices = 9400 + 20 * n, 9600 + 20 * n
         ordered = 'Skin.HasSetting(POVILOrdered_%s)' % tid
@@ -292,7 +293,7 @@ def order():
         x(4, '<onback>ClearProperty(povil.order.tab,home)</onback><onback>SetFocus(9300)</onback>')
         for k in range(count):
             # (povil.order.was: the row this place shows now -- it moves to the place the chosen row leaves)
-            button(x, 4, places + 1 + k, '$VAR[POVIL_OrderSlot_%d]' % H.row_id(ti, k),
+            button(x, 4, places + 1 + k, '$VAR[POVIL_OrderSlot_%d]' % H.row_id(ti, H.order_slot(tab, k)),
                    ['SetProperty(povil.order.slot,%d,home)' % k, 'SetProperty(povil.order.place,%d,home)' % (k + 1),
                     (ordered, 'SetProperty(povil.order.was,$INFO[Skin.String(POVILSlot_%s_%d)],home)' % (tid, k)),
                     ('!' + ordered, 'SetProperty(povil.order.was,%d,home)' % k),
@@ -310,7 +311,7 @@ def order():
         first = [('!' + ordered, 'Skin.SetString(POVILSlot_%s_%d,%d)' % (tid, k, k)) for k in range(count)]
         done = ['ClearProperty(povil.order.slot,home)', 'SetFocus(%d)' % places]
         was = 'Window(home).Property(povil.order.was)'
-        for i, row in enumerate(tab['rows']):
+        for i, row in enumerate(tab['rows'][:count]):
             # the row chosen stood elsewhere: the row this place showed takes its place there (no row twice)
             # (Kodi writes a skin setting a moment after it is asked to: a condition still reads the screen as it was before
             # this press -- arranged, the row's place is in its setting; not yet arranged, row i stands in place i)
@@ -339,7 +340,7 @@ def rows_file():
         if not H.slot_tab(tab):
             continue
         rows = [{'title': None if H.is_custom(row[1]) else row[0], 'custom': row[1][7:] if H.is_custom(row[1]) else None}
-                for row in tab['rows']]
+                for row in tab['rows'][:H.order_rows(tab)]]
         tabs.append({'id': tab['id'], 'name': dict(H.CUSTOM_TAB_NAMES)[tab['id']], 'rows': rows})
     return json.dumps({'tabs': tabs}, ensure_ascii=False, indent=1) + NL
 
@@ -393,11 +394,12 @@ def variables():
     for ti, tab in enumerate(H.TABS):
         if not H.slot_tab(tab):
             continue
-        for k in range(len(tab['rows'])):
+        for place in range(H.order_rows(tab)):
+            k = H.order_slot(tab, place)
             x(1, '<variable name="POVIL_OrderSlot_%d">' % H.row_id(ti, k))
             for i, when in H.candidates(ti, k):
-                x(2, '<value condition="%s">מקום %d: %s</value>' % (when, k + 1, e(tab['rows'][i][0])))
-            x(2, '<value>מקום %d: (ריק)</value>' % (k + 1))
+                x(2, '<value condition="%s">מקום %d: %s</value>' % (when, place + 1, e(tab['rows'][i][0])))
+            x(2, '<value>מקום %d: (ריק)</value>' % (place + 1))
             x(1, '</variable>')
     x(1, '<variable name="POVIL_OrderHeading">')
     for tab, name in H.CUSTOM_TAB_NAMES:
