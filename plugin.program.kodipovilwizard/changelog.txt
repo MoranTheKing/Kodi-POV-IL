@@ -1,3 +1,7 @@
+0.5.59
+- Onyx's Top 10 row: a home row whose address says povil_top=N shows the list's first N titles and no "more" tile after them (povil_rtl.py; the films' and the series' first row on Onyx 1.0.47).
+- The Wizard's own menu in the build's colours: gold and warm white instead of pure blue and yellow (the blue was all but unreadable on a dark screen), the line's own words without "Kodi POV IL -" before each, and no rows of "=====" (a section's title stays, in gold). Checked in the QA Kodi.
+
 0.5.58
 - A shortcut, a button on the top bar or a row of your own can open a list INSIDE an add-on (a viewer, Dec 2026, with a video of another skin: "I want to add my series list in POV, and there is no way -- the option to add the things inside an add-on, not only the add-on itself"). In the menu editor, "מה הקיצור יפתח?" has a new line, "רשימה מתוך תוסף (למשל ב-POV)", and a row's source has it too: pick the add-on, walk into its folders (Back goes up a level), and the first line, "בחירת «...»", takes the folder you stand in. The shortcut or the row gets that list's name to start with. Kodi's own folder picker never went into an add-on, so the folder line now says "הארד-דיסק או רשת". Works with Onyx alone too (the skin carries the same editor). Checked in the QA Kodi: a shortcut and a row from POV's popular series, opened on the series screen.
 

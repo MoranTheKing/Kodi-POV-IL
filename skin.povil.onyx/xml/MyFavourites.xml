@@ -8,7 +8,7 @@
 		<control type="group" description="Content">
 			<animation effect="fade" delay="100" time="300">Visible</animation>
 			<animation effect="fade" time="0">Hidden</animation>
-			<include condition="true">View_50</include>
+			<include condition="true">View_50_POVIL</include>
 			<include condition="true">View_51</include>
 			<include condition="true">View_53</include>
 			<include condition="true">View_501</include>

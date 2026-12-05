@@ -1,0 +1,159 @@
+"""Onyx 1.0.47 / Wizard 0.5.59: the first slice of the "marquee" look the owner chose (Dec 2026, from four mock-ups of
+the home: "2 ... but far more invested, luxurious, perfect") and the build's plain list screens in the home's own look.
+
+- The films' and the series' first row is a Top 10: the list's first ten titles, each beside its place in a giant hollow
+  numeral -- a picture (gen_rank.py), gold on the title in focus. The Wizard's povil_rtl keeps the first povil_top titles
+  of a flagged home row and drops the add-on's next-page item. QA Kodi: ten titles on both screens, "1" first on the
+  right, whole (it was cut at the row's right end until the numeral ended inside its item's room).
+- View 50 (gen_lists.py): POV's menus, the Wizard's menu, Kodi's favourites -- the home's backdrop, each line's picture
+  in a small tile, the gold frame on the line in focus, one card of the focused line on the left; nothing overlaps.
+- The Wizard's menu in the build's two colours (it was pure blue and yellow), without "Kodi POV IL -" before every line
+  and without rows of "=====".
+"""
+import importlib.util
+import re
+import sys
+import types
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+SKIN = ROOT / 'skin.povil.onyx'
+XML = SKIN / 'xml'
+WIZARD = ROOT / 'plugin.program.kodipovilwizard'
+
+
+class TopTen(unittest.TestCase):
+    def setUp(self):
+        self.includes = (XML / 'Includes_POVIL_Home.xml').read_text(encoding='utf-8')
+        self.home = (XML / 'Home.xml').read_text(encoding='utf-8')
+
+    def test_the_films_and_the_series_start_with_ten_ranked_titles(self):
+        paths = dict(re.findall(r'<variable name="(POVIL_Path_\d+)">(.*?)</variable>', self.includes, re.S))
+        for rid, action in (('5011', 'tmdb_movies_popular'), ('5021', 'trakt_tv_trending')):
+            body = paths['POVIL_Path_' + rid]
+            self.assertIn('action=%s&amp;povil_top=10&amp;' % action, body, rid)
+            self.assertIn('povil_rtl=1', body, 'the Wizard cuts a flagged home row only')
+
+    def test_a_slot_screen_draws_the_ranked_row_with_its_numerals(self):
+        for rid in ('5011', '5021'):
+            self.assertRegex(self.home, r'<include content="POVIL_SlotItem_ranked"><param name="id" value="%s" />' % rid)
+        layout = re.search(r'<include name="POVIL_SlotItem_ranked">(.*?)</include>', self.includes, re.S).group(1)
+        self.assertEqual(layout.count('povil/rank/$INFO[ListItem.Property(povil_rank)].png'), 2, 'at rest and focused')
+        # never asked for a title without a place (Onyx without the Wizard), nor for a place with no picture
+        self.assertEqual(layout.count('!String.IsEmpty(ListItem.Property(povil_rank)) + '
+                                      'Integer.IsLessOrEqual(ListItem.Property(povil_rank),30)'), 2)
+
+    def test_the_numeral_ends_inside_its_items_own_room(self):
+        """A list cuts what it draws at its edge: the first place's numeral stood past the row's right end (QA Kodi)."""
+        layout = re.search(r'<include name="POVIL_Item_ranked">(.*?)</include>', self.includes, re.S).group(1)
+        step = int(re.search(r'<itemlayout width="(\d+)"', layout).group(1))
+        pad = int(re.search(r'<control type="group">\s*<left>(\d+)</left>', layout).group(1))
+        left, width = map(int, re.search(r'description="rank">\s*<left>(\d+)</left><top>\d+</top><width>(\d+)</width>', layout).groups())
+        self.assertLessEqual(pad + left + width, step)
+
+    def test_the_numerals_are_pictures_white_on_clear(self):
+        for n in range(1, 31):
+            self.assertTrue((SKIN / ('media/povil/rank/%d.png' % n)).is_file(), n)
+        source = (ROOT / 'tools/skin_onyx/gen_rank.py').read_text(encoding='utf-8')
+        self.assertIn('LAST = 30', source)
+
+
+class TopOfTheList(unittest.TestCase):
+    """povil_rtl: a flagged home row whose address says povil_top=N keeps the list's first N titles."""
+
+    def run_list(self, query, count=20, more=True):
+        calls = {'items': None}
+        plugin = types.SimpleNamespace(
+            SORT_METHOD_UNSORTED=0, SORT_METHOD_NONE=0, SORT_METHOD_LABEL=1, SORT_METHOD_LABEL_IGNORE_THE=2,
+            SORT_METHOD_TITLE=3, SORT_METHOD_TITLE_IGNORE_THE=4, SORT_METHOD_EPISODE=5, SORT_METHOD_VIDEO_SORT_TITLE=6,
+            SORT_METHOD_VIDEO_SORT_TITLE_IGNORE_THE=7, SORT_METHOD_FULLPATH=8, SORT_METHOD_PLAYLIST_ORDER=9,
+            addDirectoryItem=lambda *a, **k: True, addSortMethod=lambda *a, **k: None, setContent=lambda *a, **k: None,
+            addDirectoryItems=lambda handle, items, total=0: calls.__setitem__('items', list(items)) or True,
+            endOfDirectory=lambda *a, **k: None)
+
+        class Item(object):
+            def __init__(self, n):
+                self.n, self.props = n, {}
+
+            def setProperty(self, key, value):
+                self.props[key] = value
+
+            def getProperty(self, key):
+                return self.props.get(key, '')
+
+            def __getattr__(self, name):
+                return lambda *a, **k: ''
+
+        xbmc = types.SimpleNamespace(getSkinDir=lambda: 'skin.povil.onyx', getInfoLabel=lambda *a: '',
+                                     getCondVisibility=lambda *a: False, log=lambda *a, **k: None, LOGINFO=1, LOGDEBUG=0)
+        modules = {'xbmcplugin': plugin, 'xbmc': xbmc, 'xbmcgui': types.SimpleNamespace(ListItem=Item, Window=mock.MagicMock()),
+                   'xbmcvfs': mock.MagicMock(), 'xbmcaddon': mock.MagicMock()}
+        argv = ['plugin://plugin.video.pov/', '7', query]
+        with mock.patch.dict(sys.modules, modules), mock.patch.object(sys, 'argv', argv):
+            spec = importlib.util.spec_from_file_location('povil_rtl_top_under_test', WIZARD / 'resources/libs/patches/povil_rtl.py')
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            with mock.patch.object(module, 'blur_art', lambda item: None):
+                module.install(pov=True)
+                for n in range(1, count + 1):
+                    plugin.addDirectoryItem(7, 'plugin://plugin.video.pov/?mode=x&id=%d' % n, Item(n), True)
+                if more:
+                    plugin.addDirectoryItem(7, 'plugin://plugin.video.pov/?mode=build_movie_list&new_page=2', Item(0), True)
+                plugin.endOfDirectory(7)
+        return calls['items']
+
+    def test_the_first_ten_last_first_and_no_more_tile(self):
+        items = self.run_list('?mode=build_movie_list&action=tmdb_movies_popular&povil_top=10&povil_rtl=1')
+        self.assertEqual([item.n for _u, item, _f in items], list(range(10, 0, -1)), 'the first ten, reversed for the row')
+        self.assertEqual([item.props['povil_rank'] for _u, item, _f in items], [str(n) for n in range(10, 0, -1)])
+
+    def test_a_row_without_the_word_keeps_its_whole_list(self):
+        items = self.run_list('?mode=build_movie_list&action=tmdb_movies_popular&povil_rtl=1')
+        self.assertEqual(len(items), 21, 'twenty titles and the "more" tile')
+
+    def test_a_short_list_is_shown_whole(self):
+        items = self.run_list('?mode=build_movie_list&action=x&povil_top=10&povil_rtl=1', count=4, more=False)
+        self.assertEqual([item.n for _u, item, _f in items], [4, 3, 2, 1])
+
+
+class ListScreens(unittest.TestCase):
+    def test_view_50_is_the_home_s_own_in_the_three_windows(self):
+        view = ET.parse(str(XML / 'View_POVIL_List.xml')).getroot()
+        include = next(i for i in view.findall('include') if i.get('name') == 'View_50_POVIL')
+        lists = [c for c in include.iter('control') if c.get('id') == '50']
+        self.assertEqual(len(lists), 1)
+        self.assertEqual(lists[0].get('type'), 'list')
+        self.assertEqual(lists[0].findtext('viewtype'), 'list')
+        for name in ('MyVideoNav.xml', 'MyFavourites.xml', 'MyPrograms.xml'):
+            text = (XML / name).read_text(encoding='utf-8')
+            self.assertEqual(text.count('<include condition="true">View_50_POVIL</include>'), 1, name)
+            self.assertNotIn('<include condition="true">View_50</include>', text, name)
+            self.assertEqual(len(re.findall(r'<control[^>]*\bid="50"', text)), 0, '%s: one list 50, the include\'s' % name)
+        self.assertIn('<include file="View_POVIL_List.xml" />', (XML / 'Includes.xml').read_text(encoding='utf-8'))
+
+    def test_the_card_and_the_list_do_not_overlap(self):
+        sys.path.insert(0, str(ROOT / 'tools/skin_onyx'))
+        try:
+            import gen_lists as L
+            import gen_home as GH
+        finally:
+            sys.path.pop(0)
+        self.assertLess(L.CARD_LEFT + L.CARD + 140, 1920 - GH.MARGIN - L.LIST_W, 'the card (and its words) end before the list')
+
+    def test_the_wizard_s_menu_in_the_build_s_colours(self):
+        uservar = (WIZARD / 'uservar.py').read_text(encoding='utf-8')
+        self.assertIn("COLOR1 = 'FFD9B77E'", uservar)
+        self.assertIn("COLOR2 = 'FFF5F2EC'", uservar)
+        self.assertIn("THEME1 = u'[COLOR {color2}]{{}}[/COLOR]'.format(color2=COLOR2)", uservar)
+        self.assertNotIn('[COLOR yellow]', uservar.split('COLOR_LIMEGREEN')[0])
+        directory = (WIZARD / 'resources/libs/common/directory.py').read_text(encoding='utf-8')
+        body = directory.split('def add_separator(')[1].split('def add_file(')[0]
+        self.assertIn("if middle == '':\n            return".replace('\n', '\n'), body.replace('\r\n', '\n'))
+        self.assertNotIn('char * 40', body)
+
+
+if __name__ == '__main__':
+    unittest.main()

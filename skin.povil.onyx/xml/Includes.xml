@@ -112,6 +112,7 @@
 	<include file="View_55.xml" />
 	<include file="Includes_POVIL_Home.xml" />
 	<include file="View_POVIL.xml" />
+	<include file="View_POVIL_List.xml" />
 	<include file="View_57_FanArt1.xml" />
 	<include file="View_59_FanArt2.xml" />
 	<include file="View_500_FanArt3.xml" />

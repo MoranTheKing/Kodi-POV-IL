@@ -10,7 +10,7 @@
 			<visible>!Window.IsActive(DialogVideoInfo.xml)</visible>
 			<animation effect="fade" delay="100" time="300">Visible</animation>
 			<animation effect="fade" time="0">Hidden</animation>
-			<include condition="true">View_50</include>
+			<include condition="true">View_50_POVIL</include>
 			<include condition="true">View_51_POVIL</include>
 			<include condition="true">View_52</include>
 			<include condition="!Skin.HasSetting(Disable53)">View_53</include>

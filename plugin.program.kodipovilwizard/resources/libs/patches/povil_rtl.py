@@ -62,6 +62,8 @@ DETAILS = 'special://profile/addon_data/plugin.program.kodipovilwizard/hero_deta
 KAN_ITEM = re.compile(r'[?&]module=kan(?:&|$)')
 KAN_ID = re.compile(r'/p-(\d+)/?')
 BLUR_ITEMS = 200
+# A ranked row of the Onyx home ("Top 10"): its address says how many titles it shows
+TOP = re.compile(r'[?&]povil_top=(\d{1,2})(?:&|$)')
 
 
 def _query():
@@ -319,6 +321,16 @@ def _wrap(xbmcplugin, state):
                 items = ends['top'] + middle + ends['bottom']
             except Exception:
                 reverse = False      # never lose a list over a name: the add-on's own order
+        if reverse and state['flagged']:
+            # A ranked home row (povil_top=N, Onyx's "Top 10"): the list's first N titles and nothing after them --
+            # not the add-on's next-page item either (a tile "more" after the tenth place).
+            try:
+                top = TOP.search(state.get('query') or '')
+                if top and int(top.group(1)) > 0:
+                    items = [entry for entry in items
+                             if 'new_page=' not in str(entry[0]) and 'Page&url=' not in str(entry[0])][:int(top.group(1))]
+            except Exception:
+                pass                 # never lose a row over its length: the whole list
         if reverse:
             items.reverse()
             # the shrunk picture for the 200 items nearest the row's start (now its
