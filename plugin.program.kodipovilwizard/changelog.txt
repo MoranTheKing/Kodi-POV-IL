@@ -1,3 +1,6 @@
+0.5.66
+- POV 6.12.04 (published 5 Dec 2026): a viewer's fresh install stopped half-way ("Fresh source patches are incomplete": no skin, only Home and Add-ons in Estuary) -- its list builders call `handle`, not `__handle__`, and its mark routes are renamed (mark_movie / mark_episode / mark_season / mark_tvshow). Five patches get the new anchors as alternatives (the widget budgets of films, series and next episodes, the continuation filter and the season picker), the season picker asks POV for its own route and function, and the instant mark on saved lists knows both names. tools/auto_bump_pov_pin.py on the official 6.12.04 zip: 140 applied, none missing, nothing on a second run -- the build moves to 6.12.04 with its next pin check.
+
 0.5.65
 - "הכי נצפים בבילד" sooner and more often (the owner's choice): the list shows on the home from five titles (it holds ten at most), it is asked for every 3 hours (not 6), and a Kodi started again soon after does not ask again. The pool server lists a title from 3 counts in the week (was 8; one home still adds one a day at most).
 

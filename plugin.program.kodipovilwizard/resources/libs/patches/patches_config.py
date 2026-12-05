@@ -1732,6 +1732,8 @@ PATCH_CONFIG = [
         "target_file": "resources/lib/menus/movies.py",
         "marker": "# WIZARD_POV_WIDGET_BUDGET_MOVIES_v2",
         "anchor": "kodi_utils.add_items(__handle__, worker())",
+        # POV 6.12.04 (Dec 2026) names it `handle`, not `__handle__` (a viewer's fresh install stopped on it)
+        "alternatives": [{"anchor": "kodi_utils.add_items(handle, worker())"}],
         "action": "prepend_before",
         "hook": (
             "\t\t\timport sys, xbmcvfs;\n"
@@ -1750,6 +1752,8 @@ PATCH_CONFIG = [
         "target_file": "resources/lib/menus/tvshows.py",
         "marker": "# WIZARD_POV_WIDGET_BUDGET_TVSHOWS_v2",
         "anchor": "kodi_utils.add_items(__handle__, self.worker())",
+        # POV 6.12.04 (Dec 2026) names it `handle`, not `__handle__` (a viewer's fresh install stopped on it)
+        "alternatives": [{"anchor": "kodi_utils.add_items(handle, self.worker())"}],
         "action": "prepend_before",
         "hook": (
             "\t\t\timport sys, xbmcvfs;\n"
@@ -1768,6 +1772,8 @@ PATCH_CONFIG = [
         "target_file": "resources/lib/menus/episodes.py",
         "marker": "# WIZARD_POV_NEXT_EPISODE_BUDGET_v1",
         "anchor": "if self.list: kodi_utils.add_items(__handle__, self.worker())",
+        # POV 6.12.04 (Dec 2026) names it `handle`, not `__handle__` (a viewer's fresh install stopped on it)
+        "alternatives": [{"anchor": "if self.list: kodi_utils.add_items(handle, self.worker())"}],
         "action": "prepend_before",
         "hook": (
             "\t\timport sys, xbmcvfs;\n"
@@ -1961,12 +1967,16 @@ PATCH_CONFIG.extend([
      'target_file': 'resources/lib/menus/tvshows.py',
      'marker': '# WIZARD_POV_CONTINUE_SHOW_SOURCES_v1',
      'anchor': '\t\t\tkodi_utils.add_items(__handle__, self.worker())', 'action': 'prepend_before',
+     # (POV 6.12.04: `handle`)
+     'alternatives': [{'anchor': '\t\t\tkodi_utils.add_items(handle, self.worker())'}],
      'hook': _continue_import + 'pov_continue_watching.filter_show_sources(self)\n'},
     {'id': 'pov_continuation_season_picker', 'name': 'Choose a season from a show card before native marking',
      'addon_id': 'plugin.video.pov', 'enabled': True,
      'target_file': 'resources/lib/caches/watched_cache.py',
      'marker': '# WIZARD_POV_CONTINUE_SEASON_PICKER_v1',
      'anchor': 'def mark_as_watched_unwatched_season(params):', 'action': 'append_after',
+     # (POV 6.12.04 renamed it mark_season: same params)
+     'alternatives': [{'anchor': 'def mark_season(params):'}],
      'hook': '# Keep native season marking below.\n' + ''.join('\t' + line + '\n' for line in
          (_continue_import + "if params.get('season') == 'choose':\n\treturn pov_continue_watching.choose_season(params, globals())\n").splitlines())},
     {'id': 'pov_continuation_local_toggle', 'name': 'Persist local continuation removal and refresh widgets',

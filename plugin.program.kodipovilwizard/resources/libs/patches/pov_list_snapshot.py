@@ -1129,8 +1129,15 @@ def _adult_fast(xbmc, xbmcvfs):
 # runs without the wait, and refreshes only if it differs from what is shown.
 MARK_PROPERTY = 'povil.mark.pending'
 MARK_LABELS_PROPERTY = 'povil.mark.labels.'
-MARK_MODES = {'mark_as_watched_unwatched_movie': 'movie', 'mark_as_watched_unwatched_episode': 'episode'}
+# (POV 6.12.04 renamed the routes mark_movie / mark_episode; both names are read)
+MARK_MODES = {'mark_as_watched_unwatched_movie': 'movie', 'mark_as_watched_unwatched_episode': 'episode',
+              'mark_movie': 'movie', 'mark_episode': 'episode'}
 MARK_ACTIONS = {'mark_as_watched': True, 'mark_as_unwatched': False}
+
+
+def _marks_route(url, kind):
+    """Does a menu entry's address mark a `kind` (movie / episode) -- in either POV's names?"""
+    return ('mode=mark_as_watched_unwatched_%s&' % kind) in url or ('mode=mark_%s&' % kind) in url
 MARK_LIFE_S = 30.0
 MARK_KEEP = 8
 
@@ -1233,14 +1240,13 @@ def _mark_labels(items, kind, win=None):
         if len(known) == 2:
             labels = {True: known[0], False: known[1]}
             labels = {k: v for k, v in labels.items() if v}
-    needle = 'mode=mark_as_watched_unwatched_%s&' % kind
     for ops in items:
         if len(labels) == 2:
             break
         menu = _op_value(ops, 'L', 'addContextMenuItems')
         for entry in menu if isinstance(menu, list) else []:
             pair = _entry(entry)
-            if pair and needle in pair[1]:
+            if pair and _marks_route(pair[1], kind):
                 labels.setdefault('action=mark_as_watched&' in pair[1] + '&', pair[0])
     if win is not None and labels:
         win.setProperty(MARK_LABELS_PROPERTY + kind, '%s\x1f%s' % (labels.get(True, ''), labels.get(False, '')))
@@ -1265,7 +1271,7 @@ def _mark_ops(ops, mark, labels):
                 pair = _entry(entry)
                 if pair and 'mode=watched_unwatched_erase_bookmark&' in pair[1]:
                     continue        # the title's "clear progress": there is none now
-                if pair and ('mode=mark_as_watched_unwatched_%s&' % kind) in pair[1]:
+                if pair and _marks_route(pair[1], kind):
                     old, new = ('action=mark_as_watched&', 'action=mark_as_unwatched&') if watched else (
                         'action=mark_as_unwatched&', 'action=mark_as_watched&')
                     if old in pair[1]:
