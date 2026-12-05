@@ -2615,8 +2615,10 @@
 		<value condition="String.IsEqual(ListItem.DBType,movie)">$INFO[ListItem.Year]</value>
 	</variable>
 	<variable name="POVIL_Path_5011">
-		<value condition="true + !String.IsEmpty(Window(home).Property(povil.tab.movies)) + !String.IsEmpty(Window(home).Property(povil.retry.5011))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_movies_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5011)]</value>
-		<value condition="true + !String.IsEmpty(Window(home).Property(povil.tab.movies))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_movies_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
+		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1) + !String.IsEmpty(Window(home).Property(povil.tab.movies)) + !String.IsEmpty(Window(home).Property(povil.retry.5011))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=povil_community_movies&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5011)]</value>
+		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1) + !String.IsEmpty(Window(home).Property(povil.tab.movies))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=povil_community_movies&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
+		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1)] + !String.IsEmpty(Window(home).Property(povil.tab.movies)) + !String.IsEmpty(Window(home).Property(povil.retry.5011))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_movies_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5011)]</value>
+		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1)] + !String.IsEmpty(Window(home).Property(povil.tab.movies))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_movies_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
 	</variable>
 	<variable name="POVIL_Path_5012">
 		<value condition="$EXP[POVIL_Shows_5012_0] + !String.IsEmpty(Window(home).Property(povil.deep.movies)) + !String.IsEmpty(Window(home).Property(povil.retry.5012))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_movies_popular&amp;name=%D7%A4%D7%95%D7%A4%D7%95%D7%9C%D7%A8%D7%99%D7%99%D7%9D%20%D7%A2%D7%9B%D7%A9%D7%99%D7%95&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5012)]</value>
@@ -2751,8 +2753,10 @@
 		<value condition="$EXP[POVIL_Shows_5017_5] + !String.IsEmpty(Window(home).Property(povil.deep.movies)) + !String.IsEmpty(Skin.String(POVILRow_movies_3_path))">$INFO[Skin.String(POVILRow_movies_3_path)]</value>
 	</variable>
 	<variable name="POVIL_Path_5021">
-		<value condition="true + !String.IsEmpty(Window(home).Property(povil.tab.tv)) + !String.IsEmpty(Window(home).Property(povil.retry.5021))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5021)]</value>
-		<value condition="true + !String.IsEmpty(Window(home).Property(povil.tab.tv))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
+		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1) + !String.IsEmpty(Window(home).Property(povil.tab.tv)) + !String.IsEmpty(Window(home).Property(povil.retry.5021))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=povil_community_tvshows&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5021)]</value>
+		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1) + !String.IsEmpty(Window(home).Property(povil.tab.tv))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=povil_community_tvshows&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
+		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1)] + !String.IsEmpty(Window(home).Property(povil.tab.tv)) + !String.IsEmpty(Window(home).Property(povil.retry.5021))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5021)]</value>
+		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1)] + !String.IsEmpty(Window(home).Property(povil.tab.tv))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
 	</variable>
 	<variable name="POVIL_Path_5022">
 		<value condition="$EXP[POVIL_Shows_5022_0] + !String.IsEmpty(Window(home).Property(povil.deep.tv)) + !String.IsEmpty(Window(home).Property(povil.retry.5022))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_trending&amp;name=%D7%98%D7%A8%D7%A0%D7%93%D7%99%D7%95%D7%AA%20%D7%A2%D7%9B%D7%A9%D7%99%D7%95&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5022)]</value>
@@ -3320,6 +3324,7 @@
 		<value condition="!String.IsEmpty(Window(home).Property(povil.deep.continue))">plugin://plugin.video.pov/?mode=build_in_progress_episode&amp;name=%D7%A4%D7%A8%D7%A7%D7%99%D7%9D%20%D7%A9%D7%94%D7%AA%D7%97%D7%9C%D7%AA%D7%9D&amp;povil_rtl=1</value>
 	</variable>
 	<variable name="POVIL_SlotTitle_5011">
+		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1)">10 הנצפים ביותר אצלנו השבוע</value>
 		<value condition="true">10 הנצפים ביותר השבוע</value>
 	</variable>
 	<variable name="POVIL_SlotTitle_5012">
@@ -3371,6 +3376,7 @@
 		<value condition="$EXP[POVIL_Shows_5017_5]">$VAR[POVIL_RowName_movies_3]</value>
 	</variable>
 	<variable name="POVIL_SlotTitle_5021">
+		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1)">10 הנצפות ביותר אצלנו השבוע</value>
 		<value condition="true">10 הנצפות ביותר השבוע</value>
 	</variable>
 	<variable name="POVIL_SlotTitle_5022">

@@ -1059,6 +1059,17 @@ def _cloud_sync_watch():
 
 _start_watch('POVILSync', _cloud_sync_watch)
 
+
+# KODI-POV-IL - "הכי נצפים אצלנו" (community_top.py, 0.5.64; the owner's OK, 5 Dec 2026): a film or an episode
+# watched for 10 minutes is counted anonymously (off: the setting community_share), and every 6 hours the week's
+# ten most watched come back for Onyx's Top 10 row.
+def _community_watch():
+    from resources.libs import community_top as _community
+    _community.watch()
+
+
+_start_watch('POVILCommunity', _community_watch)
+
 # KODI-POV-IL - the trailer POV names for a title (patches/pov_trailer_pick.py): the
 # series POV already holds in its cache were asked for Hebrew videos only, and a
 # finished series stays there half a year. Once per device they are let go, so

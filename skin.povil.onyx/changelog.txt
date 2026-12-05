@@ -1,3 +1,6 @@
+[B]Kodi POV IL - Onyx 1.0.54[/B]
+- "הכי נצפים אצלנו": the Top 10 row on the films' and the series' screens becomes the build's own -- what its viewers watched this week ("10 הנצפים ביותר אצלנו השבוע") -- once the Wizard has a full ten; until then, and without the Wizard, Trakt's week as before. With the build's Wizard 0.5.64. Checked in the QA Kodi against a stand-in server.
+
 [B]Kodi POV IL - Onyx 1.0.53[/B]
 - "הטלפון כשלט ומקלדת": the phone types into Kodi and is a remote. In every keyboard a new "מהטלפון" button shows a QR above the keyboard; scan it with the phone (on the same Wi-Fi) and what is typed there appears in the keyboard as it is typed, "שליחה" searches. The page on the phone is a full remote too: arrows and OK, back, home, the menu, details, play/pause, skips, volume, subtitles. Also a tile in the settings ("הטלפון כשלט ומקלדת") with its own window: the QR big, three steps, "כיבוי השלט". Nothing leaves the home network; it switches itself off after half an hour unused. With the build's Wizard 0.5.63; hidden without it. Checked in the QA Kodi: OK from the page closed a window, typed text reached POV's search keyboard, "שליחה" searched.
 

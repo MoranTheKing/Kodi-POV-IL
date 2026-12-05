@@ -746,6 +746,21 @@ for _tab, _row in (('movies', ('10 הנצפים ביותר השבוע', pov_movi
     PINNED[_tab] = len(_rows)
     _rows.append(_row)
 
+# "הכי נצפים אצלנו" (Onyx 1.0.54 / Wizard 0.5.64; the owner's OK, 5 Dec 2026): the build's own Top 10 -- what its
+# viewers watched this week, counted anonymously by the Wizard (community_top.py) -- takes the pinned row's place while
+# the Wizard says its list is full (povil.community.<kind>); until then, and without the Wizard, Trakt's. Its title says
+# so. COMMUNITY: the Trakt address -> (the build's own address, the home property, its title).
+COMMUNITY = {
+    pov_movies('trakt_movies_most_watched', povil_top=TOP_N):
+        (pov_movies('povil_community_movies', povil_top=TOP_N), 'povil.community.movie', '10 הנצפים ביותר אצלנו השבוע'),
+    pov_tv('trakt_tv_most_watched', povil_top=TOP_N):
+        (pov_tv('povil_community_tvshows', povil_top=TOP_N), 'povil.community.tv', '10 הנצפות ביותר אצלנו השבוע'),
+}
+
+
+def community_on(prop):
+    return '%s + String.IsEqual(Window(home).Property(%s),1)' % (WIZARD_ON, prop)
+
 
 def order_rows(tab):
     """How many rows of a screen the viewer may order: all but its pinned one (which is the last of the list)."""
@@ -1732,6 +1747,14 @@ def gen_includes():
                   % (opened, hub_type(kind), row_id(ti, ri), e(path + '&povil_retry=$INFO[Window(home).Property(povil.retry.%d)]' % row_id(ti, ri))))
                 x(2, '<value condition="' + pre + '%s + %s">%s</value>' % (opened, hub_type(kind), e(path)))
             return
+        if row[1] in COMMUNITY:
+            # the build's own Top 10 while the Wizard has it full, else Trakt's (the same steps for each address)
+            own, prop, _title = COMMUNITY[row[1]]
+            path_values(ti, ri, (row[0], own) + tuple(row[2:]), gate, pre + community_on(prop) + ' + ')
+            path_values(ti, ri, (row[0], 'trakt:' + row[1]) + tuple(row[2:]), gate, pre + '![%s] + ' % community_on(prop))
+            return
+        if row[1].startswith('trakt:'):
+            row = (row[0], row[1][6:]) + tuple(row[2:])
         if row[1] in ALONE:
             # the Wizard's route only while the Wizard is enabled; else Kodi's own list (ALONE: the favourites,
             # the live TV channels)
@@ -1769,6 +1792,9 @@ def gen_includes():
         for ri in range(len(tab['rows'])):
             x(1, '<variable name="POVIL_SlotTitle_%d">' % row_id(ti, ri))
             for i, when in candidates(ti, ri):
+                own = COMMUNITY.get(tab['rows'][i][1])
+                if own:
+                    x(2, '<value condition="%s + %s">%s</value>' % (when, community_on(own[1]), e(own[2])))
                 x(2, '<value condition="%s">%s</value>' % (when, e(tab['rows'][i][0])))
             x(1, '</variable>')
     for ti, tab in enumerate(TABS):
