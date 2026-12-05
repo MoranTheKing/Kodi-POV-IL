@@ -16,6 +16,6 @@
 plugin.video.pov: 6.12.04
 plugin.video.idanplus: 4.0.6
 skin.arctic.fuse.3: 3.4.22
-plugin.video.umbrella: 6.8.03
+plugin.video.umbrella: 6.8.04
 plugin.video.otaku: 5.3.4
 plugin.video.youtube: 7.4.4
