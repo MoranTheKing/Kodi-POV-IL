@@ -99,16 +99,119 @@ def favourite_paths():
     return out
 
 
-def pick_source(dialog, what='השורה', favourites=True):
-    """A folder the row (or chip) shows: a library node, a folder (a hard drive, the network, an add-on) or a favourite
-    that opens a folder (favourites=False: not offered -- the menu editor offers every favourite by its command)."""
-    choices = [name for _p, name in LIBRARY] + ['תיקייה (הארד-דיסק, רשת או תוסף)'] + (['מועדף של קודי'] if favourites else [])
+# ---------------------------------------------------------------- a list inside an add-on
+# A viewer, Dec 2026, with a video of another skin's shortcut editor (an add-on -> POV -> My Lists -> Trakt collection ->
+# TV shows -> "create menu item to here"): "I want to add my series list in POV, and there is no way -- the option to
+# add the things inside an add-on, not only the add-on itself". Kodi's folder browser (Dialog().browse) never goes into
+# an add-on, so the add-on's own folders are listed here, one level at a time, as Kodi lists them (JSON-RPC
+# Files.GetDirectory runs the add-on); the first line takes the folder the viewer stands in, Back goes up a level.
+# Only folders are offered: a film or an episode is not a list.
+ADDON_LIST = 'רשימה מתוך תוסף (למשל ב-POV)'
+LAST_PICK = {'name': ''}        # the name of the list pick_source took from an add-on (the row's name by default)
+
+
+def plain(label):
+    """A label without Kodi's formatting tags ([B], [COLOR ...], [CR]...)."""
+    import re
+    return ' '.join(re.sub(r'\[/?(?:B|I|LIGHT|UPPERCASE|LOWERCASE|CAPITALIZE|COLOR[^\]]*|CR)\]', ' ', label or '',
+                           flags=re.I).split())
+
+
+def _rpc(rpc, method, params):
+    import json
+    try:
+        return json.loads(rpc(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params})))
+    except Exception:
+        return {}
+
+
+def video_addons(rpc):
+    """(name, id) of the enabled video add-ons that list folders (Kodi's plugins), by name."""
+    reply = _rpc(rpc, 'Addons.GetAddons', {'type': 'xbmc.python.pluginsource', 'content': 'video', 'enabled': True,
+                                           'properties': ['name']})
+    out = [(plain(a.get('name')) or a['addonid'], a['addonid'])
+           for a in (reply.get('result') or {}).get('addons') or [] if a.get('addonid')]
+    return sorted(out, key=lambda item: item[0].lower())
+
+
+def addon_folders(rpc, path):
+    """(name, path) of the folders in one of an add-on's folders; None when the add-on did not answer."""
+    result = _rpc(rpc, 'Files.GetDirectory', {'directory': path, 'media': 'video'}).get('result')
+    if result is None:
+        return None
+    out = []
+    for item in result.get('files') or []:
+        name = plain(item.get('label'))
+        if item.get('filetype') == 'directory' and item.get('file') and name != '..':
+            out.append((name or item['file'], item['file']))
+    return out
+
+
+def _busy(on):
+    """Kodi's busy circle while an add-on lists a folder (a list can take seconds); nothing outside Kodi."""
+    try:
+        import xbmc
+        xbmc.executebuiltin('ActivateWindow(busydialognocancel)' if on else 'Dialog.Close(busydialognocancel)')
+    except Exception:
+        pass
+
+
+def addon_list(dialog, rpc=None):
+    """(path, name) of a folder inside a video add-on the viewer walks to, or None."""
+    if rpc is None:
+        import xbmc
+        rpc = xbmc.executeJSONRPC
+    addons = video_addons(rpc)
+    if not addons:
+        dialog.ok(HEADING, 'אין תוספי וידאו בקודי.')
+        return None
+    while True:
+        a = dialog.select('מאיזה תוסף?', [name for name, _id in addons])
+        if a < 0:
+            return None
+        trail = [(addons[a][0], 'plugin://%s/' % addons[a][1])]
+        while trail:
+            name, path = trail[-1]
+            _busy(True)
+            try:
+                folders = addon_folders(rpc, path)
+            finally:
+                _busy(False)
+            if folders is None:
+                dialog.ok(HEADING, 'התוסף לא ענה. נסו שוב בעוד רגע.')
+                trail.pop()
+                continue
+            pick = dialog.select(' / '.join(n for n, _p in trail[-2:]),
+                                 ['[B]בחירת «%s»[/B]' % name] + [folder for folder, _p in folders])
+            if pick < 0:
+                trail.pop()
+            elif pick == 0:
+                return path, name
+            else:
+                trail.append(folders[pick - 1])
+        # (Back at an add-on's top: the add-ons again -- the viewer may have opened the wrong one; the review)
+
+
+def pick_source(dialog, what='השורה', favourites=True, addon_lists=True, rpc=None):
+    """A folder the row (or chip) shows: a library node, a list inside an add-on (addon_list), a folder (a hard drive,
+    the network) or a favourite that opens a folder (favourites=False: not offered -- the menu editor offers every
+    favourite by its command; addon_lists=False: the menu editor offers the add-ons' lists on its own line)."""
+    LAST_PICK['name'] = ''
+    choices = ([name for _p, name in LIBRARY] + ['תיקייה (הארד-דיסק או רשת)'] + ([ADDON_LIST] if addon_lists else []) +
+               (['מועדף של קודי'] if favourites else []))
     picked = dialog.select('מקור ' + what, choices)
     if picked < 0:
         return None
     if picked < len(LIBRARY):
         return LIBRARY[picked][0]
-    if picked == len(LIBRARY):
+    choice = choices[picked]
+    if choice == ADDON_LIST:
+        found = addon_list(dialog, rpc)
+        if not found:
+            return None
+        LAST_PICK['name'] = found[1]
+        return found[0]
+    if choice.startswith('תיקייה'):
         path = dialog.browse(0, 'בחירת תיקייה', 'videos', '', False, False, '')
         if not path:
             return None
@@ -189,7 +292,8 @@ def row(dialog, tab, n, read, run):
             if order is None:
                 return
         current = read('Skin.String(%s)' % setting(tab, n, 'name'))
-        name = dialog.input('שם השורה', current or 'השורה שלי')
+        # (a list from an add-on: its own name first -- the viewer picked it by that name)
+        name = dialog.input('שם השורה', LAST_PICK['name'] or current or 'השורה שלי')
         run('Skin.SetString(%s,%s)' % (setting(tab, n, 'name'), clean_name(name or 'השורה שלי')))
         run('Skin.SetString(%s,%s)' % (setting(tab, n, 'path'), quoted(path)))
         if order:

@@ -175,7 +175,7 @@ class EditorTests(unittest.TestCase):
         self.assertEqual(self.done, ['ok'], 'nine on the bar: hide one first')
         self.bools.add('POVILHideTab_live')
         self.done.clear()
-        picks = iter([4, 0])      # live TV and radio -> the TV channels
+        picks = iter([5, 0])      # live TV and radio -> the TV channels (6th since the add-ons' lists, Dec 2026)
         dialog = types.SimpleNamespace(ok=lambda *a: None, select=lambda *a, **k: next(picks), input=lambda *a, **k: 'טלוויזיה')
         self.me.add_own_tab(dialog, bar, None)
         self.assertEqual(self.strings['POVILTabOwn_1_cmd'], 'ActivateWindow(TVChannels)')
