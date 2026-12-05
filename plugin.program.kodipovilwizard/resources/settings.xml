@@ -96,6 +96,7 @@
         <setting id="developer" type="bool" label="הצג אפשרויות מפתח" enable="true" default="false"/>
         <setting id="adult" type="bool" label="הצג הרחבות למבוגרים" enable="true" default="false"/>
         <setting id="auto-view" type="bool" label="הפעל Auto View" default="false"/>
+        <setting id="community_share" type="bool" label="שיתוף אנונימי של מה שאני רואה (&quot;הכי נצפים אצלנו&quot;)" default="true"/>
         <setting id="viewType" type="number" label="סוג View" default="50" visible="!eq(-1, false)" enable="!eq(-1,false)"/>
     </category>
 

@@ -201,13 +201,49 @@ def _populate(instance, page_no, actions, tmdb_media_type, trakt_mdblist_media_t
 		instance.new_page = {'new_page': str(page_no + 1)}
 
 
+# "הכי נצפים אצלנו" (Wizard 0.5.64, community_top.py): the build's own Top 10, TMDb ids the Wizard keeps in its
+# community_top.json; POV builds them as any TMDb list (no action of POV's has these names: its own lookup of the
+# action fails quietly and none of its branches touch the list).
+COMMUNITY_ACTIONS = {'povil_community_movies': 'movie', 'povil_community_tvshows': 'tv'}
+COMMUNITY_FILE = 'special://profile/addon_data/plugin.program.kodipovilwizard/community_top.json'
+
+
+def community_ids(kind, path=None):
+	"""The build's own list of `kind` ('movie' / 'tv'): TMDb ids, at most 20; [] when there is none."""
+	import json
+	try:
+		if path is None:
+			import xbmcvfs
+			path = xbmcvfs.translatePath(COMMUNITY_FILE)
+		with open(path, encoding='utf-8') as f:
+			data = json.load(f)
+		ids = data.get(kind) if isinstance(data, dict) else None
+		return [i for i in ids if isinstance(i, int) and 0 < i < 100000000][:20] if isinstance(ids, list) else []
+	except Exception:
+		return []
+
+
+def _community(instance):
+	kind = COMMUNITY_ACTIONS.get(instance.action)
+	if not kind:
+		return False
+	instance.id_type = 'tmdb_id'
+	instance.list = community_ids(kind)
+	instance.new_page = {}
+	return True
+
+
 def maybe_populate_movies(instance, page_no):
+	if _community(instance):
+		return
 	if instance.action not in MOVIE_ACTIONS:
 		return
 	_populate(instance, page_no, MOVIE_ACTIONS, 'movie', 'movies')
 
 
 def maybe_populate_tvshows(instance, page_no):
+	if _community(instance):
+		return
 	if instance.action not in TVSHOW_ACTIONS:
 		return
 	_populate(instance, page_no, TVSHOW_ACTIONS, 'tv', 'shows')

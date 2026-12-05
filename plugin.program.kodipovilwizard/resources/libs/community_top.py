@@ -1,0 +1,246 @@
+"""הכי נצפים אצלנו -- the build's own Top 10: what the build's viewers watched this week, counted anonymously.
+
+The owner's choice, 5 Dec 2026: anonymous and on for everyone (an off switch in the Wizard's settings,
+community_share), a film or an episode counts after 10 minutes of watching -- in POV or in Umbrella (both give the
+playing item TMDb's id: a film's own, an episode its series'). Trailers do not count (povil.tr.on, and they are short).
+
+- What is sent, once a day per title: the kind (film / series), its TMDb id and a value made on the device from its
+  own random id, the day and the title (two titles or two days of a device cannot be linked by it). Nothing else: no
+  account, no name, no list. The server counts a title once per network a day and lists it from 8 network-days in the
+  week, so no single home can put a title on everyone's list. Items of Kodi's own library are not counted (a library
+  episode's TMDb id is the episode's, not its series'). The address of the pool's server is read from the installed MoranSubs (its
+  POOL_URL), never written here or into the log.
+- What comes back, every 6 hours: the week's ten most watched films and series (GET /top). Kept in community_top.json,
+  which the Wizard's pov_my_lists patch hands to POV for the actions povil_community_movies / povil_community_tvshows.
+  While a list is full (FULL titles) the home window says so (povil.community.movie / .tv) and Onyx's pinned Top 10
+  row shows it instead of Trakt's (gen_home.py COMMUNITY).
+"""
+import hashlib
+import json
+import os
+import re
+import secrets
+import time
+
+WIZARD = 'plugin.program.kodipovilwizard'
+DATA = 'special://profile/addon_data/plugin.program.kodipovilwizard/'
+STATE_FILE = 'community.json'       # the device's random id and what was sent the last days
+TOP_FILE = 'community_top.json'     # the last answers: {"at": ..., "movie": [ids], "tv": [ids]}
+POOL_PY = 'special://home/addons/service.subtitles.kodipovilai/resources/lib/pool.py'
+SETTING = 'community_share'
+WATCH_S = 600                       # ten minutes of watching
+TICK_S = 15
+TOP_EVERY_S = 6 * 3600
+TOP_RETRY_S = 1800
+FIRST_TOP_S = 90                    # the first ask, a little after Kodi's start
+FULL = 10                           # a list shows on the home only when it has its ten
+PROP = 'povil.community.%s'
+KINDS = {'movie': 'movie', 'episode': 'tv'}
+TIMEOUT_S = 5                       # (a thread of the start-up service: Kodi's exit waits for it)
+_POOL_URL = re.compile(r'''^POOL_URL\s*=\s*['"](https://[^'"\s]+)['"]''', re.M)
+
+
+def worker_base(pool_py_text):
+    """The pool server's address as the installed MoranSubs has it; '' when it cannot be read."""
+    match = _POOL_URL.search(pool_py_text or '')
+    return match.group(1).rstrip('/') if match else ''
+
+
+def base_of(home, xbmcvfs):
+    """The pool server's address: the installed MoranSubs'. The QA Kodi may name a server on this computer instead
+    (povil.community.base, only http://127.0.0.1:...): the counts of a test never reach the real list."""
+    test = home.getProperty('povil.community.base')
+    if test.startswith('http://127.0.0.1:'):
+        return test.rstrip('/')
+    try:
+        with open(xbmcvfs.translatePath(POOL_PY), encoding='utf-8') as f:
+            return worker_base(f.read())
+    except OSError:
+        return ''
+
+
+def day_of(now):
+    return int(now // 86400)
+
+
+def device_value(secret, day, what):
+    """This device's value for a title on a day: its own random id, the day and the title, hashed here -- two titles or
+    two days of one device cannot be linked by it (the server keys its own "once" on the network anyway)."""
+    return hashlib.sha256(('%s:%d:%s:%d' % (secret, day, what[0], what[1])).encode('utf-8')).hexdigest()[:16]
+
+
+def what_plays(media_type, tmdb, dbid=0):
+    """(kind, TMDb id) of what plays, or None: a film or an episode (its series) with a TMDb id. Not an item of Kodi's
+    own library (dbid): a library episode's TMDb id is the episode's own, not its series' (reviewer, Dec 2026)."""
+    if dbid and dbid > 0:
+        return None
+    kind = KINDS.get(str(media_type or ''))
+    text = str(tmdb or '').strip()
+    if not kind or not text.isdigit():
+        return None
+    number = int(text)
+    return (kind, number) if 0 < number < 100000000 else None
+
+
+class State(object):
+    """The device's random id and what it sent (kind:id per day, the last two days)."""
+
+    def __init__(self, path):
+        self.path = path
+        try:
+            with open(path, encoding='utf-8') as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            data = {}
+        self.secret = data.get('secret') if re.match(r'^[0-9a-f]{32}$', str(data.get('secret') or '')) else ''
+        self.sent = data.get('sent') if isinstance(data.get('sent'), dict) else {}
+        if not self.secret:
+            self.secret = secrets.token_hex(16)
+            self.save()
+
+    def due(self, what, day):
+        return '%s:%d' % what not in (self.sent.get(str(day)) or [])
+
+    def mark(self, what, day):
+        self.sent = {k: v for k, v in self.sent.items() if k.isdigit() and int(k) >= day - 1}
+        self.sent.setdefault(str(day), []).append('%s:%d' % what)
+        self.save()
+
+    def save(self):
+        try:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            with open(self.path, 'w', encoding='utf-8') as f:
+                json.dump({'secret': self.secret, 'sent': self.sent}, f)
+        except OSError:
+            pass
+
+
+def _request(url, version, body=None):
+    import urllib.request
+    data = json.dumps(body).encode('utf-8') if body is not None else None
+    # (Cloudflare refuses Python's own User-Agent: "error code 1010")
+    req = urllib.request.Request(url, data=data, method='POST' if body is not None else 'GET',
+                                 headers={'User-Agent': 'KodiPOVIL-Wizard/%s' % version, 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=TIMEOUT_S) as response:
+        return response.status, response.read(65536)
+
+
+def report(base, what, state, now, version, send=_request):
+    """Send one watch (once a day per title). True when the server took it."""
+    day = day_of(now)
+    if not base or not state.due(what, day):
+        return False
+    status, _body = send(base + '/watch', version, {'k': what[0], 'id': what[1], 'd': device_value(state.secret, day, what)})
+    if status == 200:
+        state.mark(what, day)
+        return True
+    return False
+
+
+def fetch_top(base, version, send=_request, stop=lambda: False):
+    """{'movie': [ids], 'tv': [ids]} from the server; a kind it did not answer is left out. `stop`: Kodi is closing
+    (asked before each request, so an exit never waits for both)."""
+    found = {}
+    for kind in ('movie', 'tv'):
+        if stop():
+            break
+        try:
+            status, body = send(base + '/top?k=' + kind, version)
+            data = json.loads(body.decode('utf-8')) if status == 200 else {}
+        except Exception:
+            continue
+        items = data.get('items') if isinstance(data, dict) else None
+        if isinstance(items, list):
+            found[kind] = [int(i['id']) for i in items
+                           if isinstance(i, dict) and isinstance(i.get('id'), int) and 0 < i['id'] < 100000000][:FULL]
+    return found
+
+
+def read_top(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_top(path, found, now):
+    data = read_top(path)
+    data.update(found)
+    data['at'] = int(now)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(data, f)
+        os.replace(path + '.tmp', path)
+    except OSError:
+        pass
+    return data
+
+
+def show_props(home, top):
+    """The home window says which of the build's own lists is full (Onyx's Top 10 row follows)."""
+    for kind in ('movie', 'tv'):
+        ids = top.get(kind) if isinstance(top.get(kind), list) else []
+        home.setProperty(PROP % kind, '1' if len(ids) >= FULL else '')
+
+
+def watch():
+    """The Wizard's start-up service runs this as one of its threads."""
+    import xbmc
+    import xbmcaddon
+    import xbmcgui
+    import xbmcvfs
+
+    def log(text):
+        xbmc.log('[POV IL community] %s' % text, xbmc.LOGINFO)
+
+    monitor = xbmc.Monitor()
+    home = xbmcgui.Window(10000)
+    folder = xbmcvfs.translatePath(DATA)
+    top_path = os.path.join(folder, TOP_FILE)
+    show_props(home, read_top(top_path))
+    state = State(os.path.join(folder, STATE_FILE))
+    player = xbmc.Player()
+    # What plays is read on every tick, not from Kodi's playback events: this thread starts only after the start-up
+    # service's first steps, and a film already playing then had no event for it (QA Kodi: nothing was counted).
+    # A new file is a new playback. The trailer's mark is read on every tick too: a film started over a home trailer
+    # may begin before the trailer desk clears it (and a trailer never reaches ten minutes anyway).
+    playing = {'file': None, 'what': None, 'seen': 0}
+    next_top = time.time() + FIRST_TOP_S
+    while not monitor.abortRequested():
+        if monitor.waitForAbort(TICK_S):
+            break
+        try:
+            addon = xbmcaddon.Addon(WIZARD)
+            share = addon.getSetting(SETTING) != 'false'
+            version = addon.getAddonInfo('version')
+            try:
+                playing_file = player.getPlayingFile() if player.isPlayingVideo() else None
+            except RuntimeError:                     # it stopped in between
+                playing_file = None
+            if playing_file != playing['file']:
+                what = None
+                if playing_file:
+                    tag = player.getVideoInfoTag()
+                    what = what_plays(tag.getMediaType(), tag.getUniqueID('tmdb'), tag.getDbId())
+                playing.update(file=playing_file, what=what, seen=0)
+            what = playing['what']
+            if what and not xbmc.getCondVisibility('Player.Paused') and not home.getProperty('povil.tr.on'):
+                playing['seen'] += TICK_S
+                if playing['seen'] >= WATCH_S:
+                    playing['what'] = None           # once a playback
+                    if share and not monitor.abortRequested() and report(base_of(home, xbmcvfs), what, state, time.time(), version):
+                        log('counted a %s' % ('film' if what[0] == 'movie' else 'series'))
+            if time.time() >= next_top and not xbmc.getCondVisibility('Player.HasVideo'):
+                next_top = time.time() + TOP_RETRY_S
+                base = base_of(home, xbmcvfs)
+                found = fetch_top(base, version, stop=monitor.abortRequested) if base else {}
+                if found:
+                    show_props(home, write_top(top_path, found, time.time()))
+                    next_top = time.time() + TOP_EVERY_S
+                    log('the build\'s own Top 10: %s' % ', '.join('%s %d' % (k, len(v)) for k, v in sorted(found.items())))
+        except Exception as exc:
+            # (never the address: only the kind of failure)
+            log('skipped: %s' % type(exc).__name__)
