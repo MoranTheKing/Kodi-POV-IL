@@ -12,7 +12,7 @@ FONTS = [
     ('size25', R, 39), ('size26', R, 40), ('size26B', SB, 40), ('size28', R, 43),
     ('size28B', SB, 43), ('Scroll', B, 100), ('Scroll2', B, 50), ('font32_title', M, 40),
     # Kodi POV IL home and views
-    ('povil_hero', L, 66), ('povil_hero_small', L, 52), ('povil_meta', R, 26),
+    ('povil_hero', B, 68), ('povil_hero_small', L, 52), ('povil_meta', R, 26),
     ('povil_meta_bold', SB, 26), ('povil_plot', L, 28), ('povil_menu', M, 31),
     ('povil_row', M, 27), ('povil_chip', M, 23), ('povil_small', R, 21), ('povil_tiny', M, 18),
     ('povil_clock', L, 40), ('povil_badge', SB, 19), ('povil_info_title', L, 58),
@@ -21,9 +21,12 @@ FONTS = [
     # the home a size up where it is read from the sofa (a viewer, Nov 2026: "bigger, to see from afar"): the top
     # bar (was povil_menu 31), the chips (povil_chip 23), the hero's details and ratings (povil_meta 26). Fonts of
     # their own: the player, the info screen and the dialogs keep theirs
-    ('povil_tab', M, 34), ('povil_chip_home', M, 26), ('povil_hero_meta', R, 28), ('povil_hero_meta_bold', SB, 28),
+    ('povil_tab', SB, 34), ('povil_chip_home', M, 26), ('povil_hero_meta', R, 28), ('povil_hero_meta_bold', SB, 28),
     # the Hebrew subtitles of a trailer, drawn by the skin (gen_home.py trailer_lines)
     ('povil_trailer_sub', SB, 46),
+    # the marquee look (the owner's choice, Dec 2026): bold names over the rows; the hero's own name (when a
+    # title has no logo) and the top bar went a weight up with it (povil_hero was Light 66, povil_tab Medium)
+    ('povil_row_title', B, 31),
 ]
 ARIAL = {'Heebo-Regular.ttf': ('arial.ttf', ''), 'Heebo-Medium.ttf': ('arial.ttf', ''),
          'Heebo-Light.ttf': ('arial.ttf', ''), 'Heebo-SemiBold.ttf': ('arial.ttf', 'bold'),

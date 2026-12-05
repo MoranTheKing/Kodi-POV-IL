@@ -1824,6 +1824,19 @@
 		<value condition="String.IsEqual(Window(home).Property(povil.tab),own2)">$VAR[POVIL_TabLabel_own2]</value>
 	</variable>
 	<variable name="POVIL_HeroEpisode">
+		<value condition="[Control.HasFocus(5011) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5011)]] + $EXP[POVIL_Shows_5011_0] + !String.IsEmpty(Container(5011).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5011).ListItem.Property(povil_rank)] בסרטים היום</value>
+		<value condition="[Control.HasFocus(5012) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5012)]] + $EXP[POVIL_Shows_5012_0] + !String.IsEmpty(Container(5012).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5012).ListItem.Property(povil_rank)] בסרטים היום</value>
+		<value condition="[Control.HasFocus(5013) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5013)]] + $EXP[POVIL_Shows_5013_0] + !String.IsEmpty(Container(5013).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5013).ListItem.Property(povil_rank)] בסרטים היום</value>
+		<value condition="[Control.HasFocus(5014) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5014)]] + $EXP[POVIL_Shows_5014_0] + !String.IsEmpty(Container(5014).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5014).ListItem.Property(povil_rank)] בסרטים היום</value>
+		<value condition="[Control.HasFocus(5015) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5015)]] + $EXP[POVIL_Shows_5015_0] + !String.IsEmpty(Container(5015).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5015).ListItem.Property(povil_rank)] בסרטים היום</value>
+		<value condition="[Control.HasFocus(5016) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5016)]] + $EXP[POVIL_Shows_5016_0] + !String.IsEmpty(Container(5016).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5016).ListItem.Property(povil_rank)] בסרטים היום</value>
+		<value condition="[Control.HasFocus(5021) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5021)]] + $EXP[POVIL_Shows_5021_0] + !String.IsEmpty(Container(5021).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5021).ListItem.Property(povil_rank)] בסדרות היום</value>
+		<value condition="[Control.HasFocus(5022) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5022)]] + $EXP[POVIL_Shows_5022_0] + !String.IsEmpty(Container(5022).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5022).ListItem.Property(povil_rank)] בסדרות היום</value>
+		<value condition="[Control.HasFocus(5023) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5023)]] + $EXP[POVIL_Shows_5023_0] + !String.IsEmpty(Container(5023).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5023).ListItem.Property(povil_rank)] בסדרות היום</value>
+		<value condition="[Control.HasFocus(5024) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5024)]] + $EXP[POVIL_Shows_5024_0] + !String.IsEmpty(Container(5024).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5024).ListItem.Property(povil_rank)] בסדרות היום</value>
+		<value condition="[Control.HasFocus(5025) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5025)]] + $EXP[POVIL_Shows_5025_0] + !String.IsEmpty(Container(5025).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5025).ListItem.Property(povil_rank)] בסדרות היום</value>
+		<value condition="[Control.HasFocus(5026) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5026)]] + $EXP[POVIL_Shows_5026_0] + !String.IsEmpty(Container(5026).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5026).ListItem.Property(povil_rank)] בסדרות היום</value>
+		<value condition="[Control.HasFocus(5091) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5091)]] + !String.IsEmpty(Container(5091).ListItem.Property(povil_rank))">מקום $INFO[Container(5091).ListItem.Property(povil_rank)] היום</value>
 		<value condition="[Control.HasFocus(5011) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5011)]] + String.IsEqual(Container(5011).ListItem.DBType,episode)">$INFO[Container(5011).ListItem.Season,עונה , · ]$INFO[Container(5011).ListItem.Episode,פרק ]$INFO[Container(5011).ListItem.Title,  ·  ]</value>
 		<value condition="[Control.HasFocus(5011) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5011)]]"></value>
 		<value condition="[Control.HasFocus(5012) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5012)]] + String.IsEqual(Container(5012).ListItem.DBType,episode)">$INFO[Container(5012).ListItem.Season,עונה , · ]$INFO[Container(5012).ListItem.Episode,פרק ]$INFO[Container(5012).ListItem.Title,  ·  ]</value>
@@ -3960,7 +3973,7 @@
 			<focusedlayout width="226" height="340">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="106" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="108" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>256</width><height>354</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -4104,7 +4117,7 @@
 			<focusedlayout width="362" height="300">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="105" center="207,115" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="106" center="207,115" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>390</width><height>246</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -4225,7 +4238,7 @@
 			<focusedlayout width="230" height="290">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="105" center="142,122" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="106" center="142,122" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>260</width><height>260</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -4342,7 +4355,7 @@
 			<focusedlayout width="356" height="340">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="106" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="108" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image" description="rank">
 						<left>132</left><top>54</top><width>182</width><height>262</height>
 						<texture colordiffuse="FFD9B77E">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>
@@ -4482,7 +4495,7 @@
 			<focusedlayout width="226" height="340" condition="Container.Content(movies) | Container.Content(tvshows) | Container.Content(seasons) | Container.Content(sets)">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="106" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="108" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>256</width><height>354</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -4626,7 +4639,7 @@
 			<focusedlayout width="362" height="300" condition="Container.Content(episodes) | Container.Content(videos) | Container.Content(musicvideos)">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="105" center="207,115" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="106" center="207,115" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>390</width><height>246</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -4747,7 +4760,7 @@
 			<focusedlayout width="230" height="290" condition="![Container.Content(movies) | Container.Content(tvshows) | Container.Content(seasons) | Container.Content(sets) | Container.Content(episodes) | Container.Content(videos) | Container.Content(musicvideos)]">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="105" center="142,122" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="106" center="142,122" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>260</width><height>260</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -4868,7 +4881,7 @@
 			<focusedlayout width="362" height="300">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="105" center="207,115" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="106" center="207,115" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>390</width><height>246</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -5013,7 +5026,7 @@
 			<focusedlayout width="226" height="340" condition="$PARAM[when]">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="106" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="108" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>256</width><height>354</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -5158,7 +5171,7 @@
 			<focusedlayout width="362" height="300" condition="$PARAM[when]">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="105" center="207,115" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="106" center="207,115" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>390</width><height>246</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -5280,7 +5293,7 @@
 			<focusedlayout width="230" height="290" condition="$PARAM[when]">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="105" center="142,122" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="106" center="142,122" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image">
 						<left>-30</left><top>0</top><width>260</width><height>260</height>
 						<texture border="54">povil/shadow.png</texture>
@@ -5398,7 +5411,7 @@
 			<focusedlayout width="356" height="340" condition="$PARAM[when]">
 				<control type="group">
 					<left>42</left><top>0</top>
-					<animation effect="zoom" start="100" end="106" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+					<animation effect="zoom" start="100" end="108" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image" description="rank">
 						<left>132</left><top>54</top><width>182</width><height>262</height>
 						<texture colordiffuse="FFD9B77E">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>

@@ -47,6 +47,9 @@ def pov_tv(action, **kw):
 # Wizard's povil_rtl keeps the list's first TOP_N titles for an address that says povil_top (and no "more" tile).
 TOP_N = 10
 RANK_PICTURES = 30          # povil/rank/1.png .. 30.png (gen_rank.py LAST)
+# How far the tile in focus comes forward, in percent (the marquee look: 106 / 105 until Onyx 1.0.48). The glow
+# around it grows with it and must stay inside PAD, the room every list leaves around its tiles.
+FOCUS_ZOOM = {'poster': 108, 'landscape': 106, 'square': 106}
 
 
 # A row of the viewer's own saved titles is asked again the moment one is added or removed: its address
@@ -1510,6 +1513,19 @@ def gen_includes():
         x(2, '<value condition="%s">%s</value>' % (cond, e(val)))
     x(1, '</variable>')
     x(1, '<variable name="POVIL_HeroEpisode">')
+    # A ranked row in focus: the title's place under its name ("TOP 10 · מקום 2 בסרטים היום"), in the line an
+    # episode's season and number take on other rows. Only a title that has a place (povil_rank, from the Wizard).
+    for ti, tab in enumerate(TABS):
+        for k in range(len(tab['rows'])):
+            for i, when in candidates(ti, k):
+                if tab['rows'][i][2] != 'ranked':
+                    continue
+                cid = row_id(ti, k)
+                top = 'TOP %d  ·  ' % TOP_N if 'povil_top=' in tab['rows'][i][1] else ''
+                where = {'movies': 'בסרטים ', 'tv': 'בסדרות '}.get(tab['id'], '')
+                x(2, '<value condition="%s%s + !String.IsEmpty(Container(%d).ListItem.Property(povil_rank))">'
+                     '%sמקום $INFO[Container(%d).ListItem.Property(povil_rank)] %sהיום</value>'
+                  % (row_focus(ti, k), (' + ' + when) if when else '', cid, top, cid, where))
     for cond, cid in plain_sources:
         x(2, '<value condition="%s + String.IsEqual(Container(%d).ListItem.DBType,episode)">$INFO[Container(%d).ListItem.Season,עונה , · ]$INFO[Container(%d).ListItem.Episode,פרק ]$INFO[Container(%d).ListItem.Title,  ·  ]</value>'
           % (cond, cid, cid, cid, cid))
@@ -1770,7 +1786,7 @@ def item_layout(x, name, kind, cond=None, title='POVIL_ItemTitle', subtitle='POV
             x(5, '<left>%d</left><top>0</top>' % PAD)
             if focused:
                 x(5, '<animation effect="zoom" start="100" end="%d" center="%d,%d" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>'
-                  % (106 if kind == 'poster' else 105, PAD + w // 2, top + h // 2))
+                  % (FOCUS_ZOOM[kind], PAD + w // 2, top + h // 2))
             if ranked:
                 # The title's place in the list (povil_rank, the Wizard's povil_rtl), to the right of its
                 # poster -- read first, right to left -- and partly behind it: drawn before the poster.
@@ -2010,13 +2026,18 @@ def backdrop(x, d):
          '<label>$VAR[POVIL_HeroPlot]</label></control>' % PLOT_LABEL)
     # a shade only 8 pixels across fades out over its last half pixel at both ends
     # (120 screen pixels when stretched over the screen): each is drawn past the screen's edges
-    for desc, l, t, w, h, tex in (('hero shade', 520, -160, 1400, 1400, 'povil/grad_right.png'),
-                                  ('rows shade', -320, 330, 2560, 750, 'povil/grad_bottom.png'),
-                                  ('top shade', -320, 0, 2560, 240, 'povil/grad_top.png'),
-                                  ('vignette', 0, 0, 1920, 1080, 'povil/vignette.png')):
+    # (the marquee look, Onyx 1.0.48: the picture is darker where the words and the rows stand -- a second, nearer
+    # shade behind the hero's words and a second one under the rows, each at part strength -- and stays bright on
+    # its far side, as a film's billboard)
+    for desc, l, t, w, h, tex, strength in (('hero shade', 520, -160, 1400, 1400, 'povil/grad_right.png', ''),
+                                            ('hero shade, near', 900, -160, 1020, 1400, 'povil/grad_right.png', '8CFFFFFF'),
+                                            ('rows shade', -320, 330, 2560, 750, 'povil/grad_bottom.png', ''),
+                                            ('rows shade, near', -320, 520, 2560, 560, 'povil/grad_bottom.png', '99FFFFFF'),
+                                            ('top shade', -320, 0, 2560, 240, 'povil/grad_top.png', ''),
+                                            ('vignette', 0, 0, 1920, 1080, 'povil/vignette.png', '')):
         x(d, '<control type="image" description="%s">' % desc)
         x(d + 1, '<left>%d</left><top>%d</top><width>%d</width><height>%d</height>' % (l, t, w, h))
-        x(d + 1, '<texture>%s</texture>' % tex)
+        x(d + 1, '<texture%s>%s</texture>' % ((' colordiffuse="%s"' % strength) if strength else '', tex))
         x(d + 1, TRAILER_FADE)          # the trailer to itself: no shade over it
         x(d, '</control>')
     # (the hero's plot is at 408, 114 high: three lines)
@@ -2607,7 +2628,7 @@ def rows(x, d):
                 x(d + 2, '<animation effect="fade" start="100" end="0" time="220" condition="%s">Conditional</animation>' % hide)
             x(d + 2, '<control type="label">')
             x(d + 3, '<left>%d</left><top>0</top><width>%d</width><height>44</height>' % (MARGIN, 1920 - 2 * MARGIN))
-            x(d + 3, '<font>povil_row</font><align>right</align><aligny>center</aligny>')
+            x(d + 3, '<font>povil_row_title</font><align>right</align><aligny>center</aligny>')
             x(d + 3, '<textcolor>$VAR[POVIL_RowTitleColor_%d]</textcolor><label>%s</label>' % (rid, e(title)))
             vis = 'Integer.IsGreater(Container(%d).NumItems,0)' % rid if optional else ''
             if vis:
@@ -2687,7 +2708,7 @@ def slot_row(x, d, ti, k, ids, top):
         x(d + 1, '<animation effect="fade" start="100" end="0" time="220" condition="%s">Conditional</animation>' % hide)
     x(d + 1, '<control type="label">')
     x(d + 2, '<left>%d</left><top>0</top><width>%d</width><height>44</height>' % (MARGIN, 1920 - 2 * MARGIN))
-    x(d + 2, '<font>povil_row</font><align>right</align><aligny>center</aligny>')
+    x(d + 2, '<font>povil_row_title</font><align>right</align><aligny>center</aligny>')
     x(d + 2, '<textcolor>$VAR[POVIL_RowTitleColor_%d]</textcolor><label>$VAR[POVIL_SlotTitle_%d]</label>' % (rid, rid))
     # (an optional row's title shows with its items only; a row that is always there shows it from the start)
     x(d + 2, '<visible>%s</visible>' % ' | '.join(['Integer.IsGreater(Container(%d).NumItems,0)' % rid] +
