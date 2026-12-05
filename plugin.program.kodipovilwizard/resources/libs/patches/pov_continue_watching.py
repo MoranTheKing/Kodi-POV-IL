@@ -414,12 +414,21 @@ def filter_episode_sources(menu):
     menu.list = rows
 
 
+def season_mode():
+    """POV's route that marks a season: mark_season from POV 6.12.04, mark_as_watched_unwatched_season before."""
+    try:
+        from caches import watched_cache
+        return 'mark_season' if hasattr(watched_cache, 'mark_season') else 'mark_as_watched_unwatched_season'
+    except Exception:
+        return 'mark_as_watched_unwatched_season'
+
+
 def append_episode_actions(scope, build_url=None, run_plugin=None):
     menu = scope['self']
     build_url = build_url or scope['build_url']
     run_plugin = run_plugin or scope['run_plugin']
     if int(scope['season'] or 0) > 0 and not scope['unaired']:
-        params = dict(mode='mark_as_watched_unwatched_season', action='mark_as_watched',
+        params = dict(mode=season_mode(), action='mark_as_watched',
                       year=scope['year'], tmdb_id=scope['tmdb_id'], tvdb_id=scope['tvdb_id'],
                       season=scope['season'], title=scope['title'])
         scope['cm_append']((menu.cm_sort['mark'] or 1, '[B]סמן את העונה כנצפתה (%s)[/B]' % menu.watched_title,
@@ -441,7 +450,7 @@ def append_show_actions(scope, build_url, run_plugin):
     """
     menu = scope['self']
     if scope.get('meta', {}).get('season_data'):
-        params = dict(mode='mark_as_watched_unwatched_season', action='mark_as_watched',
+        params = dict(mode=season_mode(), action='mark_as_watched',
                       season='choose', tmdb_id=scope['tmdb_id'], title=scope['title'],
                       year=scope.get('year', 0), tvdb_id=scope.get('tvdb_id', 0))
         scope['cm_append']((1, '[B]סמן עונה כנצפתה…[/B]', run_plugin % build_url(params)))
@@ -489,7 +498,11 @@ def choose_season(params, native):
     index = xbmcgui.Dialog().select('סמן עונה כנצפתה', ['עונה %s' % number for number in seasons])
     if index < 0 or index >= len(seasons):
         return
-    return native['mark_as_watched_unwatched_season'](dict(params, season=seasons[index]))
+    # (POV 6.12.04's name first; the one before it otherwise)
+    mark = native.get('mark_season') or native.get('mark_as_watched_unwatched_season')
+    if mark is None:
+        return kodi_utils.notify_error()
+    return mark(dict(params, season=seasons[index]))
 
 
 def dropped_choice(params, native):
