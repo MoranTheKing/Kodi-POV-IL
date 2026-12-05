@@ -697,6 +697,10 @@ def row_focus(ti, ri):
             'String.IsEqual(Window(home).Property(povil.focus),%d)]]' % (rid, rid))
 
 
+# How long the rows take to slide one row up or down (rows())
+ROW_SLIDE_MS = 320
+
+
 def row_kept(rid):
     """An optional row keeps its room: it has items, or it is still asking for them (its skeleton shows there)."""
     return '[Integer.IsGreater(Container(%d).NumItems,0) | Container(%d).IsUpdating]' % (rid, rid)
@@ -2558,15 +2562,20 @@ def rows(x, d):
         # nothing but optional rows, and a viewer with no "next episode" saw an empty screen -- the episodes he
         # had started were there, one row under the bottom of the screen (Nov 2026). Slot screens keep theirs.
         collapse = [] if slot_tab(tab) else [j for j, r in enumerate(tab['rows']) if r[3]]
-        # Slide the rows up so the focused row sits where the first one was
-        for ri in range(1, len(ids)):
-            fixed = offsets[ri] - sum(offsets[j + 1] - offsets[j] for j in collapse if j < ri)
-            if fixed:
-                x(d + 1, '<animation effect="slide" end="0,-%d" time="320" tween="cubic" easing="out" condition="%s">Conditional</animation>'
-                  % (fixed, row_focus(ti, ri)))
-            for j in (j for j in collapse if j < ri):
-                x(d + 1, '<animation effect="slide" end="0,-%d" time="320" tween="cubic" easing="out" condition="%s + %s">'
-                         'Conditional</animation>' % (offsets[j + 1] - offsets[j], row_focus(ti, ri), row_kept(ids[j])))
+        # Slide the rows up so the focused row sits where the first one was: one step for each row passed, while the
+        # focus is on the row under it or any further down (and an empty optional row's step only while it keeps its
+        # room). Each row had its own slide to its place, from 0: Kodi runs a conditional animation backwards when its
+        # condition ends, at the same time as the one that starts, and the two added up past the place and came back --
+        # a Down overshot and dropped, an Up went the wrong way first (a viewer's video, Dec 2026: "the scrolling jumps,
+        # in every screen"; 30 frames a second: the kids' third row rose a fifth of the screen too high, then settled).
+        # Now a Down starts the steps it passes and an Up runs them back, never one against another; in and out alike
+        # (easing inout), so a step run back looks as one run forward.
+        for k in range(1, len(ids)):
+            below = '[%s]' % ' | '.join(row_focus(ti, j) for j in range(k, len(ids)))
+            if k - 1 in collapse:
+                below += ' + ' + row_kept(ids[k - 1])
+            x(d + 1, '<animation effect="slide" end="0,-%d" time="%d" tween="cubic" easing="inout" condition="%s">'
+                     'Conditional</animation>' % (offsets[k] - offsets[k - 1], ROW_SLIDE_MS, below))
         for ri, (title, path, kind, optional) in enumerate(tab['rows']):
             if slot_tab(tab):
                 slot_row(x, d + 1, ti, ri, ids, offsets[ri])
