@@ -47,6 +47,7 @@ def pov_tv(action, **kw):
 # Wizard's povil_rtl keeps the list's first TOP_N titles for an address that says povil_top (and no "more" tile).
 TOP_N = 10
 RANK_PICTURES = 30          # povil/rank/1.png .. 30.png (gen_rank.py LAST)
+RANK_TWO_UNDER = 14         # how far a two-digit place stands under its poster (the zoomed poster still leaves its "1")
 # How far the tile in focus comes forward, in percent (the marquee look: 106 / 105 until Onyx 1.0.48). The glow
 # around it grows with it and must stay inside PAD, the room every list leaves around its tiles.
 FOCUS_ZOOM = {'poster': 108, 'landscape': 106, 'square': 106}
@@ -749,12 +750,13 @@ for _tab, _row in (('movies', ('10 הנצפים ביותר השבוע', pov_movi
 # "הכי נצפים אצלנו" (Onyx 1.0.54 / Wizard 0.5.64; the owner's OK, 5 Dec 2026): the build's own Top 10 -- what its
 # viewers watched this week, counted anonymously by the Wizard (community_top.py) -- takes the pinned row's place while
 # the Wizard says its list is full (povil.community.<kind>); until then, and without the Wizard, Trakt's. Its title says
-# so. COMMUNITY: the Trakt address -> (the build's own address, the home property, its title).
+# so -- by the build's name, not "ours" (the owner, Dec 2026: "is it made clear it is our build's?"); it may hold 5 to 10
+# titles, so no number in it. COMMUNITY: the Trakt address -> (the build's own address, the home property, its title).
 COMMUNITY = {
     pov_movies('trakt_movies_most_watched', povil_top=TOP_N):
-        (pov_movies('povil_community_movies', povil_top=TOP_N), 'povil.community.movie', '10 הנצפים ביותר אצלנו השבוע'),
+        (pov_movies('povil_community_movies', povil_top=TOP_N), 'povil.community.movie', 'הסרטים הכי נצפים בבילד השבוע'),
     pov_tv('trakt_tv_most_watched', povil_top=TOP_N):
-        (pov_tv('povil_community_tvshows', povil_top=TOP_N), 'povil.community.tv', '10 הנצפות ביותר אצלנו השבוע'),
+        (pov_tv('povil_community_tvshows', povil_top=TOP_N), 'povil.community.tv', 'הסדרות הכי נצפות בבילד השבוע'),
 }
 
 
@@ -1602,6 +1604,12 @@ def gen_includes():
                 # (the Top 10 is the week's most watched; a service's ranked row is its titles of the day)
                 top = 'povil_top=' in tab['rows'][i][1]
                 where = {'movies': 'בסרטים ', 'tv': 'בסדרות '}.get(tab['id'], '')
+                own = COMMUNITY.get(tab['rows'][i][1])
+                if own:
+                    # the build's own list in its place: its line names the build too ("מקום 3 בבילד השבוע")
+                    x(2, '<value condition="%s%s + %s + !String.IsEmpty(Container(%d).ListItem.Property(povil_rank))">'
+                         'מקום $INFO[Container(%d).ListItem.Property(povil_rank)] בבילד השבוע</value>'
+                      % (row_focus(ti, k), (' + ' + when) if when else '', community_on(own[1]), cid, cid))
                 x(2, '<value condition="%s%s + !String.IsEmpty(Container(%d).ListItem.Property(povil_rank))">'
                      '%sמקום $INFO[Container(%d).ListItem.Property(povil_rank)] %s%s</value>'
                   % (row_focus(ti, k), (' + ' + when) if when else '', cid, 'TOP %d  ·  ' % TOP_N if top else '', cid,
@@ -1883,18 +1891,22 @@ def item_layout(x, name, kind, cond=None, title='POVIL_ItemTitle', subtitle='POV
                 # poster -- read first, right to left -- and partly behind it: drawn before the poster.
                 # Faint at rest, gold on the focused title; never beside POV's "more" tile.
                 # (a picture of the numeral, hollow -- gen_rank.py: Kodi draws text filled, never as an outline)
-                x(5, '<control type="image" description="rank">')
                 # (it ends where the item's own room ends: a list cuts what it draws at its edge, and the first
                 # place's numeral stood past the row's right end -- the "1" was cut, QA Kodi)
-                x(6, '<left>%d</left><top>%d</top><width>%d</width><height>%d</height>' % (w - 64, top + h - 262, step - PAD - (w - 64), 262))
-                x(6, '<texture colordiffuse="%s">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>'
-                  % ('FFD9B77E' if focused else '8CF5F2EC'))
-                x(6, '<aspectratio align="right" aligny="bottom">keep</aspectratio>')
-                # (only for a title that has a place, and one there is a picture for: without the Wizard no item
-                # carries povil_rank, and Kodi would ask for "povil/rank/.png" at every tile it draws -- review of 1.0.47)
-                x(6, '<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder'
-                     ' + !String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),%d)</visible>' % RANK_PICTURES)
-                x(5, '</control>')
+                # A one-digit place stands partly behind the poster; two digits (gen_rank.py draws them narrow) start at
+                # the poster's edge -- in the old room the "1" of the 10th stood behind its poster (the owner, Dec 2026).
+                for first, last, left in ((1, 9, w - 64), (10, RANK_PICTURES, w - RANK_TWO_UNDER)):
+                    x(5, '<control type="image" description="rank">')
+                    x(6, '<left>%d</left><top>%d</top><width>%d</width><height>%d</height>' % (left, top + h - 262, step - PAD - left, 262))
+                    x(6, '<texture colordiffuse="%s">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>'
+                      % ('FFD9B77E' if focused else '8CF5F2EC'))
+                    x(6, '<aspectratio align="right" aligny="bottom">keep</aspectratio>')
+                    # (only for a title that has a place, and one there is a picture for: without the Wizard no item
+                    # carries povil_rank, and Kodi would ask for "povil/rank/.png" at every tile it draws -- review of 1.0.47)
+                    x(6, '<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder'
+                         ' + !String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),%d)'
+                         ' + Integer.IsLessOrEqual(ListItem.Property(povil_rank),%d)</visible>' % (first, last))
+                    x(5, '</control>')
             # drop shadow
             x(5, '<control type="image">')
             x(6, '<left>-30</left><top>%d</top><width>%d</width><height>%d</height>' % (top - 22, w + 60, h + 60))

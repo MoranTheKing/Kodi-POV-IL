@@ -16,6 +16,11 @@ SIZE = 300                      # the font's size: a digit stands about 215 px t
 STROKE = 7
 PAD = 12
 LAST = 30                       # a ranked row of a service's page lists twenty titles and a "more" tile
+# Two digits stand close and narrow (the owner, Dec 2026: on the 10th title "only the 0 shows, not the 1" -- the wide
+# picture shrank into the room beside the poster and its "1" stood behind the poster). gen_home.py gives them a room
+# of their own that starts at the poster's edge.
+TWO_OVERLAP = 0.22              # of the font's size
+TWO_CONDENSE = 0.55             # the width of a two-digit picture, drawn narrower (nearer the height of one digit)
 
 
 def numeral(font, text):
@@ -27,7 +32,7 @@ def numeral(font, text):
         widths.append(box[2] - box[0])
     top = min(b[1] for b in boxes)
     bottom = max(b[3] for b in boxes)
-    overlap = int(SIZE * 0.10) if len(text) > 1 else 0      # two digits stand close, as one number
+    overlap = int(SIZE * TWO_OVERLAP) if len(text) > 1 else 0      # two digits stand close, as one number
     width = sum(widths) - overlap * (len(text) - 1) + 2 * PAD
     height = bottom - top + 2 * PAD
     solid = Image.new('L', (width, height), 0)
@@ -46,6 +51,8 @@ def numeral(font, text):
                 px[xx, yy] = max(0, px[xx, yy] - cut[xx, yy])
     out = Image.new('RGBA', (width, height), (255, 255, 255, 0))
     out.putalpha(alpha)
+    if len(text) > 1:
+        out = out.resize((int(width * TWO_CONDENSE), height), Image.LANCZOS)
     return out
 
 

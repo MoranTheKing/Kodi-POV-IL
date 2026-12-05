@@ -1,3 +1,7 @@
+[B]Kodi POV IL - Onyx 1.0.55[/B]
+- The Top 10: on the 10th title the whole "10" shows -- only its "0" did (its "1" stood behind the poster). Two-digit places are drawn narrow and stand beside the poster, also on a service's longer ranked rows.
+- The build's own list says so: "הסרטים הכי נצפים בבילד השבוע" / "הסדרות הכי נצפות בבילד השבוע", and its title's place line "מקום 3 בבילד השבוע". It shows from five titles (with the build's Wizard 0.5.65).
+
 [B]Kodi POV IL - Onyx 1.0.54[/B]
 - "הכי נצפים אצלנו": the Top 10 row on the films' and the series' screens becomes the build's own -- what its viewers watched this week ("10 הנצפים ביותר אצלנו השבוע") -- once the Wizard has a full ten; until then, and without the Wizard, Trakt's week as before. With the build's Wizard 0.5.64. Checked in the QA Kodi against a stand-in server.
 

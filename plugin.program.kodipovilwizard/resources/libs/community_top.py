@@ -6,14 +6,15 @@ playing item TMDb's id: a film's own, an episode its series'). Trailers do not c
 
 - What is sent, once a day per title: the kind (film / series), its TMDb id and a value made on the device from its
   own random id, the day and the title (two titles or two days of a device cannot be linked by it). Nothing else: no
-  account, no name, no list. The server counts a title once per network a day and lists it from 8 network-days in the
-  week, so no single home can put a title on everyone's list. Items of Kodi's own library are not counted (a library
+  account, no name, no list. The server counts a title once per network a day and lists it from 3 network-days in the
+  week. Items of Kodi's own library are not counted (a library
   episode's TMDb id is the episode's, not its series'). The address of the pool's server is read from the installed MoranSubs (its
   POOL_URL), never written here or into the log.
-- What comes back, every 6 hours: the week's ten most watched films and series (GET /top). Kept in community_top.json,
+- What comes back, every 3 hours: the week's ten most watched films and series (GET /top). Kept in community_top.json,
   which the Wizard's pov_my_lists patch hands to POV for the actions povil_community_movies / povil_community_tvshows.
-  While a list is full (FULL titles) the home window says so (povil.community.movie / .tv) and Onyx's pinned Top 10
-  row shows it instead of Trakt's (gen_home.py COMMUNITY).
+  From FULL titles the home window says so (povil.community.movie / .tv) and Onyx's pinned Top 10 row shows it
+  instead of Trakt's (gen_home.py COMMUNITY). The server lists a title from 3 network-days in the week (the owner's
+  choice, Dec 2026: soon -- one home cannot list a title alone on one day).
 """
 import hashlib
 import json
@@ -30,10 +31,11 @@ POOL_PY = 'special://home/addons/service.subtitles.kodipovilai/resources/lib/poo
 SETTING = 'community_share'
 WATCH_S = 600                       # ten minutes of watching
 TICK_S = 15
-TOP_EVERY_S = 6 * 3600
+TOP_EVERY_S = 3 * 3600             # (the owner, Dec 2026: often, for every viewer)
 TOP_RETRY_S = 1800
 FIRST_TOP_S = 90                    # the first ask, a little after Kodi's start
-FULL = 10                           # a list shows on the home only when it has its ten
+FULL = 5                            # a list shows on the home from five titles (the owner's choice: soon rather than full)
+TOP_N = 10                          # ... and holds ten at most
 PROP = 'povil.community.%s'
 KINDS = {'movie': 'movie', 'episode': 'tv'}
 TIMEOUT_S = 5                       # (a thread of the start-up service: Kodi's exit waits for it)
@@ -152,7 +154,7 @@ def fetch_top(base, version, send=_request, stop=lambda: False):
         items = data.get('items') if isinstance(data, dict) else None
         if isinstance(items, list):
             found[kind] = [int(i['id']) for i in items
-                           if isinstance(i, dict) and isinstance(i.get('id'), int) and 0 < i['id'] < 100000000][:FULL]
+                           if isinstance(i, dict) and isinstance(i.get('id'), int) and 0 < i['id'] < 100000000][:TOP_N]
     return found
 
 
@@ -200,7 +202,8 @@ def watch():
     home = xbmcgui.Window(10000)
     folder = xbmcvfs.translatePath(DATA)
     top_path = os.path.join(folder, TOP_FILE)
-    show_props(home, read_top(top_path))
+    last = read_top(top_path)
+    show_props(home, last)
     state = State(os.path.join(folder, STATE_FILE))
     player = xbmc.Player()
     # What plays is read on every tick, not from Kodi's playback events: this thread starts only after the start-up
@@ -208,7 +211,15 @@ def watch():
     # A new file is a new playback. The trailer's mark is read on every tick too: a film started over a home trailer
     # may begin before the trailer desk clears it (and a trailer never reaches ten minutes anyway).
     playing = {'file': None, 'what': None, 'seen': 0}
-    next_top = time.time() + FIRST_TOP_S
+    # the first ask a little after Kodi's start -- unless the last answer is younger than TOP_EVERY_S (a Kodi started
+    # again and again does not ask each time)
+    try:
+        at = float(last.get('at') or 0)
+        if at > time.time() + TOP_EVERY_S:       # written while the clock was wrong: it must not hold every ask back
+            at = 0
+        next_top = max(time.time() + FIRST_TOP_S, at + TOP_EVERY_S)
+    except (TypeError, ValueError):
+        next_top = time.time() + FIRST_TOP_S
     while not monitor.abortRequested():
         if monitor.waitForAbort(TICK_S):
             break

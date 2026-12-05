@@ -1,3 +1,6 @@
+0.5.65
+- "הכי נצפים בבילד" sooner and more often (the owner's choice): the list shows on the home from five titles (it holds ten at most), it is asked for every 3 hours (not 6), and a Kodi started again soon after does not ask again. The pool server lists a title from 3 counts in the week (was 8; one home still adds one a day at most).
+
 0.5.64
 - "הכי נצפים אצלנו" (community_top.py; the owner's OK, 5 Dec 2026): a film or an episode watched for 10 minutes, in POV or in Umbrella, is counted anonymously -- the kind, its TMDb id (an episode: its series) and a value made on the device from its own random id, the day and the title, once a day per title (not Kodi's own library items). Nothing else is sent; the server counts a title once per network a day and lists it from 8 network-days in the week, so one home alone can never put a title on the list. Every 6 hours the week's ten most watched films and series come back (community_top.json); POV builds them (pov_my_lists: povil_community_movies / povil_community_tvshows) and Onyx 1.0.54 shows them in its Top 10 row while the list is full. Off: the setting "שיתוף אנונימי של מה שאני רואה". The pool server's address is read from the installed MoranSubs, never logged.
 
