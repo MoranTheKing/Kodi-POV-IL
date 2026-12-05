@@ -82,6 +82,21 @@ class LiveTvRowAlone(unittest.TestCase):
         self.assertTrue(all(i > own[2] for i in first_row if not values[i][0].startswith('[Control.HasFocus(5041)')),
                         'the first row\'s plot (the tab-wide fallback) comes after the channel row has decided')
 
+    def test_the_tv_channels_window_names_the_group_without_kodis_client_number(self):
+        """Onyx 1.0.45: the heading showed "ערוצי טלוויזיה (כל הערוצים@-1)" -- Container.FolderName, which Kodi 21 writes
+        as name@client. Kodi gives the group's own name to control 29 of the window (QA Kodi: "כל הערוצים")."""
+        window = (SKIN / 'MyPVRChannels.xml').read_text(encoding='utf-8')
+        self.assertEqual(len(re.findall(r'<control type="label" id="29">', window)), 1)
+        text = (SKIN / 'Includes_Variables.xml').read_text(encoding='utf-8')
+        body = re.search(r'<variable name="GlobalHeadings"[^>]*>(.*?)</variable>', text, re.S).group(1)
+        values = dict(re.findall(r'<value condition="([^"]*)">([^<]*)</value>', body))
+        self.assertEqual(values['Window.IsVisible(MyPVRChannels.xml)'], '$LOCALIZE[10700]$INFO[Control.GetLabel(29), (,)]')
+        self.assertEqual(values['Window.IsActive(RadioChannels)'], '$LOCALIZE[10705]$INFO[Control.GetLabel(29), (,)]')
+        conditions = [cond for cond, _v in re.findall(r'<value condition="([^"]*)">([^<]*)</value>', body)]
+        self.assertLess(conditions.index('Window.IsActive(RadioChannels)'),
+                        conditions.index('Window.IsVisible(MyPVRChannels.xml)'), 'the radio channels share the window file')
+        self.assertNotIn('Container.FolderName])', values['Window.IsVisible(MyPVRChannels.xml)'])
+
     def test_not_has_addon_which_stays_true_for_a_disabled_wizard(self):
         for name, values in path_variables().items():
             for cond, path in values:
