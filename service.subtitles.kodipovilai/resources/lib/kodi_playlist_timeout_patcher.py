@@ -54,6 +54,22 @@
 # byte for byte, and an explicit <playlisttimeout> that is already there is
 # left alone, because that is someone stating a preference. Kodi reads this
 # file once at startup, so the change takes effect from the next start.
+#
+# WHICH FILE (0.3.116, Dec 2026). Kodi reads ONE advancedsettings.xml for a
+# profile (ProfileManager::GetUserDataItem): the profile's own when it has
+# one, else the master profile's. This module used to write the file under
+# special://profile/ and create it when it was missing -- in a secondary
+# profile that made a file holding nothing but <playlisttimeout>, and from
+# the next start Kodi read that file for the profile instead of the
+# master's, so the profile lost the build's network and picture settings
+# (disableipv6, disablehttp2, imageres, packagefoldersize). Now the setting
+# goes into the file Kodi reads for the profile in use, and a missing file
+# is created only in the master profile. A file this module once created in
+# a secondary profile is recognised by holding nothing but its two lines --
+# and, since Wizard 0.5.57, the Wizard's <curllowspeedtime> block, which
+# the Wizard adds to whichever file the profile reads. It is moved: both
+# settings go into the master's file (a value already there wins), then the
+# file is removed and the profile reads the master's file again.
 
 import os
 import re
@@ -71,8 +87,18 @@ except Exception:
 
 MARKER = 'AI_SUBS_PLAYLIST_TIMEOUT_v1'
 SETTING = 'playlisttimeout'
+FILE = 'advancedsettings.xml'
+# The Wizard's line (plugin.program.kodipovilwizard, stream_reconnect.py).
+# Named here only to recognise one of our old secondary-profile files that
+# the Wizard added it to, and to move it with the rest.
+WIZARD_MARKER = 'WIZARD_CURL_LOWSPEED_v1'
+LOWSPEED = 'curllowspeedtime'
+LOWSPEED_VALUE = '5'
 
 _ROOT_OPEN_RE = re.compile(r'<advancedsettings[^>]*>')
+_NETWORK_OPEN_RE = re.compile(r'<network(?:\s[^>]*)?>')
+_COMMENT_RE = re.compile(r'<!--(.*?)-->', re.S)
+_NEXT_LINE_RE = re.compile(r'[ \t]*\r?\n([ \t]*)(</?)')
 _REVERT_RE = re.compile(
     r'[ \t]*<!--[ \t]*' + MARKER + r'[ \t]*-->[ \t]*\r?\n'
     r'[ \t]*<' + SETTING + r'>[^<]*</' + SETTING + r'>[ \t]*\r?\n')
@@ -82,6 +108,9 @@ _DEFAULT_FILE = (
     '  <!-- ' + MARKER + ' -->\n'
     '  <' + SETTING + '>0</' + SETTING + '>\n'
     '</advancedsettings>\n')
+
+_PATCHED_NOTE = ('playlisttimeout set to 0; Kodi will stop raising "playback '
+                 'failed" after a cancelled source pick from the next start')
 
 
 def _log(msg, level='INFO'):
@@ -93,16 +122,27 @@ def _log(msg, level='INFO'):
         pass
 
 
-def _path():
-    if xbmcvfs is None:
-        return ''
+def _paths():
+    """(this profile's advancedsettings.xml, the master profile's), '' when
+    Kodi cannot say. The same path twice in the master profile."""
+    found = []
+    for special in ('special://profile/', 'special://masterprofile/'):
+        base = ''
+        if xbmcvfs is not None:
+            try:
+                base = xbmcvfs.translatePath(special)
+            except Exception:
+                base = ''
+        found.append(os.path.join(base, FILE) if base else '')
+    return found[0], found[1]
+
+
+def _same_file(a, b):
     try:
-        base = xbmcvfs.translatePath('special://profile/')
+        return (os.path.normcase(os.path.realpath(a))
+                == os.path.normcase(os.path.realpath(b)))
     except Exception:
-        return ''
-    if not base:
-        return ''
-    return os.path.join(base, 'advancedsettings.xml')
+        return a == b
 
 
 def _root(text):
@@ -140,24 +180,56 @@ def revert(content):
     return _REVERT_RE.sub('', content)
 
 
-def ensure_patched():
+def ensure_patched(profile=None, master=None):
     """Returns 'no_profile' | 'created' | 'already_set' | 'patched'
-    | 'unchanged' | 'unmatched' | 'bad_xml' | 'read_failed' | 'write_failed'.
-    Never raises."""
-    path = _path()
-    if not path:
-        return 'no_profile'
+    | 'unchanged' | 'moved' | 'move_failed' | 'unmatched' | 'bad_xml'
+    | 'read_failed' | 'write_failed'. Never raises.
 
-    if not os.path.isfile(path):
-        return _write(path, _DEFAULT_FILE, 'created')
+    `profile` / `master`: the two advancedsettings.xml paths, for tests;
+    Kodi's own when not given."""
+    try:
+        if profile is None and master is None:
+            profile, master = _paths()
+        if not master:
+            return 'no_profile'
+        if profile and not _same_file(profile, master) and os.path.isfile(profile):
+            # A secondary profile with a file of its own -- the one Kodi
+            # reads for it.
+            original = _read(profile)
+            if original is None:
+                return 'read_failed'
+            carried = _ours_only(original)
+            if carried is None:
+                return _patch(profile, original)
+            return _move(profile, master, carried)
+        # The master profile, or a secondary one without a file of its own:
+        # Kodi reads the master's for both. Never a new file in a secondary
+        # profile -- it would hide the master's from that profile.
+        return _patch_or_create(master)
+    except Exception as e:
+        _log('failed: {0}'.format(e), level='WARNING')
+        return 'unmatched'
 
+
+def _read(path):
     try:
         with open(path, 'r', encoding='utf-8', newline='') as f:
-            original = f.read()
+            return f.read()
     except Exception as e:
         _log('read failed: {0}'.format(e), level='WARNING')
-        return 'read_failed'
+        return None
 
+
+def _patch_or_create(path):
+    if not os.path.isfile(path):
+        return _write(path, _DEFAULT_FILE, 'created', _PATCHED_NOTE)
+    original = _read(path)
+    if original is None:
+        return 'read_failed'
+    return _patch(path, original)
+
+
+def _patch(path, original):
     content = revert(original)
 
     root = _root(content)
@@ -196,10 +268,135 @@ def ensure_patched():
         return 'bad_xml'
     if content == original:
         return 'unchanged'
-    return _write(path, content, 'patched')
+    return _write(path, content, 'patched', _PATCHED_NOTE)
 
 
-def _write(path, content, ok_status):
+def _ours_only(text):
+    """For a file holding nothing but what this module wrote when it still
+    created one in a secondary profile -- its two lines, and the Wizard's
+    <curllowspeedtime> block if the Wizard added it later -- the settings to
+    move: {'playlisttimeout': '0'} plus {'curllowspeedtime': '5'}. None for
+    any other file: that one is someone's, and stays where it is."""
+    root = _root(text)
+    if root is None or root.attrib or (root.text or '').strip():
+        return None
+    found = {}
+    for child in root:
+        if child.attrib or (child.tail or '').strip() or child.tag in found:
+            return None
+        if child.tag == SETTING and not len(child):
+            found[SETTING] = (child.text or '').strip()
+        elif child.tag == 'network' and len(child) == 1 and not (child.text or '').strip():
+            inner = child[0]
+            if (inner.tag != LOWSPEED or inner.attrib or len(inner)
+                    or (inner.tail or '').strip()):
+                return None
+            found['network'] = True
+            found[LOWSPEED] = (inner.text or '').strip()
+        else:
+            return None
+    comments = sorted(c.strip() for c in _COMMENT_RE.findall(text))
+    expected = sorted([MARKER] + ([WIZARD_MARKER] if LOWSPEED in found else []))
+    if (found.get(SETTING) != '0' or comments != expected
+            or found.get(LOWSPEED, LOWSPEED_VALUE) != LOWSPEED_VALUE):
+        return None
+    found.pop('network', None)
+    return found
+
+
+def _move(stub, master, carried):
+    """Our old file in a secondary profile: its settings into the master's
+    file, then the file removed, so Kodi reads the master's for the profile
+    again. While the master's file cannot take them, the old file stays and
+    the profile goes on as it was."""
+    status = _patch_or_create(master)
+    if status not in ('created', 'patched', 'already_set', 'unchanged'):
+        _log('the master profile\'s file is {0} -- this profile keeps its '
+             'own'.format(status), level='WARNING')
+        return status
+    if LOWSPEED in carried:
+        _carry_lowspeed(master, carried[LOWSPEED])
+    # Read once more right before removing: only a file that is still ours
+    # alone is ever removed (the Wizard may have written it meanwhile).
+    again = _read(stub)
+    if again is None or _ours_only(again) is None:
+        return 'move_failed'
+    try:
+        os.remove(stub)
+    except OSError as e:
+        _log('could not remove this profile\'s own file: {0}'.format(e),
+             level='WARNING')
+        return 'move_failed'
+    _log('this profile had an advancedsettings.xml of ours alone; its '
+         'settings are in the master profile\'s now, and from the next start '
+         'the profile reads that file -- with the build\'s settings -- again')
+    return 'moved'
+
+
+def _open_tags(pattern, text):
+    """Opening tags outside comments."""
+    spans = [m.span() for m in _COMMENT_RE.finditer(text)]
+    return [m for m in pattern.finditer(text)
+            if not any(a <= m.start() < b for a, b in spans)]
+
+
+def _line_indent(text, pos):
+    start = text.rfind('\n', 0, pos) + 1
+    return re.match(r'[ \t]*', text[start:pos]).group(0)
+
+
+def _deeper(indent):
+    return indent + ('\t' if '\t' in indent or not indent else indent)
+
+
+def _child_indent(text, tag_match):
+    nxt = _NEXT_LINE_RE.match(text, tag_match.end())
+    if nxt and nxt.group(2) == '<':
+        return nxt.group(1)
+    return _deeper(_line_indent(text, tag_match.start()))
+
+
+def _carry_lowspeed(path, value):
+    """The Wizard's <curllowspeedtime> block from our old file into the
+    master's <network>, as the Wizard itself adds it. The Wizard would add it
+    on its own next start for a profile reading the master's file; this only
+    saves that start. Anything unexpected leaves the master's file as it is.
+    Returns 'patched' | 'already_set' | 'unmatched' | 'read_failed'
+    | 'write_failed'."""
+    text = _read(path)
+    if text is None:
+        return 'read_failed'
+    root = _root(text)
+    if root is None:
+        return 'unmatched'
+    if root.find('network/' + LOWSPEED) is not None:
+        return 'already_set'
+    networks = root.findall('network')
+    if len(networks) > 1 or len(list(root.iter('network'))) != len(networks):
+        return 'unmatched'
+    tags = _open_tags(_NETWORK_OPEN_RE if networks else _ROOT_OPEN_RE, text)
+    if len(tags) != 1 or tags[0].group(0).endswith('/>'):
+        return 'unmatched'
+    tag = tags[0]
+    compact = '\n' not in text
+    eol = '' if compact else ('\r\n' if '\r\n' in text else '\n')
+    indent = '' if compact else _child_indent(text, tag)
+    lines = ['<!-- ' + WIZARD_MARKER + ' -->',
+             '<' + LOWSPEED + '>' + value + '</' + LOWSPEED + '>']
+    if networks:
+        lines = [indent + line for line in lines]
+    else:
+        inner = '' if compact else _deeper(indent)
+        lines = ([indent + '<network>'] + [inner + line for line in lines]
+                 + [indent + '</network>'])
+    new = text[:tag.end()] + ''.join(eol + line for line in lines) + text[tag.end():]
+    check = _root(new)
+    if check is None or (check.findtext('network/' + LOWSPEED) or '').strip() != value:
+        return 'unmatched'
+    return _write(path, new, 'patched')
+
+
+def _write(path, content, ok_status, note=None):
     tmp = path + '.aitmp'
     try:
         d = os.path.dirname(path)
@@ -215,6 +412,6 @@ def _write(path, content, ok_status):
             pass
         _log('write failed: {0}'.format(e), level='WARNING')
         return 'write_failed'
-    _log('playlisttimeout set to 0; Kodi will stop raising "playback failed" '
-         'after a cancelled source pick from the next start', level='INFO')
+    if note:
+        _log(note, level='INFO')
     return ok_status
