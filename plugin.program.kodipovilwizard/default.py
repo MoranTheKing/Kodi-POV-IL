@@ -49,6 +49,10 @@ if __name__ == '__main__':
         # "מה רואים הערב?": three titles drawn from POV's lists (the Onyx home's chip)
         from resources.libs import tonight
         tonight.main(_query)
+    elif _query.get('mode') == 'year_review':
+        # "השנה שלך בבילד": the viewer's year in numbers (the Onyx home's chip on the continue-watching screen)
+        from resources.libs import year_review
+        year_review.run()
     else:
         from resources.libs.common import router
         dispatcher = router.Router()

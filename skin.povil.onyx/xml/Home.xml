@@ -2512,6 +2512,20 @@
 					<ondown>5091</ondown>
 					<visible>String.IsEqual(Window(home).Property(povil.tab),hub)</visible>
 				</control>
+				<control type="button" id="9223">
+					<width>auto</width><height>48</height><textoffsetx>28</textoffsetx>
+					<font>povil_chip_home</font><align>center</align><aligny>center</aligny>
+					<textcolor>povil_white</textcolor><focusedcolor>povil_ink</focusedcolor>
+					<texturenofocus border="24" colordiffuse="24FFFFFF">povil/pill48.png</texturenofocus>
+					<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
+					<label>השנה שלך בבילד</label>
+					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=year_review)</onclick>
+					<onfocus>SetProperty(povil.tab,continue,home)</onfocus>
+					<onfocus>SetProperty(povil.focus,9223,home)</onfocus>
+					<onup>SetFocus($VAR[POVIL_TabButton_continue])</onup>
+					<ondown>5101</ondown>
+					<visible>String.IsEqual(Window(home).Property(povil.tab),continue) + System.AddonIsEnabled(plugin.program.kodipovilwizard)</visible>
+				</control>
 				<control type="button" id="9222">
 					<width>auto</width><height>48</height><textoffsetx>28</textoffsetx>
 					<font>povil_chip_home</font><align>center</align><aligny>center</aligny>

@@ -6176,6 +6176,7 @@
 		<value>9220</value>
 		<value>9221</value>
 		<value>9222</value>
+		<value condition="System.AddonIsEnabled(plugin.program.kodipovilwizard)">9223</value>
 		<value>9220</value>
 	</variable>
 	<variable name="POVIL_TabColor_own1">

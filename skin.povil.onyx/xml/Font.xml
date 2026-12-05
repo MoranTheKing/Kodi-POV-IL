@@ -218,6 +218,11 @@
 			<size>31</size>
 		</font>
 		<font>
+			<name>povil_rank_small</name>
+			<filename>Heebo-Bold.ttf</filename>
+			<size>96</size>
+		</font>
+		<font>
 			<name>Mono30</name>
 			<filename>Heebo-Regular.ttf</filename>
 			<size>28</size>
@@ -452,6 +457,12 @@
 			<name>povil_row_title</name>
 			<filename>arial.ttf</filename>
 			<size>30</size>
+			<style>bold</style>
+		</font>
+		<font>
+			<name>povil_rank_small</name>
+			<filename>arial.ttf</filename>
+			<size>95</size>
 			<style>bold</style>
 		</font>
 		<font>
