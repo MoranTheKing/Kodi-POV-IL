@@ -1,3 +1,14 @@
+0.5.69
+- The rest of POV 6.12.04 (a full audit of 6.12.02 -> 6.12.04 after the owner asked what else it broke, 6 Dec 2026). Its movie_meta / tvshow_meta take the list item itself ({'id'} or {'movie'|'show': {'ids'}}) instead of (id_type, id), and both swallow a wrong shape in silence:
+  - "הסרטים / הסדרות שלי" (TMDb, Trakt, MDBList) and "הכי נצפים בבילד" were empty rows: pov_my_lists gave bare ids, and Trakt rows lost 'media_ids'. They are given in the host's shape now (an older POV keeps the old one).
+  - POV favourites were empty (QA: 6 saved, 0 shown): the local favourites patch (v3) gives 'id' too.
+  - "סמן עונה כנצפתה…" on a series card raised TypeError: the picker asks tvshow_meta in its own signature.
+  - An AllDebrid / Premiumize account whose premium date is 0 gets "לא בתוקף" again (6.12.04 answers None for it).
+  - The instant mark drops POV's "clear progress" entry under its new route name (erase_bookmark).
+  - POV 6.12.04's own Trakt list manager raised KeyError on a personal list with films and series: a guard (optional patch).
+  - POV's search menu: its new combined line in Hebrew (optional patch).
+  QA Kodi (POV 6.12.04): favourites 6 (were 0), "הכי נצפים בבילד" 5 films / 3 series from a staged list (0 on 0.5.68), the season picker opens with 8 seasons, the search menu all Hebrew; verifier on the official zip 142 applied, repeat 0.
+
 0.5.68
 - "המשך צפייה" showed films only on POV 6.12.04 (a viewer, 6 Dec 2026: the next episodes, the episodes and the series in progress all empty). His log: "next_episode_pov: 45 row(s), 0 kept", "in_progress: 3 row(s), 0 kept" -- 6.12.04 sends a show's id as 'id', and the hidden-shows filter read only 6.12.03's 'media_ids', so every row failed to read and was dropped. The filter reads both shapes, and a row it cannot read now stays (and is counted in that log line) instead of emptying the row. The fast next-episode read answers in both shapes and its patch moves back into get_next_episodes: POV's get_last_episodes ("Recently Watched Episodes", already in 6.12.03) opens with the same lines, and v1 had landed there -- so the fast read had not been in effect, and "Recently Watched Episodes" could list next-up episodes. The pin check now stops a POV version where a patch's anchor names more than one place. QA Kodi (POV 6.12.04, local mode like the viewer): the next episodes 2, the episodes in progress 3, the series in progress 2, a hidden show still left out; on screen, "הפרק הבא" under "המשך צפייה".
 
