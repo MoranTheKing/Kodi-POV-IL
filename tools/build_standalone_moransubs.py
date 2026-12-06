@@ -99,6 +99,8 @@ def include(rel: Path) -> bool:
         return parts[2] in STANDALONE_LIB_FILES
     if len(parts) >= 4 and parts[:3] == ("resources", "lib", "segno"):
         return True     # the QR drawn on the device (0.3.112), its LICENSE with it
+    if rel.as_posix() == "resources/lib/vendor/telethon_bundle.zip":
+        return True     # Telegram's library (0.3.118): subs_engine's Telegram source imports it, DarkSubs gone
     if len(parts) >= 3 and parts[:2] == ("resources", "lib") and parts[2] not in ("subs_engine", "icons"):
         return False
     saved = legacy.STANDALONE_LIB_FILES

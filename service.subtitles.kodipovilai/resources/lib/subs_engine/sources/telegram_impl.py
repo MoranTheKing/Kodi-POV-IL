@@ -26,8 +26,75 @@ import sys
 sys.modules['_asyncio'] = None
 import threading
 import asyncio
-telethon_dependencies = xbmc_tranlate_path('special://home/addons/service.subtitles.All_Subs/resources/modules/telethon_dependencies')
-sys.path.append(telethon_dependencies)
+# telethon comes with MoranSubs (resources/lib/vendor/telethon_bundle.zip, tools/build_telethon_bundle.py): the
+# build left DarkSubs on purpose, and its copy was the only one -- without it "התחבר לטלגרם" said "לא ניתן לטעון
+# את רכיב הטלגרם" (a viewer, 6 Dec 2026). DarkSubs' copy is used only when the bundle is missing.
+_TELETHON_BUNDLE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                                'vendor', 'telethon_bundle.zip')
+_DARKSUBS_MODULES = xbmc_tranlate_path('special://home/addons/service.subtitles.All_Subs/resources/modules/telethon_dependencies')
+
+
+def _telethon_path():
+    """The bundle extracted once per version into the profile (telethon/<sha12>), or the zip itself when that fails.
+
+    Python keeps no bytecode for modules it reads from a zip: telethon took ~1.4 s of compile on every run on a PC
+    (more on a TV box; reviewer, 0.3.118). Kodi does not let Python write bytecode either
+    (PYTHONDONTWRITEBYTECODE), so the copy is compiled here once, hash-checked as the Wizard's pyc_warm does, in
+    Kodi's own interpreter -- later runs read the .pyc files."""
+    try:
+        import hashlib
+        import importlib.util
+        import py_compile
+        import zipfile
+        with open(_TELETHON_BUNDLE, 'rb') as handle:
+            # the .pyc files are this Python's (its cache tag, its -O level): a Kodi on another Python gets a
+            # copy of its own (reviewer, 0.3.118)
+            digest = '%s-%s-o%d' % (hashlib.sha256(handle.read()).hexdigest()[:12],
+                                    sys.implementation.cache_tag, sys.flags.optimize)
+        base = os.path.join(__profile__, 'telethon')
+        target = os.path.join(base, digest)
+        done = os.path.join(target, '.complete')
+        if not os.path.isfile(done):
+            # extracted beside it and renamed whole: a run that stops half-way, or a second run at the same
+            # time, never leaves a half folder in use
+            staging = '%s.%d.%d' % (target, os.getpid(), threading.get_ident())
+            shutil.rmtree(staging, ignore_errors=True)
+            with zipfile.ZipFile(_TELETHON_BUNDLE) as bundle:
+                bundle.extractall(staging)
+            for root, _dirs, files in os.walk(staging):
+                for name in files:
+                    if not name.endswith('.py'):
+                        continue
+                    source = os.path.join(root, name)
+                    try:
+                        py_compile.compile(source, cfile=importlib.util.cache_from_source(source),
+                                           dfile=os.path.join(target, os.path.relpath(source, staging)),
+                                           doraise=True,
+                                           invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH)
+                    except Exception:  # Python compiles that module from source, as it would anyway
+                        pass
+            open(os.path.join(staging, '.complete'), 'w').close()
+            try:
+                os.rename(staging, target)
+            except OSError:  # another run got there first, or the folder is held: the zip this time
+                shutil.rmtree(staging, ignore_errors=True)
+            if not os.path.isfile(done):
+                return _TELETHON_BUNDLE
+        for name in os.listdir(base):  # an earlier version's copy (not a run extracting this one)
+            if not name.startswith(digest):
+                shutil.rmtree(os.path.join(base, name), ignore_errors=True)
+        return target
+    except Exception:
+        return _TELETHON_BUNDLE
+
+
+if os.path.isfile(_TELETHON_BUNDLE):
+    _TELETHON_PATH = _telethon_path()
+    if _TELETHON_PATH not in sys.path:
+        sys.path.insert(0, _TELETHON_PATH)
+else:
+    _TELETHON_PATH = _DARKSUBS_MODULES
+    sys.path.append(_DARKSUBS_MODULES)
 from telethon.sync import TelegramClient
 from telethon.sessions import StringSession
 from telethon.tl.functions.account import UpdateNotifySettingsRequest
@@ -40,8 +107,23 @@ from telethon.errors.rpcerrorlist import PhoneNumberInvalidError, PhoneCodeInval
 ########### Constants ###################
 site_id='[Telegram]'
 sub_color='deepskyblue'
-# Telegram API credentials
-from telegram_api import api_id, api_hash, bot_token
+# The Telegram app MoranSubs connects as: its own (telegram_app.py); DarkSubs' only while MoranSubs has none
+# and DarkSubs is installed. DarkSubs' bot (bot_token) posted found subtitles to its channel: without DarkSubs
+# there is no bot, and nothing is posted.
+def _telegram_app():
+    from resources.lib.subs_engine.sources import telegram_app
+    if telegram_app.API_ID and telegram_app.API_HASH:
+        return telegram_app.API_ID, telegram_app.API_HASH, None
+    try:
+        if _DARKSUBS_MODULES not in sys.path:
+            sys.path.append(_DARKSUBS_MODULES)
+        from telegram_api import api_id as darksubs_id, api_hash as darksubs_hash, bot_token as darksubs_bot
+        return darksubs_id, darksubs_hash, darksubs_bot
+    except Exception:
+        return None, None, None
+
+
+api_id, api_hash, bot_token = _telegram_app()
 # Telegram channel params
 AllSubs_CHANNEL_ID = -1002086580511
 AllSubs_CHANNEL_INVITE_LINK_SUFFIX = "t-8FePk4xRI1MDA0"
@@ -229,10 +311,48 @@ async def login_to_telegram():
                 log.warning(f"[Telegram] | logout_from_telegram | Exception type: {type(e)} | Exception: {str(e)}")
                 notify(f"Telegram | logout_from_telegram finally | Exception type: {type(e)} | Exception: {str(e)}")
 
+def _run(coro):
+    """Run a coroutine to its end in a thread of its own, and give back its answer (or raise its error).
+
+    Kodi runs a script in a thread the threading module takes for the main one; on Windows asyncio's event loop
+    then calls signal.set_wakeup_fd, which only the process's real main thread may: every Telegram step ended in
+    "ValueError: set_wakeup_fd only works in main thread" (QA Kodi on Windows, 6 Dec 2026; the viewer who asked
+    is on a PC). In a thread of its own the loop does not try -- the subtitle download already ran that way.
+
+    Kodi stopping cancels the step instead of waiting for it (telethon's retries and flood waits can last a
+    minute). The thread is no daemon: one still running when Kodi ends a script's interpreter stops Kodi with
+    "not the last thread" (reviewer, 0.3.118)."""
+    box = {}
+
+    async def step():
+        box['loop'], box['task'] = asyncio.get_running_loop(), asyncio.current_task()
+        return await coro
+
+    def target():
+        try:
+            box['value'] = asyncio.run(step())
+        except BaseException as error:  # handed to the caller below
+            box['error'] = error
+    worker = threading.Thread(target=target, name='MoranSubsTelegram')
+    worker.start()
+    monitor = xbmc.Monitor()
+    while worker.is_alive():
+        worker.join(0.5)
+        if worker.is_alive() and monitor.abortRequested():
+            if 'task' in box:
+                box['loop'].call_soon_threadsafe(box['task'].cancel)
+            worker.join(5)
+            log.warning('[Telegram] Kodi is stopping: the Telegram step was cancelled')
+            return None
+    if 'error' in box:
+        raise box['error']
+    return box.get('value')
+
+
 # Function to run asyncio code in a separate thread
 def run_async_login_to_telegram():
     notify("נא המתן..")
-    asyncio.run(login_to_telegram())
+    _run(login_to_telegram())
 #########################################################################
 
 ################### LOGOUT ##############################################
@@ -265,7 +385,7 @@ async def logout_from_telegram():
         log.warning(f"[Telegram] | logout_from_telegram | Exception type: {type(e)} | Exception: {str(e)}")
 
 def run_async_logout_from_telegram():
-    asyncio.run(logout_from_telegram())
+    _run(logout_from_telegram())
 #########################################################################
 
 
@@ -279,6 +399,12 @@ async def _diagnose(phone=None):
             'set' if api_id else 'MISSING',
             'set' if api_hash else 'MISSING',
             'set' if bot_token else 'MISSING'))
+        import telethon
+        steps.append('telethon=%s from %s' % (
+            telethon.__version__,
+            ('MoranSubs (zip)' if _TELETHON_PATH == _TELETHON_BUNDLE else 'MoranSubs (folder)')
+            if _TELETHON_PATH != _DARKSUBS_MODULES and (telethon.__file__ or '').startswith(_TELETHON_PATH)
+            else 'DarkSubs'))
     except Exception as e:
         return 'telegram_api FAILED: %r' % e
     client = None
@@ -329,7 +455,7 @@ async def _diagnose(phone=None):
 
 def run_diagnose(phone=None):
     try:
-        return asyncio.run(_diagnose(phone))
+        return _run(_diagnose(phone))
     except Exception as e:
         return 'asyncio FAILED: %s: %s' % (type(e).__name__, str(e)[:160])
 #########################################################################
@@ -510,7 +636,7 @@ def get_subs(item):
     log.warning(f"[Telegram] | query={str(search_query_list)}")
     
 
-    telegram_search_results = asyncio.run((async_search_subtitles(search_query_list, exit_if_unauthorized=True)))
+    telegram_search_results = _run(async_search_subtitles(search_query_list, exit_if_unauthorized=True))
     if not telegram_search_results: return
         
     telegram_found_subtitles_files=[]
@@ -616,12 +742,17 @@ def download(download_data,MySubFolder):
 
 def upload_subtitle_to_telegram(sub_file_to_upload,filename_to_upload,caption,source):
     
+    # without a bot nothing is posted: return before any Telegram work -- a connection and a search whose answer
+    # only the post would use, after every downloaded subtitle (reviewer, 0.3.118)
+    if not bot_token:
+        log.warning("[Telegram] | upload_subtitle_to_telegram | no bot (DarkSubs is not installed): nothing posted")
+        return
     from resources.lib.subs_engine.general import get_video_data
     imdb_id = get_video_data().get('imdb', '')
 
     upload_message_caption = f"Imdb: {imdb_id}{caption}\nSource: {source}"
     
-    telegram_search_results = asyncio.run((async_search_subtitles([filename_to_upload], exit_if_unauthorized=False)))
+    telegram_search_results = _run(async_search_subtitles([filename_to_upload], exit_if_unauthorized=False))
     
     for telegram_message in telegram_search_results:
     
