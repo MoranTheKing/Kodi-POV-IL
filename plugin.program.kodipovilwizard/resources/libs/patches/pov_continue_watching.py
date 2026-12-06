@@ -502,7 +502,17 @@ def choose_season(params, native):
     """A show card offers a picker, then delegates to the native season write."""
     from modules import kodi_utils, settings
     current = native['get_datetime']()
-    meta = native['metadata'].tvshow_meta('tmdb_id', params['tmdb_id'], settings.metadata_user_info(), current)
+    tvshow_meta = native['metadata'].tvshow_meta
+    # POV 6.12.04: tvshow_meta(media_obj, user_info, current_date); before: (id_type, media_id, user_info, ...).
+    # The old call raised TypeError there and the picker never opened (found 6 Dec 2026).
+    try:
+        takes_item = tvshow_meta.__code__.co_varnames[:1] == ('media_obj',)
+    except AttributeError:
+        takes_item = False
+    if takes_item:
+        meta = tvshow_meta({'id': params['tmdb_id']}, settings.metadata_user_info(), current)
+    else:
+        meta = tvshow_meta('tmdb_id', params['tmdb_id'], settings.metadata_user_info(), current)
     seasons = sorted({int(row['season_number']) for row in meta.get('season_data', [])
                       if row.get('season_number', 0) > 0 and row.get('episode_count', 0) > 0
                       and row.get('air_date') and row['air_date'] <= str(current)[:10]})

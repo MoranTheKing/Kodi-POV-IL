@@ -47,7 +47,7 @@ class OrderTests(unittest.TestCase):
 
     def test_povs_query_follows_it(self):
         patch = hook()
-        self.assertEqual(patch['marker'], '# WIZARD_POV_LOCAL_FAVORITES_RECENT_v2', 'a new marker: devices take the new block')
+        self.assertEqual(patch['marker'], '# WIZARD_POV_LOCAL_FAVORITES_RECENT_v3', 'a new marker: devices take the new block (v3: POV 6.12.04 reads id)')
         con = sqlite3.connect(':memory:')
         con.execute('create table favorites (db_type, tmdb_id, title)')
         for row in (('movie', 1, 'Zulu'), ('movie', 2, 'alpha'), ('movie', 3, 'בלב הפרא'), ('movie', 4, 'Beta'), ('tvshow', 5, 'Aaa')):
@@ -66,6 +66,7 @@ class OrderTests(unittest.TestCase):
             self.assertEqual(names, ['alpha', 'Beta', 'Zulu', 'בלב הפרא'], 'capitals do not matter; Latin names before Hebrew ones')
             items, pages = scope['favorites']('movie', 1)
             self.assertEqual(([i['media_id'] for i in items], pages), (['2', '4', '1', '3'], 1))
+            self.assertEqual([i['id'] for i in items], ['2', '4', '1', '3'], 'POV 6.12.04 builds from id')
         # the Wizard's module missing (POV beside an older Wizard): newest first, as before
         broken = types.ModuleType('pov_favorites_order')
         with mock.patch.dict(sys.modules, {'pov_favorites_order': broken, 'xbmcvfs': types.SimpleNamespace(translatePath=lambda p: p)}):

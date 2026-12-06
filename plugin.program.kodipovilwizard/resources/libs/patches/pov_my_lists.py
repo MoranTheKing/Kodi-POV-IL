@@ -84,6 +84,36 @@ def _recent_merge_enabled(media_type, page_no):
 		return False
 
 
+def _host_takes_items():
+	"""POV 6.12.04 builds a row from the list item itself: movie_meta / tvshow_meta(media_obj, ...) read {'id': tmdb}
+	or {'movie'|'show': {'ids': ...}}. Before, (id_type, id), with self.id_type naming the kind of id. The bare ids
+	this module gave built nothing on 6.12.04 (my lists and "הכי נצפים בבילד" empty; found 6 Dec 2026)."""
+	try:
+		from indexers import metadata
+		return metadata.movie_meta.__code__.co_varnames[:1] == ('media_obj',)
+	except Exception:
+		return False
+
+
+def _trakt_ids(item):
+	"""A Trakt row's ids: 'media_ids' before POV 6.12.04, {'movie'|'show': {'ids': ...}} from it."""
+	ids = item.get('media_ids')
+	if not isinstance(ids, dict):
+		inner = item.get('movie') or item.get('show')
+		ids = inner.get('ids') if isinstance(inner, dict) else None
+	return ids if isinstance(ids, dict) else {}
+
+
+def _as_items(rows, kind, trakt=False):
+	"""`rows` (TMDb ids, or Trakt ids dicts) as the host's list items; unchanged for a POV before 6.12.04."""
+	if not _host_takes_items():
+		return rows
+	if trakt:
+		key = 'movie' if kind == 'movie' else 'show'
+		return [{key: {'ids': ids}} for ids in rows]
+	return [{'id': item} for item in rows]
+
+
 def _merge_recent(fns_and_labels, media_type, page_no, trakt=False):
 	"""Deduplicate the newest occurrence, then paginate the combined timeline.
 
@@ -98,7 +128,7 @@ def _merge_recent(fns_and_labels, media_type, page_no, trakt=False):
 		rows.extend(item for item in data if isinstance(item, dict))
 	seen, merged = set(), []
 	for item in newest_personal_items(rows):
-		value = (item.get('media_ids') or {}) if trakt else item.get('id')
+		value = _trakt_ids(item) if trakt else item.get('id')
 		key = (value.get('tmdb') or value.get('imdb') or value.get('trakt')) if trakt else value
 		if key is not None and key not in seen:
 			seen.add(key)
@@ -137,7 +167,7 @@ def _merge_trakt(fns_and_labels, media_type, page_no):
 		total_pages = max(total_pages, pages)
 		for item in data:
 			if isinstance(item, dict):
-				ids = item.get('media_ids') or {}
+				ids = _trakt_ids(item)
 				key = ids.get('tmdb') or ids.get('imdb') or ids.get('trakt')
 				if key is not None and key not in seen:
 					seen.add(key)
@@ -173,7 +203,7 @@ def _populate(instance, page_no, actions, tmdb_media_type, trakt_mdblist_media_t
 			((tmdb_favorites, 'tmdb_favorites'), (tmdb_watchlist, 'tmdb_watchlist')),
 			tmdb_media_type, page_no
 		)
-		instance.list = merged
+		instance.list = _as_items(merged, tmdb_media_type)
 
 	elif instance.action.startswith('mdblist_'):
 		from indexers.mdblist_api import mdblist_watchlist, mdblist_collection
@@ -182,7 +212,7 @@ def _populate(instance, page_no, actions, tmdb_media_type, trakt_mdblist_media_t
 			((mdblist_collection, 'mdblist_collection'), (mdblist_watchlist, 'mdblist_watchlist')),
 			trakt_mdblist_media_type, page_no
 		)
-		instance.list = merged
+		instance.list = _as_items(merged, tmdb_media_type)
 
 	elif instance.action.startswith('trakt_'):
 		instance.id_type = 'trakt_dict'
@@ -193,7 +223,7 @@ def _populate(instance, page_no, actions, tmdb_media_type, trakt_mdblist_media_t
 			 (trakt_favorites, 'trakt_favorites')),
 			trakt_mdblist_media_type, page_no
 		)
-		instance.list = merged
+		instance.list = _as_items(merged, tmdb_media_type, trakt=True)
 
 	if total_pages > 2:
 		instance.total_pages = total_pages
@@ -228,7 +258,7 @@ def _community(instance):
 	if not kind:
 		return False
 	instance.id_type = 'tmdb_id'
-	instance.list = community_ids(kind)
+	instance.list = _as_items(community_ids(kind), kind)
 	instance.new_page = {}
 	return True
 

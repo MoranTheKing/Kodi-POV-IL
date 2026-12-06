@@ -1269,7 +1269,8 @@ def _mark_ops(ops, mark, labels):
             menu = []
             for entry in op[2][0]:
                 pair = _entry(entry)
-                if pair and 'mode=watched_unwatched_erase_bookmark&' in pair[1]:
+                # erase_bookmark from POV 6.12.04, watched_unwatched_erase_bookmark before
+                if pair and ('mode=watched_unwatched_erase_bookmark&' in pair[1] or 'mode=erase_bookmark&' in pair[1]):
                     continue        # the title's "clear progress": there is none now
                 if pair and _marks_route(pair[1], kind):
                     old, new = ('action=mark_as_watched&', 'action=mark_as_unwatched&') if watched else (

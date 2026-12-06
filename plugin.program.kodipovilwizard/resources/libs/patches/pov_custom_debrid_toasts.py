@@ -54,6 +54,7 @@ SERVICES = (
         'module': 'premiumize_api',
         'class': 'PremiumizeAPI',
         'icon': 'premiumize.png',
+        'until': ('premium_until',),
     },
     {
         'name': 'AllDebrid',
@@ -65,6 +66,7 @@ SERVICES = (
         'module': 'alldebrid_api',
         'class': 'AllDebridAPI',
         'icon': 'alldebrid.png',
+        'until': ('user', 'premiumUntil'),
     },
     {
         'name': 'Offcloud', 'title': 'Offcloud', 'prefix': 'oc',
@@ -233,7 +235,10 @@ def _get_days_remaining(service):
     try:
         module = _import_client(service)
         cls = getattr(module, service['class'])
-        return cls().days_remaining()
+        days = cls().days_remaining()
+        if days is None and _expired_without_date(service, cls):
+            return 0
+        return days
     except Exception as exc:
         xbmc.log(f"[POV Wizard] {service['name']} status lookup failed: {exc}", xbmc.LOGWARNING)
         return None
@@ -243,6 +248,22 @@ def _get_days_remaining(service):
                 sys.path.remove(lib_path)
             except ValueError:
                 pass
+
+def _expired_without_date(service, cls):
+    """POV 6.12.04's days_remaining answers None when the premium date is 0 / false; 6.12.02 answered a large
+    negative number and the toast said "לא בתוקף" (POV's own account screen calls it Expired). An answer that is
+    an error, or has no such field, stays unknown (found 6 Dec 2026)."""
+    path = service.get('until')
+    if not path:
+        return False
+    info = cls().account_info()
+    if not isinstance(info, dict) or info.get('status') == 'error':
+        return False
+    for key in path[:-1]:
+        info = info.get(key)
+        if not isinstance(info, dict):
+            return False
+    return path[-1] in info and not info[path[-1]]
 
 def _refusal(service):
     lib_path = _get_pov_lib_path()
