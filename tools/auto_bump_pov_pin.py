@@ -17,7 +17,14 @@ What it does (no secret needed):
   3. Runs the Wizard patch engine over it with .github/scripts/
      verify_pov_patches.py -- the same gate the release workflow uses: every
      enabled patch applies, nothing missing, idempotent on a second run.
-  4. Only then rewrites the pin and the plugin.video.pov line of
+  4. Compares it with the pinned zip: when a POV function the Wizard's
+     patches name changed (6 Dec 2026: 6.12.04 changed movie_meta /
+     tvshow_meta and the continue rows with every anchor still in place --
+     the continue tab, favourites and personal lists went empty on viewers'
+     devices), the pin waits for a review: "blocked <ver>: review needed"
+     (the pin job opens an issue). After the review, the version goes into
+     .github/pov-review-ack.json and the next run moves the pin.
+  5. Only then rewrites the pin and the plugin.video.pov line of
      UPSTREAM_VERSIONS.txt and leaves the zip in OUTDIR for the release upload.
      On any failure the pin is left untouched and the reason is printed.
 
@@ -38,12 +45,14 @@ carries the kids-profile hooks and, like POV, follows its developer's
 repository.
 """
 
+import ast
 import contextlib
 import hashlib
 import importlib.util
 import io
 import json
 import re
+import runpy
 import sys
 import urllib.request
 import zipfile
@@ -169,6 +178,114 @@ def _verifier():
     return lambda root, archive: verify(root, archive, pin_path)
 
 
+ACK = ROOT / '.github' / 'pov-review-ack.json'
+PATCHES = ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs' / 'patches'
+
+
+class ReviewNeeded(Exception):
+    pass
+
+
+class PinUnreadable(Exception):
+    pass
+
+
+def _functions(data, spans=None):
+    """{'path:Class.func': AST dump} of every Python function in a zip of the add-on (read, never run).
+    `spans`, when given, collects {path: (source, [(first line, last line, 'Class.func'), ...])}."""
+    out = {}
+    with zipfile.ZipFile(io.BytesIO(data)) as package:
+        for name in package.namelist():
+            if not name.endswith('.py'):
+                continue
+            source = package.read(name).decode('utf-8-sig', 'replace').replace('\r\n', '\n')
+            try:
+                tree = ast.parse(source)
+            except SyntaxError:
+                continue
+            rel = name.split('/', 1)[-1]
+            stack = [(tree, '')]
+            while stack:
+                node, prefix = stack.pop()
+                for child in ast.iter_child_nodes(node):
+                    if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        qual = prefix + child.name
+                        if not isinstance(child, ast.ClassDef):
+                            out[rel + ':' + qual] = ast.dump(child)
+                            if spans is not None:
+                                spans.setdefault(rel, (source, []))[1].append((child.lineno, child.end_lineno, qual))
+                        stack.append((child, qual + '.'))
+    return out
+
+
+def _anchor_sites(spans, config):
+    """'path:Class.func' of the innermost function around each enabled patch's anchor: the code a hook sits in
+    (POV 6.12.04 changed local_favorites, which no patch names -- one anchors inside it)."""
+    sites = set()
+    for patch in config:
+        if patch.get('addon_id', 'plugin.video.pov') != ADDON or not patch.get('enabled', True):
+            continue
+        target = next((t for t in [patch.get('target_file')] + list(patch.get('target_alternatives') or [])
+                       if t in spans), None)
+        if target is None:
+            continue
+        text, funcs = spans[target]
+        anchors = [patch.get('anchor')] + [alt.get('anchor') for alt in patch.get('alternatives') or []]
+        anchor = next((a for a in anchors if a and a in text), None)
+        if anchor is None:
+            continue
+        line = text.count('\n', 0, text.index(anchor)) + 1
+        around = [f for f in funcs if f[0] <= line <= f[1]]
+        if around:
+            sites.add(target + ':' + max(around)[2])
+    return sites
+
+
+def touched_changes(old_data, new_data, patches=None, config=None):
+    """POV functions that changed or vanished between two zips and that the Wizard uses: named in its patch
+    modules or hooks (a call, a native['name']), or holding a patch's anchor -- what a bump must be checked
+    against."""
+    patches = patches or PATCHES
+    words = set()
+    for path in patches.glob('*.py'):
+        words.update(re.findall(r'[A-Za-z_][A-Za-z0-9_]{3,}', path.read_text('utf-8', 'replace')))
+    if config is None:
+        config_file = patches / 'patches_config.py'
+        config = runpy.run_path(str(config_file))['PATCH_CONFIG'] if config_file.is_file() else []
+    spans = {}
+    old, new = _functions(old_data, spans), _functions(new_data)
+    sites = _anchor_sites(spans, config)
+    return sorted(k for k in old if (k not in new or old[k] != new[k])
+                  and (k in sites or k.rsplit(':', 1)[-1].rsplit('.', 1)[-1] in words))
+
+
+def review_gate(old_pin, data, version, getter=_get):
+    """'' when the bump may go on; otherwise why it waits for a review (POV only). PinUnreadable when the
+    pinned zip could not be downloaded (the pin job tries again on its next run)."""
+    if ADDON != 'plugin.video.pov':
+        return ''
+    try:
+        acks = json.loads(ACK.read_text('utf-8')).get(ADDON) or {}
+    except (OSError, ValueError, AttributeError):
+        acks = {}
+    if version in acks:
+        return ''
+    try:
+        old = getter(old_pin['zip'])
+    except Exception as exc:
+        raise PinUnreadable('%s: %s' % (old_pin.get('version'), exc))
+    try:
+        changed = touched_changes(old, data)
+    except Exception as exc:
+        return 'the pinned %s could not be compared (%s)' % (old_pin.get('version'), exc)
+    if not changed:
+        return ''
+    return ('%d POV function(s) the Wizard\'s patches use changed since %s: %s%s -- check what each now takes '
+            'and gives, fix the Wizard, then add "%s" to .github/pov-review-ack.json'
+            % (len(changed), old_pin.get('version'), ', '.join(changed[:15]),
+               ' ...' if len(changed) > 15 else '', version))
+
+
 def pending(fetcher=None):
     """(pin version, newer upstream POV or None) -- no download."""
     pin = json.loads(PIN.read_text('utf-8'))
@@ -199,8 +316,15 @@ def run(outdir, fetcher=None, getter=_get, verifier=None):
         # The verifier reports its counts on stdout; keep stdout to our one line.
         with contextlib.redirect_stdout(sys.stderr):
             verifier(ROOT, data)
+        why = review_gate(json.loads(old_pin_text), data, latest, getter)
+        if why:
+            raise ReviewNeeded(why)
         _write_text_keep_eol(UPSTREAM, set_upstream_pov(old_upstream, latest))
         done = True
+    except ReviewNeeded as exc:
+        return 2, 'blocked %s: review needed: %s' % (latest, exc)
+    except PinUnreadable as exc:
+        return 3, 'unavailable %s: the pinned zip could not be read to compare: %s' % (latest, exc)
     except Exception as exc:
         return 2, 'blocked %s: patches do not fit: %s' % (latest, exc)
     finally:
