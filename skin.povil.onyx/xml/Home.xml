@@ -1191,7 +1191,7 @@
 					<texturenofocus border="24" colordiffuse="24FFFFFF">povil/pill48.png</texturenofocus>
 					<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
 					<label>ישראליות</label>
-					<onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=tmdb_tv_languages&amp;language=he&amp;name=%D7%99%D7%A9%D7%A8%D7%90%D7%9C%D7%99%D7%95%D7%AA",return)</onclick>
+					<onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=tmdb_media_discover&amp;povil_hub=1&amp;name=%D7%99%D7%A9%D7%A8%D7%90%D7%9C%D7%99%D7%95%D7%AA&amp;query=discover%2Ftv%3Flanguage%3Den-US%26region%3DUS%26with_original_language%3Dhe%26sort_by%3Dpopularity.desc%26page%3D%25s",return)</onclick>
 					<onfocus>SetProperty(povil.tab,tv,home)</onfocus>
 					<onfocus>SetProperty(povil.focus,9128,home)</onfocus>
 					<onup>SetFocus($VAR[POVIL_TabButton_tv])</onup>

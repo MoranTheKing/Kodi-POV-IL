@@ -374,7 +374,9 @@ TABS = [
                ('פופולריות', pov_tv('tmdb_tv_popular'), 'landscape', False),
                ('הפרק הבא', pov_mode('build_next_episode'), 'landscape', True)],
          chips=[(s[0], hub_open(s, 'tv')) for s in SERVICES[:4]] + [
-                ('ישראליות', videos(pov_tv('tmdb_tv_languages', language='he'))),
+                # TMDb's discover of Hebrew-language series (POV never had the tmdb_tv_languages this chip asked for:
+                # it opened an empty list; found 6 Dec 2026 in the POV 6.12.04 audit)
+                ('ישראליות', videos(hub_list('tv', 'ישראליות', '&with_original_language=he&sort_by=popularity.desc', provider=False)[1])),
                 ('דרמה', TV_GENRE(18)), ('קומדיה', TV_GENRE(35)), ('פשע', TV_GENRE(80)),
                 ('מסתורין', TV_GENRE(9648)), ('מדע בדיוני', TV_GENRE(10765)), ('ריאליטי', TV_GENRE(10764)),
                 ('כל הסדרות', videos(pov_mode('navigator.main', action='TVShowList'))),
