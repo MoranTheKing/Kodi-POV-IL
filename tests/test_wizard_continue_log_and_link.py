@@ -85,6 +85,45 @@ class FilterLog(unittest.TestCase):
             self.cw.filter_episode_sources(menu)
         self.assertEqual(menu.list, [{'media_ids': {'tmdb': '1399'}}])
 
+    # POV 6.12.04 (5 Dec 2026) sends {'id': ...}. A viewer's log, 6 Dec: "next_episode_pov: 45 row(s), 0 kept" and
+    # "in_progress: 3 row(s), 0 kept" -- the continue tab showed films only.
+    def test_pov_6_12_04_episode_rows_are_kept(self):
+        for list_type in ('next_episode_pov', 'in_progress'):
+            self.lines.clear()
+            menu = types.SimpleNamespace(list_type=list_type, watched_indicators=0,
+                                         list=[{'id': '1399', 'last_played': 'a', 'season': 1, 'episode': 2},
+                                               {'id': 89393, 'season': 1, 'episode': 0, 'unwatched': True}])
+            with patch.object(self.cw, 'dropped_info', return_value=set()):
+                self.cw.filter_episode_sources(menu)
+            self.assertEqual([row['id'] for row in menu.list], ['1399', 89393], list_type)
+            self.assertEqual(self.lines, ['[POV IL continue] %s: 2 row(s), 2 kept' % list_type])
+
+    def test_pov_6_12_04_hidden_show_still_left_out(self):
+        menu = types.SimpleNamespace(list_type='next_episode_pov', watched_indicators=0,
+                                     list=[{'id': '1399'}, {'id': '89393'}])
+        with patch.object(self.cw, 'dropped_info', return_value={89393}):
+            self.cw.filter_episode_sources(menu)
+        self.assertEqual(menu.list, [{'id': '1399'}])
+        self.assertEqual(self.lines, ['[POV IL continue] next_episode_pov: 2 row(s), 1 kept, left out (hidden): 89393'])
+
+    def test_pov_6_12_04_shows_in_progress_are_dicts(self):
+        menu = types.SimpleNamespace(action='in_progress_tvshows', watched_indicators=0,
+                                     list=[{'id': '89393', 'title': 'A', 'last_played': 'x'},
+                                           {'id': '1399', 'title': 'B', 'last_played': 'y'}])
+        with patch.object(self.cw, 'dropped_info', return_value={1399}):
+            self.cw.filter_show_sources(menu)
+        self.assertEqual([row['id'] for row in menu.list], ['89393'])
+        self.assertEqual(self.lines, ['[POV IL continue] in_progress_tvshows: 2 row(s), 1 kept, left out (hidden): 1399'])
+
+    def test_a_row_without_a_readable_id_stays_and_is_counted(self):
+        odd = {'show': None}
+        menu = types.SimpleNamespace(list_type='next_episode_pov', watched_indicators=0,
+                                     list=[odd, {'id': '1399'}, {'id': 'x'}])
+        with patch.object(self.cw, 'dropped_info', return_value=set()):
+            self.cw.filter_episode_sources(menu)
+        self.assertEqual(menu.list, [odd, {'id': '1399'}, {'id': 'x'}])
+        self.assertEqual(self.lines, ['[POV IL continue] next_episode_pov: 3 row(s), 3 kept, 2 without a readable id (kept)'])
+
 
 class SentLogColors(unittest.TestCase):
     def setUp(self):

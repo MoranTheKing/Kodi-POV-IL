@@ -336,6 +336,7 @@ PATCH_CONFIG = [
         "addon_id": "plugin.video.pov",
         "enabled": True,
         "target_file": "resources/lib/menus/navigator.py",
+        "anchor_repeats": "first",
         "marker": "# WIZARD_POV_GENRE_ICONS_v2",
         "anchor": "\t\t\tself._add_item({'mode': mode, 'action': action, 'genre_id': value[0], 'name': genre}, 'genres.png', list_name=list_name)",
         "action": "prepend_before",
@@ -437,6 +438,7 @@ PATCH_CONFIG = [
         "addon_id": "plugin.video.pov",
         "enabled": True,
         "target_file": "resources/lib/menus/navigator.py",
+        "anchor_repeats": "first",
         "marker": "# WIZARD_POV_GENRE_DICT_MAIN_LOOP_v2",
         "anchor": "\t\tfor genre, value in sorted(genre_list.items()):",
         "action": "prepend_before",
@@ -1807,6 +1809,7 @@ PATCH_CONFIG = [
         "addon_id": "plugin.video.pov",
         "enabled": True,
         "target_file": "resources/lib/caches/watched_cache.py",
+        "anchor_repeats": "first",
         "marker": "# WIZARD_POV_BOOKMARK_REFRESH_LAST_v2",
         "anchor": "if refresh == 'true': kodi_utils.widget_refresh() if kodi_utils.external_browse() else kodi_utils.container_refresh()",
         "action": "prepend_before",
@@ -1879,8 +1882,11 @@ PATCH_CONFIG.extend([
         'name': 'Seek the last watched episode through the existing native index',
         'addon_id': 'plugin.video.pov', 'enabled': True,
         'target_file': 'resources/lib/caches/watched_cache.py',
-        'marker': '# WIZARD_POV_INDEXED_NEXT_HISTORY_v1',
-        'anchor': '\tcommand = """\n\t\tSELECT media_id, title, last_played, season, episode',
+        'marker': '# WIZARD_POV_INDEXED_NEXT_HISTORY_v2',
+        # v2: POV's get_last_episodes ("Recently Watched Episodes", already in 6.12.03) sits above get_next_episodes
+        # and opens with the same two lines, and v1 landed there. The anchor now reaches the next-episode ORDER BY.
+        'anchor': ('\tcommand = """\n\t\tSELECT media_id, title, last_played, season, episode\n\t\tFROM (\n'
+                   '\t\t\tSELECT *, ROW_NUMBER() OVER (\n\t\t\t\tPARTITION BY media_id ORDER BY season DESC, episode DESC'),
         'action': 'prepend_before',
         'hook': ('\timport sys, xbmcvfs\n'
                  "\tp = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"

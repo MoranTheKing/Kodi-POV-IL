@@ -348,6 +348,34 @@ def audit_moransubs_umbrella(root, host, runner=None):
     return problems
 
 
+def audit_unique_anchors(host, patches):
+    """Each enabled patch's anchor names one place in the pristine host.
+
+    The engine puts a hook at the first match. POV's get_last_episodes (already in 6.12.03) sits above
+    get_next_episodes and opens with the same two lines, so the next-episode read landed there, and the pins
+    moved on "140 applied, none missing" (found 6 Dec 2026). A patch whose first match is the place meant says
+    so with "anchor_repeats": "first"."""
+    problems = []
+    for entry in patches:
+        if not entry.get('enabled', True) or entry.get('anchor_repeats') == 'first':
+            continue
+        for name in [entry['target_file']] + list(entry.get('target_alternatives') or []):
+            path = host / name
+            if path.is_file():
+                text = path.read_text('utf-8-sig').replace('\r\n', '\n')
+                break
+        else:
+            continue
+        choices = [entry] + list(entry.get('alternatives') or [])
+        chosen = next((c for c in choices if c.get('anchor') and c['anchor'] in text), None)
+        if chosen is None or chosen.get('superseded'):
+            continue
+        count = text.count(chosen['anchor'])
+        if count > 1:
+            problems.append('%s: its anchor is in %s %d times' % (entry['id'], name, count))
+    return problems
+
+
 def verify(root, archive=None, pin_path='.github/pov-host-migration.json'):
     """Every enabled Wizard patch for the pinned add-on applies, idempotently.
 
@@ -392,6 +420,9 @@ def verify(root, archive=None, pin_path='.github/pov-host-migration.json'):
             problems = audit_session_callers(host, _session_digest(root))
             if problems:
                 raise ValueError('Shared-HTTP proxy cannot serve this POV: ' + '; '.join(problems[:10]))
+            problems = audit_unique_anchors(host, config)
+            if problems:
+                raise ValueError('A Wizard patch could land in the wrong place: ' + '; '.join(problems[:10]))
         spec = importlib.util.spec_from_file_location('verify_engine', wizard / 'resources/libs/patch_engine.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
