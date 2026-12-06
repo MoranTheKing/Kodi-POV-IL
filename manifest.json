@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-06T04:32:17Z",
+  "generated": "2026-12-06T04:39:31Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -200,13 +200,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Kodi POV IL - Onyx",
-      "version": "1.0.55",
+      "version": "1.0.56",
       "type": "skin",
-      "filename": "skin.povil.onyx-1.0.55.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-1.0.55.zip",
-      "size": 3469625,
-      "sha256": "e78ea73a2597d1281787570c2faa1d4adaaf58ca49a0024ac9ba7601881e79af",
-      "updated": "2026-12-05T20:15:32Z"
+      "filename": "skin.povil.onyx-1.0.56.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-1.0.56.zip",
+      "size": 3469896,
+      "sha256": "25fe52d6d1dbd9c3006cd3a575e3c71821b9a981c400ed14f44955d2931bd5d4",
+      "updated": "2026-12-06T04:39:31Z"
     }
   }
 }
