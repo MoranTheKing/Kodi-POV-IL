@@ -1,3 +1,6 @@
+0.5.70
+- "הכי נצפים בבילד" comes sooner after Kodi starts: the list is asked for half a minute after the start (was 90 seconds), and a trailer playing over the home no longer holds the ask back (a film or an episode still does). The owner's phone, 6 Dec 2026: a home trailer played for a minute and a half, and the build's row came only when he left that screen. The row itself switches on the screen as soon as the answer comes (QA: the films' row and its title within 4 seconds, without leaving the screen).
+
 0.5.69
 - The rest of POV 6.12.04 (a full audit of 6.12.02 -> 6.12.04 after the owner asked what else it broke, 6 Dec 2026). Its movie_meta / tvshow_meta take the list item itself ({'id'} or {'movie'|'show': {'ids'}}) instead of (id_type, id), and both swallow a wrong shape in silence:
   - "הסרטים / הסדרות שלי" (TMDb, Trakt, MDBList) and "הכי נצפים בבילד" were empty rows: pov_my_lists gave bare ids, and Trakt rows lost 'media_ids'. They are given in the host's shape now (an older POV keeps the old one).

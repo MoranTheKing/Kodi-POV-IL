@@ -10,7 +10,9 @@ playing item TMDb's id: a film's own, an episode its series'). Trailers do not c
   week. Items of Kodi's own library are not counted (a library
   episode's TMDb id is the episode's, not its series'). The address of the pool's server is read from the installed MoranSubs (its
   POOL_URL), never written here or into the log.
-- What comes back, every 3 hours: the week's ten most watched films and series (GET /top). Kept in community_top.json,
+- What comes back, every 3 hours: the week's ten most watched films and series (GET /top). Asked for half a minute
+  after Kodi's start (when the last answer is older), and not while a film or an episode plays (a trailer over the home
+  is no reason to wait). Kept in community_top.json,
   which the Wizard's pov_my_lists patch hands to POV for the actions povil_community_movies / povil_community_tvshows.
   From FULL titles the home window says so (povil.community.movie / .tv) and Onyx's pinned Top 10 row shows it
   instead of Trakt's (gen_home.py COMMUNITY). The server lists a title from 3 network-days in the week (the owner's
@@ -33,7 +35,9 @@ WATCH_S = 600                       # ten minutes of watching
 TICK_S = 15
 TOP_EVERY_S = 3 * 3600             # (the owner, Dec 2026: often, for every viewer)
 TOP_RETRY_S = 1800
-FIRST_TOP_S = 90                    # the first ask, a little after Kodi's start
+# The first ask, a little after Kodi's start: the home's rows are in by then (a phone, Dec 2026: ~10 s), and the
+# answer comes before the viewer is deep in a screen (it was 90 s: the owner waited for it, 6 Dec 2026).
+FIRST_TOP_S = 30
 FULL = 5                            # a list shows on the home from five titles (the owner's choice: soon rather than full)
 TOP_N = 10                          # ... and holds ten at most
 PROP = 'povil.community.%s'
@@ -181,6 +185,13 @@ def write_top(path, found, now):
     return data
 
 
+def may_ask(has_video, trailer_on):
+    """Whether the list may be asked for now: not while a film or an episode plays, but a trailer over the home is no
+    reason to wait -- the owner's phone, 6 Dec 2026: a home trailer played for a minute and a half, and the answer came
+    only when he left that screen (Player.HasVideo is true under a trailer too)."""
+    return not has_video or bool(trailer_on)
+
+
 def show_props(home, top):
     """The home window says which of the build's own lists is full (Onyx's Top 10 row follows)."""
     for kind in ('movie', 'tv'):
@@ -244,7 +255,7 @@ def watch():
                     playing['what'] = None           # once a playback
                     if share and not monitor.abortRequested() and report(base_of(home, xbmcvfs), what, state, time.time(), version):
                         log('counted a %s' % ('film' if what[0] == 'movie' else 'series'))
-            if time.time() >= next_top and not xbmc.getCondVisibility('Player.HasVideo'):
+            if time.time() >= next_top and may_ask(xbmc.getCondVisibility('Player.HasVideo'), home.getProperty('povil.tr.on')):
                 next_top = time.time() + TOP_RETRY_S
                 base = base_of(home, xbmcvfs)
                 found = fetch_top(base, version, stop=monitor.abortRequested) if base else {}
