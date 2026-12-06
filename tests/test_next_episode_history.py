@@ -58,7 +58,8 @@ class NextHistoryQueryTests(unittest.TestCase):
     def expected(self):
         with closing(sqlite3.connect(self.path)) as c:
             rows = c.execute(next_history.WINDOW_QUERY, ('episode',)).fetchall()
-        return [{'media_ids': {'tmdb': r[0]}, 'last_played': r[2], 'season': r[3], 'episode': r[4]}
+        # POV 6.12.04 reads 'id', 6.12.03 read 'media_ids': both keys.
+        return [{'id': r[0], 'media_ids': {'tmdb': r[0]}, 'last_played': r[2], 'season': r[3], 'episode': r[4]}
                 for r in rows if int(r[0]) not in self.dropped]
 
     def test_random_history_matches_all_native_rows_and_order(self):

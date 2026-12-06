@@ -381,18 +381,53 @@ def dropped_info(native, indicator):
     return hidden
 
 
-def _note_left_out(what, total, rows, left, hidden):
+def _note_left_out(what, total, rows, left, hidden, unread=0):
     """One line in the log for each list the filter saw: how many rows came, and which shows the hidden list
     left out. A viewer (Nov 2026) had a saved place in an episode that never showed in "פרקים שהתחלתם",
     and his log could not say whether the show was hidden or the row failed later. TMDb ids only."""
     try:
         import xbmc
         why = 'the hidden list could not be read' if isinstance(hidden, _UnknownHidden) else 'hidden'
-        xbmc.log('[POV IL continue] %s: %d row(s), %d kept%s' % (
-            what, total, rows, (', left out (%s): %s' % (why, ','.join(sorted(left))[:300])) if left else ''),
+        xbmc.log('[POV IL continue] %s: %d row(s), %d kept%s%s' % (
+            what, total, rows, (', left out (%s): %s' % (why, ','.join(sorted(left))[:300])) if left else '',
+            (', %d without a readable id (kept)' % unread) if unread else ''),
             xbmc.LOGINFO)
     except Exception:
         pass
+
+
+def _row_tmdb(row):
+    """The show's TMDb id in a continue-watching row, in either POV's shape.
+
+    POV 6.12.04 (5 Dec 2026) sends {'id': ...} for next and in-progress episodes and {'id', 'title', 'last_played'}
+    for the shows in progress; 6.12.03 sent {'media_ids': {'tmdb': ...}} and the bare id. The filter read only the
+    old shape, so on 6.12.04 every row failed to read and was dropped: the continue tab showed films only (a viewer,
+    6 Dec 2026: "next_episode_pov: 45 row(s), 0 kept")."""
+    if isinstance(row, dict):
+        ids = row.get('media_ids')
+        if isinstance(ids, dict) and ids.get('tmdb') is not None:
+            return _id(ids['tmdb'])
+        return _id(row['id'])
+    return _id(row)
+
+
+def _filter_rows(what, source, hidden):
+    """Leave out the hidden shows. A row whose id cannot be read stays: POV builds or skips it as it always did,
+    and a future shape change can no longer empty the whole row in silence."""
+    rows, left, unread = [], set(), 0
+    for row in source:
+        try:
+            tmdb = _row_tmdb(row)
+        except (TypeError, ValueError, KeyError, AttributeError):
+            unread += 1
+            rows.append(row)
+            continue
+        if tmdb in hidden:
+            left.add(str(tmdb))
+        else:
+            rows.append(row)
+    _note_left_out(what, len(source), len(rows), left, hidden, unread)
+    return rows
 
 
 def filter_episode_sources(menu):
@@ -401,17 +436,7 @@ def filter_episode_sources(menu):
     if not (menu.list_type.startswith('next_episode') or menu.list_type == 'in_progress'):
         return
     hidden = dropped_info({}, menu.watched_indicators)
-    rows, left = [], set()
-    for row in menu.list:
-        try:
-            if _id(row['media_ids']['tmdb']) not in hidden:
-                rows.append(row)
-            else:
-                left.add(str(_id(row['media_ids']['tmdb'])))
-        except (TypeError, ValueError, KeyError):
-            continue
-    _note_left_out(menu.list_type, len(menu.list), len(rows), left, hidden)
-    menu.list = rows
+    menu.list = _filter_rows(menu.list_type, menu.list, hidden)
 
 
 def season_mode():
@@ -470,18 +495,7 @@ def filter_show_sources(menu):
     if menu.action != 'in_progress_tvshows':
         return
     hidden = dropped_info({}, menu.watched_indicators)
-    rows, left = [], set()
-    for row in menu.list:
-        try:
-            if _id(row) not in hidden:
-                rows.append(row)
-            else:
-                left.add(str(_id(row)))
-        except (TypeError, ValueError):
-            # A malformed source entry must not blank all the valid shows.
-            continue
-    _note_left_out(menu.action, len(menu.list), len(rows), left, hidden)
-    menu.list = rows
+    menu.list = _filter_rows(menu.action, menu.list, hidden)
 
 
 def choose_season(params, native):
