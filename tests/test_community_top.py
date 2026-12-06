@@ -153,6 +153,18 @@ class Wiring(unittest.TestCase):
         item.action = 'tmdb_my_movies'
         self.assertFalse(mylists._community(item))
 
+    def test_asked_for_soon_and_over_a_home_trailer(self):
+        # Wizard 0.5.70 (the owner, 6 Dec 2026: "why not much earlier?"): half a minute after the start, and a trailer
+        # over the home does not hold the ask back; a film or an episode still does
+        ct = community()
+        self.assertLessEqual(ct.FIRST_TOP_S, 30)
+        self.assertTrue(ct.may_ask(False, ''))
+        self.assertTrue(ct.may_ask(True, 'abc123'))
+        self.assertFalse(ct.may_ask(True, ''))
+        source = (WIZARD / 'resources/libs/community_top.py').read_text(encoding='utf-8')
+        self.assertIn("may_ask(xbmc.getCondVisibility('Player.HasVideo'), home.getProperty('povil.tr.on'))", source)
+        self.assertNotIn("next_top and not xbmc.getCondVisibility('Player.HasVideo')", source)
+
     def test_the_service_and_the_switch(self):
         startup = (WIZARD / 'startup.py').read_text(encoding='utf-8')
         self.assertIn("_start_watch('POVILCommunity', _community_watch)", startup)
