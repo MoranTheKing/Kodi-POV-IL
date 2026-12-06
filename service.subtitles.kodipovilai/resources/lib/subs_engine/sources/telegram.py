@@ -104,7 +104,26 @@ def download(download_data, MySubFolder, *args, **kwargs):
         return None
 
 
+def _can_post():
+    """A found subtitle is posted to the channel by a bot, and only DarkSubs' app has one: none with MoranSubs'
+    own app (0.3.118) or without DarkSubs. Decided before telethon loads -- that alone costs a second or more --
+    so a download that cannot be posted does no Telegram work at all (reviewer, 0.3.118)."""
+    try:
+        from resources.lib.subs_engine.sources import telegram_app
+        if telegram_app.API_ID and telegram_app.API_HASH:
+            return False
+        import os
+        import xbmcvfs
+        return os.path.isfile(xbmcvfs.translatePath(
+            'special://home/addons/service.subtitles.All_Subs/resources/modules/telethon_dependencies/'
+            'telegram_api.py'))
+    except Exception:
+        return False
+
+
 def upload_subtitle_to_telegram(*args, **kwargs):
+    if not _can_post():
+        return None
     impl = _load_impl()
     if impl is None:
         return None
@@ -122,7 +141,11 @@ def login():
         import xbmcgui
         xbmcgui.Dialog().ok(
             'MoranSubs — Telegram',
-            'לא ניתן לטעון את רכיב הטלגרם. ודא שהבילד מותקן במלואו.')
+            'לא ניתן לטעון את רכיב הטלגרם. עדכנו את MoranSubs ונסו שוב.')
+        return
+    if not (getattr(impl, 'api_id', None) and getattr(impl, 'api_hash', None)):
+        import xbmcgui
+        xbmcgui.Dialog().ok('MoranSubs — Telegram', 'החיבור לטלגרם עוד לא זמין בגרסה הזו של MoranSubs.')
         return
     impl.run_async_login_to_telegram()
 
@@ -144,8 +167,8 @@ def diagnose(phone=None):
     when debug logging is off."""
     impl = _load_impl()
     if impl is None:
-        return ('לא ניתן לטעון את רכיב הטלגרם (telethon). ודא שהבילד מותקן '
-                'במלואו ושהמנוע המובנה דלוק.')
+        return ('לא ניתן לטעון את רכיב הטלגרם (telethon). עדכנו את MoranSubs '
+                'וודאו שהמנוע המובנה דלוק.')
     try:
         return impl.run_diagnose(phone)
     except Exception as e:

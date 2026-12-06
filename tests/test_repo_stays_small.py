@@ -22,6 +22,9 @@ PACKAGES = (
     r'dist/Kodi-POV-IL-platform-deps\.zip',      # the app's bootstrap modules (build-apk.yml)
     r'wizard-new/plugin\.program\.kodipovilwizard-latest\.zip',  # the Pages fallback
     r'plugin\.program\.kodipovilwizard/resources/bootstrap/config\.zip',
+    # MoranSubs' own Telegram libraries (telethon, pyaes, pyasn1, rsa) as ONE zip it imports from: 198 files would
+    # take the repository past its file count (tools/build_telethon_bundle.py; a viewer, 6 Dec 2026)
+    r'service\.subtitles\.kodipovilai/resources/lib/vendor/telethon_bundle\.zip',
     # the standalone MoranSubs channel: the repository add-on, and ONE packaged version (+ its "latest" copy)
     r'repo/repository\.kodipovilai-1\.0\.0\.zip',
     r'repo/zips/repository\.kodipovilai/repository\.kodipovilai-1\.0\.0\.zip',
