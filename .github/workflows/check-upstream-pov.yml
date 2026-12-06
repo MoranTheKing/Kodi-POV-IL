@@ -138,13 +138,20 @@ jobs:
                   TITLE="POV $VER: migration pin NOT moved (patches need attention)"
                   WHY="Devices stay on the pinned POV (the Wizard holds its auto-update); a POV updated by hand blocks a legacy MoranSubs 0.2.x device's migration."
                 fi
+                FIX="Fix the moved anchors in patches_config.py -- or, when the reason names the shared-HTTP proxy, adapt pov_http_session.py or the caller audit in .github/scripts/verify_pov_patches.py; when it names MoranSubs Umbrella patchers, fix them in service.subtitles.kodipovilai and release MoranSubs; the next run moves the pin by itself."
+                case "$OUT" in
+                  *"review needed"*)
+                    # tools/auto_bump_pov_pin.py review_gate (6 Dec 2026): POV functions the Wizard uses changed.
+                    TITLE="POV $VER: review needed before the pin moves"
+                    FIX="Every anchor fits, but POV functions the Wizard's patches call or sit in changed (6.12.04 kept every anchor and still emptied the continue tab, favourites and personal lists). Check what each listed function now takes and gives against the Wizard's patches, release the Wizard if anything changed, then add $VER to .github/pov-review-ack.json; the next run moves the pin." ;;
+                esac
                 if gh issue list --repo "$REPO_SLUG" --state open --search "in:title \"$TITLE\"" \
                      --json title --jq 'length' | grep -qv '^0$'; then
                   echo "Issue already open."
                 else
                   gh issue create --repo "$REPO_SLUG" --assignee "${{ github.repository_owner }}" --title "$TITLE" --body "$OUT
 
-            $WHY Fix the moved anchors in patches_config.py -- or, when the reason names the shared-HTTP proxy, adapt pov_http_session.py or the caller audit in .github/scripts/verify_pov_patches.py; when it names MoranSubs Umbrella patchers, fix them in service.subtitles.kodipovilai and release MoranSubs; the next run moves the pin by itself."
+            $WHY $FIX"
                 fi
                 exit 0 ;;
               bumped*) ;;

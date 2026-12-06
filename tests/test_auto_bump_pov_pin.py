@@ -177,5 +177,108 @@ class RepublishTests(unittest.TestCase):
         self.assertTrue(line.startswith('unavailable 6.10.06'))
 
 
+OLD_META = 'def movie_meta(id_type, media_id, user_info, current_date):\n    return {}\n\ndef other(a):\n    return a\n'
+NEW_META = 'def movie_meta(media_obj, user_info, current_date):\n    return {}\n\ndef other(a, b):\n    return a\n'
+META = 'plugin.video.pov/resources/lib/indexers/metadata.py'
+
+
+class ReviewGate(AutoBumpTests):
+    """6 Dec 2026: POV 6.12.04 changed movie_meta / tvshow_meta and the continue rows with every anchor in place;
+    the pin moved on its own within hours and the continue tab, favourites and personal lists went empty."""
+
+    def setUp(self):
+        super().setUp()
+        self.patches = self.dir / 'patches'
+        self.patches.mkdir()
+        (self.patches / 'pov_x.py').write_text('meta = native.movie_meta(item)\n', encoding='utf-8')
+        self.ack = self.dir / 'ack.json'
+        for name, value in (('PATCHES', self.patches), ('ACK', self.ack)):
+            patcher = mock.patch.object(bump, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.old = pov_zip('6.10.06', extra={META: OLD_META})
+        self.new = pov_zip('6.10.07', extra={META: NEW_META})
+
+    def bump_with_old_pin(self):
+        old_url = json.loads(self.pin.read_text())['zip']
+        return bump.run(self.out, fetcher=lambda url: index('6.10.07'),
+                        getter=lambda url: self.old if url == old_url else self.new,
+                        verifier=lambda root, archive: None)
+
+    def test_only_changed_functions_our_patches_name_are_listed(self):
+        self.assertEqual(bump.touched_changes(self.old, self.new), ['resources/lib/indexers/metadata.py:movie_meta'])
+        self.assertEqual(bump.touched_changes(self.old, self.old), [])
+
+    def test_a_changed_function_we_use_stops_the_pin_for_a_review(self):
+        pin_before, upstream_before = self.pin.read_bytes(), self.upstream.read_bytes()
+        code, line = self.bump_with_old_pin()
+        self.assertEqual(code, 2)
+        self.assertTrue(line.startswith('blocked 6.10.07: review needed: 1 POV function(s)'), line)
+        self.assertIn('metadata.py:movie_meta', line)
+        self.assertIn('add "6.10.07" to .github/pov-review-ack.json', line)
+        self.assertEqual((self.pin.read_bytes(), self.upstream.read_bytes()), (pin_before, upstream_before))
+        self.assertFalse(self.out.exists())
+
+    def test_a_reviewed_version_moves_the_pin(self):
+        self.ack.write_text(json.dumps({'plugin.video.pov': {'6.10.07': 'reviewed'}}), encoding='utf-8')
+        code, line = self.bump_with_old_pin()
+        self.assertEqual(code, 0, line)
+        self.assertTrue(line.startswith('bumped 6.10.06 6.10.07 '), line)
+
+    def test_an_old_pin_that_cannot_be_read_waits_for_a_review(self):
+        old_url = json.loads(self.pin.read_text())['zip']
+
+        def getter(url):
+            if url == old_url:
+                raise OSError('gone')
+            return self.new
+        pin_before = self.pin.read_bytes()
+        code, line = bump.run(self.out, fetcher=lambda url: index('6.10.07'), getter=getter,
+                              verifier=lambda root, archive: None)
+        self.assertEqual(code, 3, 'a download that failed is tried again on the next run, no review issue')
+        self.assertTrue(line.startswith('unavailable 6.10.07: the pinned zip could not be read to compare: 6.10.06'), line)
+        self.assertEqual(self.pin.read_bytes(), pin_before)
+
+    def test_a_pinned_zip_that_cannot_be_compared_waits_for_a_review(self):
+        old_url = json.loads(self.pin.read_text())['zip']
+        code, line = bump.run(self.out, fetcher=lambda url: index('6.10.07'),
+                              getter=lambda url: b'not a zip' if url == old_url else self.new,
+                              verifier=lambda root, archive: None)
+        self.assertEqual(code, 2)
+        self.assertIn('review needed: the pinned 6.10.06 could not be compared', line)
+
+    def test_a_change_inside_a_function_a_patch_sits_in_is_listed(self):
+        # POV 6.12.04 changed local_favorites: no patch module names it, a hook is anchored inside it.
+        local = 'plugin.video.pov/resources/lib/indexers/local_api.py'
+        old_src = ("def local_favorites(watched_info, mediatype, page_no):\n"
+                   "\tpath = 'SELECT tmdb_id, title FROM favorites WHERE db_type = ?'\n"
+                   "\treturn [{'media_id': 1}]\n")
+        new_src = old_src.replace("'media_id'", "'id'")
+        config = [{'id': 'fav', 'addon_id': 'plugin.video.pov', 'enabled': True,
+                   'target_file': 'resources/lib/indexers/local_api.py',
+                   'anchor': "\tpath = 'SELECT tmdb_id, title FROM favorites WHERE db_type = ?'"}]
+        old, new = pov_zip('6.10.06', extra={local: old_src}), pov_zip('6.10.07', extra={local: new_src})
+        self.assertEqual(bump.touched_changes(old, new, config=config), ['resources/lib/indexers/local_api.py:local_favorites'])
+        self.assertEqual(bump.touched_changes(old, new, config=[]), [], 'by name alone it would slip through')
+        disabled = [dict(config[0], enabled=False)]
+        self.assertEqual(bump.touched_changes(old, new, config=disabled), [])
+
+    def test_the_shipped_config_watches_the_functions_hooks_sit_in(self):
+        sites = bump._anchor_sites({'resources/lib/menus/movies.py': (
+            'class Menu:\n\tdef run(self):\n\t\tkodi_utils.add_items(handle, worker())\n', [(2, 3, 'Menu.run')])},
+            [{'addon_id': 'plugin.video.pov', 'enabled': True, 'target_file': 'resources/lib/menus/movies.py',
+              'anchor': 'kodi_utils.add_items(__handle__, worker())',
+              'alternatives': [{'anchor': 'kodi_utils.add_items(handle, worker())'}]}])
+        self.assertEqual(sites, {'resources/lib/menus/movies.py:Menu.run'}, 'an alternative anchor counts, short names too')
+
+    def test_umbrella_is_not_gated(self):
+        with mock.patch.object(bump, 'ADDON', 'plugin.video.umbrella'):
+            self.assertEqual(bump.review_gate({'zip': 'x', 'version': '1'}, self.new, '2', getter=None), '')
+
+    def test_the_shipped_ack_names_the_reviewed_6_12_04(self):
+        shipped = json.loads((ROOT / '.github' / 'pov-review-ack.json').read_text('utf-8'))
+        self.assertIn('6.12.04', shipped['plugin.video.pov'])
+
+
 if __name__ == '__main__':
     unittest.main()
