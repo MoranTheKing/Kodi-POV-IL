@@ -17,6 +17,10 @@ playing item TMDb's id: a film's own, an episode its series'). Trailers do not c
   From FULL titles the home window says so (povil.community.movie / .tv) and Onyx's pinned Top 10 row shows it
   instead of Trakt's (gen_home.py COMMUNITY). The server lists a title from 3 network-days in the week (the owner's
   choice, Dec 2026: soon -- one home cannot list a title alone on one day).
+- A new answer that changes a list already on the home asks the home rows again (REFRESH_ROWS): the row's address
+  stays the same, so Kodi would keep the titles it has (and the saved copy of the list follows community_top.json,
+  pov_list_snapshot.COMMUNITY_FILE). The owner's phone, 7 Dec 2026, still showed the day before's 8 films and 5 series
+  while the server had 10 and 10 -- "I cannot scroll past 8 in films, and not at all in series".
 """
 import hashlib
 import json
@@ -41,6 +45,13 @@ FIRST_TOP_S = 30
 FULL = 5                            # a list shows on the home from five titles (the owner's choice: soon rather than full)
 TOP_N = 10                          # ... and holds ten at most
 PROP = 'povil.community.%s'
+# POV's own widget refresh, as pov_list_snapshot asks it (a test keeps them equal): every home row asks again; no
+# dialog (the third word) -- Kodi's scan progress would stop a trailer over the home (Wizard 0.5.41)
+REFRESH_ROWS = 'UpdateLibrary(video,special://skin/foo,false)'
+# ... a few seconds after the file is written: a saved list proves "nothing changed" by its files' times only for a
+# file older than 2 s (pov_list_snapshot.FRESH_STAT_S), else every row asked would read the watch databases again
+REFRESH_AFTER_S = 3
+ONYX = 'skin.povil.onyx'            # the one skin with the row (gen_home.py COMMUNITY)
 KINDS = {'movie': 'movie', 'episode': 'tv'}
 TIMEOUT_S = 5                       # (a thread of the start-up service: Kodi's exit waits for it)
 _POOL_URL = re.compile(r'''^POOL_URL\s*=\s*['"](https://[^'"\s]+)['"]''', re.M)
@@ -192,6 +203,16 @@ def may_ask(has_video, trailer_on):
     return not has_video or bool(trailer_on)
 
 
+def changed_on_home(before, after):
+    """A list that was on the home and still is, with other titles (or another order): its row's address is the same,
+    so the home rows must be asked again to show it. A list that turns on or off changes the address itself."""
+    for kind in ('movie', 'tv'):
+        old, new = before.get(kind), after.get(kind)
+        if isinstance(old, list) and isinstance(new, list) and len(old) >= FULL and len(new) >= FULL and old != new:
+            return True
+    return False
+
+
 def show_props(home, top):
     """The home window says which of the build's own lists is full (Onyx's Top 10 row follows)."""
     for kind in ('movie', 'tv'):
@@ -260,9 +281,15 @@ def watch():
                 base = base_of(home, xbmcvfs)
                 found = fetch_top(base, version, stop=monitor.abortRequested) if base else {}
                 if found:
-                    show_props(home, write_top(top_path, found, time.time()))
+                    before, last = last, write_top(top_path, found, time.time())
+                    show_props(home, last)
                     next_top = time.time() + TOP_EVERY_S
                     log('the build\'s own Top 10: %s' % ', '.join('%s %d' % (k, len(v)) for k, v in sorted(found.items())))
+                    if changed_on_home(before, last) and xbmc.getSkinDir() == ONYX:
+                        if monitor.waitForAbort(REFRESH_AFTER_S):
+                            break
+                        xbmc.executebuiltin(REFRESH_ROWS)
+                        log('the home rows asked again: a list changed')
         except Exception as exc:
             # (never the address: only the kind of failure)
             log('skipped: %s' % type(exc).__name__)

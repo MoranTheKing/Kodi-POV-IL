@@ -662,6 +662,60 @@ class SnapshotTests(unittest.TestCase):
                                                    '?mode=navigator.genres&menu_type=movie'])
         self.assertEqual(targets[0][2], {'Container.PluginName': '', 'Container.FolderPath': ''})
 
+    def test_the_builds_top_10_follows_the_wizards_list(self):
+        q = '?mode=build_movie_list&action=povil_community_movies&povil_top=10'
+        wiz = self.env.root / 'addon_data' / 'plugin.program.kodipovilwizard'
+        wiz.mkdir(parents=True)
+        top = wiz / 'community_top.json'
+
+        def write(movie, tv, at, age=600):
+            top.write_text(json.dumps({'movie': movie, 'tv': tv, 'at': at}))
+            os.utime(top, (time.time() - age,) * 2)
+        write([1, 2, 3, 4, 5, 6, 7, 8], [9, 10, 11, 12, 13], 1)
+        self._age_files()
+        self.open(q)
+        self.assertTrue(self._early(q))                                    # its files prove it
+        write([1, 2, 3, 4, 5, 6, 7, 8], [9, 10, 11, 12, 13, 14], 2, age=500)   # the series' list only
+        self.assertTrue(self._early(q))
+        self.assertEqual(self.env.built, 1)
+        write([1, 2, 3, 4, 5, 6, 7, 8, 15, 16], [9, 10, 11, 12, 13, 14], 3, age=400)
+        self.assertFalse(self._early(q))                                   # the films' list changed: POV builds it
+        self.env.label = 'Updated'
+        self.assertEqual(self.labels(self.open(q))[0], 'Updated 0')
+        self.assertEqual(self.env.built, 2)
+        write([1, 2, 3, 4, 5, 6, 7, 8, 15, 16], [9, 10, 11, 12, 13, 14], 4, age=1)    # written a moment ago
+        self.assertTrue(self._early(q))                                    # the same ids, read by content
+        self.assertEqual(self.env.built, 2)
+
+    def test_other_lists_do_not_follow_the_wizards_top_10(self):
+        wiz = self.env.root / 'addon_data' / 'plugin.program.kodipovilwizard'
+        wiz.mkdir(parents=True)
+        top = wiz / 'community_top.json'
+        top.write_text(json.dumps({'movie': [1, 2, 3, 4, 5], 'at': 1}))
+        self._age_files()
+        os.utime(top, (time.time() - 600,) * 2)
+        self.open()
+        top.write_text(json.dumps({'movie': [5, 4, 3, 2, 1], 'at': 2}))
+        os.utime(top, (time.time() - 300,) * 2)
+        with mock.patch.object(self.m, '_db_marks', side_effect=AssertionError('watch database read')):
+            self.assertTrue(self._early())                                 # no database opened for it
+        self.assertNotIn(self.m.COMMUNITY, self.m._deps(str(self.env.profile), {'mode': 'build_movie_list',
+                                                                                 'action': 'tmdb_movies_popular'}))
+
+    def test_community_ids_are_read_as_the_wizard_writes_them(self):
+        f = self.env.root / 'top.json'
+        f.write_text(json.dumps({'at': 5, 'movie': [12, 3], 'tv': []}))
+        self.assertEqual(self.m._community_ids(str(f), 'movie'), '12,3')
+        self.assertEqual(self.m._community_ids(str(f), 'tv'), '')
+        f.write_text(json.dumps({'at': 5, 'movie': [12, 3]}))
+        self.assertIsNone(self.m._community_ids(str(f), 'tv'))
+        self.assertIsNone(self.m._community_ids(str(self.env.root / 'none.json'), 'tv'))
+        spec = importlib.util.spec_from_file_location('pml', str(Path(MOD).parent / 'pov_my_lists.py'))
+        wiz = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(wiz)
+        self.assertEqual(self.m.COMMUNITY_ACTIONS, wiz.COMMUNITY_ACTIONS)
+        self.assertTrue(wiz.COMMUNITY_FILE.endswith('/'.join(Path(self.m.COMMUNITY_FILE).parts[1:])))
+
     def test_only_dependencies_of_changed_files_are_read_again(self):
         self._age_files()
         self.open()

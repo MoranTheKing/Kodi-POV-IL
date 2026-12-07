@@ -92,9 +92,16 @@ WATCH_TABLES = ('watched_status', 'progress', 'dropped', 'favorites')
 # -- the lists saved before were built by the POV of before)
 HASHED_FILES = ('settings.xml', 'povil_dropped_trakt.json', 'povil_dropped_mdblist.json', 'povil_favorites_order',
                 'povil_trailer_pick_v2', 'povil_rating_v1')
+# The build's own Top 10 (the Wizard's community_top.py): TMDb ids the Wizard keeps in its community_top.json and
+# pov_my_lists hands to POV for these actions -- a saved copy of one follows that file (its kind's ids), not POV's
+# caches. Wizard 0.5.71: the copy of the day before was shown while the file had a new list (the owner's phone, 7 Dec
+# 2026: 8 films and 5 series on the home, 10 and 10 in the file).
+COMMUNITY_FILE = os.path.join(os.pardir, 'plugin.program.kodipovilwizard', 'community_top.json')
+COMMUNITY_ACTIONS = {'povil_community_movies': 'movie', 'povil_community_tvshows': 'tv'}
+COMMUNITY = 'community'
 # Sizes and times of every file above (and POV's list cache): unchanged files
 # mean unchanged dependencies, without opening a database.
-STAT_FILES = HASHED_FILES + (ACCTMGR_SETTINGS,) + tuple(
+STAT_FILES = HASHED_FILES + (ACCTMGR_SETTINGS, COMMUNITY_FILE) + tuple(
     name + suffix for name in WATCH_DBS + ('maincache.db', NAVIGATOR_DB, META_DB)
     for suffix in ('', '-wal'))
 # profile_age_guard's files (a test keeps these equal to its constants).
@@ -414,12 +421,30 @@ def _list_rows(path, action, params):
     return _list_marks(path, action)
 
 
+def _community_ids(path, kind):
+    """The ids of `kind` in the Wizard's community_top.json ({"movie": [..], "tv": [..], "at": ..}), as text -- read
+    without json (the module's note: an import costs 0.3-1.2 s while Kodi starts). None without the file or the kind."""
+    try:
+        with open(path, 'rb') as fh:
+            text = fh.read().decode('utf-8')
+    except (OSError, UnicodeDecodeError):
+        return None
+    start = text.find('"%s":' % kind)
+    start = text.find('[', start) if start >= 0 else -1
+    end = text.find(']', start) if start >= 0 else -1
+    if end < 0:
+        return None
+    return ','.join(p.strip() for p in text[start + 1:end].split(',') if p.strip())
+
+
 def _dep_file(key):
     """The file a dependency is read from (its -wal file counts too)."""
     if key in ('list', 'tmdblist'):
         return 'maincache.db'
     if key == 'acctmgr':
         return ACCTMGR_SETTINGS
+    if key == COMMUNITY:
+        return COMMUNITY_FILE
     if key == OWN_FAVOURITES:
         return WATCH_DBS[0]
     return key.split(':')[0]
@@ -456,6 +481,9 @@ def _deps(profile, params, keep=None, fresh=None):
             # what they were.
             out[OWN_FAVOURITES] = keep[OWN_FAVOURITES] if reuse(OWN_FAVOURITES) else _rows_crc(
                 os.path.join(profile, WATCH_DBS[0]), 'favorites')
+        if action in COMMUNITY_ACTIONS:
+            out[COMMUNITY] = keep[COMMUNITY] if reuse(COMMUNITY) else _community_ids(
+                os.path.join(profile, COMMUNITY_FILE), COMMUNITY_ACTIONS[action])
     for name in HASHED_FILES:
         if reuse(name):
             out[name] = keep[name]
