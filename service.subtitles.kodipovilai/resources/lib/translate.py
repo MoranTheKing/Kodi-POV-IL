@@ -5395,6 +5395,13 @@ def _run_gender_proofread(blocks, src_text, api_key, model, cast, stopped,
 def _title_cast(info, imdb_id, season, episode):
     """(cast, title, year) for the translation prompt and the gender
     proofread."""
+    # TMDb's credits are by TMDb's numbers: where TMDb merged two-part
+    # episodes the playing episode is searched by the release numbers
+    # (kodi_utils.release_numbers), its guest stars by TMDb's own
+    if (info.get('tmdb_episode') and str(season) == str(info.get('season'))
+            and str(episode) == str(info.get('episode'))):
+        season = info.get('tmdb_season') or season
+        episode = info.get('tmdb_episode')
     # Cast metadata, cached per title -- and per EPISODE: an episode's guest
     # stars are its own, and a per-show cache lent the first translated
     # episode's guests to every later one (their roles missing from the

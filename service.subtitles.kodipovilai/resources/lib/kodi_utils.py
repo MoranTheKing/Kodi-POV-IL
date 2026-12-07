@@ -449,6 +449,26 @@ def release_conflicts_with_episode(name, season, episode):
         (int(s), int(e)) != expected for s, e in matches))
 
 
+# The Wizard's pov_episode_order (0.5.72; a test keeps the name equal): while POV plays an episode of a series whose
+# TMDb seasons merged two-part episodes, "tmdb|season|episode|release season|release episode" -- TMDb's numbers are
+# the playing item's, the subtitles are named and indexed by the release order (IMDb's, TVDB's, the files').
+RELEASE_PROPERTY = 'povil.play.release'
+
+
+def release_numbers(tmdb_id, season, episode):
+    """(season, episode) by the release order when the Wizard published them for what plays (Friends: TMDb's S06E16
+    "Unagi" is the files' and the subtitles' S06E17); else as given."""
+    try:
+        import xbmcgui
+        value = xbmcgui.Window(10000).getProperty(RELEASE_PROPERTY)
+        tmdb, s, e, rs, re_ = value.split('|')
+        if tmdb == str(tmdb_id).strip() and int(s) == int(season) and int(e) == int(episode):
+            return rs, re_
+    except Exception:
+        pass
+    return season, episode
+
+
 def current_video_info():
     """Best-effort snapshot of what Kodi is currently playing.
     Returns a dict with imdb_id, tmdb_id, title, year, season,
@@ -488,6 +508,9 @@ def current_video_info():
     info['year']     = gi('VideoPlayer.Year')
     info['season']   = gi('VideoPlayer.Season')
     info['episode']  = gi('VideoPlayer.Episode')
+    # (TMDb's own numbers kept beside them: TMDb's credits of the episode -- translate._title_cast -- are by those)
+    info['tmdb_season'], info['tmdb_episode'] = info['season'], info['episode']
+    info['season'], info['episode'] = release_numbers(info['tmdb_id'], info['season'], info['episode'])
     info['tvshow']   = gi('VideoPlayer.TVshowtitle')
     info['filepath'] = gi('Player.Filenameandpath')
     # The release name used for subtitle sync matching. FEN/POV populate

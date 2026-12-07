@@ -505,6 +505,13 @@ def get_video_data_playing():
         
     # Get the episode number of the currently playing video (if empty - 0)
     video_data['episode'] = xbmc.getInfoLabel("VideoPlayer.Episode") or '0'
+    # (by the release order where TMDb merged two-part episodes -- the Wizard's pov_episode_order, kodi_utils)
+    try:
+        from resources.lib import kodi_utils as _povil_ku
+        video_data['season'], video_data['episode'] = _povil_ku.release_numbers(
+            xbmc.getInfoLabel('VideoPlayer.UniqueId(tmdb)'), video_data['season'], video_data['episode'])
+    except Exception:
+        pass
     
     
     # Get the MPAA rating of the currently playing video

@@ -83,6 +83,13 @@ def _synthesise_from_info_labels():
               xbmc.getInfoLabel('ListItem.Season'))
     episode = (xbmc.getInfoLabel('VideoPlayer.Episode') or
                xbmc.getInfoLabel('ListItem.Episode'))
+    # (by the release order where TMDb merged two-part episodes -- the Wizard's pov_episode_order, kodi_utils)
+    try:
+        from resources.lib import kodi_utils as _povil_ku
+        season, episode = _povil_ku.release_numbers(
+            xbmc.getInfoLabel('VideoPlayer.UniqueId(tmdb)'), season, episode)
+    except Exception:
+        pass
     year = (xbmc.getInfoLabel('VideoPlayer.Year') or
             xbmc.getInfoLabel('ListItem.Year'))
     quality = xbmc.getInfoLabel('VideoPlayer.VideoResolution')
