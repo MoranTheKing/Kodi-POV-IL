@@ -153,6 +153,26 @@ class Wiring(unittest.TestCase):
         item.action = 'tmdb_my_movies'
         self.assertFalse(mylists._community(item))
 
+    def test_a_changed_list_on_the_home_asks_the_rows_again(self):
+        ct = community()
+        five, six = [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6]
+        self.assertTrue(ct.changed_on_home({'movie': [1, 2, 3, 4, 5, 6, 7, 8], 'tv': five},
+                                           {'movie': list(range(1, 11)), 'tv': five}))
+        self.assertTrue(ct.changed_on_home({'tv': five}, {'tv': [5, 4, 3, 2, 1]}))      # another order
+        self.assertFalse(ct.changed_on_home({'movie': six, 'tv': five}, {'movie': six, 'tv': five}))
+        self.assertFalse(ct.changed_on_home({'movie': [1, 2]}, {'movie': six}))         # turns on: a new address
+        self.assertFalse(ct.changed_on_home({'movie': six}, {'movie': [1, 2]}))         # turns off: Trakt's again
+        self.assertFalse(ct.changed_on_home({}, {'movie': six}))
+        # the same refresh the saved lists use, and only after the file is old enough to be proven by its time
+        snap = (ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs' / 'patches' / 'pov_list_snapshot.py').read_text(encoding='utf-8')
+        self.assertIn("xbmc.executebuiltin('%s')" % ct.REFRESH_ROWS, snap)
+        self.assertIn('FRESH_STAT_S = 2.0', snap)
+        self.assertGreater(ct.REFRESH_AFTER_S, 2)
+        src = (ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs' / 'community_top.py').read_text(encoding='utf-8')
+        body = src[src.index('def watch():'):]
+        self.assertLess(body.index('write_top(top_path'), body.index('xbmc.executebuiltin(REFRESH_ROWS)'))
+        self.assertIn('changed_on_home(before, last) and xbmc.getSkinDir() == ONYX', body)
+
     def test_asked_for_soon_and_over_a_home_trailer(self):
         # Wizard 0.5.70 (the owner, 6 Dec 2026: "why not much earlier?"): half a minute after the start, and a trailer
         # over the home does not hold the ask back; a film or an episode still does
