@@ -13,10 +13,16 @@ episode too far). A season is kept only when TVDB's official order -- the one th
 TVmaze's count and TVmaze's names at the release numbers of every merged episode (its public season page, no key).
 
     TMDB_API_KEY=... python tools/episode_order_build.py [--top 1000] [--ids 1668,1400] [--out PATH]
+    TMDB_API_KEY=... python tools/episode_order_build.py --all --state PATH [--out PATH]
+
+--all checks every series on TVmaze that has a TVDB or IMDb id (about 68,000 in Dec 2026; TVmaze allows 20 calls in
+10 s, so about 8 hours), then the --top list for any series TVmaze's index did not lead to. --state keeps the progress:
+the same command again continues where it stopped.
 
 The key is read from the environment (or --key-file, a file holding just the key) and never printed.
 """
 import argparse
+import concurrent.futures
 import datetime
 import difflib
 import html
@@ -24,6 +30,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -46,7 +53,17 @@ LEFT_OUT = {
     46195: 'Monogatari: anime, the files follow the fansub numbering, not TVmaze\'s',
     57389: 'Klondike: another cut of the miniseries (three nights on TMDb, six hours on TVmaze)',
     84910: 'The Masked Singer: a two-hour finale TVmaze cut in two, both halves named "Finale"',
+    42680: 'Sitio do Picapau Amarelo: a daily serial, every chapter one title + "(n)"; TMDb lacks the last one',
 }
+# web-era children's series whose every TMDb episode is "A / B", two segments TVmaze and TVDB number on their own: the
+# platform's unit (and so a WEB file, often named by the platform's count) is TMDb's -- the split could shift whole
+# seasons (0.5.75's reviewer); the broadcast-era ones (Clifford's Puppy Days, Mighty Mouse ...) stay
+WEB_SEGMENTS = 'web-era segments: the files may follow the platform\'s "A / B" episodes, not TVDB\'s segments'
+LEFT_OUT.update((tmdb_id, WEB_SEGMENTS) for tmdb_id in (
+    111834, 112148, 133152, 156746, 195352,      # Apple TV+: Stillwater, Doug Unplugs, Get Rolling with Otis,
+                                                 # Pretzel and the Puppies, Pinecone & Pony
+    158694, 235995,                              # Netflix: Big Tree City, Hot Wheels Let's Race
+    68046, 77379))                               # PBS (web era): Nature Cat, Pinkalicious & Peterrific
 
 
 def _day(value):
@@ -149,14 +166,50 @@ def files_split(tvdb, tvm_names, mapping):
     return all(_same_name(tvdb.get(r), tvm_names.get(r)) for rel in mapping.values() if len(rel) == 2 for r in rel)
 
 
+def by_name(mapping, tmdb_names, tvm_names):
+    """The air dates put TMDb's episodes on TVmaze's in order; where TMDb has two the other way round (Deep Space
+    Nine S04: "Little Green Men" on 6 Nov, "Starship Down" on 13 Nov -- the other way on TVmaze and TVDB, the files'
+    order), the names put each on its own. Only when every single episode whose name differs finds exactly one of
+    the others' places by name; else the dates' order stays."""
+    single = {ep: rel[0] for ep, rel in mapping.items() if len(rel) == 1}
+    wrong = [ep for ep, r in sorted(single.items())
+             if tmdb_names.get(ep) and tvm_names.get(r) and not _same_name(tmdb_names[ep], tvm_names[r])]
+    places = sorted(single[ep] for ep in wrong)
+    moved = {}
+    for ep in wrong:
+        hits = [r for r in places if _same_name(tmdb_names[ep], tvm_names.get(r))]
+        if len(hits) != 1:
+            return mapping
+        moved[ep] = hits[0]
+    if sorted(moved.values()) != places:
+        return mapping
+    out = dict(mapping)
+    out.update((ep, [r]) for ep, r in moved.items())
+    return out
+
+
 def changed(mapping):
     """Only the episodes whose numbers differ ({"15": [15, 16], "16": [17]})."""
     return {str(k): v for k, v in sorted(mapping.items()) if v != [k]}
 
 
+class Pace(object):
+    """One call every `interval` seconds, across threads."""
+    def __init__(self, interval):
+        self.interval, self.lock, self.next = interval, threading.Lock(), 0.0
+
+    def wait(self):
+        with self.lock:
+            now = time.monotonic()
+            at = max(now, self.next)
+            self.next = at + self.interval
+        time.sleep(max(0.0, at - now))
+
+
 class Client(object):
     def __init__(self, key, pause=0.55):
         self.key, self.pause, self.slugs = key, pause, {}
+        self.tvm_pace, self.page_pace, self.tmdb_pace = Pace(pause), Pace(pause), Pace(0.05)
 
     def _get(self, url, headers=None):
         for attempt in range(4):
@@ -173,21 +226,22 @@ class Client(object):
                 raise RuntimeError('HTTP %s' % exc.code)    # (never the address: it holds the key)
             except (urllib.error.URLError, OSError):
                 time.sleep(2)
-        return None
+        raise RuntimeError('no answer')                      # not "nothing there": the series is skipped, not empty
 
     def tmdb(self, path, **params):
+        self.tmdb_pace.wait()
         params['api_key'] = self.key
         return self._get(TMDB + path + '?' + urllib.parse.urlencode(params))
 
     def tvmaze(self, path):
-        time.sleep(self.pause)                               # TVmaze: 20 calls in 10 s
+        self.tvm_pace.wait()                                 # TVmaze: 20 calls in 10 s
         return self._get(TVMAZE + path)
 
     def _page(self, url):
         """(final address, text) of a web page, (None, None) when it cannot be read."""
         for attempt in range(3):
             try:
-                time.sleep(self.pause)
+                self.page_pace.wait()
                 with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=30) as r:
                     return r.geturl(), r.read().decode('utf-8', 'replace')
             except urllib.error.HTTPError as exc:
@@ -196,7 +250,7 @@ class Client(object):
                 time.sleep(3 * (attempt + 1))
             except (urllib.error.URLError, OSError):
                 time.sleep(2)
-        return None, None
+        raise RuntimeError('TVDB did not answer')            # skipped, not "TVDB keeps it whole"
 
     def tvdb_season(self, tvdb_id, season):
         """{episode: name} of TVDB's official order for one season (None: not found)."""
@@ -211,15 +265,20 @@ class Client(object):
         return tvdb_names(self._page(TVDB + 'series/%s/seasons/official/%s' % (self.slugs[tvdb_id], season))[1], season)
 
 
-def show_order(client, tmdb_id, today=None):
-    """{season: changed mapping} for one series ({} when nothing differs or it cannot be told)."""
+def show_order(client, tmdb_id, today=None, tvm=None):
+    """{season: changed mapping} for one series ({} when nothing differs or it cannot be told). tvm: the series' TVmaze
+    show when already known (--all), else it is looked up by TMDb's IMDb / TVDB id."""
     show = client.tmdb('tv/%d' % tmdb_id, append_to_response='external_ids')
     if not show:
         return {}
+    if not any((s.get('season_number') or 0) > 0 and (s.get('episode_count') or 0) > 0
+               for s in show.get('seasons') or []):
+        return {}                                            # no episodes on TMDb: nothing to align
     ext = show.get('external_ids') or {}
-    tvm = client.tvmaze('lookup/shows?imdb=%s' % ext['imdb_id']) if ext.get('imdb_id') else None
-    if not tvm and ext.get('tvdb_id'):
-        tvm = client.tvmaze('lookup/shows?thetvdb=%s' % ext['tvdb_id'])
+    if tvm is None:
+        tvm = client.tvmaze('lookup/shows?imdb=%s' % ext['imdb_id']) if ext.get('imdb_id') else None
+        if not tvm and ext.get('tvdb_id'):
+            tvm = client.tvmaze('lookup/shows?thetvdb=%s' % ext['tvdb_id'])
     if not tvm or not tvm.get('id'):
         return {}
     # the same series: its first year within a year of TMDb's
@@ -232,10 +291,14 @@ def show_order(client, tmdb_id, today=None):
         if e.get('number') is not None and e.get('type', 'regular') == 'regular' and e.get('season'):
             tvm_by_season.setdefault(int(e['season']), []).append((int(e['number']), e.get('airdate') or ''))
             names[(int(e['season']), int(e['number']))] = e.get('name') or ''
+    # a season where TVmaze lists one number twice (Half & Half's 2x10, every Wild Kingdom episode of seasons 3-19):
+    # its numbering cannot be told -- 0.5.75's first --all run made "two parts" of one episode there
+    repeated = {s for s, eps in tvm_by_season.items() if len({e for e, _ in eps}) != len(eps)}
     out = {}
     for s in show.get('seasons') or []:
         number = s.get('season_number')
-        if not number or number not in tvm_by_season or len(tvm_by_season[number]) <= (s.get('episode_count') or 0):
+        if (not number or number not in tvm_by_season or number in repeated
+                or len(tvm_by_season[number]) <= (s.get('episode_count') or 0)):
             continue
         season = client.tmdb('tv/%d/season/%d' % (tmdb_id, number))
         if not season:
@@ -249,7 +312,10 @@ def show_order(client, tmdb_id, today=None):
             continue                                         # not two-part episodes: another cut, left out
         if mapping and changed(mapping):
             tvm_names = {e: n for (s_, e), n in names.items() if s_ == number}
-            if not files_split(client.tvdb_season(ext.get('tvdb_id'), number), tvm_names, mapping):
+            mapping = by_name(mapping, tmdb_names, tvm_names)
+            # TMDb's TVDB id, else TVmaze's (a wrong one is harmless: its counts and names do not match)
+            tvdb_id = ext.get('tvdb_id') or (tvm.get('externals') or {}).get('thetvdb')
+            if not files_split(client.tvdb_season(tvdb_id, number), tvm_names, mapping):
                 continue                                     # the files keep TMDb's episode: nothing to change
             out[str(number)] = changed(mapping)
     return out
@@ -267,10 +333,112 @@ def top_ids(client, count):
     return ids[:count]
 
 
+def tvmaze_index(client):
+    """Every show on TVmaze (its index, 250 a page), the most followed first."""
+    shows, page = [], 0
+    while True:
+        data = client.tvmaze('shows?page=%d' % page)
+        if data is None:                                     # 404: past the last page
+            break
+        shows.extend(data)
+        page += 1
+    return sorted(shows, key=lambda s: -(s.get('weight') or 0))
+
+
+def tmdb_for(client, tvm):
+    """TMDb's id of a TVmaze show, by its TVDB id, else its IMDb id (None: not on TMDb)."""
+    ext = tvm.get('externals') or {}
+    for source, value in (('tvdb_id', ext.get('thetvdb')), ('imdb_id', ext.get('imdb'))):
+        if value:
+            found = (client.tmdb('find/%s' % value, external_source=source) or {}).get('tv_results') or []
+            if found:
+                return found[0]['id']
+    return None
+
+
+def _say(order):
+    return ', '.join('season %s: %d' % (s, len(v)) for s, v in order.items())
+
+
+def check_all(client, top, state_path, workers=6):
+    """--all: every TVmaze show with a TVDB or IMDb id, then the `top` TMDb ids none of them led to.
+    -> (shows, the count of TMDb series checked). Two TVmaze shows of one TMDb series are both tried until one finds
+    merged episodes: a wrong pairing (another series of the same id, a year apart) does not keep the right one out."""
+    state = {'tvmaze_done': [], 'tmdb_done': [], 'shows': {}}
+    if state_path and os.path.exists(state_path):
+        with open(state_path, encoding='utf-8') as f:
+            state = json.load(f)
+    tvm_done, tmdb_done, shows = set(state['tvmaze_done']), set(state['tmdb_done']), state['shows']
+    lock, skipped = threading.Lock(), []
+
+    def save():
+        if not state_path:
+            return
+        with lock:
+            data = {'tvmaze_done': sorted(tvm_done), 'tmdb_done': sorted(tmdb_done), 'shows': dict(shows)}
+        with open(state_path + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(data, f)
+        os.replace(state_path + '.tmp', state_path)
+
+    def wanted(tmdb_id):
+        with lock:
+            return bool(tmdb_id) and tmdb_id not in LEFT_OUT and str(tmdb_id) not in shows
+
+    def record(tmdb_id, order, tvm_id=None):
+        with lock:
+            if tvm_id is not None:
+                tvm_done.add(tvm_id)
+            if tmdb_id:
+                tmdb_done.add(tmdb_id)
+            if order and str(tmdb_id) not in shows:
+                shows[str(tmdb_id)] = order
+                print('%d: %s' % (tmdb_id, _say(order)), flush=True)
+
+    def skip(what, exc):                                     # left undone: the next run with --state tries it again
+        with lock:
+            skipped.append(what)
+        print('%s: skipped (%s)' % (what, exc if isinstance(exc, RuntimeError) else type(exc).__name__), flush=True)
+
+    def one(tvm):
+        try:
+            tmdb_id = tmdb_for(client, tvm)
+            order = show_order(client, tmdb_id, tvm=tvm) if wanted(tmdb_id) else {}
+        except Exception as exc:
+            skip('tvmaze %s' % tvm.get('id'), exc)
+            return
+        record(tmdb_id, order, tvm['id'])
+
+    index = [s for s in tvmaze_index(client) if (s.get('externals') or {}).get('thetvdb')
+             or (s.get('externals') or {}).get('imdb')]
+    todo = [s for s in index if s['id'] not in tvm_done]
+    print('TVmaze: %d shows with a TVDB or IMDb id, %d to check' % (len(index), len(todo)), flush=True)
+    with concurrent.futures.ThreadPoolExecutor(workers) as pool:
+        for n, _ in enumerate(pool.map(one, todo), 1):
+            if n % 500 == 0:
+                save()
+                print('... %d of %d, %d series' % (n, len(todo), len(shows)), flush=True)
+    save()
+    rest = [i for i in top_ids(client, top) + list(EXTRA) if i not in tmdb_done]
+    print("TMDb top list: %d series TVmaze's index did not lead to" % len(rest), flush=True)
+    for tmdb_id in rest:
+        try:
+            order = show_order(client, tmdb_id) if wanted(tmdb_id) else {}
+        except Exception as exc:
+            skip(str(tmdb_id), exc)
+            continue
+        record(tmdb_id, order)
+    save()
+    if skipped:
+        print('%d skipped (no answer): run the same command again to check them' % len(skipped), flush=True)
+    return shows, len(tmdb_done)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--top', type=int, default=1000)
     ap.add_argument('--ids', default='')
+    ap.add_argument('--all', action='store_true', help='every TVmaze series with a TVDB or IMDb id (hours)')
+    ap.add_argument('--state', help='--all: the progress file (run again to continue)')
     ap.add_argument('--key-file')
     ap.add_argument('--out', default=OUT)
     args = ap.parse_args(argv)
@@ -280,31 +448,34 @@ def main(argv=None):
             key = f.read().strip()
     if not key:
         sys.exit('TMDB_API_KEY is not set')
-    client = Client(key)
-    ids = [int(x) for x in args.ids.split(',') if x.strip()] or top_ids(client, args.top)
-    ids += [i for i in EXTRA if i not in ids and not args.ids]
-    shows = {}
-    for n, tmdb_id in enumerate(ids, 1):
-        if tmdb_id in LEFT_OUT:
-            continue
-        try:
-            order = show_order(client, tmdb_id)
-        except Exception as exc:
-            print('%d: skipped (%s)' % (tmdb_id, type(exc).__name__))
-            continue
-        if order:
-            shows[str(tmdb_id)] = order
-            print('%d: %s' % (tmdb_id, ', '.join('season %s: %d' % (s, len(v)) for s, v in order.items())))
-        if n % 100 == 0:
-            print('... %d of %d' % (n, len(ids)))
-    data = {'built': datetime.date.today().isoformat(), 'series_checked': len(ids),
+    client = Client(key, pause=0.5 if args.all else 0.55)
+    if args.all:
+        shows, checked = check_all(client, args.top, args.state)
+    else:
+        ids = [int(x) for x in args.ids.split(',') if x.strip()] or top_ids(client, args.top)
+        ids += [i for i in EXTRA if i not in ids and not args.ids]
+        shows, checked = {}, len(ids)
+        for n, tmdb_id in enumerate(ids, 1):
+            if tmdb_id in LEFT_OUT:
+                continue
+            try:
+                order = show_order(client, tmdb_id)
+            except Exception as exc:
+                print('%d: skipped (%s)' % (tmdb_id, type(exc).__name__))
+                continue
+            if order:
+                shows[str(tmdb_id)] = order
+                print('%d: %s' % (tmdb_id, _say(order)))
+            if n % 100 == 0:
+                print('... %d of %d' % (n, len(ids)))
+    data = {'built': datetime.date.today().isoformat(), 'series_checked': checked,
             'source': 'TMDb seasons aligned with TVmaze (aired order) by air date, kept where TVDB\'s official order '
                       'splits them the same; tools/episode_order_build.py',
             'shows': dict(sorted(shows.items(), key=lambda kv: int(kv[0])))}
     with open(args.out, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'), sort_keys=False)
         f.write('\n')
-    print('%d series with merged episodes, of %d' % (len(shows), len(ids)))
+    print('%d series with merged episodes, of %d' % (len(shows), checked))
 
 
 if __name__ == '__main__':

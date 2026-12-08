@@ -131,6 +131,107 @@ class Align(unittest.TestCase):
         table = json.loads((PATCHES / 'episode_order.json').read_text(encoding='utf-8'))
         self.assertFalse(set(table['shows']) & {str(k) for k in build.LEFT_OUT})
 
+    def test_checking_every_series_resumes_and_retries(self):
+        # --all: two TVmaze shows of one TMDb series are checked once; a series with no answer is left undone and
+        # checked by the next run with the same --state; the top list adds only what the index did not lead to
+        # (5 and 6 are two TVmaze shows of TMDb's 50: the first a wrong pairing -- it does not keep the second out)
+        index = [{'id': 1, 'externals': {'thetvdb': 11}}, {'id': 2, 'externals': {'imdb': 'tt2'}},
+                 {'id': 3, 'externals': {'thetvdb': 33}}, {'id': 4, 'externals': {}},
+                 {'id': 5, 'externals': {'thetvdb': 55}}, {'id': 6, 'externals': {'imdb': 'tt6'}}]
+        tmdb = {1: 10, 2: 10, 3: 30, 5: 50, 6: 50}
+        calls, flaky = [], {30: 1}
+
+        def order(client, tmdb_id, today=None, tvm=None):
+            calls.append(tmdb_id)
+            if flaky.get(tmdb_id):
+                flaky[tmdb_id] -= 1
+                raise RuntimeError('no answer')
+            right = tmdb_id in (10, 40) or (tmdb_id == 50 and tvm['id'] == 6)
+            return {'1': {'1': [1, 2]}} if right else {}
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(build, 'tvmaze_index', lambda client: list(index)), \
+                mock.patch.object(build, 'tmdb_for', lambda client, tvm: tmdb.get(tvm['id'])), \
+                mock.patch.object(build, 'top_ids', lambda client, count: [10, 40]), \
+                mock.patch.object(build, 'EXTRA', ()), mock.patch.object(build, 'show_order', order), \
+                mock.patch('builtins.print'):
+            state = os.path.join(tmp, 'state.json')
+            shows, checked = build.check_all(None, 2, state, workers=1)
+            self.assertEqual(sorted(shows), ['10', '40', '50'])
+            self.assertEqual(sorted(calls), [10, 30, 40, 50, 50])     # 2 not asked: 10 already found
+            saved = json.loads(Path(state).read_text(encoding='utf-8'))
+            self.assertNotIn(30, saved['tmdb_done'])
+            self.assertEqual(saved['tvmaze_done'], [1, 2, 5, 6])       # 4 has no TVDB / IMDb id: never asked
+            del calls[:]
+            shows, checked = build.check_all(None, 2, state, workers=1)
+            self.assertEqual(calls, [30])
+            self.assertEqual((sorted(shows), checked), (['10', '40', '50'], 4))
+
+    def test_the_tvdb_id_falls_back_to_tvmaze(self):
+        # TMDb found through IMDb often has no TVDB id; TVmaze's show has one -- the files' check still runs
+        class Fake(object):
+            asked = []
+
+            def tmdb(self, path, **params):
+                if path.endswith('/season/1'):
+                    return {'episodes': [{'episode_number': e, 'air_date': d, 'name': n} for e, d, n in
+                                         ((1, '1993-01-01', 'Pilot'), (2, '1993-01-02', 'Epidemic'),
+                                          (3, '1993-01-09', 'Other'))]}
+                return {'first_air_date': '1993-01-01', 'external_ids': {'imdb_id': 'tt1'},
+                        'seasons': [{'season_number': 1, 'episode_count': 3}]}
+
+            def tvmaze(self, path):
+                return [{'season': 1, 'number': e, 'airdate': d, 'name': n, 'type': 'regular'} for e, d, n in
+                        ((1, '1993-01-01', 'Pilot (1)'), (2, '1993-01-01', 'Pilot (2)'),
+                         (3, '1993-01-02', 'Epidemic'), (4, '1993-01-09', 'Other'))]
+
+            def tvdb_season(self, tvdb_id, season):
+                self.asked.append(tvdb_id)
+                return {1: 'Pilot (1)', 2: 'Pilot (2)', 3: 'Epidemic', 4: 'Other'} if tvdb_id == 77 else None
+        tvm = {'id': 9, 'premiered': '1993-01-01', 'externals': {'thetvdb': 77}}
+        client = Fake()
+        self.assertEqual(build.show_order(client, 5, self.TODAY, tvm=tvm), {'1': {'1': [1, 2], '2': [3], '3': [4]}})
+        self.assertEqual(client.asked, [77])
+
+    class Site(object):
+        """TMDb, TVmaze and TVDB with one season each: [(episode, air date, name)]; TVDB as TVmaze has it."""
+        def __init__(self, tmdb, tvm):
+            self.tmdb_eps, self.tvm_eps = tmdb, tvm
+
+        def tmdb(self, path, **params):
+            if path.endswith('/season/1'):
+                return {'episodes': [{'episode_number': e, 'air_date': d, 'name': n} for e, d, n in self.tmdb_eps]}
+            return {'first_air_date': '1995-10-02', 'external_ids': {'imdb_id': 'tt1', 'tvdb_id': 7},
+                    'seasons': [{'season_number': 1, 'episode_count': len(self.tmdb_eps)}]}
+
+        def tvmaze(self, path):
+            return [{'season': 1, 'number': e, 'airdate': d, 'name': n, 'type': 'regular'} for e, d, n in self.tvm_eps]
+
+        def tvdb_season(self, tvdb_id, season):
+            return {e: n for e, d, n in self.tvm_eps}
+
+    TVM = {'id': 9, 'premiered': '1995-10-02'}
+
+    def test_names_put_two_episodes_tmdb_lists_the_other_way_round_back(self):
+        # Deep Space Nine S04 (8 Dec 2026): TMDb's "Little Green Men" is 6 Nov, TVmaze's and TVDB's 13 Nov
+        tmdb = [(1, '1995-10-02', 'The Way of the Warrior'), (2, '1995-10-09', 'The Visitor'),
+                (3, '1995-11-06', 'Little Green Men'), (4, '1995-11-13', 'Starship Down'), (5, '1995-11-20', 'Kahless')]
+        tvm = [(1, '1995-10-02', 'The Way of the Warrior (1)'), (2, '1995-10-02', 'The Way of the Warrior (2)'),
+               (3, '1995-10-09', 'The Visitor'), (4, '1995-11-06', 'Starship Down'),
+               (5, '1995-11-13', 'Little Green Men'), (6, '1995-11-20', 'Kahless')]
+        order = build.show_order(self.Site(tmdb, tvm), 580, self.TODAY, tvm=self.TVM)
+        self.assertEqual(order, {'1': {'1': [1, 2], '2': [3], '3': [5], '5': [6]}})     # (4 is TMDb's own 4)
+        # a name that matches none of the others' places: the dates' order stays
+        tmdb[2] = (3, '1995-11-06', 'Something Else')
+        order = build.show_order(self.Site(tmdb, tvm), 580, self.TODAY, tvm=self.TVM)
+        self.assertEqual(order, {'1': {'1': [1, 2], '2': [3], '3': [4], '4': [5], '5': [6]}})
+
+    def test_a_season_where_tvmaze_repeats_a_number_is_left_out(self):
+        # Half & Half S02 on TVmaze: two episodes numbered 10 (0.5.75's first run made "[10, 10]" of them)
+        tmdb = [(9, '2003-11-17', 'Nine'), (10, '2003-11-24', 'Shower'), (11, '2003-12-01', 'Eleven')]
+        tvm = [(9, '2003-11-17', 'Nine'), (10, '2003-11-24', 'Shower'), (10, '2003-11-24', 'Shower'),
+               (11, '2003-12-01', 'Eleven')]
+        self.assertEqual(build.show_order(self.Site(tmdb, tvm), 619, self.TODAY, tvm=self.TVM), {})
+
     def test_unaired_episodes_are_left_out(self):
         future = TMDB_S06 + [(24, '2030-01-01')]
         self.assertEqual(build.changed(build.align(future, TVM_S06, self.TODAY)), TABLE['1668']['6'])
