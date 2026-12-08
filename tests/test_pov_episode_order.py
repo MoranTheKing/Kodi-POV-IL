@@ -76,6 +76,61 @@ class Align(unittest.TestCase):
         self.assertFalse(build.parts_named('Escape y Amenaza', 'Última Huida', 'Episode 61'))
         self.assertFalse(build.parts_named('', ''))
 
+    def test_a_part_beside_another_episode_is_not_a_merge(self):
+        # a recap before the finale's second hour, a special's "Part 1" after the season's last episode, a show's
+        # next stage (The Voice S09, Red vs. Blue S09, The X Factor S01 as TVmaze has them, 8 Dec 2026)
+        self.assertFalse(build.parts_named('Recap: Live Final Performances', 'Live Finale, Part 2', 'Live Finale, Part 2'))
+        self.assertFalse(build.parts_named('Hate to Say Goodbye', 'Red vs. Blue: The Project Freelancer Saga, Part 1'))
+        self.assertFalse(build.parts_named('The Bootcamp: Part 2', "Judges' Houses", 'Episode 7: The Boot Camp Part 2'))
+        # parts named on both still are (The Jeffersons S07: "(Part 2)" + "(Part 3)"; Duck Dynasty S09)
+        self.assertTrue(build.parts_named('The Jeffersons Go to Hawaii (Part 2)', 'The Jeffersons Go to Hawaii (Part 3)'))
+        self.assertTrue(build.parts_named('100th Episode: RV There Yet? (1)', 'RV There Yet? (2)'))
+        self.assertTrue(build.parts_named('Finale Part Un', 'Finale Part Deux', 'Final Parts Un & Deux'))
+
+    def test_a_merge_takes_the_episodes_aired_with_it(self):
+        # Dr. Quinn S01: the two-hour pilot (1 Jan 1993) is TVmaze's "Pilot (1)" + "Pilot (2)" (1 Jan), not
+        # "Pilot (2)" with the next day's "Epidemic" -- the same count of merges, fewer days apart
+        tmdb = [(1, '1993-01-01'), (2, '1993-01-02'), (3, '1993-01-09')]
+        tvm = [(1, '1993-01-01'), (2, '1993-01-01'), (3, '1993-01-02'), (4, '1993-01-09')]
+        self.assertEqual(build.align(tmdb, tvm, self.TODAY), {1: [1, 2], 2: [3], 3: [4]})
+
+    def test_the_files_order_decides(self):
+        # TVDB's official order (the files'): The Good Place S02 has 12 episodes, "Everything Is Great!" one of them;
+        # TVmaze has 13 (its first two halves). 0.5.72 mapped it and searched the season one episode too far.
+        page = ''.join('<tr>\n<td>S02E%02d</td>\n<td>\n<a href="/series/x/episodes/%d">\n%s\n</a>\n</td></tr>' % (e, e, n)
+                       for e, n in enumerate(['Everything Is Great!', 'Dance Dance Resolution', 'Team Cockroach'], 1))
+        tvdb = build.tvdb_names(page, 2)
+        self.assertEqual(tvdb, {1: 'Everything Is Great!', 2: 'Dance Dance Resolution', 3: 'Team Cockroach'})
+        tvm = {1: 'Everything Is Great! (1)', 2: 'Everything Is Great! (2)', 3: 'Dance Dance Resolution',
+               4: 'Team Cockroach'}
+        self.assertFalse(build.files_split(tvdb, tvm, {1: [1, 2], 2: [3], 3: [4]}))
+        # Friends S06 on TVDB: "The One That Could Have Been" (1) and (2) are E15 and E16 -- kept
+        tvdb = {e: 'Ep %d' % e for e in range(1, 26)}
+        tvdb.update({15: 'The One That Could Have Been (1)', 16: 'The One That Could Have Been (2)',
+                     24: 'The One with the Proposal (1)', 25: 'The One with the Proposal (2)'})
+        tvm = dict(tvdb)
+        tvm.update({15: 'The One That Could Have Been, Part 1', 16: 'The One That Could Have Been, Part 2'})
+        self.assertTrue(build.files_split(tvdb, tvm, TABLE['1668']['6']))
+        # the same count but another episode split (The Office S07 style): names decide
+        tvdb2 = dict(tvdb)
+        tvdb2.update({15: 'Goodbye, Michael', 16: 'The Inner Circle'})
+        self.assertFalse(build.files_split(tvdb2, tvm, TABLE['1668']['6']))
+        self.assertFalse(build.files_split(None, tvm, TABLE['1668']['6']))       # no TVDB page: left out
+        # one episode, worded two ways on the two sites
+        self.assertTrue(build._same_name("The One with Chandler and Monica's Wedding (1)",
+                                         "The One with Monica and Chandler's Wedding, Part 1"))
+        self.assertTrue(build._same_name('A Regular Epic Final Battle (3)',
+                                         'A Regular Show Epic Final Battle: The Power (Part 3)'))
+        self.assertFalse(build._same_name('Lecture Circuit (1)', 'Stress Relief (1)'))
+        self.assertFalse(build._same_name(None, 'Exodus (3)'))
+        self.assertIsNone(build.tvdb_names('<html>no rows</html>', 2))
+
+    def test_reviewed_series_are_left_out(self):
+        for tmdb_id in (1998, 2527, 4318, 46195, 57389, 84910):
+            self.assertIn(tmdb_id, build.LEFT_OUT)
+        table = json.loads((PATCHES / 'episode_order.json').read_text(encoding='utf-8'))
+        self.assertFalse(set(table['shows']) & {str(k) for k in build.LEFT_OUT})
+
     def test_unaired_episodes_are_left_out(self):
         future = TMDB_S06 + [(24, '2030-01-01')]
         self.assertEqual(build.changed(build.align(future, TVM_S06, self.TODAY)), TABLE['1668']['6'])
