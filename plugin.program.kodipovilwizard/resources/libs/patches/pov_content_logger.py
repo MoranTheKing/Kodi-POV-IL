@@ -44,7 +44,7 @@ _LOG_PREFIX = '[POV Wizard][ContentLogger]'
 TRACE_TARGETS = frozenset({
 	'build_movie_content', 'build_tvshow_content', 'build_episode_content',
 	'build_movies_results', 'build_collections_results',
-	'run', 'worker',
+	'run', 'worker', 'build_tvshow_results', 'build_episode_results',  # the last two: POV 6.12.06
 	# pov_my_lists.py -- covers anything NOT already caught by that
 	# module's own per-source try/except (e.g. a bug in the merge/dedup
 	# logic itself rather than an API fetch failure).
