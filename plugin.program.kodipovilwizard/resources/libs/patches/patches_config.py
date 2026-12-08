@@ -351,10 +351,12 @@ PATCH_CONFIG = [
     # POV 6.12.04's Trakt list manager reads i['movie'] (or i['show']) on every item of a personal list; a list
     # with both films and series raised KeyError and "add to my list" failed (found 6 Dec 2026). Optional:
     # the code is 6.12.04's own, an older POV has none of it.
-    {'id': 'pov_trakt_manager_mixed_list', 'name': 'Trakt list manager reads mixed personal lists', 'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True, 'target_file': 'resources/lib/menus/trakt.py', 'marker': '# WIZARD_POV_TRAKT_MANAGER_MIXED_v1', 'anchor': "\t\treturn self.tmdb_id in {\n\t\t\ti['movie' if 'movie' in self.mediatype else 'show']['ids']['tmdb']", 'action': 'prepend_before', 'hook': "\t\t_povil_key = 'movie' if 'movie' in self.mediatype else 'show'\n\t\treturn self.tmdb_id in {((i.get(_povil_key) or {}).get('ids') or {}).get('tmdb') for i in list_items if isinstance(i, dict)}\n"},
+    {'id': 'pov_trakt_manager_mixed_list', 'name': 'Trakt list manager reads mixed personal lists', 'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True, 'target_file': 'resources/lib/menus/trakt.py', 'marker': '# WIZARD_POV_TRAKT_MANAGER_MIXED_v1', 'anchor': "\t\treturn self.tmdb_id in {\n\t\t\ti['movie' if 'movie' in self.mediatype else 'show']['ids']['tmdb']", 'action': 'prepend_before', 'hook': "\t\t_povil_key = 'movie' if 'movie' in self.mediatype else 'show'\n\t\treturn self.tmdb_id in {((i.get(_povil_key) or {}).get('ids') or {}).get('tmdb') for i in list_items if isinstance(i, dict)}\n", 'alternatives': [{'anchor': "\t\treturn self.tmdb_id in {\n\t\t\ti['movie' if self.mediatype in ('movie', 'movies') else 'show']['ids']['tmdb']", 'hook': "\t\t_povil_key = 'movie' if self.mediatype in ('movie', 'movies') else 'show'\n\t\treturn self.tmdb_id in {((i.get(_povil_key) or {}).get('ids') or {}).get('tmdb') for i in list_items if isinstance(i, dict)}\n"}]},
     # POV 6.12.04 added a combined search line to its search menu as English text (not a string id, so
     # pov_ui_labels cannot reach it). Optional: an older POV has no such line.
-    {'id': 'pov_search_combined_hebrew', 'name': 'Hebrew name for POV\'s combined search line', 'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True, 'target_file': 'resources/lib/menus/navigator.py', 'marker': '# WIZARD_POV_SEARCH_COMBINED_HE_v1', 'anchor': "\t\tsearch_str, people_str, multi_str = ls(32450), ls(32507), 'Combined Movies/TV Shows (TMDb)'", 'action': 'append_after', 'hook': "\t\tmulti_str = 'סרטים וסדרות יחד (TMDb)'\n"},
+    {'id': 'pov_search_combined_hebrew', 'name': 'Hebrew name for POV\'s combined search line', 'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True, 'target_file': 'resources/lib/menus/navigator.py', 'marker': '# WIZARD_POV_SEARCH_COMBINED_HE_v1', 'anchor': "\t\tsearch_str, people_str, multi_str = ls(32450), ls(32507), 'Combined Movies/TV Shows (TMDb)'", 'action': 'append_after', 'hook': "\t\tmulti_str = 'סרטים וסדרות יחד (TMDb)'\n", 'alternatives': [{'anchor': "\t\tsearch_str, people_str, multi_str = ls(32450), ls(32507), 'Combined Movies/TV Shows/People (TMDb)'", 'hook': "\t\tmulti_str = 'סרטים, סדרות ואנשים (TMDb)'\n"}]},
+    # POV 6.12.06 checks its settings.xml before opening the settings, with a typo (text.startwith) that stops the settings from opening; fixed, the same check would overwrite a file that does not start with "<settings" -- every setting lost. Open them as 6.12.04 did. Older POVs have no check (superseded).
+    {'id': 'pov_settings_file_check_off', 'name': 'POV settings open without the 6.12.06 file check', 'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True, 'target_file': 'resources/lib/modules/kodi_utils.py', 'marker': '# WIZARD_POV_SETTINGS_CHECK_OFF_v1', 'anchor': "\tfrom xml.parsers.expat import ParserCreate, ExpatError\n\tparser = ParserCreate()\n\tprofile_xml = xbmcvfs.translatePath('special://profile/addon_data/%s/settings.xml' % addon_id)", 'action': 'prepend_before', 'hook': "\thide_busy_dialog()\n\treturn addon_id\n", 'alternatives': [{'anchor': "def open_settings(query, addon=None):\n\thide_busy_dialog()\n\tif not addon: addon = get_addoninfo('id')", 'superseded': True}]},
     {
         "id": "pov_cache_empty_prevention",
         "name": "POV Empty Cache Prevention",
@@ -1845,7 +1847,14 @@ PATCH_CONFIG = [
         "marker": "# WIZARD_POV_WIDGET_BUDGET_TVSHOWS_v2",
         "anchor": "kodi_utils.add_items(__handle__, self.worker())",
         # POV 6.12.04 (Dec 2026) names it `handle`, not `__handle__` (a viewer's fresh install stopped on it)
-        "alternatives": [{"anchor": "kodi_utils.add_items(handle, self.worker())"}],
+        "alternatives": [{"anchor": "kodi_utils.add_items(handle, self.worker())"},
+                         # POV 6.12.06 (Dec 2026): run() calls a local `worker` (build_tvshow_results)
+                         {"anchor": "kodi_utils.add_items(handle, worker())", "hook": (
+                             "\t\t\timport sys, xbmcvfs;\n"
+                             "\t\t\tp = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/');\n"
+                             "\t\t\tsys.path.append(p) if p not in sys.path else None;\n"
+                             "\t\t\timport pov_widget_budget;\n"
+                             "\t\t\tworker = pov_widget_budget.wrap_worker(self, worker)")}],
         "action": "prepend_before",
         "hook": (
             "\t\t\timport sys, xbmcvfs;\n"
@@ -1865,7 +1874,14 @@ PATCH_CONFIG = [
         "marker": "# WIZARD_POV_NEXT_EPISODE_BUDGET_v1",
         "anchor": "if self.list: kodi_utils.add_items(__handle__, self.worker())",
         # POV 6.12.04 (Dec 2026) names it `handle`, not `__handle__` (a viewer's fresh install stopped on it)
-        "alternatives": [{"anchor": "if self.list: kodi_utils.add_items(handle, self.worker())"}],
+        "alternatives": [{"anchor": "if self.list: kodi_utils.add_items(handle, self.worker())"},
+                         # POV 6.12.06 (Dec 2026): run() calls a local `worker` (build_episode_results)
+                         {"anchor": "if self.list: kodi_utils.add_items(handle, worker())", "hook": (
+                             "\t\timport sys, xbmcvfs;\n"
+                             "\t\tp = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/');\n"
+                             "\t\tsys.path.append(p) if p not in sys.path else None;\n"
+                             "\t\timport pov_widget_budget;\n"
+                             "\t\tworker = pov_widget_budget.wrap_next_episode_worker(self, worker)")}],
         "action": "prepend_before",
         "hook": (
             "\t\timport sys, xbmcvfs;\n"
@@ -2064,7 +2080,8 @@ PATCH_CONFIG.extend([
      'marker': '# WIZARD_POV_CONTINUE_SHOW_SOURCES_v1',
      'anchor': '\t\t\tkodi_utils.add_items(__handle__, self.worker())', 'action': 'prepend_before',
      # (POV 6.12.04: `handle`)
-     'alternatives': [{'anchor': '\t\t\tkodi_utils.add_items(handle, self.worker())'}],
+     'alternatives': [{'anchor': '\t\t\tkodi_utils.add_items(handle, self.worker())'},
+                      {'anchor': '\t\t\tkodi_utils.add_items(handle, worker())'}],  # POV 6.12.06
      'hook': _continue_import + 'pov_continue_watching.filter_show_sources(self)\n'},
     {'id': 'pov_continuation_season_picker', 'name': 'Choose a season from a show card before native marking',
      'addon_id': 'plugin.video.pov', 'enabled': True,

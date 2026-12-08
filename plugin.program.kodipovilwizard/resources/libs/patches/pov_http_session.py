@@ -29,6 +29,7 @@ import types
 SESSION_SHA256 = (
     '4f9ece685c857d6f0f596c290dd78cf04b237ca852539fb65be3e9df845bfc2c',  # 6.10.16-6.11.04
     '11bd48ee23ae9b7484a642a3e8d99d675bb0547f8dd5c993cc456feb87352edd',  # 6.12.02
+    'a91252d491016e398ab6743b7b60252361c85fd79512849b9b32d92e1885eb20',  # 6.12.06 (imports reordered)
 )
 _install_lock = threading.Lock()
 
