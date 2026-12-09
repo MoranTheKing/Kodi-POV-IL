@@ -37,6 +37,16 @@ Wizard 0.5.78 -- for MoranSubs 0.3.120, which joins the file's episodes' subtitl
 of the file ("parts", by the same chapters) and how they were found ("cut": chapter / split); before the file's length
 is known it holds the file's episodes alone ("pending": the search may start before the part is placed); a file of one
 episode after all clears it, and so does every play's stamp (a failed play never reached its end).
+
+Wizard 0.5.80 -- the episode follows the file (step 4): when the play goes on into a later part (episode 1 played on into
+episode 2), POV's player plays that episode from then on -- its season / episode and meta['episode'] -- so the later
+episode gets POV's 80% watched mark of its own part, the resume point the stop keeps is its own, and POV's next episode
+is the one after the file (episode 3 after a file of 1-2), the next-up rows the same once both are marked. A part left
+before its watched mark keeps its place (the calls the Wizard's periodic resume point makes); going back into an earlier
+part (never before the episode asked for) plays that one again, its watched mark remembered. Only where the numbers
+searched are TMDb's own and no episode of the file is in the release-order table (pov_episode_order): there a part of
+the file is not one TMDb episode. The subtitles' property still names the episode asked for (Kodi's item is that
+episode; the subtitle made for the file, or joined, covers every part).
 """
 import json
 import re
@@ -232,10 +242,27 @@ def stamp(meta, item, link=None):
         if not sp or not sp[0] <= episode <= sp[1]:
             return
         meta[META] = {'first': sp[0], 'last': sp[1], 'episode': episode, 'season': season,
-                      'runtime': runtime(meta, season, episode, sp)}
+                      'runtime': runtime(meta, season, episode, sp), 'follow': follows(meta, season, episode, sp)}
         _log('S%02dE%02d plays from a file of E%02d-E%02d' % (season, episode, sp[0], sp[1]))
     except Exception as exc:
         _log('stamp failed: %s' % exc)
+
+
+def follows(meta, season, episode, sp):
+    """Wizard 0.5.80: may the player follow the file into its later parts (see the module's doc)? Only where the
+    numbers searched are TMDb's own and none of the file's episodes has release numbers of its own -- else a part of
+    the file is not one TMDb episode."""
+    try:
+        if int(meta.get('season') or 0) != season or int(meta.get('episode') or 0) != episode:
+            return False
+        for key, value in (('custom_season', season), ('custom_episode', episode)):
+            if meta.get(key) not in (None, '') and int(meta[key]) != value:
+                return False
+        import pov_episode_order
+        tmdb_id = meta.get('tmdb_id')
+        return not any(pov_episode_order.release(tmdb_id, season, n) for n in range(sp[0], sp[1] + 1))
+    except Exception:
+        return False
 
 
 def runtime(meta, season, episode, sp):
@@ -343,6 +370,7 @@ def _place(player, d, total):
     if e - s < 60:
         unpublish()
         return False
+    d['spans'] = [(cuts[i][0] * total, cuts[i + 1][0] * total) for i in range(n)]   # the parts the play may follow
     # a chapter moves a started part only back, to before where it began (LEAD before the even split): a chapter after
     # it may be a scene's, not the part's (the reviewer: episode 2 the longer, a chapter at 50.8% skips its opening) --
     # it still marks where the part is counted from. A resume point goes to its place by the chapter, back or forth.
@@ -395,12 +423,81 @@ def window(player):
             w = d['window'] = _place(player, d, total)
         if not w:
             return
-        s, e = w
+        s, e = _follow(player, d, w)
         curr = min(max(float(player.curr_time) - s, 0.0), e - s)
         player.curr_time, player.total_time = curr, e - s
         player.current_point = round(curr / (e - s) * 100, 1)
+        d['seen'] = (curr, e - s, player.current_point)      # the part's place at this tick (for _switch)
     except Exception:
         pass
+
+
+def _follow(player, d, w):
+    """Wizard 0.5.80: the part that plays now, given the file's time (POV's own, not yet rewritten) -- the episode
+    asked for, or a later part the play went on into (see the module's doc). Switches the player's episode when it
+    changes."""
+    spans = d.get('spans')
+    if not d.get('follow') or not spans:
+        return w
+    raw = float(player.curr_time)
+    asked = d['episode'] - d['first']
+    k = asked
+    for i in range(asked + 1, len(spans)):
+        if raw >= spans[i][0] and spans[i][1] - spans[i][0] >= 60:
+            k = i
+    at = d.get('at', asked)
+    if k == at:
+        return w
+    _switch(player, d, at, k, raw)
+    d['at'], d['window'] = k, spans[k]
+    return spans[k]
+
+
+def _switch(player, d, at, k, raw):
+    """POV's player plays the file's episode `k` (an index of its parts) instead of `at`: the one it leaves keeps its
+    watched mark, or its place when it was left between POV's limits (5% .. 80%); the one it starts is marked already
+    when an earlier pass marked it."""
+    old, new = d['first'] + at, d['first'] + k
+    marked = d.setdefault('marked', [])
+    if player.media_marked:
+        if old not in marked:
+            marked.append(old)
+        left = 'watched'
+    else:
+        last = d.get('seen')                    # (time, length, percent) of the part left, at the tick before
+        if last and player.set_resume <= last[2] < player.set_watched:
+            _keep_place(player, old, last)
+            left = 'its place kept at %s%%' % last[2]
+        else:
+            left = 'nothing kept'
+    as_text = isinstance(player.meta.get('episode'), str)          # POV's own type for it, kept
+    player.episode = str(new) if isinstance(player.episode, str) else new
+    player.meta['episode'] = str(new) if as_text else new
+    player.media_marked = new in marked
+    player._povil_saved_time = None             # the Wizard's periodic resume point: a new episode's place
+    _log('E%02d of E%02d-E%02d plays now (the file at %ds); E%02d: %s' % (
+        new, d['first'], d['last'], raw, old, left))
+
+
+def _keep_place(player, episode, last):
+    """The place of a part left mid-way: the very calls the Wizard's periodic resume point makes (POV's own resume
+    points, or Trakt / MDBList), for that episode."""
+    try:
+        import types
+        import pov_periodic_bookmark
+        ws, settings = _pov()
+        view = types.SimpleNamespace(mediatype=player.mediatype, tmdb_id=player.tmdb_id, title=player.title,
+                                     season=player.season, episode=episode, curr_time=last[0], total_time=last[1])
+        pov_periodic_bookmark.save(view, ws, settings.watched_indicators())
+    except Exception as exc:
+        _log('place of E%02d not kept: %s' % (episode, exc))
+
+
+def _pov():
+    """POV's watched cache and settings (POV's own modules: imported in its player only)."""
+    from caches import watched_cache as ws
+    from modules import settings
+    return ws, settings
 
 
 def segments(player):
