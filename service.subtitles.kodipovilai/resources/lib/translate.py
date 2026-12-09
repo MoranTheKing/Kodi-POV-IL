@@ -732,6 +732,23 @@ def _sync_hebrew_delivery(info, path, source_release='', embedded_timing=False,
         except Exception:
             pass
         return path
+    # 0.3.120: a single episode's subtitle for a file of several episodes,
+    # put at its part and joined. SubSync is not asked about the result: its
+    # oracles and probes compare whole files of one episode, and the parts are
+    # the Wizard's (the file's chapters, else an even split).
+    path, made = _double_file_delivery(info, path, source_release)
+    if made:
+        try:
+            expected = (selection if selection is not None else
+                        kodi_utils.current_subtitle_selection()) or {}
+            if all(expected.get(k) for k in (
+                    'token', 'link_hash', 'stream_hash')):
+                kodi_utils.stage_subtitle_delivery(
+                    path, selection=expected,
+                    status='unverified', source='double')
+        except Exception:
+            pass
+        return path
     try:
         from . import subsync
         kwargs = {'selection': selection}
@@ -1106,6 +1123,250 @@ def _sleep_harvest(should_cancel):
 
 
 
+# --- A file of two or three episodes (0.3.120) -----------------------------
+# Strike Back's Blu-ray names its files S01E01-E02: one file, two episodes.
+# The Wizard (0.5.77) plays episode 2 of it from its own part and publishes the
+# file's parts (double_part). The subtitles made for such a file are timed to
+# all of it -- and Wizdom lists them under the file's first episode only
+# (E01/E03/E05), so the search of episode 2 never saw them. A single episode's
+# subtitle is timed to that episode alone: put at its part of the file, and
+# joined with the file's other episodes of the same subtitle release.
+
+def _double_file(info, wait=0.0):
+    """The file's episodes when what plays holds two or three, else None."""
+    try:
+        from . import double_part
+        return double_part.playing(info or {}, wait=wait)
+    except Exception:
+        return None
+
+
+def _row_release(row):
+    payload = _decode_link((row or {}).get('link') or '') or {}
+    for value in (payload.get('filename'), payload.get('release')):
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    name = (row or {}).get('filename') or ''
+    return (name.split('\u2014')[-1] if '\u2014' in name else name).strip()
+
+
+def _double_sibling_info(info, d, episode):
+    sib = dict(info)
+    for key in ('_list_pending', 'tmdb_season', 'tmdb_episode'):
+        sib.pop(key, None)
+    sib['season'], sib['episode'] = str(d['season']), str(episode)
+    return sib
+
+
+def _double_file_rows(info, found, quick=False):
+    """The engine's rows for a file of several episodes: the rows of its other
+    episodes made for this very file are added, and every row made for it goes
+    first. Nothing is removed."""
+    d = _double_file(info)
+    if not d:
+        return found
+    try:
+        from . import double_part, subs_engine_bridge
+        rows = list(found or [])
+        links = set(r.get('link') for r in rows)
+
+        def _same(r):
+            payload = _decode_link(r.get('link') or '') or {}
+            return (str(payload.get('source') or '').lower(),
+                    str(r.get('language') or '').lower(),
+                    _row_release(r).lower())
+        listed = set(_same(r) for r in rows)
+        added = 0
+        for episode in range(d['first'], d['last'] + 1):
+            if episode == d['episode']:
+                continue
+            sib = _double_sibling_info(info, d, episode)
+            try:
+                # a provider of the search just made may still run, and until
+                # it ends the engine refuses a search (arabic_gender's note)
+                if not quick and subs_engine_bridge.providers_busy():
+                    subs_engine_bridge.wait_for_providers(12)
+                more = subs_engine_bridge.search(
+                    sib, modal_progress=False, cache_only=quick) or []
+            except Exception as e:
+                kodi_utils.log('double file: search of E{0:02d} failed: '
+                               '{1}'.format(episode, e), level='WARNING')
+                more = []
+            for r in more:
+                # Ktuvit lists a subtitle made for the file under both of its
+                # episodes: one row of a provider's release is enough
+                if r.get('link') in links or _same(r) in listed:
+                    continue
+                if double_part.fits(_row_release(r), d):
+                    r['_double_sibling'] = True
+                    rows.append(r)
+                    links.add(r.get('link'))
+                    listed.add(_same(r))
+                    added += 1
+        fit = [r for r in rows if double_part.fits(_row_release(r), d)]
+        rest = [r for r in rows if not double_part.fits(_row_release(r), d)]
+        kodi_utils.log(
+            'double file E{0:02d}-E{1:02d} (E{2:02d} plays, {3}): {4} '
+            'subtitle(s) made for the file, {5} of them from its other '
+            'episodes'.format(d['first'], d['last'], d['episode'],
+                              d.get('source'), len(fit), added),
+            level='INFO')
+        return fit + rest
+    except Exception as e:
+        kodi_utils.log('double file rows skipped: {0}'.format(e),
+                       level='WARNING')
+        return found
+
+
+def _double_file_pool(info, variants):
+    """The community pool's copies of the file's other episodes made for this
+    very file, added to this episode's."""
+    d = _double_file(info)
+    if not d or pool is None:
+        return variants
+    try:
+        from . import double_part
+        out = list(variants or [])
+        seen = set(v.get('hash') for v in out)
+        for episode in range(d['first'], d['last'] + 1):
+            if episode == d['episode']:
+                continue
+            try:
+                more = pool.lookup(_double_sibling_info(info, d, episode)) or []
+            except Exception:
+                more = []
+            for v in more:
+                if (v.get('hash') not in seen
+                        and double_part.fits(v.get('release') or '', d)):
+                    out.append(v)
+                    seen.add(v.get('hash'))
+        return out
+    except Exception:
+        return variants
+
+
+def _double_sibling_text(info, d, episode, release):
+    """(text, release) of the Hebrew subtitle of another episode of the file,
+    of the same subtitle release as the one delivered
+    ("...S01E01.720p.HDTV.x264-BiA" beside "...S01E02..."), from the search
+    already made for that episode -- never a new search here. ('', '') when
+    there is none."""
+    try:
+        from . import double_part, subs_engine_bridge
+        want = double_part.family(release, d['season'])
+        if not want:
+            return '', ''
+        rows = subs_engine_bridge.search(
+            _double_sibling_info(info, d, episode), modal_progress=False,
+            cache_only=True) or []
+        for r in rows:
+            if r.get('_engine_kind', 'human_he') != 'human_he':
+                continue
+            rel = _row_release(r)
+            if double_part.family(rel, d['season']) != want:
+                continue
+            payload = _decode_link(r.get('link') or '') or {}
+            if payload.get('type') != 'engine' or payload.get('embedded'):
+                continue
+            got = subs_engine_bridge.download(payload, for_delivery=True)
+            if got and os.path.isfile(got):
+                with open(got, 'rb') as f:
+                    return f.read().decode('utf-8-sig', 'replace'), rel
+    except Exception as e:
+        kodi_utils.log('double file: E{0:02d} not joined: {1}'.format(
+            episode, e), level='INFO')
+    return '', ''
+
+
+def _double_target(info, release, wait=0.0):
+    """(d, episode) when the subtitle of release `release` names one episode of
+    the file of several episodes that plays, and the file's parts are known;
+    else None (a subtitle made for the file, a name that says nothing)."""
+    from . import double_part
+    d = _double_file(info, wait=wait)
+    if not d or not d.get('parts') or double_part.fits(release, d):
+        return None
+    got = double_part.episodes(release, d['season'])
+    if not got or got[0] != got[1] or not d['first'] <= got[0] <= d['last']:
+        return None
+    return d, got[0]
+
+
+def _double_file_progressive(info, callback):
+    """The progressive deliveries of an AI job (the source's preview, each
+    translated chunk) put at the episode's part like its final file -- each
+    payload names the job's release."""
+    def placed(phase, payload):
+        try:
+            key = {'first_ready': 'fallback_text',
+                   'chunk_ready': 'merged_text'}.get(phase)
+            text = payload.get(key) if key and isinstance(payload, dict) else ''
+            if text:
+                target = _double_target(info, payload.get('release') or '')
+                if target:
+                    from . import double_part
+                    d, episode = target
+                    moved = double_part.place(
+                        text, d['parts'][episode - d['first']][0])
+                    if moved:
+                        payload = dict(payload)
+                        payload[key] = moved
+        except Exception:
+            pass
+        return callback(phase, payload)
+    return placed
+
+
+def _double_file_delivery(info, path, release):
+    """(path, made): a single episode's subtitle delivered while a file of
+    several episodes plays is put at the episode's part of the file and joined
+    with the file's other episodes of the same release; a copy is written (the
+    source and cache files are never changed). A subtitle made for the file,
+    one whose name says nothing, or no part known: (path, False)."""
+    try:
+        from . import double_part
+        target = _double_target(info, release, wait=10.0)
+        if not target:
+            return path, False
+        d, episode = target
+        with open(path, 'rb') as f:
+            text = f.read().decode('utf-8-sig', 'replace')
+        parts = d['parts']
+        pieces = [(text,) + tuple(parts[episode - d['first']])]
+        joined = []
+        for other in range(d['first'], d['last'] + 1):
+            if other == episode:
+                continue
+            other_text, other_release = _double_sibling_text(
+                info, d, other, release)
+            if other_text and double_part.cues(other_text):
+                pieces.append((other_text,) + tuple(parts[other - d['first']]))
+                joined.append('E%02d (%s)' % (other, other_release))
+        made = double_part.join(pieces)
+        if not made:
+            return path, False
+        import hashlib as _hdbl
+        sid = _hdbl.sha1(made.encode('utf-8')).hexdigest()[:16]
+        out = os.path.join(kodi_utils.cache_dir(), 'double_{0}.he.srt'.format(sid))
+        tmp = out + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.write(made)
+        os.replace(tmp, out)
+        a, b = parts[episode - d['first']]
+        kodi_utils.log(
+            'double file E{0:02d}-E{1:02d}: the subtitle of E{2:02d} ({3}) '
+            'put at {4:.0f}s..{5:.0f}s (by {6}){7}'.format(
+                d['first'], d['last'], episode, release, a, b,
+                d.get('cut') or '?',
+                ', joined with ' + ', '.join(joined)
+                if joined else ', nothing to join'), level='INFO')
+        return out, True
+    except Exception as e:
+        kodi_utils.log('double file delivery skipped: {0}'.format(e),
+                       level='WARNING')
+        return path, False
+
+
 def list_candidates(info, modal_progress=True, quick=False):
     """Build the list Kodi's subtitle dialog will render.
 
@@ -1221,6 +1482,7 @@ def list_candidates(info, modal_progress=True, quick=False):
             if _found is None:
                 info['_list_pending'] = True
                 _found = []
+            _found = _double_file_rows(info, _found, quick=quick)
             for c in _found:
                 k = c.get('_engine_kind', 'human_he')
                 if k == 'human_he':
@@ -1273,6 +1535,8 @@ def list_candidates(info, modal_progress=True, quick=False):
             if pool is not None and pool.share_enabled():
                 _kt = 0
                 for c in engine_human:
+                    if c.get('_double_sibling'):
+                        continue      # another episode's (the file's first)
                     pl = _decode_link(c.get('link') or '') or {}
                     if (pl.get('type') == 'engine' and not pl.get('embedded')
                             and (pl.get('source') or '').strip().lower()
@@ -1301,6 +1565,7 @@ def list_candidates(info, modal_progress=True, quick=False):
         return _AI_SOURCE_ORDER.get(code, 50)
 
     def _clean(c):
+        c.pop('_double_sibling', None)
         c.pop('_engine_kind', None)
         c.pop('_pct', None)
         c.pop('_is_mt', None)
@@ -1356,6 +1621,7 @@ def list_candidates(info, modal_progress=True, quick=False):
             _pool_variants = []
         # an embedded copy the 0.3.112 Windows bug cut is left out (above)
         _pool_variants = _without_cut_embedded(info, _pool_variants, _video_ref)
+        _pool_variants = _double_file_pool(info, _pool_variants)
 
     def _norm_rel(s):
         import re as _re_nr
@@ -1433,6 +1699,14 @@ def list_candidates(info, modal_progress=True, quick=False):
     # so a "%" would be redundant/confusing). Regular AI variants order by %.
     _ai_variants = [v for v in _pool_variants
                     if (v.get('kind') or 'ai') != 'ktuvit']
+    _double_now = _double_file(info)
+
+    def _double_fits(rel):
+        try:
+            from . import double_part
+            return bool(_double_now) and double_part.fits(rel, _double_now)
+        except Exception:
+            return False
 
     def _emb_ok(v):
         # Embedded variant -> eligible ONLY for its own (exact) source.
@@ -1455,7 +1729,10 @@ def list_candidates(info, modal_progress=True, quick=False):
         # 'en', and 'pt-BR'/'pt-PT' tie-break identically.
         src = (v.get('source_lang') or 'en').strip().lower()[:2]
         g = _gender_src_rank(src) if is_emb else 1
-        return (0 if is_emb else 1, g, -pct, src)
+        # 0.3.120: a translation made for the very file of several episodes
+        # that plays is timed to all of it -- before any single episode's
+        fits = 0 if _double_fits(rel) else 1
+        return (0 if is_emb else 1, fits, g, -pct, src)
 
     for v in sorted(_ai_variants, key=_ai_sort_key):
         if not _emb_ok(v):
@@ -6235,6 +6512,9 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
             return _progressive_cb(phase, payload)
 
         progressive_cb = _selection_bound_progressive
+        # 0.3.120: a single episode's preview and chunks, while a file of
+        # several episodes plays, at the episode's part (the reviewer)
+        progressive_cb = _double_file_progressive(info, progressive_cb)
 
     if extract_progress_cb is not None:
         _extract_progress_cb = extract_progress_cb

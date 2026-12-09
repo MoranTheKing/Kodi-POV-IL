@@ -442,6 +442,16 @@ def release_conflicts_with_episode(name, season, episode):
     except (TypeError, ValueError):
         return False
     text = str(name or '')
+    # A file of two or three episodes in a row (Strike Back's Blu-ray
+    # "S01E01-E02") holds each of them: playing episode 2, it is not another
+    # episode's (0.3.120; before, the name was dropped and with it the release).
+    try:
+        from . import double_part
+        held = double_part.span(text, expected[0])
+        if held and held[0] <= expected[1] <= held[1]:
+            return False
+    except Exception:
+        pass
     matches = (_EXPLICIT_EPISODE_RE.findall(text)
                or _CROSS_EPISODE_RE.findall(text)
                or _YEAR_EPISODE_RE.findall(text))

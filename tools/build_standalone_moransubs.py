@@ -77,7 +77,10 @@ STANDALONE_LIB_FILES = (
        "trailer_subs.py",
        # the phone's pairing through the encrypted relay (0.3.112): default.py imports it inside a try -- absent,
        # the standalone would silently keep the home-network QR (the reviewer caught it before the release)
-       "pair_relay.py"}
+       "pair_relay.py",
+       # a file of two episodes (0.3.120): kodi_utils, subsync and translate import it inside a try -- absent, the
+       # standalone would silently search and time such a file as one episode
+       "double_part.py"}
 )
 
 # default.py actions only the build has, and the helpers only they use.
