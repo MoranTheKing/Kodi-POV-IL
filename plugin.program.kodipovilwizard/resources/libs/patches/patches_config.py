@@ -328,6 +328,20 @@ PATCH_CONFIG = [
      'target_file': 'resources/lib/menus/episodes.py', 'marker': '# WIZARD_POV_EPISODE_ORDER_LABEL_v1',
      'anchor': "display = self._format_title(title, season, episode, ep_name, episode_date, unaired, ep_data_get('unwatched', False))", 'action': 'append_after',
      'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport pov_episode_order\n\tdisplay = pov_episode_order.label(display, tmdb_id, season, episode)\nexcept Exception:\n\tpass\n"},
+    # A file that holds two episodes (Wizard 0.5.76; patches/pov_double_episode.py). A viewer, Dec 2026, Strike Back
+    # season 1: every Blu-ray release names its files S01E01E02, "most were doubles", the subtitles did not fit, and
+    # episode 2's sources list the same files -- which play from episode 1. A double goes after the single episodes, or
+    # last when it starts at an earlier episode; AIOStreams' file name is kept on its source to tell. Optional.
+    {'id': 'pov_double_episode_order', 'name': "A file holding two episodes goes after the single episodes",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/modules/sources.py', 'marker': '# WIZARD_POV_DOUBLE_EPISODE_ORDER_v1',
+     'anchor': 'if self.background: self.pov_background_url = bool(results)', 'action': 'prepend_before',
+     'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport pov_double_episode\n\tpov_double_episode.order(self, results)\nexcept Exception:\n\tpass\n"},
+    {'id': 'pov_double_episode_file', 'name': "... AIOStreams' file name kept on its source",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/debrids/aiostreams.py', 'marker': '# WIZARD_POV_DOUBLE_EPISODE_FILE_v1',
+     'anchor': "'tracker': indexer.lower()", 'action': 'prepend_before',
+     'hook': "'povil_file': item_get('filename') or '',\n"},
     {'id': 'umbrella_profile_directory_guard', 'name': 'Child profile directory guard', 'addon_id': 'plugin.video.umbrella', 'enabled': True,
      'target_file': 'resources/lib/modules/control.py', 'marker': '# WIZARD_UMBRELLA_PROFILE_DIRECTORY_v1',
      'anchor': 'import xbmcvfs', 'action': 'append_after',
