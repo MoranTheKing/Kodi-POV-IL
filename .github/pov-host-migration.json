@@ -1,9 +1,9 @@
 {
   "id": "plugin.video.pov",
-  "version": "6.12.06",
-  "filename": "plugin.video.pov-6.12.06.zip",
-  "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.12.06.zip",
-  "size": 800050,
-  "sha256": "9aa79a021386af3c09b44ed38fad520bc537a39f53a6507ca6334324192816dc",
-  "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.12.06.zip"
+  "version": "6.12.08",
+  "filename": "plugin.video.pov-6.12.08.zip",
+  "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.12.08.zip",
+  "size": 799610,
+  "sha256": "b56306a8b720847d14ec746c41e2a25aed63483b452767b45bfee3a17d48f347",
+  "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.12.08.zip"
 }
