@@ -648,15 +648,55 @@ class Window(unittest.TestCase):
         props = {}
         window = types.SimpleNamespace(setProperty=props.__setitem__, clearProperty=lambda k: props.pop(k, None))
         xbmcgui = types.SimpleNamespace(Window=lambda _id: window)
+        import json
         with mock.patch.dict(sys.modules, {'xbmcgui': xbmcgui}), mock.patch.object(de, 'chapters', return_value=[]):
-            meta = stamped(2)
-            meta['tmdb_id'], meta[de.META]['season'] = 32573, 1
+            meta = meta_for(2, tmdb_id=32573, **{de.META: {'first': 1, 'last': 2, 'episode': 2, 'season': 1}})
+            de.start(meta, 0)
+            # Wizard 0.5.78: before the file's length is known, its episodes (for the subtitles' search)
+            self.assertEqual(json.loads(props[de.PROPERTY]),
+                             {'tmdb': '32573', 'season': 1, 'first': 1, 'last': 2, 'episode': 2, 'pending': 1})
             FakePlayer(meta, 5400, pos=2538).tick()
-            import json
             self.assertEqual(json.loads(props[de.PROPERTY]),
                              {'tmdb': '32573', 'season': 1, 'first': 1, 'last': 2, 'episode': 2,
-                              'start': 2700.0, 'end': 5400.0, 'total': 5400.0})
+                              'start': 2700.0, 'end': 5400.0, 'total': 5400.0,
+                              'parts': [[0.0, 2700.0], [2700.0, 5400.0]], 'cut': 'split'})
             de.unpublish()
+        self.assertNotIn(de.PROPERTY, props)
+
+    def test_every_part_is_published(self):
+        # Wizard 0.5.78: the subtitles join the file's episodes, each where its part begins -- by the same chapters
+        props = {}
+        window = types.SimpleNamespace(setProperty=props.__setitem__, clearProperty=lambda k: props.pop(k, None))
+        xbmcgui = types.SimpleNamespace(Window=lambda _id: window)
+        import json
+        marks = [0.0, 10.0, 32.0, 50.0, 66.5, 90.0]                 # 32% and 66.5%: the parts' chapters
+        with mock.patch.dict(sys.modules, {'xbmcgui': xbmcgui}), mock.patch.object(de, 'chapters', return_value=marks):
+            meta = stamped(1, last=3)
+            meta['tmdb_id'], meta[de.META]['season'] = 32573, 1
+            player = FakePlayer(meta, 8000, pos=10)
+            player.tick()
+            got = json.loads(props[de.PROPERTY])
+        self.assertEqual(got['parts'], [[0.0, 2560.0], [2560.0, 5320.0], [5320.0, 8000.0]])
+        self.assertEqual((got['start'], got['end'], got['cut']), (0.0, 2560.0, 'chapter'))
+        self.assertEqual(player.meta[de.META]['window'], (0.0, 2560.0))      # the part counted as before
+
+    def test_every_play_clears_an_earlier_part(self):
+        # a play that failed never reached its end (the reviewer): the next play of any source clears its part
+        props = {de.PROPERTY: '{"tmdb": "32573"}'}
+        window = types.SimpleNamespace(setProperty=props.__setitem__, clearProperty=lambda k: props.pop(k, None))
+        xbmcgui = types.SimpleNamespace(Window=lambda _id: window)
+        with mock.patch.dict(sys.modules, {'xbmcgui': xbmcgui}):
+            de.stamp(meta_for(2), {'name': 'Strike.Back.S01E02.720p.HDTV.x264-BiA'})
+        self.assertNotIn(de.PROPERTY, props)
+
+    def test_a_file_of_one_episode_clears_what_was_published(self):
+        props = {}
+        window = types.SimpleNamespace(setProperty=props.__setitem__, clearProperty=lambda k: props.pop(k, None))
+        xbmcgui = types.SimpleNamespace(Window=lambda _id: window)
+        with mock.patch.dict(sys.modules, {'xbmcgui': xbmcgui}), mock.patch.object(de, 'chapters', return_value=[]):
+            meta = stamped(2)
+            self.assertIn(de.PROPERTY, props)                                  # pending
+            FakePlayer(meta, 2800, pos=0.47 * 2800).tick()                     # 47 min: one episode after all
         self.assertNotIn(de.PROPERTY, props)
 
     def test_the_periodic_resume_point_is_the_episodes(self):

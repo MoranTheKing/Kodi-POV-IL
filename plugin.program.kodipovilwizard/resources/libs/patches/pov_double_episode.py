@@ -32,6 +32,11 @@ Wizard 0.5.77 -- the episode's own part of the file, when such a file plays (sta
 - a file shorter than 55% of its episodes' runtimes (each episode's from POV's season metadata, else the show's) holds
   one episode after all: played as it is;
 - the part is published for the subtitles (Window property povil.play.window) and cleared at the stop.
+
+Wizard 0.5.78 -- for MoranSubs 0.3.120, which joins the file's episodes' subtitles: the property also lists every part
+of the file ("parts", by the same chapters) and how they were found ("cut": chapter / split); before the file's length
+is known it holds the file's episodes alone ("pending": the search may start before the part is placed); a file of one
+episode after all clears it, and so does every play's stamp (a failed play never reached its end).
 """
 import json
 import re
@@ -212,6 +217,7 @@ def stamp(meta, item, link=None):
     with. Any earlier play's stamp is dropped first."""
     try:
         meta.pop(META, None)
+        unpublish()                 # Wizard 0.5.78: a play that failed may have left its part (the reviewer)
         season, episode = _searched(meta)
         if not season or not episode:
             return
@@ -264,6 +270,8 @@ def start(meta, bookmark):
         d = meta.get(META)
         if not d:
             return bookmark
+        # the subtitles may look before the part is placed: the file's episodes now, its part's times once known
+        _publish(_identity(meta, d, pending=1))
         a, b = part(d)
         try:
             resume = float(bookmark or 0)
@@ -316,6 +324,7 @@ def _place(player, d, total):
     if expected > 0 and total < SHORT * expected:
         _log('E%02d-E%02d is %d min, its episodes %d min together: one episode, played as it is' % (
             d['first'], d['last'], total // 60, expected // 60))
+        unpublish()
         try:
             if d.get('estimated'):
                 player.seekTime(0)
@@ -324,12 +333,15 @@ def _place(player, d, total):
         except Exception:
             pass
         return False
-    a, b = part(d)
     marks = chapters()
-    s_frac, s_snap = boundary(a, marks) if a > 0 else (0.0, False)
-    e_frac, e_snap = boundary(b, marks) if b < 1 else (1.0, False)
+    # every part's start, so that the subtitles can join the file's episodes (each where its part begins)
+    cuts = [(0.0, False)] + [boundary(float(k) / n, marks) for k in range(1, n)] + [(1.0, False)]
+    k = d['episode'] - d['first']
+    (s_frac, s_snap), (e_frac, e_snap) = cuts[k], cuts[k + 1]
     s, e = s_frac * total, e_frac * total
+    parts = [[round(cuts[i][0] * total, 1), round(cuts[i + 1][0] * total, 1)] for i in range(n)]
     if e - s < 60:
+        unpublish()
         return False
     # a chapter moves a started part only back, to before where it began (LEAD before the even split): a chapter after
     # it may be a scene's, not the part's (the reviewer: episode 2 the longer, a chapter at 50.8% skips its opening) --
@@ -352,10 +364,19 @@ def _place(player, d, total):
         'resumed' if d.get('resumed') else 'started' if d.get('estimated') else 'from the start', expected // 60,
         ', moved to %ds' % target if target is not None else ''))
     # which title it is too, so that a property a failed play left behind never applies to another (the reviewer)
-    _publish({'tmdb': str((player.meta or {}).get('tmdb_id') or ''), 'season': d.get('season'),
-              'first': d['first'], 'last': d['last'], 'episode': d['episode'],
-              'start': round(s, 1), 'end': round(e, 1), 'total': round(total, 1)})
+    value = _identity(player.meta or {}, d)
+    value.update({'start': round(s, 1), 'end': round(e, 1), 'total': round(total, 1), 'parts': parts,
+                  'cut': 'chapter' if any(c[1] for c in cuts) else 'split'})
+    _publish(value)
     return s, e
+
+
+def _identity(meta, d, **extra):
+    """What the published part is of: the title, the season, the file's episodes and the one asked for."""
+    value = {'tmdb': str(meta.get('tmdb_id') or ''), 'season': d.get('season'),
+             'first': d['first'], 'last': d['last'], 'episode': d['episode']}
+    value.update(extra)
+    return value
 
 
 def window(player):

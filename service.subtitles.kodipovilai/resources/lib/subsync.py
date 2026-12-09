@@ -38,6 +38,11 @@ try:
 except Exception:
     sync_align = None
 
+try:
+    from resources.lib import double_part
+except Exception:
+    double_part = None
+
 
 _VERDICT_FILE = ('special://profile/addon_data/service.subtitles.kodipovilai/'
                  'subsync_verdicts.json')
@@ -1380,6 +1385,21 @@ def _is_human_hebrew_candidate(payload):
 
 def _names_other_episode(name, info):
     try:
+        # 0.3.120: a subtitle made for a file of two or three episodes
+        # ("S01E01-E02") is timed to that whole file. It is this episode's
+        # while that very file plays (double_part), and another episode's for
+        # a later episode of it played from any other file.
+        held = double_part.span(name, (info or {}).get('season')) if double_part else None
+        if held:
+            episode = int(str((info or {}).get('episode') or '').strip())
+            if held[0] <= episode <= held[1]:
+                if double_part.fits(name, double_part.playing(info or {})):
+                    return False
+                if held[0] != episode:
+                    return True
+    except Exception:
+        pass
+    try:
         return bool(kodi_utils.release_conflicts_with_episode(
             name, (info or {}).get('season'), (info or {}).get('episode')))
     except Exception:
@@ -1488,6 +1508,10 @@ def rank_ready_candidates(info, candidates, max_candidates=4, cached_only=False)
             release_match.TIER_GROUP: 3,
             release_match.TIER_SOURCE: 2,
         }
+        try:
+            double = double_part.playing(info) if double_part else None
+        except Exception:
+            double = None
         for index, candidate in enumerate(rows):
             listed_lang = (candidate.get('language') or '').strip().lower()
             payload = _decode_link(candidate.get('link') or '') or {}
@@ -1501,6 +1525,11 @@ def rank_ready_candidates(info, candidates, max_candidates=4, cached_only=False)
             except Exception:
                 pct, tier = 0, ''
             rank = tier_rank.get(tier, 0)
+            if double and double_part.fits(rel, double):
+                # 0.3.120: made for the very file of two episodes that plays
+                # (S01E01-E02): timed to the whole file, unlike any single
+                # episode's subtitle, whatever its release score.
+                rank = 5
             if _names_other_episode(rel, info):
                 # A row explicitly naming another episode ("...2014.201...",
                 # "S02E01") is never a first choice, whatever its score.
