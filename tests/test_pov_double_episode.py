@@ -379,5 +379,411 @@ class Hooks(unittest.TestCase):
         self.assertEqual(got[0]['tracker'], 'x')
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Wizard 0.5.77: the episode's own part of the file
+
+def meta_for(episode, season=1, **more):
+    return dict({'mediatype': 'episode', 'season': season, 'episode': episode, 'duration': 2700,
+                 'search_info': {'season': season, 'episode': episode}}, **more)
+
+
+class LinkAndStamp(unittest.TestCase):
+    def test_link_name(self):
+        self.assertEqual(de.link_name('https://dl.example/d/ABC123/Strike.Back.S01E01-E02.1080p.BluRay.mkv'),
+                         'Strike.Back.S01E01-E02.1080p.BluRay.mkv')
+        self.assertEqual(de.link_name('https://x.example/file/Strike%20Back%20S01E01E02.mp4|User-Agent=x'),
+                         'Strike Back S01E01E02.mp4')
+        self.assertEqual(de.link_name(r'C:\media\Strike.Back.S01E01E02.mkv'), 'Strike.Back.S01E01E02.mkv')
+        for value in ('https://x.example/resolve?id=5', 'https://x.example/d/ABC/', None, ''):
+            self.assertEqual(de.link_name(value), '', value)
+
+    def test_the_sources_mark(self):
+        meta = meta_for(2)
+        de.stamp(meta, {'name': 'whatever', 'povil_span': [1, 2]}, 'https://x.example/d/1/file.mkv')
+        self.assertEqual(meta[de.META], {'first': 1, 'last': 2, 'episode': 2, 'season': 1, 'runtime': 0})
+
+    def test_a_pack_resolved_to_a_double_file(self):
+        # CocoScrapers' "S01E01-E02" range pack: the pack's name was not read, the resolved file's is
+        meta = meta_for(1)
+        de.stamp(meta, {'name': 'Strike.Back.S01E01-E02.1080p', 'package': 'season'},
+                 'https://x.example/d/1/Strike.Back.S01E01-E02.1080p.BluRay.x265-KONTRAST.mp4')
+        self.assertEqual(meta[de.META], {'first': 1, 'last': 2, 'episode': 1, 'season': 1, 'runtime': 0})
+
+    def test_a_single_file_drops_an_earlier_stamp(self):
+        meta = meta_for(2, **{de.META: {'first': 1, 'last': 2, 'episode': 2}})
+        de.stamp(meta, {'name': 'Strike.Back.S01E02.720p.HDTV.x264'}, 'https://x.example/d/1/Strike.Back.S01E02.mkv')
+        self.assertNotIn(de.META, meta)
+
+    def test_a_movie_or_another_episode(self):
+        movie = {'mediatype': 'movie', 'search_info': {'season': '', 'episode': ''}}
+        de.stamp(movie, {'name': 'Film.S01E01E02.mkv'}, None)
+        self.assertNotIn(de.META, movie)
+        meta = meta_for(3)
+        de.stamp(meta, {'name': 'Show.S01E01E02.mkv'}, None)
+        self.assertNotIn(de.META, meta)
+
+    def test_the_release_numbers_are_the_searched_ones(self):
+        # pov_episode_order: TMDb's S06E15 part 2 is searched (and named in files) as S06E16
+        meta = meta_for(15, season=6)
+        meta['search_info'] = {'season': 6, 'episode': 16}
+        de.stamp(meta, {'name': 'Friends.S06E15.S06E16.DVDrip.XviD-SAiNTS'}, None)
+        self.assertEqual(meta[de.META], {'first': 15, 'last': 16, 'episode': 16, 'season': 6, 'runtime': 0})
+
+
+class Start(unittest.TestCase):
+    def test_a_later_part_starts_just_before_the_middle(self):
+        meta = meta_for(2, **{de.META: {'first': 1, 'last': 2, 'episode': 2}})
+        self.assertEqual(de.start(meta, 0), '47.00')
+        self.assertTrue(meta[de.META]['estimated'])
+
+    def test_a_resume_point_is_the_episodes_own(self):
+        meta = meta_for(2, **{de.META: {'first': 1, 'last': 2, 'episode': 2}})
+        self.assertEqual(de.start(meta, '40.0'), '70.00')          # 40% of episode 2 = 70% of the file
+        meta = meta_for(1, **{de.META: {'first': 1, 'last': 2, 'episode': 1}})
+        self.assertEqual(de.start(meta, '40.0'), '20.00')          # 40% of episode 1 = 20% of the file
+
+    def test_the_first_part_starts_where_pov_says(self):
+        meta = meta_for(1, **{de.META: {'first': 1, 'last': 2, 'episode': 1}})
+        self.assertEqual(de.start(meta, 0), 0)
+        self.assertNotIn('estimated', meta[de.META])
+
+    def test_three_episodes(self):
+        meta = meta_for(3, **{de.META: {'first': 1, 'last': 3, 'episode': 3}})
+        self.assertEqual(de.start(meta, 0), '63.67')
+        meta = meta_for(2, **{de.META: {'first': 1, 'last': 3, 'episode': 2}})
+        self.assertEqual(de.start(meta, 0), '30.33')
+
+    def test_not_a_double_or_nothing_to_read(self):
+        self.assertEqual(de.start(meta_for(2), '35.5'), '35.5')
+        meta = meta_for(2, **{de.META: {'first': 1, 'last': 2, 'episode': 2}})
+        self.assertEqual(de.start(meta, 'cancel'), 'cancel')
+        self.assertEqual(de.start(None, 0), 0)
+
+
+class Boundary(unittest.TestCase):
+    def test_the_chapter_at_the_split_or_just_before(self):
+        for marks, expected in (([0.0, 23.6, 47.2, 73.6], 0.472), ([0.0, 44.5, 49.0, 55.0], 0.49),   # the nearest
+                                ([0.0, 50.9], 0.509)):                                              # up to 1% after
+            got, snapped = de.boundary(0.5, marks)
+            self.assertAlmostEqual(got, expected)
+            self.assertTrue(snapped)
+
+    def test_never_later_than_one_percent(self):
+        self.assertEqual(de.boundary(0.5, [0.0, 51.5, 60.0]), (0.5, False))
+        self.assertEqual(de.boundary(0.5, [0.0, 43.0]), (0.5, False))                    # nor 7% before
+        self.assertEqual(de.boundary(0.5, []), (0.5, False))
+
+
+class FakePlayer:
+    """POV's player as check_playback_events leaves it: the file's times, then the hook."""
+
+    def __init__(self, meta, total, pos=0.0):
+        self.meta, self._total, self._pos, self.seeks = meta, float(total), float(pos), []
+        self.intro, self.credits = (40, 95), 2600
+        self.set_resume, self.set_watched, self.media_marked = 5, 80, False
+        self.mediatype, self.tmdb_id, self.title, self.season, self.episode = 'episode', 32573, 'Strike Back', 1, 2
+
+    def getTime(self):
+        return self._pos
+
+    def getTotalTime(self):
+        return self._total
+
+    def seekTime(self, value):
+        self.seeks.append(round(value, 1))
+        self._pos = float(value)
+
+    def tick(self, pos=None):
+        if pos is not None:
+            self._pos = float(pos)
+        self.total_time, self.curr_time = self.getTotalTime(), self.getTime()
+        self.current_point = round(float(self.curr_time / self.total_time * 100), 1)
+        self.remaining_time = round(self.total_time - self.curr_time)
+        de.window(self)
+
+
+def stamped(episode, first=1, last=2, start=0):
+    meta = meta_for(episode, **{de.META: {'first': first, 'last': last, 'episode': episode}})
+    de.start(meta, start)
+    return meta
+
+
+class Window(unittest.TestCase):
+    def test_a_later_part_is_counted_from_its_chapter(self):
+        # the chapter at 47.2% is after where the part began (47%): the start is not moved forward (the reviewer),
+        # the part is counted from the chapter
+        player = FakePlayer(stamped(2), 5400, pos=0.47 * 5400)
+        with mock.patch.object(de, 'chapters', return_value=[0.0, 23.6, 47.2, 73.6]):
+            player.tick()
+        self.assertEqual(player.seeks, [])
+        self.assertEqual([round(x, 3) for x in player.meta[de.META]['window']], [2548.8, 5400.0])
+        self.assertEqual((player.curr_time, player.current_point), (0.0, 0.0))
+        self.assertEqual(player.remaining_time, round(5400 - 0.47 * 5400))       # the next episode's timing: the file's
+        player.tick(0.472 * 5400 + 0.8 * (5400 - 0.472 * 5400))
+        self.assertEqual(player.current_point, 80.0)                             # POV's watched mark: 80% of episode 2
+        self.assertAlmostEqual(player.total_time, 5400 - 0.472 * 5400)
+
+    def test_a_chapter_before_the_start_moves_it_back(self):
+        player = FakePlayer(stamped(2), 5400, pos=0.47 * 5400 + 3)
+        with mock.patch.object(de, 'chapters', return_value=[0.0, 45.5, 70.0]):
+            player.tick()
+        self.assertEqual(player.seeks, [round(0.455 * 5400, 1)])
+        self.assertEqual([round(x, 3) for x in player.meta[de.META]['window']], [2457.0, 5400.0])
+
+    def test_a_scene_chapter_after_the_split_never_skips_the_opening(self):
+        # the reviewer's case: episode 2 the longer (the part begins before 50%), a scene's chapter at 50.8%
+        player = FakePlayer(stamped(2), 5400, pos=0.47 * 5400)
+        with mock.patch.object(de, 'chapters', return_value=[46.0, 50.8]):
+            player.tick()
+        self.assertEqual(player.seeks, [])
+        self.assertEqual([round(x, 3) for x in player.meta[de.META]['window']], [2743.2, 5400.0])
+
+    def test_without_chapters_the_even_split(self):
+        player = FakePlayer(stamped(2), 5400, pos=0.47 * 5400)
+        with mock.patch.object(de, 'chapters', return_value=[]):
+            player.tick()
+            player.tick(2700 + 1350)
+        self.assertEqual(player.seeks, [])
+        self.assertEqual(player.meta[de.META]['window'], (2700.0, 5400.0))
+        self.assertEqual(player.current_point, 50.0)
+        player.tick(2000)                                                        # the viewer went back into episode 1
+        self.assertEqual((player.curr_time, player.current_point), (0.0, 0.0))
+
+    def test_the_first_part_ends_at_its_chapter(self):
+        player = FakePlayer(stamped(1), 5400, pos=0)
+        with mock.patch.object(de, 'chapters', return_value=[0.0, 12.0, 47.2, 80.0]):
+            player.tick(1000)
+        self.assertEqual(player.seeks, [])                                       # nothing to move at the start
+        self.assertEqual([round(x, 3) for x in player.meta[de.META]['window']], [0.0, 2548.8])
+        self.assertAlmostEqual(player.current_point, round(1000 / (0.472 * 5400) * 100, 1))
+        player.tick(4000)                                                        # into episode 2: episode 1 is done
+        self.assertEqual(player.current_point, 100.0)
+
+    def test_a_resumed_part_goes_to_its_place_by_the_chapter(self):
+        # 40% of episode 2 was put at 70% of the file (an even split); the chapter says the part starts at 47.2%
+        player = FakePlayer(stamped(2, start='40'), 5400, pos=0.7 * 5400)
+        with mock.patch.object(de, 'chapters', return_value=[47.2]):
+            player.tick()
+            self.assertEqual(player.seeks, [round(2548.8 + 0.4 * 2851.2, 1)])
+            player.tick(player.getTime())
+        self.assertEqual(player.current_point, 40.0)
+
+    def test_a_resumed_part_without_chapters_stays(self):
+        player = FakePlayer(stamped(2, start='40'), 5400, pos=0.7 * 5400)
+        with mock.patch.object(de, 'chapters', return_value=[]):
+            player.tick()
+        self.assertEqual(player.seeks, [])
+        self.assertEqual(player.current_point, 40.0)
+
+    def test_tmdbs_runtime_of_the_time_slot(self):
+        # TMDb says 60 minutes for 42-minute episodes: a file of two (84 minutes) is still two
+        meta = stamped(2)
+        meta['duration'] = 3600
+        player = FakePlayer(meta, 5040, pos=0.47 * 5040)
+        with mock.patch.object(de, 'chapters', return_value=[]):
+            player.tick()
+        self.assertEqual(player.meta[de.META]['window'], (2520.0, 5040.0))
+
+    def test_too_short_for_two_episodes_plays_as_it_is(self):
+        player = FakePlayer(stamped(2), 2800, pos=0.47 * 2800)                  # 47 min, its episodes 45 min each
+        with mock.patch.object(de, 'chapters', return_value=[]):
+            player.tick()
+        self.assertEqual(player.seeks, [0.0])
+        self.assertFalse(player.meta[de.META]['window'])
+        player.tick(1400)
+        self.assertEqual((player.curr_time, player.total_time, player.current_point), (1400.0, 2800.0, 50.0))
+        resumed = FakePlayer(stamped(2, start='40'), 2800, pos=0.7 * 2800)
+        with mock.patch.object(de, 'chapters', return_value=[]):
+            resumed.tick()
+        self.assertEqual(resumed.seeks, [round(0.4 * 2800, 1)])                  # its own 40%
+
+    def test_the_episodes_own_runtimes(self):
+        # the show's runtime is its largest episode's -- a 90-minute special makes two 44-minute episodes "too short"
+        meta = stamped(2)
+        meta['duration'] = 5400
+        player = FakePlayer(meta, 5280, pos=0.47 * 5280)
+        with mock.patch.object(de, 'chapters', return_value=[]):
+            player.tick()
+        self.assertFalse(player.meta[de.META]['window'])
+        meta = stamped(2)
+        meta['duration'], meta[de.META]['runtime'] = 5400, 2640 + 2700
+        player = FakePlayer(meta, 5280, pos=0.47 * 5280)
+        with mock.patch.object(de, 'chapters', return_value=[]):
+            player.tick()
+        self.assertEqual(player.meta[de.META]['window'], (2640.0, 5280.0))
+
+    def test_runtimes_from_povs_season_metadata(self):
+        episodes = [{'episode': 1, 'duration': 2640}, {'episode': 2, 'duration': 2700}, {'episode': 3, 'duration': 0}]
+        metadata = types.SimpleNamespace(season_episodes_meta=lambda season, meta, info: episodes)
+        settings = types.SimpleNamespace(metadata_user_info=lambda: {})
+        stubs = {'indexers': types.ModuleType('indexers'), 'indexers.metadata': metadata,
+                 'modules': types.ModuleType('modules'), 'modules.settings': settings}
+        with mock.patch.dict(sys.modules, stubs):
+            self.assertEqual(de.runtime(meta_for(2), 1, 2, (1, 2)), 5340.0)
+            self.assertEqual(de.runtime(meta_for(3), 1, 3, (2, 3)), 0)          # an episode without a runtime
+            other = meta_for(15, season=6)                                      # pov_episode_order's numbers
+            self.assertEqual(de.runtime(other, 6, 16, (15, 16)), 0)
+        self.assertEqual(de.runtime(meta_for(2), 1, 2, (1, 2)), 0)              # no POV around: the show's runtime
+
+    def test_no_runtime_no_length_check(self):
+        meta = stamped(2)
+        meta['duration'] = 0
+        player = FakePlayer(meta, 2800, pos=0.47 * 2800)
+        with mock.patch.object(de, 'chapters', return_value=[]):
+            player.tick()
+        self.assertEqual(player.meta[de.META]['window'], (1400.0, 2800.0))
+
+    def test_a_single_file_is_untouched(self):
+        player = FakePlayer(meta_for(2), 2700, pos=900)
+        player.tick()
+        self.assertEqual((player.curr_time, player.total_time, player.current_point), (900.0, 2700.0, 33.3))
+
+    def test_no_length_yet(self):
+        player = FakePlayer(stamped(2), 0, pos=0)            # the hook must not divide by a zero length
+        player.total_time, player.curr_time, player.current_point = 0, 0, 0
+        de.window(player)
+        self.assertNotIn('window', player.meta[de.META])
+
+    def test_the_part_is_published_and_cleared(self):
+        props = {}
+        window = types.SimpleNamespace(setProperty=props.__setitem__, clearProperty=lambda k: props.pop(k, None))
+        xbmcgui = types.SimpleNamespace(Window=lambda _id: window)
+        with mock.patch.dict(sys.modules, {'xbmcgui': xbmcgui}), mock.patch.object(de, 'chapters', return_value=[]):
+            meta = stamped(2)
+            meta['tmdb_id'], meta[de.META]['season'] = 32573, 1
+            FakePlayer(meta, 5400, pos=2538).tick()
+            import json
+            self.assertEqual(json.loads(props[de.PROPERTY]),
+                             {'tmdb': '32573', 'season': 1, 'first': 1, 'last': 2, 'episode': 2,
+                              'start': 2700.0, 'end': 5400.0, 'total': 5400.0})
+            de.unpublish()
+        self.assertNotIn(de.PROPERTY, props)
+
+    def test_the_periodic_resume_point_is_the_episodes(self):
+        periodic = load('pov_periodic_bookmark')
+        saved = []
+        ws = types.SimpleNamespace(set_bookmark=lambda *a, **k: saved.append(a))
+        settings = types.SimpleNamespace(watched_indicators=lambda: 0)
+        player = FakePlayer(stamped(2), 5400, pos=2538)
+        with mock.patch.object(de, 'chapters', return_value=[]):
+            player.tick()
+            player._povil_saved_at, player._povil_saved_time = -10 ** 9, None
+            player.tick(2700 + 900)
+            periodic.tick(player, ws, settings)
+        self.assertEqual(saved, [('episode', 32573, 900.0, 2700.0, 'Strike Back', 1, 2)])
+
+
+class Segments(unittest.TestCase):
+    def test_introdb_times_of_the_single_episode(self):
+        later = FakePlayer(stamped(2), 5400)
+        de.segments(later)
+        self.assertEqual((later.intro, later.credits), (None, None))
+        first = FakePlayer(stamped(1), 5400)
+        de.segments(first)
+        self.assertEqual((first.intro, first.credits), ((40, 95), None))
+        single = FakePlayer(meta_for(2), 2700)
+        de.segments(single)
+        self.assertEqual((single.intro, single.credits), ((40, 95), 2600))
+
+
+# POV 6.12.04 / 6.12.06 modules/player.py, the lines the hooks stand by (both versions alike)
+PLAYER = '''class POVPlayer:
+\tdef run(self, url, filename, meta, progress_media=None):
+\t\ttry:
+\t\t\tself.meta = meta
+\t\t\tbookmark = self.check_bookmarks()
+\t\t\tif bookmark == 'cancel': return progress_media() if callable(progress_media) else None
+\t\t\tself.meta.update({'url': url, 'bookmark': bookmark})
+\t\t\tlistitem = self.make_listitem()
+\t\t\tlistitem.setProperty('StartPercent', str(bookmark))
+\t\t\tself.play(listitem)
+\t\t\tkodi_utils.clear_local_bookmarks()
+\t\texcept: pass
+
+\tdef check_playback_events(self):
+\t\ttry:
+\t\t\tself.total_time, self.curr_time = self.getTotalTime(), self.getTime()
+\t\t\tself.current_point = round(float(self.curr_time/self.total_time * 100), 1)
+\t\t\tself.remaining_time = round(self.total_time - self.curr_time)
+\t\t\tif not self.subs_searched:
+\t\t\t\tself.exec_task('subtitles')
+\t\texcept: pass
+
+\tdef episode_handler(self):
+\t\tself.intro, self.credits = SegmentScraper(self.imdb_id, self.season, self.episode).run()
+\t\tif self.intro is not None and self.skip_intro_enabled:
+\t\t\tself.exec_task('skip_intro')
+'''
+PLAY_FILE = '''def play_file(self, item, link, POVPlayer, progress_media):
+\tif True:
+\t\treturn POVPlayer().run(link, item.get('name'), self.meta, progress_media)
+'''
+
+
+class PlayerHooks(unittest.TestCase):
+    IDS = ('pov_double_episode_start', 'pov_double_episode_window', 'pov_double_episode_segments',
+           'pov_double_episode_unpublish', 'pov_periodic_bookmark')
+
+    def patched(self):
+        e, cfg = engine(), config()
+        text = PLAYER
+        for pid in self.IDS:
+            text, _changed, status = e._apply_single_patch(text, dict(cfg[pid]), '\n')
+            self.assertEqual(status, 'applied', pid)
+        compile(text, 'player', 'exec')
+        return text
+
+    def test_the_hooks_stand_where_they_must(self):
+        text = self.patched()
+        self.assertLess(text.index('pov_double_episode.start(self.meta, bookmark)'),
+                        text.index("listitem.setProperty('StartPercent', str(bookmark))"))
+        # the part's times before the Wizard's periodic resume point reads them, after the remaining time
+        self.assertLess(text.index('self.remaining_time = round('), text.index('pov_double_episode.window(self)'))
+        self.assertLess(text.index('pov_double_episode.window(self)'), text.index('self._povil_periodic(self, ws, settings)'))
+        self.assertLess(text.index('.run()\n'), text.index('pov_double_episode.segments(self)'))
+        self.assertLess(text.index('pov_double_episode.segments(self)'), text.index('if self.intro is not None'))
+        self.assertLess(text.index('kodi_utils.clear_local_bookmarks()'), text.index('pov_double_episode.unpublish()'))
+        for pid in self.IDS[:4]:
+            self.assertTrue(config()[pid]['optional'], pid)
+
+    def test_the_player_starts_a_later_part_in_the_middle(self):
+        text = self.patched()
+        listitem = types.SimpleNamespace(props={})
+        listitem.setProperty = listitem.props.__setitem__
+        scope = {'kodi_utils': types.SimpleNamespace(clear_local_bookmarks=lambda: None)}
+        stubs = {'pov_double_episode': de, 'xbmcvfs': types.SimpleNamespace(translatePath=lambda value: '')}
+        with mock.patch.dict(sys.modules, stubs), mock.patch.object(sys, 'path', list(sys.path)):
+            exec(text, scope)
+            cls = scope['POVPlayer']
+            for meta, bookmark, expected in ((stamped(2), 0, '47.00'), (stamped(2), '40', '70.00'),
+                                             (meta_for(2), '35', '35'), (stamped(1), 0, '0')):
+                meta[de.META].pop('estimated', None) if de.META in meta else None
+                player = cls()
+                player.check_bookmarks = lambda b=bookmark: b
+                player.make_listitem = lambda: listitem
+                player.play = lambda item: None
+                player.run('https://x.example/f.mkv', 'f', meta)
+                self.assertEqual(listitem.props['StartPercent'], expected, (meta.get(de.META), bookmark))
+
+    def test_the_stamp_before_povs_player(self):
+        e, cfg = engine(), config()
+        text, _changed, status = e._apply_single_patch(PLAY_FILE, dict(cfg['pov_double_episode_stamp']), '\n')
+        self.assertEqual(status, 'applied')
+        self.assertLess(text.index('pov_double_episode.stamp(self.meta, item, link)'), text.index('return POVPlayer()'))
+        older = PLAY_FILE.replace("item.get('name'), ", '')
+        text, _changed, status = e._apply_single_patch(older, dict(cfg['pov_double_episode_stamp']), '\n')
+        self.assertEqual(status, 'applied')
+        scope = {}
+        with mock.patch.dict(sys.modules, {'pov_double_episode': de,
+                                           'xbmcvfs': types.SimpleNamespace(translatePath=lambda value: '')}), \
+                mock.patch.object(sys, 'path', list(sys.path)):
+            exec(text, scope)
+            owner = types.SimpleNamespace(meta=meta_for(2))
+            got = scope['play_file'](owner, {'name': 'x', 'povil_span': [1, 2]}, 'https://x.example/f.mkv',
+                                     lambda: types.SimpleNamespace(run=lambda *a: 'played'), None)
+        self.assertEqual(got, 'played')
+        self.assertEqual(owner.meta[de.META], {'first': 1, 'last': 2, 'episode': 2, 'season': 1, 'runtime': 0})
+
+
 if __name__ == '__main__':
     unittest.main()
