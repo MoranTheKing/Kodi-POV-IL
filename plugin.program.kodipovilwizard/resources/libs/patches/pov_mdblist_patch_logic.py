@@ -394,10 +394,14 @@ def scrobble_stop_if_watched(action, key, media, media_id, season, episode):
 def merge_collection_to_watchlist(original_list, mediatype):
     """Mutates original_list directly by reference to attach unified collection outputs."""
     try:
-        from indexers.mdblist_api import mdbl_collection_watchlist_items
+        # Its patch (mdblist_api_merge_collection) is disabled. POV 6.12.07 renamed the reader to
+        # mdbl_fetch_collection_watchlist: either name, so that no POV is asked for a name it lacks.
+        from indexers import mdblist_api
+        fetch = (getattr(mdblist_api, 'mdbl_fetch_collection_watchlist', None)
+                 or getattr(mdblist_api, 'mdbl_collection_watchlist_items'))
         mk = 'movie' if mediatype in ('movie', 'movies') else 'show'
         seen = set(i.get('id') for i in original_list)
-        coll = mdbl_collection_watchlist_items('mdbl_collection', 'sync/collection')[mediatype]
+        coll = fetch('mdbl_collection', 'sync/collection')[mediatype]
         for ci in coll:
             o = ci.get(mk) or {}
             ids = o.get('ids') or {}
