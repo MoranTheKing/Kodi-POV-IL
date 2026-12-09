@@ -432,6 +432,10 @@ POV = {
         "\t\tfor i in ('custom_title', 'custom_year', 'custom_season', 'custom_episode'):\n"
         "\t\t\tif getattr(source, i, False): meta[i] = getattr(source, i, '')\n"
         "\t\texpiry_times = get_cache_expiry(source.mediatype, meta, source.season)\n"
+        "\t\tsearch_info = {'total_seasons': meta.get('total_seasons', ''), 'season': source.season}\n"
+        "\t\tmeta.update({\n"
+        "\t\t\t'search_info': search_info, 'mediatype': source.mediatype,\n"
+        "\t\t})\n"
         "\t\treturn meta\n"),
     'resources/lib/modules/player.py': (
         "class POVPlayer:\n"
@@ -490,7 +494,7 @@ class Hooks(unittest.TestCase):
     def test_every_hook_lands_on_pov_6_12_04_and_compiles(self):
         entries = [e for e in runpy.run_path(str(PATCHES / 'patches_config.py'))['PATCH_CONFIG']
                    if e['id'].startswith('pov_episode_order')]
-        self.assertEqual(len(entries), 12)
+        self.assertEqual(len(entries), 13)    # 0.5.83: total_seasons
         self.assertTrue(all(e['optional'] and e['addon_id'] == 'plugin.video.pov' for e in entries))
         temp = Path(tempfile.mkdtemp(prefix='episode-order-'))
         for rel, body in POV.items():
@@ -513,7 +517,7 @@ class Hooks(unittest.TestCase):
                     return str(temp), str(temp / filename)
 
             first = Engine(entries).run()
-        self.assertEqual((first['applied'], first['anchor_missing']), (12, 0), first)
+        self.assertEqual((first['applied'], first['anchor_missing']), (13, 0), first)
         text = {rel: (temp / rel).read_text(encoding='utf-8') for rel in POV}
         for rel, t in text.items():
             compile(t, rel, 'exec')

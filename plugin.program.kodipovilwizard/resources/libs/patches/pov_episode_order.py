@@ -20,6 +20,12 @@ aligned with TVmaze's -- the aired order -- by air date; a season that does not 
   0.5.72), and it is the number "הפרק הבא" and the player show.
 * The subtitles: MoranSubs searches by the playing item's season and episode (TMDb's); the release numbers are
   published for it in RELEASE_PROPERTY while the episode plays.
+
+Wizard 0.5.83 -- seasons TMDb cut otherwise (season_order.json, tools/season_order_build.py). A viewer, Dec 2026: "why
+is there no Lupin season 4 in POV? Stremio has it": TMDb's S1 = Netflix's Parts 1+2, S2 = Part 3, S3 = Part 4; IMDb,
+Torrentio and the files: four seasons, so TMDb's S03E01 was searched as Part 3's S03E01. Such an episode has ONE
+release number in another season (TMDb's S03E01 -> S04E01): searched by it, as above, and published for MoranSubs;
+nothing else changes (no parts, TMDb's identity). Umbrella searches by the same numbers (umbrella_release.py).
 """
 import json
 import os
@@ -59,16 +65,58 @@ def table(path=None):
     return _table
 
 
-def release(tmdb_id, season, episode, data=None):
-    """The release numbers [(season, episode), ...] of TMDb's episode when they differ from its own, else None."""
+def release(tmdb_id, season, episode, data=None, moved=None):
+    """The release numbers [(season, episode), ...] of TMDb's episode when they differ from its own, else None: the
+    two-part table (episode_order.json, the same season), else the season table (season_order.json, Wizard 0.5.83:
+    TMDb cut the seasons otherwise -- Lupin's TMDb S03E01 is the files' S04E01)."""
     data = table() if data is None else data
     try:
         rel = data[str(int(tmdb_id))][str(int(season))][str(int(episode))]
     except (KeyError, TypeError, ValueError):
+        rel = None
+    if isinstance(rel, list) and rel:
+        return [(int(season), int(e)) for e in rel]
+    moved = seasons() if moved is None else moved
+    try:
+        rel = moved[str(int(tmdb_id))][str(int(season))][str(int(episode))]
+        return [(int(rel[0]), int(rel[1]))]
+    except (KeyError, TypeError, ValueError, IndexError):
         return None
-    if not isinstance(rel, list) or not rel:
-        return None
-    return [(int(season), int(e)) for e in rel]
+
+
+SEASONS = os.path.join(HERE, 'season_order.json')
+_seasons = None
+
+
+def total_seasons(tmdb_id, total, season=None):
+    """sources.MetaBuilder.build, the search's total_seasons (the scrapers read show packs -- "S01-S04" -- up to it and
+    POV keeps a show pack only when its last season reaches the season searched): the release's last season for a
+    series of season_order.json (Lupin: 4, TMDb says 3 -- the reviewer, 0.5.83), else as it was."""
+    try:
+        moved = seasons().get(str(int(tmdb_id)))
+        if not moved or not _int(season):          # a film (no season) of the same TMDb number: left as it was
+            return total
+        last = max(int(r[0]) for s in moved.values() for r in s.values())
+        return max(_int(total) or 0, last, _int(season) or 0)
+    except Exception:
+        return total
+
+
+def seasons(path=None):
+    """{tmdb_id: {season: {episode: [release season, release episode]}}} of season_order.json (tools/
+    season_order_build.py: TMDb's aired episodes paired in order with IMDb's -- Cinemeta, the numbers Torrentio,
+    Comet and AIOStreams look up by -- by air date, kept when the files are named by IMDb's numbers)."""
+    global _seasons
+    if path is not None:
+        try:
+            with open(path, encoding='utf-8') as f:
+                data = json.load(f)
+            return data.get('shows', {}) if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+    if _seasons is None:
+        _seasons = seasons(SEASONS)
+    return _seasons
 
 
 # ------------------------------------------------------------------------------------------- parts under way --
@@ -146,6 +194,8 @@ def apply(source):
         asked = _int(source.params.get(PART_PARAM))
         if asked is not None and 1 <= asked <= len(rel):
             part = asked
+        elif len(rel) == 1:
+            part = 1                     # one release number (season_order.json, a shifted episode): no parts state
         else:
             part = current_part(source.tmdb_id, source.season, source.episode, len(rel))
         source.custom_season, source.custom_episode = rel[part - 1]
