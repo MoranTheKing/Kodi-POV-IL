@@ -393,11 +393,27 @@ def umbrella_pick(ids, items):
         if rhash:
             for item in candidates:
                 if _norm(item.get('hash')) == rhash:
+                    # a file that starts at an earlier episode than the one asked for (S01E01E02 for episode 2)
+                    # plays the episode before: not played unasked (umbrella_double_episode, Wizard 0.5.81)
+                    if _starts_earlier(item, ids):
+                        return None
                     return [item]
         return None
     except Exception as e:
         _log('Umbrella pick error: ' + str(e), xbmc.LOGWARNING)
         return None
+
+
+def _starts_earlier(item, ids):
+    """Does the source's file start at an episode before the one asked for (pov_double_episode's mark, or its
+    name read the same way)?"""
+    try:
+        if (item.get('povil_double') or 0) == 2:
+            return True
+        import pov_double_episode
+        return pov_double_episode.rank(item, int(ids.get('season')), int(ids.get('episode')))[0] == 2
+    except Exception:
+        return False
 
 
 def umbrella_published(item, url):
