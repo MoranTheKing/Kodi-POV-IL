@@ -255,6 +255,10 @@ def run_reorder(sources_self, results):
         idx = _match_index(results, rec)
         if idx is None:
             return False
+        # A file that starts at an earlier episode than the one asked for (pov_double_episode, Wizard 0.5.76:
+        # S01E01E02 for episode 2) is not put first: it plays the episode before, and its place is the list's end.
+        if (results[idx].get('povil_double') or 0) == 2:
+            return False
 
         # For should_play(): the very release that was played (the same torrent), or only one like it
         # (same quality from the same scraper)? The second is worth the first row, not a play unasked.

@@ -34,10 +34,17 @@ def run(local_vars):
             new_results.append(it)
 
         self_obj.results[:] = new_results
-        # Sort keeping pinned items top, then quality, then size reversed
+        # Sort keeping pinned items top, then quality, then size reversed -- a file that holds two episodes
+        # (pov_double_episode, Wizard 0.5.76: S01E01E02) after the single episodes, or last when it starts at an
+        # earlier episode than the one asked for. Every other source keeps the order it had.
+        try:
+            import pov_double_episode
+            double = pov_double_episode.sort_key
+        except Exception:
+            double = lambda _item, quality: (0, quality, 0)
         self_obj.results.sort(key=lambda i: (
-            0, 0, 0.0) if i.get('_pin_top') else (
-            1, rank.get((i.get('quality') or 'SD').upper(), 3), -float(i.get('size') or 0)
+            0, (0, 0, 0), 0.0) if i.get('_pin_top') else (
+            1, double(i, rank.get((i.get('quality') or 'SD').upper(), 3)), -float(i.get('size') or 0)
         ))
 
     except Exception as e:
