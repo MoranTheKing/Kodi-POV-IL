@@ -103,13 +103,18 @@ def span(name, season):
 
 def file_name(item):
     """The name of the file a source plays, when the source says it: AIOStreams' file name, else the source's own
-    name unless the source is a pack (its name is the pack's)."""
+    name unless the source is a pack (its name is the pack's) -- a "pack" named like a video file is a torrent of that
+    one file (Wizard 0.5.81: Comet in Umbrella lists "Strike.Back.S01E01-E02.1080p.BluRay.x264.rus.eng.mkv" as a pack
+    of S01E01-E02, and it plays from episode 1 for episode 2)."""
     try:
         own = item.get('povil_file')
         if own:
             return str(own)
+        name = str(item.get('name') or '')
         if str(item.get('package') or 'false').strip().lower() in ('false', 'none', '0', ''):
-            return str(item.get('name') or '')
+            return name
+        if _VIDEO.search(name.strip()):
+            return name
     except Exception:
         pass
     return ''
@@ -136,13 +141,13 @@ def label(sp):
     return '[B]E%02d-E%02d[/B]' % (sp[0], sp[1])
 
 
-def _mark(item, value, sp):
+def _mark(item, value, sp, key='extraInfo'):
     item['povil_double'] = value
     item['povil_span'] = [sp[0], sp[1]]
     tag = label(sp)
-    info = str(item.get('extraInfo') or '')
+    info = str(item.get(key) or '')
     if not info.startswith(tag):
-        item['extraInfo'] = tag + (' | ' + info if info else '')
+        item[key] = tag + (' | ' + info if info else '')
 
 
 def order(source, results):
@@ -155,31 +160,36 @@ def order(source, results):
         episode = getattr(source, 'custom_episode', None) or getattr(source, 'episode', None)
         if not season or not episode:
             return
-        season, episode = int(season), int(episode)
-        singles, here, earlier = [], [], []
-        for item in results:
-            value, sp = rank(item, season, episode)
-            if value:
-                _mark(item, value, sp)
-            (singles, here, earlier)[value].append(item)
-        if not here and not earlier:
-            return
-        # each file that starts here goes right after the last single episode as good as it is (720p at the least);
-        # its quality is counted as 720p or SD, so two places are all there are (one pass over the list, not one per file)
-        last = {HD: -1, 3: -1}
-        for index, single in enumerate(singles):
-            q = quality_rank(single)
-            for eff in last:
-                if q <= eff:
-                    last[eff] = index
-        keyed = [(2 * index, item) for index, item in enumerate(singles)]
-        keyed.extend((2 * last[max(quality_rank(item), HD)] + 1, item) for item in here)
-        keyed.sort(key=lambda pair: pair[0])
-        results[:] = [item for _key, item in keyed] + earlier
-        _log('S%02dE%02d: %d single, %d starting here, %d starting earlier' % (
-            season, episode, len(singles), len(here), len(earlier)))
+        arrange(results, int(season), int(episode))
     except Exception as exc:
         _log('order failed: %s' % exc)
+
+
+def arrange(results, season, episode, key='extraInfo'):
+    """order()'s work on a list of sources for S<season>E<episode>, in place; `key`: the source's info line (Umbrella
+    calls it 'info', umbrella_double_episode)."""
+    singles, here, earlier = [], [], []
+    for item in results:
+        value, sp = rank(item, season, episode)
+        if value:
+            _mark(item, value, sp, key)
+        (singles, here, earlier)[value].append(item)
+    if not here and not earlier:
+        return
+    # each file that starts here goes right after the last single episode as good as it is (720p at the least);
+    # its quality is counted as 720p or SD, so two places are all there are (one pass over the list, not one per file)
+    last = {HD: -1, 3: -1}
+    for index, single in enumerate(singles):
+        q = quality_rank(single)
+        for eff in last:
+            if q <= eff:
+                last[eff] = index
+    keyed = [(2 * index, item) for index, item in enumerate(singles)]
+    keyed.extend((2 * last[max(quality_rank(item), HD)] + 1, item) for item in here)
+    keyed.sort(key=lambda pair: pair[0])
+    results[:] = [item for _key, item in keyed] + earlier
+    _log('S%02dE%02d: %d single, %d starting here, %d starting earlier' % (
+        season, episode, len(singles), len(here), len(earlier)))
 
 
 def sort_key(item, quality):

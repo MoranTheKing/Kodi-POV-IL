@@ -111,6 +111,12 @@ class FileName(unittest.TestCase):
         self.assertEqual(de.rank(pack, 3, 2), (0, None))
         self.assertEqual(de.rank(dict(pack, package='show'), 3, 1), (0, None))
 
+    def test_a_pack_named_like_a_video_file_is_that_file(self):
+        # Wizard 0.5.81, QA in Umbrella: Comet lists a torrent of one file as a pack of its episodes
+        one = {'name': 'Strike.Back.S01E01-E02.1080p.BluRay.x264.rus.eng.mkv', 'package': 'season'}
+        self.assertEqual((de.rank(one, 1, 1), de.rank(one, 1, 2)), ((1, (1, 2)), (2, (1, 2))))
+        self.assertEqual(de.rank(dict(one, name='Strike.Back.S01E01-E02.1080p.BluRay.x264-QA'), 1, 2), (0, None))
+
     def test_a_single_files_name(self):
         for package in (None, 'false', False, ''):
             item = {'name': 'Strike.Back.S01E01E02.720p.BluRay.x264.700MB-Pahe.in.mkv'}
