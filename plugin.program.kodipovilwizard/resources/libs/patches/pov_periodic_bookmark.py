@@ -37,12 +37,18 @@ def tick(player, ws, settings, clock=time.monotonic):
         if player.curr_time == player._povil_saved_time:
             return                  # paused: the place did not move
         player._povil_saved_time = player.curr_time
-        if indicators in (1, 2):
-            send = ws.mdbl_progress if indicators == 2 else ws.trakt_progress
-            percent = round((float(player.curr_time) - 5) / float(player.total_time) * 100, 1)
-            send('set_progress', player.mediatype, player.tmdb_id, percent, player.season, player.episode, refresh=False)
-        else:
-            ws.set_bookmark(player.mediatype, player.tmdb_id, player.curr_time, player.total_time, player.title,
-                            player.season, player.episode, refresh='false')
+        save(player, ws, indicators)
     except Exception:
         pass
+
+
+def save(player, ws, indicators):
+    """The place now, into POV's own resume points or Trakt / MDBList (`indicators`: POV's watched_indicators) --
+    from tick(), and for the part of a file of two episodes the play left mid-way (pov_double_episode)."""
+    if indicators in (1, 2):
+        send = ws.mdbl_progress if indicators == 2 else ws.trakt_progress
+        percent = round((float(player.curr_time) - 5) / float(player.total_time) * 100, 1)
+        send('set_progress', player.mediatype, player.tmdb_id, percent, player.season, player.episode, refresh=False)
+    else:
+        ws.set_bookmark(player.mediatype, player.tmdb_id, player.curr_time, player.total_time, player.title,
+                        player.season, player.episode, refresh='false')

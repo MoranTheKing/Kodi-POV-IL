@@ -25,6 +25,15 @@ def load(name, modules=None):
 
 
 de = load('pov_double_episode')
+NO_TABLE = types.SimpleNamespace(release=lambda tmdb_id, season, episode: None)
+
+
+def table(entries=None):
+    """pov_episode_order as stamp() imports it: release numbers for {(season, episode)} only."""
+    entries = entries or {}
+    order = types.SimpleNamespace(release=lambda tmdb_id, season, episode: entries.get((int(season), int(episode))))
+    return mock.patch.dict(sys.modules, {'pov_episode_order': order})
+
 
 DOUBLES_1_2 = [
     'Strike Back S01E01E02 Iraq  (1080p x265 10bit FS90 Joy).mkv',
@@ -399,15 +408,19 @@ class LinkAndStamp(unittest.TestCase):
 
     def test_the_sources_mark(self):
         meta = meta_for(2)
-        de.stamp(meta, {'name': 'whatever', 'povil_span': [1, 2]}, 'https://x.example/d/1/file.mkv')
-        self.assertEqual(meta[de.META], {'first': 1, 'last': 2, 'episode': 2, 'season': 1, 'runtime': 0})
+        with table():
+            de.stamp(meta, {'name': 'whatever', 'povil_span': [1, 2]}, 'https://x.example/d/1/file.mkv')
+        self.assertEqual(meta[de.META], {'first': 1, 'last': 2, 'episode': 2, 'season': 1, 'runtime': 0,
+                                         'follow': True})
 
     def test_a_pack_resolved_to_a_double_file(self):
         # CocoScrapers' "S01E01-E02" range pack: the pack's name was not read, the resolved file's is
         meta = meta_for(1)
-        de.stamp(meta, {'name': 'Strike.Back.S01E01-E02.1080p', 'package': 'season'},
-                 'https://x.example/d/1/Strike.Back.S01E01-E02.1080p.BluRay.x265-KONTRAST.mp4')
-        self.assertEqual(meta[de.META], {'first': 1, 'last': 2, 'episode': 1, 'season': 1, 'runtime': 0})
+        with table():
+            de.stamp(meta, {'name': 'Strike.Back.S01E01-E02.1080p', 'package': 'season'},
+                     'https://x.example/d/1/Strike.Back.S01E01-E02.1080p.BluRay.x265-KONTRAST.mp4')
+        self.assertEqual(meta[de.META], {'first': 1, 'last': 2, 'episode': 1, 'season': 1, 'runtime': 0,
+                                         'follow': True})
 
     def test_a_single_file_drops_an_earlier_stamp(self):
         meta = meta_for(2, **{de.META: {'first': 1, 'last': 2, 'episode': 2}})
@@ -426,8 +439,11 @@ class LinkAndStamp(unittest.TestCase):
         # pov_episode_order: TMDb's S06E15 part 2 is searched (and named in files) as S06E16
         meta = meta_for(15, season=6)
         meta['search_info'] = {'season': 6, 'episode': 16}
-        de.stamp(meta, {'name': 'Friends.S06E15.S06E16.DVDrip.XviD-SAiNTS'}, None)
-        self.assertEqual(meta[de.META], {'first': 15, 'last': 16, 'episode': 16, 'season': 6, 'runtime': 0})
+        with table():
+            de.stamp(meta, {'name': 'Friends.S06E15.S06E16.DVDrip.XviD-SAiNTS'}, None)
+        # Wizard 0.5.80: a part of this file is not one TMDb episode -- the player never follows it
+        self.assertEqual(meta[de.META], {'first': 15, 'last': 16, 'episode': 16, 'season': 6, 'runtime': 0,
+                                         'follow': False})
 
 
 class Start(unittest.TestCase):
@@ -713,6 +729,173 @@ class Window(unittest.TestCase):
         self.assertEqual(saved, [('episode', 32573, 900.0, 2700.0, 'Strike Back', 1, 2)])
 
 
+def following(episode, first=1, last=2, start=0, total=5400, pos=0.0, episode_type=int):
+    """A play of `episode` from a file of first..last that may follow the file (stamp() said so)."""
+    meta = stamped(episode, first, last, start)
+    meta[de.META].update({'follow': True, 'season': 1})
+    meta.update({'tmdb_id': 32573, 'episode': episode_type(episode)})
+    player = FakePlayer(meta, total, pos=pos)
+    player.episode, player.watched = episode_type(episode), []
+    return player
+
+
+def loop(player, pos):
+    """One second of POV's playback loop: the times, the hook, then POV's own 80% watched mark."""
+    player.tick(pos)
+    if not player.media_marked and player.current_point >= player.set_watched:
+        player.media_marked = True
+        player.watched.append(int(player.episode))
+
+
+class Follow(unittest.TestCase):
+    """Wizard 0.5.80 (step 4): the episode follows the file into its later parts."""
+
+    def setUp(self):
+        self.no_chapters = mock.patch.object(de, 'chapters', return_value=[])
+        self.no_chapters.start()
+        self.kept = mock.patch.object(de, '_keep_place')
+        self.keep = self.kept.start()
+
+    def tearDown(self):
+        mock.patch.stopall()
+
+    def test_episode_1_plays_on_into_episode_2(self):
+        player = following(1)
+        loop(player, 100)
+        self.assertEqual((player.episode, player.meta[de.META]['window']), (1, (0.0, 2700.0)))
+        loop(player, 2200)                                           # 81% of episode 1: POV marks it
+        self.assertEqual(player.watched, [1])
+        loop(player, 2750)                                           # into episode 2
+        self.assertEqual((player.episode, player.meta['episode'], player.media_marked), (2, 2, False))
+        self.assertEqual(player.meta[de.META]['window'], (2700.0, 5400.0))
+        self.assertEqual((player.curr_time, player.total_time, player.current_point), (50.0, 2700.0, 1.9))
+        loop(player, 2700 + 0.79 * 2700)
+        self.assertEqual(player.watched, [1])
+        loop(player, 2700 + 0.8 * 2700)                              # 80% of episode 2: POV marks episode 2
+        self.assertEqual(player.watched, [1, 2])
+        self.assertEqual(player.remaining_time, round(5400 - 4860))   # the next episode's timing: the file's
+        self.keep.assert_not_called()
+        # POV's next episode reads meta['episode']: episode 3, the one after the file
+        self.assertEqual(player.meta['episode'] + 1, 3)
+
+    def test_the_stop_keeps_the_place_of_the_episode_that_plays(self):
+        player = following(1)
+        for pos in (100, 2200, 2750, 2700 + 810):
+            loop(player, pos)
+        # what POV's stop reads: its media_watched_marker keeps episode 2's resume point at 30%
+        self.assertEqual((player.episode, player.media_marked, player.curr_time, player.total_time,
+                          player.current_point), (2, False, 810.0, 2700.0, 30.0))
+
+    def test_a_part_left_mid_way_keeps_its_place(self):
+        player = following(1)
+        loop(player, 100)
+        loop(player, 810)                                            # 30% of episode 1
+        loop(player, 3000)                                           # the viewer went on to episode 2
+        self.assertEqual(player.episode, 2)
+        self.keep.assert_called_once_with(player, 1, (810.0, 2700.0, 30.0))
+        self.assertEqual(player.watched, [])
+
+    def test_the_place_is_the_periodic_resume_points(self):
+        self.kept.stop()
+        periodic = load('pov_periodic_bookmark')
+        calls = []
+        ws = types.SimpleNamespace(set_bookmark=lambda *a, **k: calls.append(('local', a, k)),
+                                   trakt_progress=lambda *a, **k: calls.append(('trakt', a, k)),
+                                   mdbl_progress=lambda *a, **k: calls.append(('mdblist', a, k)))
+        for indicators in (0, 1, 2):
+            settings = types.SimpleNamespace(watched_indicators=lambda value=indicators: value)
+            with mock.patch.dict(sys.modules, {'pov_periodic_bookmark': periodic}), \
+                    mock.patch.object(de, '_pov', return_value=(ws, settings)):
+                player = following(1)
+                loop(player, 100)
+                loop(player, 810)
+                loop(player, 3000)
+        self.assertEqual(calls, [
+            ('local', ('episode', 32573, 810.0, 2700.0, 'Strike Back', 1, 1), {'refresh': 'false'}),
+            ('trakt', ('set_progress', 'episode', 32573, 29.8, 1, 1), {'refresh': False}),
+            ('mdblist', ('set_progress', 'episode', 32573, 29.8, 1, 1), {'refresh': False})])
+
+    def test_under_five_percent_nothing_is_kept(self):
+        player = following(1)
+        loop(player, 50)
+        loop(player, 3000)
+        self.assertEqual(player.episode, 2)
+        self.keep.assert_not_called()
+
+    def test_back_into_the_episode_asked_for(self):
+        player = following(1)
+        loop(player, 2200)                                           # episode 1 watched
+        loop(player, 2700 + 800)                                     # episode 2 at 29.6%
+        loop(player, 1000)                                           # back into episode 1
+        self.assertEqual((player.episode, player.meta['episode'], player.media_marked), (1, 1, True))
+        self.keep.assert_called_once_with(player, 2, (800.0, 2700.0, 29.6))
+        loop(player, 2300)
+        self.assertEqual(player.watched, [1])                        # marked once
+        loop(player, 2800)                                           # and on into episode 2 again
+        self.assertEqual((player.episode, player.media_marked), (2, False))
+
+    def test_a_later_episode_never_goes_back(self):
+        # episode 2 starts 3% before its part, in episode 1's: it stays episode 2, as before
+        player = following(2, start=0, pos=0.47 * 5400)
+        loop(player, 0.47 * 5400)
+        loop(player, 1000)
+        self.assertEqual((player.episode, player.meta['episode'], player.curr_time), (2, 2, 0.0))
+        self.keep.assert_not_called()
+
+    def test_three_episodes(self):
+        player = following(1, last=3, total=8100)
+        for pos in (100, 2200, 2800, 2700 + 2200, 5500, 5400 + 2300):
+            loop(player, pos)
+        self.assertEqual((player.watched, player.episode, player.meta['episode']), ([1, 2, 3], 3, 3))
+        middle = following(2, last=3, total=8100, pos=0.3 * 8100)
+        for pos in (0.3 * 8100, 2700 + 2200, 5500, 5400 + 2300):
+            loop(middle, pos)
+        self.assertEqual((middle.watched, middle.episode), ([2, 3], 3))
+
+    def test_the_parts_by_their_chapters(self):
+        self.no_chapters.stop()
+        with mock.patch.object(de, 'chapters', return_value=[0.0, 47.2]):
+            player = following(1)
+            loop(player, 100)
+            loop(player, 2540)                                       # before the chapter at 47.2% (2548.8 s)
+            self.assertEqual(player.episode, 1)
+            loop(player, 2560)
+        self.assertEqual(player.episode, 2)
+        self.assertAlmostEqual(player.curr_time, 2560 - 2548.8)
+
+    def test_pov_keeps_its_own_type_for_the_episode(self):
+        player = following(1, episode_type=str)
+        loop(player, 100)
+        loop(player, 2800)
+        self.assertEqual((player.episode, player.meta['episode']), ('2', '2'))
+
+    def test_never_where_a_part_is_not_one_tmdb_episode(self):
+        player = following(1)
+        player.meta[de.META]['follow'] = False
+        loop(player, 2200)
+        loop(player, 3000)
+        self.assertEqual((player.episode, player.current_point, player.watched), (1, 100.0, [1]))
+        # what stamp() says
+        for searched, custom, entries, expected in (
+                ({'season': 1, 'episode': 1}, {}, {}, True),
+                ({'season': 1, 'episode': 2}, {}, {}, False),                          # release numbers searched
+                ({'season': 1, 'episode': 1}, {'custom_episode': 2}, {}, False),
+                ({'season': 1, 'episode': 1}, {'custom_season': 1, 'custom_episode': 1}, {}, True),
+                ({'season': 1, 'episode': 1}, {}, {(1, 2): [(1, 2), (1, 3)]}, False)):  # E02 in the order table
+            meta = dict(meta_for(1, tmdb_id=32573, search_info=searched), **custom)
+            with table(entries):
+                de.stamp(meta, {'name': 'Show.S01E01E02.mkv'}, None)
+            got = meta.get(de.META, {}).get('follow')
+            self.assertEqual(got, expected, (searched, custom, entries))
+
+    def test_a_file_of_one_episode_after_all(self):
+        player = following(1, total=2600)                            # 43 min: one episode (SHORT)
+        loop(player, 100)
+        loop(player, 2000)
+        self.assertEqual((player.episode, player.curr_time), (1, 2000.0))
+        self.keep.assert_not_called()
+
+
 class Segments(unittest.TestCase):
     def test_introdb_times_of_the_single_episode(self):
         later = FakePlayer(stamped(2), 5400)
@@ -814,7 +997,7 @@ class PlayerHooks(unittest.TestCase):
         text, _changed, status = e._apply_single_patch(older, dict(cfg['pov_double_episode_stamp']), '\n')
         self.assertEqual(status, 'applied')
         scope = {}
-        with mock.patch.dict(sys.modules, {'pov_double_episode': de,
+        with mock.patch.dict(sys.modules, {'pov_double_episode': de, 'pov_episode_order': NO_TABLE,
                                            'xbmcvfs': types.SimpleNamespace(translatePath=lambda value: '')}), \
                 mock.patch.object(sys, 'path', list(sys.path)):
             exec(text, scope)
@@ -822,7 +1005,8 @@ class PlayerHooks(unittest.TestCase):
             got = scope['play_file'](owner, {'name': 'x', 'povil_span': [1, 2]}, 'https://x.example/f.mkv',
                                      lambda: types.SimpleNamespace(run=lambda *a: 'played'), None)
         self.assertEqual(got, 'played')
-        self.assertEqual(owner.meta[de.META], {'first': 1, 'last': 2, 'episode': 2, 'season': 1, 'runtime': 0})
+        self.assertEqual(owner.meta[de.META], {'first': 1, 'last': 2, 'episode': 2, 'season': 1, 'runtime': 0,
+                                               'follow': True})
 
 
 if __name__ == '__main__':
