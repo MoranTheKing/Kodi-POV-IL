@@ -224,6 +224,19 @@ PATCH_CONFIG = [
      'marker': '# WIZARD_IDANPLUS_SNAPSHOT_v2',
      'anchor': 'from resources.main import route', 'action': 'prepend_before',
      'hook': "import sys, xbmcvfs\n_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\nif _povil_p not in sys.path: sys.path.append(_povil_p)\ntry:\n\timport pov_list_snapshot\n\t_povil_served = pov_list_snapshot.idanplus(sys.argv)\nexcept Exception:\n\t_povil_served = False\nif _povil_served: raise SystemExit\n"},
+    # Keshet 12's episodes in Idan Plus (Wizard 0.5.82; patches/idanplus_keshet.py): Mako's AWS CDN no longer gives an
+    # HLS playlist (Kodi: "Error creating demuxer", 5 of 6 episodes in QA), Akamai does: Akamai first, and a stream
+    # playlist that is no HLS playlist sends Play() to the other CDN.
+    {'id': 'idanplus_keshet_cdn_order', 'name': "Idan Plus: Keshet 12's episodes from Akamai first",
+     'addon_id': 'plugin.video.idanplus', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/keshet.py', 'marker': '# WIZARD_IDANPLUS_KESHET_CDN_ORDER_v1',
+     'anchor': "cdns = ['AKAMAI', 'AWS'] if swichCdn else ['AWS', 'AKAMAI']", 'action': 'append_after',
+     'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport idanplus_keshet\n\tcdns = idanplus_keshet.order(swichCdn)\nexcept Exception:\n\tpass\n"},
+    {'id': 'idanplus_keshet_checked', 'name': "Idan Plus: ... a stream that is no playlist tries the other CDN",
+     'addon_id': 'plugin.video.idanplus', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/keshet.py', 'marker': '# WIZARD_IDANPLUS_KESHET_CHECKED_v1',
+     'anchor': "link = common.GetStreams('{0}&{1}'.format(url, ticket) if '?' in url else '{0}?{1}'.format(url, ticket), headers=headers, session=session, quality=quality, strict=True)", 'action': 'append_after',
+     'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport idanplus_keshet\n\tlink = idanplus_keshet.checked(link, UA155)\nexcept Exception:\n\tpass\n"},
     {'id': 'pov_profile_movie_metadata', 'name': 'Child movie classification', 'addon_id': 'plugin.video.pov', 'enabled': True,
      'target_file': 'resources/lib/menus/movies.py', 'marker': '# WIZARD_POV_PROFILE_MOVIE_META_v1',
      'anchor': '\t\t\tself.append((url_params, listitem, False))', 'action': 'prepend_before',
