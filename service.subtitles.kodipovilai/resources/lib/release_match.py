@@ -123,6 +123,9 @@ _PROPER_SET = frozenset(_PROPER_TOKENS)
 _DOTS_RE = re.compile(r'\.+')
 _GROUP_RE = re.compile(r'[a-z0-9]+')
 _EPISODE_RE = re.compile(r'^s\d{1,2}e\d{1,3}$')
+_SEASON_MARK_RE = re.compile(r'^s\d{1,2}(?:e\d{1,3})?$')
+# Source classes a pack can mix ("...1080p.WEB-DL.Bluray...-Mixed").
+_MIXABLE = frozenset(('bluray', 'web', 'hdtv', 'dvd'))
 _YEAR_RE = re.compile(r'^(?:19|20)\d{2}$')
 
 # MEMOISED BECAUSE THE CALLER'S SHAPE IS QUADRATIC AND CANNOT EASILY STOP
@@ -241,7 +244,7 @@ def _parse(name):
     toks = _toks(name)
     tokset = set(toks)
     out = {'resolution': '', 'source': '', 'group': '', 'codec': '',
-           'edition': '', 'proper': False, 'service': ''}
+           'edition': '', 'proper': False, 'service': '', 'mixed': False}
 
     m = _RES_RE.search(normalize(name))
     if m:
@@ -325,7 +328,53 @@ def _parse(name):
             and not cand.isdigit()
             and 2 <= len(cand) <= 20 and _GROUP_RE.fullmatch(cand)):
         out['group'] = cand
+    # 0.3.121: the source is read from the technical tags when the name has
+    # them; a title word ("The.Web.S01E02.1080p.HDTV") is no source, and a
+    # pack of two sources ("...1080p.WEB-DL.Bluray...-Mixed") has none --
+    # 'mixed' says why (_score: no group trust; is_synthetic: a real name).
+    tagged = _tag_sources(toks)
+    out['mixed'] = bool(tagged) and len(
+        [c for c in tagged if c in _MIXABLE]) > 1
+    if tagged:
+        out['source'] = '' if out['mixed'] else tagged[0]
     return out
+
+
+def _tag_sources(toks):
+    """The source classes the name's technical tags hold, in _SOURCE_SETS
+    order; empty or None when the name has no tags (the full scan stays).
+
+    The tags are what follows the resolution when that holds a source
+    ("Show.S02E05.A.Tangled.Web.1080p.BluRay": the episode title's "Web" is
+    no tag); else they start at the resolution, or at a source word after a
+    year or a season ("Show.S01E01.AMZN.WEB-DL.1080p"). Two classes are a
+    pack of mixed sources ("How.I.Met.Your.Mother.S01-S09.Complete.1080p.
+    WEB-DL.Bluray.H264.DDP5.1-Mixed"): its episode's own source is unknown,
+    never the class listed first (a viewer, Dec 2026: the DSNP WEB-DL
+    subtitles that fit episode 1 were "source mismatch" against "Bluray" for
+    episode 3 and fell under a nameless "How.I.Met.Your.Mother.103", 2 s
+    off)."""
+    res = next((i for i, t in enumerate(toks) if _RES_RE.fullmatch(t)), None)
+    if res is not None:
+        found = _classes_in(toks[res:])
+        if found:
+            return found
+    start, marked = None, False
+    for i, t in enumerate(toks):
+        if _RES_RE.fullmatch(t) or (marked and any(
+                t in cls_tokens for _c, cls_tokens in _SOURCE_SETS)):
+            start = i
+            break
+        if _YEAR_RE.fullmatch(t) or _SEASON_MARK_RE.fullmatch(t):
+            marked = True
+    if start is None:
+        return None
+    return _classes_in(toks[start:])
+
+
+def _classes_in(tags):
+    tags = set(tags)
+    return [cls for cls, cls_tokens in _SOURCE_SETS if tags & cls_tokens]
 
 
 def _parse_c(name):
@@ -512,6 +561,18 @@ def _score(video_name, sub_name, floor=0):
         pct = min(25, int(ratio * 40))
         return pct, TIER_CROSS, ['possibly different cut/edition']
 
+    # 0.3.121: a pack of mixed sources against a name of one source --
+    # either could be the episode's, so token similarity only, never the
+    # same group's trust (groups like PSA release BluRay and WEBRip alike;
+    # TIER_GROUP would skip the timing check).
+    if (v.get('mixed') and s['source']) or (s.get('mixed') and v['source']):
+        if floor >= _CEIL_FUZZY:
+            return None
+        if ratio < 0:
+            ratio = _token_ratio(vt, st)
+        return (min(int(10 + ratio * 55), 79), TIER_FUZZY,
+                ['a pack of mixed sources'])
+
     same_source = bool(v['source'] and s['source'])  # equal if both set here
     same_group = bool(v['group'] and s['group'] and v['group'] == s['group'])
     other_service = bool(v['service'] and s['service']
@@ -613,4 +674,5 @@ def best(video_name, sub_names):
 # against it are meaningless -- and it must never anchor a timing oracle (S2).
 def is_synthetic(name):
     p = parse(name)
-    return not p['group'] and not p['source']
+    # a pack of mixed sources names a real release (0.3.121)
+    return not p['group'] and not p['source'] and not p.get('mixed')
