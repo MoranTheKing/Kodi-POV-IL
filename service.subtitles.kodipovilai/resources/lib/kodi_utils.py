@@ -561,8 +561,32 @@ _SUBTITLE_SYNC_LABELS = {
     'checking': 'תזמון בבדיקה',
     'confirmed': 'כבר מסונכרנת',
     'fixed': 'סונכרנה אוטומטית',
-    'unverified': 'התזמון טרם אומת',
+    'unverified': 'אין מקור אמין לבדיקה',
 }
+# Why a subtitle is "not verified", by its record's source (0.3.122): the check
+# did not run or did not finish, the playing file's own audio puts it on another
+# clock, or it is a single episode placed in a file of several.  Anything else
+# (no reference, or one that did not match well enough) is 'nothing'.
+_UNVERIFIED_KIND_BY_SOURCE = {
+    'missing': 'unfinished', 'delivery': 'unfinished',
+    'read-error': 'unfinished', 'empty': 'unfinished',
+    'no-result': 'unfinished', 'error': 'unfinished',
+    'queue': 'unfinished', 'no-release': 'unfinished',
+    'fallback-failed': 'unfinished', 'unapplied': 'unfinished',
+    'conflict': 'conflict',
+    'double': 'double',
+}
+_UNVERIFIED_LABELS = {
+    'nothing': 'אין מקור אמין לבדיקה',
+    'unfinished': 'בדיקת התזמון לא הושלמה',
+    'conflict': 'ייתכן שהתזמון לא מתאים',
+    'double': 'התזמון לא נבדק (כמה פרקים)',
+}
+
+
+def subtitle_unverified_kind(source):
+    return _UNVERIFIED_KIND_BY_SOURCE.get(
+        str(source or '').strip().lower(), 'nothing')
 
 
 def _home_window():
@@ -963,7 +987,11 @@ def get_subtitle_sync_status(link=None, stream_url=None):
                 or record.get('link') != _subtitle_link_hash(selected)
                 or record.get('stream') != _current_stream_hash(stream_url)):
             return {}
-        return dict(record, label=_SUBTITLE_SYNC_LABELS[state])
+        out = dict(record, label=_SUBTITLE_SYNC_LABELS[state])
+        if state == 'unverified':
+            kind = subtitle_unverified_kind(record.get('source'))
+            out.update(kind=kind, label=_UNVERIFIED_LABELS[kind])
+        return out
     except Exception:
         return {}
 

@@ -2022,23 +2022,23 @@ def _start_subsync_drainer(monitor):
 
 def _start_subsync_delay_watch(monitor):
     """The HUMAN sync anchor (SubSync S3): while a MoranSubs-delivered
-    subtitle plays, sample the user's manual subtitle delay (JSON-RPC); when
-    playback ends, a settled non-zero delay becomes a community FIXABLE
-    report via pool.report_sync (share-gated, fire-and-forget); an untouched
-    delay is not timing evidence and is never reported. One report per
+    subtitle plays, sample the user's manual subtitle delay (the
+    Player.SubtitleDelay label); when playback ends, a delay the viewer changed
+    during this subtitle and then kept for HUMAN_SETTLE_S of watching becomes a
+    community FIXABLE report via pool.report_sync (share-gated, fire-and-
+    forget); an untouched delay is not timing evidence and is never reported. One report per
     (subtitle, release) pair per Kodi session. This is what resolves files no
     algorithm can anchor (dubbed re-encodes with no subs anywhere)."""
     def _delay_now():
+        # Kodi 21's JSON-RPC has no 'subtitledelay' player property (every
+        # read was 0, so no manual fix was ever learned); subsync reads the
+        # Player.SubtitleDelay info label and falls back to JSON-RPC.
         try:
-            raw = xbmc.executeJSONRPC(json.dumps({
-                'jsonrpc': '2.0', 'id': 1,
-                'method': 'Player.GetProperties',
-                'params': {'playerid': 1,
-                           'properties': ['subtitledelay']}}))
-            return float((json.loads(raw).get('result') or {})
-                         .get('subtitledelay') or 0.0)
+            from resources.lib import subsync as _ssd
+            value = _ssd.kodi_subtitle_delay()
+            return float(value) if value is not None else None
         except Exception:
-            return 0.0
+            return None
 
     def _watching_with_subtitles():
         # Paused time or a hidden subtitle is not "watching this subtitle".
@@ -2056,7 +2056,7 @@ def _start_subsync_delay_watch(monitor):
             from resources.lib import pool as _pool
             from resources.lib import kodi_utils
             import xbmcgui
-            active, watched, last_delay = None, 0, 0.0
+            active, session = None, None
             reported = set()
             while not monitor.abortRequested():
                 try:
@@ -2066,28 +2066,20 @@ def _start_subsync_delay_watch(monitor):
                     except Exception:
                         playing = False
                     if playing:
-                        rec = _ss.current_delivery_record()
-                        if rec and (active is None
-                                    or rec.get('key') != active.get('key')
-                                    or float(rec.get('ts') or 0)
-                                    != float(active.get('ts') or 0)):
-                            active, watched, last_delay = rec, 0, 0.0
-                        elif not rec:
-                            # A piecewise correction deliberately disables
-                            # scalar delay learning. Do not keep accumulating
-                            # watch time against the subtitle it replaced.
-                            active, watched, last_delay = None, 0, 0.0
+                        # A new pick starts a session; the same pick's record
+                        # written again by its check keeps it; no record (a
+                        # piecewise correction) ends it.
+                        active, session = _ss.follow_delivery_record(
+                            active, session, _ss.current_delivery_record())
                         if active is not None:
-                            # Sample even while paused: a delay set during a
-                            # pause and then stopped is still the viewer's fix.
-                            last_delay = _delay_now()
-                            if _watching_with_subtitles():
-                                watched += 10
+                            # Sample even while paused, so a change made
+                            # during a pause is seen (it still has to settle).
+                            session.sample(_delay_now(),
+                                           _watching_with_subtitles())
                     elif active is not None:
                         akey = active.get('key') or ''
                         if akey and akey not in reported:
-                            rep = _ss.finalize_delay_session(
-                                active, last_delay, watched)
+                            rep = session.report()
                             if rep:
                                 # Remember the viewer's correction locally only
                                 # for the exact content-derived media cut.  The
@@ -2095,22 +2087,23 @@ def _start_subsync_delay_watch(monitor):
                                 # compatible by namespacing the Worker's existing
                                 # release field with that same signature.
                                 _ss.store_human_verdict(rep)
-                                _pool.report_sync(
-                                    rep.get('info') or {}, rep['sub_hash'],
-                                    _ss._sync_registry_release(
-                                        rep['release'],
-                                        rep.get('cut_signature') or ''),
-                                    rep['scale'],
-                                    rep['offset_ms'], rep['status'],
-                                    origin='human')
+                                if not rep.get('repeat'):
+                                    _pool.report_sync(
+                                        rep.get('info') or {}, rep['sub_hash'],
+                                        _ss._sync_registry_release(
+                                            rep['release'],
+                                            rep.get('cut_signature') or ''),
+                                        rep['scale'],
+                                        rep['offset_ms'], rep['status'],
+                                        origin='human')
                                 reported.add(akey)
                                 kodi_utils.log(
                                     'subsync delay-watch: human report '
                                     '({0}, {1:+.0f}ms, watched {2}s)'.format(
                                         rep['status'], rep['offset_ms'],
-                                        watched), level='INFO')
+                                        session.watched), level='INFO')
                         _ss.clear_delivery_record(active)
-                        active, watched, last_delay = None, 0, 0.0
+                        active, session = None, None
                 except Exception:
                     pass
                 if monitor.waitForAbort(10.0):

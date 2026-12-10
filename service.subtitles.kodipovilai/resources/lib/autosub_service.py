@@ -34,14 +34,50 @@ _LOADED_HEADINGS = {
     'checking': 'כתובית נטענה · בודק סנכרון',
     'confirmed': 'כתובית מסונכרנת',
     'fixed': 'כתובית סונכרנה אוטומטית',
-    'unverified': 'כתובית נטענה · התזמון טרם אומת',
+    'unverified': 'אין מקור אמין לבדיקת התזמון',
 }
 # ... and once a check that was still running at that moment has ended.
 _CHECKED_HEADINGS = {
     'confirmed': 'כתובית מסונכרנת',
     'fixed': 'כתובית סונכרנה אוטומטית',
-    'unverified': 'כתובית נטענה · הסנכרון לא אומת',
+    'unverified': 'אין מקור אמין לבדיקת התזמון',
 }
+# 0.3.122: "not verified" read the same whatever had happened, and viewers took
+# it for "out of sync" while it mostly meant that nothing reliable was there to
+# compare with.  It now says why (the record's 'kind', see
+# kodi_utils.get_subtitle_sync_status) and where the viewer can move the
+# subtitle -- on the heading line itself: the overlay's label holds about three
+# lines of font14 (heading, subtitle name, progress line) and no more.
+_UNVERIFIED_HEADINGS = {
+    'nothing': 'אין מקור אמין לבדיקת התזמון',
+    'unfinished': 'בדיקת התזמון לא הושלמה',
+    'conflict': 'ייתכן שהתזמון לא מתאים לקובץ',
+    'double': 'קובץ של כמה פרקים, התזמון לא נבדק',
+}
+_SYNC_HINT_ONYX = 'אפשר לכוון בכפתור השעון בנגן'
+_SYNC_HINT = "אפשר לכוון ב'היסט כתוביות' בנגן"
+
+
+def _sync_hint():
+    """Where the subtitle delay is: Onyx's player has its own button for it."""
+    try:
+        if xbmc is not None and xbmc.getSkinDir() == 'skin.povil.onyx':
+            return _SYNC_HINT_ONYX
+    except Exception:
+        pass
+    return _SYNC_HINT
+
+
+def _sync_heading(table, record):
+    """The overlay heading for a timing record: its state, and when it is not
+    verified, why and what the viewer can do about it."""
+    record = record if isinstance(record, dict) else {}
+    state = record.get('state') or ''
+    if state == 'unverified':
+        why = _UNVERIFIED_HEADINGS.get(record.get('kind') or '',
+                                       table['unverified'])
+        return why + ' · ' + _sync_hint()
+    return table.get(state, 'כתובית נטענה')
 # What the overlay says when the pick was the video's own subtitle and it gave
 # nothing (translate.embedded_miss_since: the extractor's reason).
 _EMBEDDED_MISS_LINES = {
@@ -949,10 +985,11 @@ def autosub_on_play():
         # the current selection actually has that verdict; the later worker
         # may still replace it with a proven alternative.
         try:
-            _sync_state = (kodi_utils.get_subtitle_sync_status(
-                chosen_link) or {}).get('state')
+            _sync_record = kodi_utils.get_subtitle_sync_status(
+                chosen_link) or {}
         except Exception:
-            _sync_state = ''
+            _sync_record = {}
+        _sync_state = _sync_record.get('state')
         def _status_line(heading):
             line = '[COLOR lightblue]' + heading
             if chosen_name:
@@ -963,7 +1000,7 @@ def autosub_on_play():
 
         if _sync_state != 'checking' or _eng_general is None:
             _final_overlay(_status_line(
-                _LOADED_HEADINGS.get(_sync_state, 'כתובית נטענה')))
+                _sync_heading(_LOADED_HEADINGS, _sync_record)))
             return
         # The check is still running, and a subtitle made for another cut can
         # be seconds off until its fix arrives.  The line used to leave after
@@ -977,12 +1014,17 @@ def autosub_on_play():
         if not _overlay_show(_checking_line):
             return
 
+        _last_record = {}
+
         def _check_state():
             try:
-                return (kodi_utils.get_subtitle_sync_status(chosen_link)
-                        or {}).get('state') or ''
+                record = (kodi_utils.get_subtitle_sync_status(chosen_link)
+                          or {})
             except Exception:
-                return ''
+                record = {}
+            _last_record.clear()
+            _last_record.update(record)
+            return record.get('state') or ''
 
         def _overlay_ours():
             try:
@@ -1010,7 +1052,8 @@ def autosub_on_play():
             # the same words in the overlay beside it would be noise.
             return
         if _end_state:
-            _final_overlay(_status_line(_CHECKED_HEADINGS[_end_state]))
+            _final_overlay(_status_line(_sync_heading(
+                _CHECKED_HEADINGS, dict(_last_record, state=_end_state))))
         elif _end_state == '' and _waited < _OVERLAY_LINE_SECONDS:
             # no result to show: the line still gets its usual time
             _final_overlay(_checking_line,

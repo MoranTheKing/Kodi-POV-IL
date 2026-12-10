@@ -165,6 +165,31 @@ _STATUS_ALTERNATE_APPLIED = 'ALTERNATE_APPLIED'
 # record and let the locally-gated deep-verify decide. Small auto offsets stay
 # on the fast pool path.
 _COMMUNITY_AUTO_MAX_OFFSET_MS = 6000
+# A viewer's manual delay reaches OTHER viewers of the same exact cut only once
+# it is clearly a correction, not a matter of taste: one viewer is enough for a
+# shift of at least a second; a smaller shift waits for a second report that
+# agrees within the Worker's 0.5 s (its vote count n >= 2). The viewer's own fix
+# always applies to that viewer at once.
+_HUMAN_SOLO_MIN_MS = 1000
+# A manual delay counts only after the viewer changed it during this subtitle
+# and then kept watching this long, with subtitles on, since the last change.
+HUMAN_SETTLE_S = 180
+# A report this close to the fix this device already holds for the same
+# subtitle and cut is the same viewer again (a resumed episode, or Kodi
+# restoring the delay it saved for the file): never a second vote.
+_HUMAN_REPEAT_MS = 500
+# Viewer records written before 1 Nov 2026 are no viewer fixes.  Kodi's
+# JSON-RPC never had the 'subtitledelay' property the old watcher asked for, so
+# every read gave 0 and the watcher voted "watched without touching the delay"
+# on whatever fix was applied (the last such write: 31 Oct, when the Worker's
+# 0.3.50 floor stopped them).  They are judged as the machine records they are.
+# Only 0.3.122 reads the delay (Player.SubtitleDelay), so a viewer record
+# written since is a real fix (the reviewer, 10 Dec 2026: 1,654 FIXABLE ones
+# in the 1 Dec pool backup, none written after 31 Oct 20:50 UTC).
+_HUMAN_REAL_SINCE = 1793491200          # 2026-11-01 00:00 UTC
+# The delays the viewer's own fix was made at, newest first (one per link the
+# fix was made or refined on: Kodi saved that delay for that link).
+_OWN_MADE_AT_KEEP = 4
 # Same-source oracles (BluRay/DVD) are the SAME disc master -> framerate is
 # identical, so their alignment is pinned to identity scale: a full scale search
 # on a cross-language oracle finds spurious FPS fits (field: scale=0.999/+560s).
@@ -1796,6 +1821,7 @@ def process(info, path, delivered_release, selection=None, fallback_link='',
         cached = _load_verdicts().get(key)
         if cached and cached.get('v') != _VERDICT_VERSION:
             cached = None   # stored by an older engine -- recompute
+        cached = _own_fix_for_current_delay(cached)
         if cached:
             status = cached.get('status')
             if status == sync_align.STATUS_FIXABLE:
@@ -1987,6 +2013,19 @@ def _community_verdict(info, key, playing, cut_signature=''):
         off = float(ent.get('o') or 0.0)
         st = ent.get('st')
         human = int(ent.get('h') or 0)
+        if human >= 1:
+            try:
+                written = float(ent.get('ts') or 0.0)
+            except (TypeError, ValueError):
+                written = 0.0
+            if written < _HUMAN_REAL_SINCE:
+                # an untouched-watch vote on a machine fix (_HUMAN_REAL_SINCE):
+                # the automatic rules apply, and no viewer is credited
+                human = 0
+        try:
+            votes = int(ent.get('n') or 1)
+        except (TypeError, ValueError):
+            votes = 1
         diag = 'community record (votes=%s human=%s)' % (
             ent.get('n', 1), human)
         if st == 'CONFIRMED' or (scale == 1.0
@@ -2005,8 +2044,18 @@ def _community_verdict(info, key, playing, cut_signature=''):
                  'confirmation) -- deferring to local verify' % int(off),
                  level='DEBUG')
             return None
-        return {'status': sync_align.STATUS_FIXABLE, 'scale': scale,
-                'offset_ms': off, 'diag': diag}
+        # A viewer's record is set (or replaced) by one person with n=1; only
+        # an agreeing report raises n. One viewer's sub-second nudge can be
+        # taste, so it waits for a second viewer.
+        if human >= 1 and votes < 2 and abs(off) < _HUMAN_SOLO_MIN_MS:
+            _log('community record skipped (one viewer, small shift %+dms) -- '
+                 'waiting for a second viewer' % int(off), level='DEBUG')
+            return None
+        verdict = {'status': sync_align.STATUS_FIXABLE, 'scale': scale,
+                   'offset_ms': off, 'diag': diag}
+        if human >= 1:
+            verdict['human_votes'] = human
+        return verdict
     except Exception as e:
         _log('community verdict failed: %r' % e, level='DEBUG')
         return None
@@ -2136,15 +2185,61 @@ def clear_delivery_record(record):
     return False
 
 
-def finalize_delay_session(record, delay_s, watched_s):
+def parse_delay_label(label):
+    """Seconds from Kodi's Player.SubtitleDelay label ("-1.200 s"), or None
+    when the label is empty or not a number."""
+    m = re.match(r'\s*([-+]?\d+(?:[.,]\d+)?)', label or '')
+    if not m:
+        return None
+    try:
+        return float(m.group(1).replace(',', '.'))
+    except ValueError:
+        return None
+
+
+def kodi_subtitle_delay():
+    """The player's current subtitle delay in seconds, or None when unknown.
+
+    Kodi 21's JSON-RPC rejects 'subtitledelay' as a Player.GetProperties
+    property ("does not match any of the defined enum values"), so every read
+    through it returned 0 and no viewer's manual fix was ever learned. The
+    Player.SubtitleDelay info label is what the player itself shows."""
+    try:
+        import xbmc
+    except Exception:
+        return None
+    try:
+        value = parse_delay_label(xbmc.getInfoLabel('Player.SubtitleDelay'))
+        if value is not None:
+            return value
+    except Exception:
+        pass
+    try:
+        raw = xbmc.executeJSONRPC(json.dumps({
+            'jsonrpc': '2.0', 'id': 1, 'method': 'Player.GetProperties',
+            'params': {'playerid': 1, 'properties': ['subtitledelay']}}))
+        result = (json.loads(raw) or {}).get('result')
+        if isinstance(result, dict) and 'subtitledelay' in result:
+            return float(result.get('subtitledelay') or 0.0)
+    except Exception:
+        pass
+    return None
+
+
+def finalize_delay_session(record, delay_s, watched_s, settled_s=None):
     """Decide whether a finished viewing session yields a HUMAN sync report.
     Returns the report dict for pool.report_sync, or None.
-      - settled manual delay >= 0.4s after >= 5 min watched -> FIXABLE
+      - manual delay >= 0.4s after >= 5 min watched -> FIXABLE
         (combined with whatever fix was already applied at delivery);
+      - settled_s (watched seconds since the viewer last changed the delay
+        during this subtitle; 0 when it was never changed) must reach
+        HUMAN_SETTLE_S when given;
       - an untouched delay yields nothing (it proves nothing about timing).
     Pure function (no Kodi imports) so it is unit-testable."""
     try:
         if not record or watched_s < 300:
+            return None
+        if settled_s is not None and settled_s < HUMAN_SETTLE_S:
             return None
         # Human delay is one scalar.  It can refine a global transform, but it
         # must never flatten a multi-region correction into one offset or
@@ -2169,10 +2264,14 @@ def finalize_delay_session(record, delay_s, watched_s):
         base_off = float(record.get('offset') or 0.0)
         d = float(delay_s or 0.0)
         if abs(d) >= 0.4:
-            # Kodi delay d shows subs d seconds LATER; our fix map is
-            # t' = (t - offset)/scale, so the user's correction folds in as
-            # offset' = offset - d*1000*scale (measured on the sub timeline).
-            off = base_off - d * 1000.0 * base_scale
+            # Kodi delay d shows subs d seconds EARLIER (Kodi 21 and before:
+            # VideoPlayer::SetSubTitleDelay passes -d to the overlay clock; on
+            # the QA Kodi a cue at 30.0 s showed at 29.5 s under +1.0).  Our
+            # fix map is t' = (t - offset)/scale, so the correction folds in as
+            # offset' = offset + d*1000*scale (on the subtitle's timeline).
+            # Until 0.3.122 this said LATER and subtracted (never active: the
+            # delay was never read, _HUMAN_REAL_SINCE; the reviewer, 10 Dec).
+            off = base_off + d * 1000.0 * base_scale
             if abs(off) > 240000:
                 return None
             return {'sub_hash': sub_hash, 'release': playing,
@@ -2181,6 +2280,9 @@ def finalize_delay_session(record, delay_s, watched_s):
                     'mode': 'global',
                     'cache_key': key,
                     'cut_signature': cut_signature,
+                    # what was on screen before the viewer's delay
+                    'base_scale': base_scale, 'base_offset_ms': base_off,
+                    'human_delay_ms': d * 1000.0,
                     'info': record.get('info') or {}}
         # An untouched delay is NOT evidence of good timing. Most viewers never
         # open the delay control: they tolerate a bad subtitle, switch it, or
@@ -2214,17 +2316,224 @@ def store_human_verdict(report):
         if status not in (sync_align.STATUS_CONFIRMED,
                            sync_align.STATUS_FIXABLE):
             return False
+        made = float((report or {}).get('human_delay_ms') or 0.0)
+        made_at = [made]
+        try:
+            old = _load_verdicts().get(key) or {}
+            if old.get('own_fix'):
+                for m in (old.get('made_at_ms')
+                          or [old.get('human_delay_ms')]):
+                    if m is not None and all(abs(float(m) - x) > 50.0
+                                             for x in made_at):
+                        made_at.append(float(m))
+        except Exception:
+            pass
         verdict = {
             'status': status,
             'scale': float((report or {}).get('scale') or 1.0),
             'offset_ms': float((report or {}).get('offset_ms') or 0.0),
             'mode': 'global',
             'diag': 'human-confirmed exact media cut',
+            # This device's own fix: never a second vote (human_report_is_repeat)
+            # and never applied on top of the delay Kodi restores for the file
+            # (_own_fix_for_current_delay).
+            'own_fix': 1,
+            'base_scale': float((report or {}).get('base_scale') or 1.0),
+            'base_offset_ms': float(
+                (report or {}).get('base_offset_ms') or 0.0),
+            'human_delay_ms': made,
+            # every link this fix was made or refined on keeps its own delay
+            # in Kodi (_own_fix_for_current_delay)
+            'made_at_ms': made_at[:_OWN_MADE_AT_KEEP],
         }
         _store_verdict(key, verdict)
         return True
     except Exception:
         return False
+
+
+class DelaySession(object):
+    """The service delay watcher's view of one delivered subtitle: its watched
+    seconds and the viewer's subtitle delay, sampled every `step` seconds.
+
+    Only a delay the viewer CHANGED while this subtitle was on counts. A delay
+    already set when the subtitle arrived (Kodi restores the one it saved for
+    the file, or keeps the one set for the previous subtitle) is not the
+    viewer's judgement of this subtitle."""
+
+    def __init__(self, record):
+        self.record = record
+        self.watched = 0
+        self.delay = None
+        self.changed_at = None
+
+    def sample(self, delay_s, watching, step=10):
+        if delay_s is not None:
+            if (self.delay is not None
+                    and abs(float(delay_s) - self.delay) >= 0.05):
+                self.changed_at = self.watched
+            self.delay = float(delay_s)
+        if watching:
+            self.watched += step
+
+    def settled_s(self):
+        if self.changed_at is None:
+            return 0
+        return self.watched - self.changed_at
+
+    def rebase(self, record):
+        """The same pick's delivery record, written again by its background
+        check (the cut learned, a fix applied in place, a fresh timestamp).
+        What was watched and when the delay changed stay: the viewer may well
+        have moved it before the check ended.  A new base on screen is a
+        result the viewer has not watched yet, so a change settles again."""
+        old = self.record or {}
+        try:
+            moved = (record.get('mode') != old.get('mode')
+                     or abs(float(record.get('scale') or 1.0)
+                            - float(old.get('scale') or 1.0)) > 1e-6
+                     or abs(float(record.get('offset') or 0.0)
+                            - float(old.get('offset') or 0.0)) >= 50.0)
+        except Exception:
+            moved = True
+        if moved and self.changed_at is not None:
+            self.changed_at = self.watched
+        self.record = record
+
+    def report(self):
+        """The human report this session yields, or None."""
+        rep = finalize_delay_session(self.record, self.delay or 0.0,
+                                     self.watched, settled_s=self.settled_s())
+        if rep and human_report_is_repeat(rep):
+            # kept on this device (a refinement replaces the fix it refines),
+            # never sent as a second vote
+            _log('delay-watch: same fix this device already holds (%+dms) -- '
+                 'kept here, not a second vote' % int(rep['offset_ms']))
+            rep['repeat'] = True
+        return rep
+
+
+def _same_pick(old, new):
+    """Both delivery records are of one subtitle pick, on one stream, with
+    the same subtitle text (the key's first part)."""
+    old, new = old or {}, new or {}
+    fields = ('selection_token', 'selection_hash', 'stream_hash')
+    if not all(old.get(f) for f in fields):
+        return False
+    if any(old.get(f) != new.get(f) for f in fields):
+        return False
+    text = (old.get('key') or '').split('|')[0]
+    return bool(text) and text == (new.get('key') or '').split('|')[0]
+
+
+def follow_delivery_record(active, session, record):
+    """The delay watcher's step for the live delivery record (0.3.122).
+
+    Returns (active, session).  No record ends the session (a piecewise fix
+    turns scalar learning off); a new pick, stream or subtitle starts one.
+    The same pick's record written again by its background check keeps the
+    session (DelaySession.rebase): starting over there would forget a delay
+    the viewer changed before the check ended, and the change must have
+    happened while this subtitle was on."""
+    if not record:
+        return None, None
+    if (active is not None and session is not None
+            and record.get('key') == active.get('key')
+            and float(record.get('ts') or 0) == float(active.get('ts') or 0)):
+        return active, session
+    if session is not None and _same_pick(active, record):
+        session.rebase(record)
+        return record, session
+    return record, DelaySession(record)
+
+
+def human_report_is_repeat(report):
+    """True when this device already holds the viewer's own fix for this exact
+    subtitle and cut at about the same offset: a resumed episode, or Kodi
+    restoring the delay it saved for the file. Sharing it again would count
+    one viewer as two agreeing votes."""
+    try:
+        key = (report or {}).get('cache_key') or ''
+        known = _load_verdicts().get(key) if key else None
+        if not known or not known.get('own_fix'):
+            return False
+        return (abs(float(known.get('offset_ms') or 0.0)
+                    - float(report.get('offset_ms') or 0.0)) <= _HUMAN_REPEAT_MS
+                and abs(float(known.get('scale') or 1.0)
+                        - float(report.get('scale') or 1.0)) < 0.002)
+    except Exception:
+        return False
+
+
+def _own_fix_for_current_delay(cached):
+    """The viewer's own stored fix -- or, when Kodi already re-applied the
+    viewer's delay for this file, what was on screen before that fix.
+
+    Kodi saves a manual subtitle delay per file path and restores it on the
+    next play of the same path (a resumed episode, a link that did not change;
+    Kodi keys it without the URL's query). Applying the stored fix on top of it
+    would move the subtitle twice.
+
+    A delay the fix was made at (made_at_ms: one per link the fix was made or
+    refined on, as Kodi saved it there) is part of the fix: the file gets the
+    fix minus that delay, so the screen shows the fix itself (on the link it
+    was last made on, that is what was on screen before it). Another restored
+    delay is a nudge the viewer added on top of the applied fix that never
+    became a fix of its own (stopped before it settled): there the fix stays
+    and Kodi's nudge adds to it, as on screen last time (QA Kodi, 10 Dec 2026:
+    taking any restored delay as the fix dropped the fix under a +0.7 nudge)."""
+    if not cached or not cached.get('own_fix'):
+        return cached
+    delay = kodi_subtitle_delay()
+    if delay is None or abs(delay) < 0.05:
+        return cached
+    restored_ms = delay * 1000.0
+    own_part = False
+    try:
+        made_at = cached.get('made_at_ms')
+        if made_at is None and cached.get('human_delay_ms') is not None:
+            made_at = [cached.get('human_delay_ms')]
+        if made_at is not None:
+            near = [float(m) for m in made_at
+                    if abs(restored_ms - float(m)) <= 50.0]
+            if not near:
+                _log('own fix kept under a restored nudge: Kodi %+.3fs, the fix was made at %s'
+                     % (delay, ', '.join('%+.3fs' % (float(m) / 1000.0) for m in made_at)))
+                return cached
+            # Kodi's own finer step (1.225 for 1.2) is the same delay
+            restored_ms = min(near, key=lambda m: abs(restored_ms - m))
+            # a link of an earlier step of the fix: what is left of it is
+            # still the viewer's own; so is what the latest step leaves when
+            # an earlier step was on screen before it (the latest step of a
+            # one-step fix leaves what was on screen before the fix)
+            latest = cached.get('human_delay_ms')
+            own_part = (latest is not None
+                        and (abs(restored_ms - float(latest)) > 50.0
+                             or len(made_at) > 1))
+    except (TypeError, ValueError):
+        pass
+    base = dict(cached)
+    for name in ('own_fix', 'human_delay_ms', 'made_at_ms', 'base_scale',
+                 'base_offset_ms'):
+        base.pop(name, None)
+    scale = float(cached.get('scale') or 1.0)
+    offset = float(cached.get('offset_ms') or 0.0) - restored_ms * scale
+    base.update({'scale': scale, 'offset_ms': offset, 'mode': 'global',
+                 'segments': []})
+    if abs(scale - 1.0) < 1e-9 and abs(offset) < 1.0:
+        base.update({'status': sync_align.STATUS_CONFIRMED,
+                     'diag': 'own manual delay already applied by Kodi '
+                             '(%+.3fs)' % delay})
+    elif own_part:
+        base.update({'status': sync_align.STATUS_FIXABLE, 'own_part': 1,
+                     'diag': 'own fix less the delay Kodi kept for this '
+                             'link (%+.3fs)' % delay})
+    else:
+        base.update({'status': sync_align.STATUS_FIXABLE,
+                     'diag': 'fix before own manual delay; Kodi re-applied '
+                             'the delay (%+.3fs)' % delay})
+    _log('own fix not applied twice: ' + base['diag'])
+    return base
 
 
 def _guard_soft_probe_shift(verdict, ref_kind):
@@ -4202,6 +4511,7 @@ def _deep_verify(info, path, text, rel, playing, key, early_job=None):
         # Once the profile reveals it, reuse an exact local verdict immediately.
         exact_cached = _load_verdicts().get(final_key) if cut_signature else None
         if exact_cached and exact_cached.get('v') == _VERDICT_VERSION:
+            exact_cached = _own_fix_for_current_delay(exact_cached)
             status = exact_cached.get('status')
             result = dict(exact_cached, cut_signature=cut_signature,
                           cache_key=final_key, cached=True)
@@ -5121,30 +5431,37 @@ def _announce(verdict, fresh, offset_hint=None, selection=None):
             return
         if (verdict.get('status') == sync_align.STATUS_FIXABLE
                 and verdict.get('applied')):
-            off = float(offset_hint if offset_hint is not None
-                        else verdict.get('offset_ms') or 0.0)
-            scale = float(verdict.get('scale') or 1.0)
-            if verdict.get('mode', 'global') == 'global' and scale == 1.0 and off:
-                msg = 'הכתובית סונכרנה אוטומטית ({0:+.1f} שנ׳)'.format(
-                    -off / 1000.0)
-            else:
-                msg = 'הכתובית סונכרנה אוטומטית'
-            kodi_utils.notify(msg, time_ms=5000)
+            kodi_utils.notify(_fix_notice(verdict, offset_hint),
+                              time_ms=5000)
     except Exception:
         pass
 
 
+def _fix_words(verdict):
+    """Who moved the subtitle: this viewer earlier, other viewers, or the
+    check (0.3.122)."""
+    verdict = verdict if isinstance(verdict, dict) else {}
+    if verdict.get('own_fix') or verdict.get('own_part'):
+        return 'הכתובית הוזזה לפי התיקון שלך'
+    if verdict.get('human_votes'):
+        return 'הכתובית סונכרנה לפי תיקון של צופים'
+    return 'הכתובית סונכרנה אוטומטית'
+
+
 def _fix_notice(verdict, offset_hint=None):
+    words = _fix_words(verdict)
     try:
         off = float(offset_hint if offset_hint is not None
                     else verdict.get('offset_ms') or 0.0)
         scale = float(verdict.get('scale') or 1.0)
         if verdict.get('mode', 'global') == 'global' and scale == 1.0 and off:
-            return 'הכתובית סונכרנה אוטומטית ({0:+.1f} שנ׳)'.format(
-                -off / 1000.0)
+            # words, not a sign: Kodi's own slider reads + as earlier, and a
+            # viewer cannot know which way a bare number means
+            return words + ' ({0} ב-{1:.1f} שנ׳)'.format(
+                'הוקדמה' if off > 0 else 'אוחרה', abs(off) / 1000.0)
     except Exception:
         pass
-    return 'הכתובית סונכרנה אוטומטית'
+    return words
 
 
 def _job_matches_current(job):
@@ -5288,6 +5605,40 @@ def _swap_if_current(job, fixed_path, verdict):
         return False
 
 
+def _human_fix_for_trusted(info, key, playing, cut_signature):
+    """A person's correction for a release-trusted row the playing file could
+    not judge: this device's own manual fix first, then one other viewers
+    shared (under _community_verdict's rule). Never a machine record: on this
+    path only the file itself or a person may overrule the release label."""
+    try:
+        own = _load_verdicts().get(key)
+        if (own and own.get('v') == _VERDICT_VERSION
+                and own.get('own_fix')):
+            own = _own_fix_for_current_delay(own)
+            if own.get('status') == sync_align.STATUS_FIXABLE:
+                # the viewer's fix, what is left of it under the delay Kodi
+                # kept for this link, or what was on screen before its latest
+                # step -- on this path only the file itself or a person put
+                # that there (a trusted row returns from process() before the
+                # cache, so this is the only place it is applied)
+                _log('trusted row: own manual fix applied ('
+                     + own.get('diag', '') + ')')
+                return own
+            # Kodi already re-applied the viewer's whole fix for this link:
+            # keep the row exactly as delivered.
+            return None
+        cv = _community_verdict(info, key, playing,
+                                cut_signature=cut_signature)
+        if (cv and cv.get('status') == sync_align.STATUS_FIXABLE
+                and cv.get('human_votes')):
+            _log('trusted row: viewers\' fix applied (' + cv.get('diag', '')
+                 + ')')
+            return dict(cv, community=True)
+    except Exception as e:
+        _log('trusted row human fix failed: %r' % e, level='DEBUG')
+    return None
+
+
 def _run_file_only_job(job, info, playing, path, job_selection):
     """Check a release-trusted subtitle against the playing file only.
 
@@ -5359,12 +5710,20 @@ def _run_file_only_job(job, info, playing, path, job_selection):
                            'reason': 'file_timeline_conflict',
                            'diag': _envelope_diag(check)}
                 if _job_matches_current(job):
-                    _publish_selection_status('unverified', 'local',
+                    # the file's own audio puts the row on another clock (the
+                    # overlay says so, not "nothing to compare with")
+                    _publish_selection_status('unverified', 'conflict',
                                               selection=job_selection)
         else:
             _log('trusted file check: playing file has no subtitle timeline; '
                  'release identity kept%s'
                  % ((' (' + _envelope_diag(check) + ')') if check else ''))
+    if cut_signature and (verdict is None or verdict.get('status')
+                          == sync_align.STATUS_UNKNOWN):
+        human = _human_fix_for_trusted(info, exact_key, playing,
+                                       cut_signature)
+        if human:
+            verdict = human
     if (verdict and verdict.get('status') == sync_align.STATUS_FIXABLE
             and _job_matches_current(job)):
         try:
@@ -5536,10 +5895,16 @@ def run_deep_job(job):
             final_state = ('confirmed' if (
                 verdict.get('status') == sync_align.STATUS_CONFIRMED
                 or job.get('_kept_by_alternate')) else 'unverified')
+            # a fix that was found but is not on screen: the check did not
+            # finish its work, it did not lack a reference
+            final_source = ('unapplied' if (
+                final_state == 'unverified'
+                and verdict.get('status') == sync_align.STATUS_FIXABLE)
+                else 'local')
             if _publish_selection_status(
-                    final_state, 'local', selection=job_selection):
-                _log('status for current subtitle: {0} (local)'.format(
-                    final_state))
+                    final_state, final_source, selection=job_selection):
+                _log('status for current subtitle: {0} ({1})'.format(
+                    final_state, final_source))
         # Announce ONLY an actual in-place swap the user can see. A verdict
         # that couldn't be verified changes nothing on screen -> stay silent.
         if swapped:

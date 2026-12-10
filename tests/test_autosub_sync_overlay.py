@@ -22,8 +22,12 @@ MODULE = ROOT / 'service.subtitles.kodipovilai/resources/lib/autosub_service.py'
 CHECKING = 'כתובית נטענה · בודק סנכרון'
 CONFIRMED = 'כתובית מסונכרנת'
 FIXED = 'כתובית סונכרנה אוטומטית'
-NOT_VERIFIED = 'כתובית נטענה · הסנכרון לא אומת'
-NOT_YET = 'כתובית נטענה · התזמון טרם אומת'
+# 0.3.122: "not verified" says why and where the viewer can move the subtitle,
+# on the heading line itself (the overlay holds three lines of font14)
+HINT = "אפשר לכוון ב'היסט כתוביות' בנגן"
+HINT_ONYX = 'אפשר לכוון בכפתור השעון בנגן'
+NOT_VERIFIED = 'אין מקור אמין לבדיקת התזמון · ' + HINT
+NOT_YET = NOT_VERIFIED
 
 
 def load_module():
@@ -37,7 +41,7 @@ def load_module():
 
 
 def run_autosub(states, toasts='true', pick_at=None, stop_at=None, overlay=True,
-                search_ends_overlay=False, hijack_at=None, miss=None):
+                search_ends_overlay=False, hijack_at=None, miss=None, skin='skin.estuary'):
     """One automatic on-play run that applies a Hebrew subtitle.
 
     states: what the timing status reads, one entry per read (the last one
@@ -76,6 +80,7 @@ def run_autosub(states, toasts='true', pick_at=None, stop_at=None, overlay=True,
     xbmc.Player = Player
     xbmc.sleep = sleep
     xbmc.getInfoLabel = lambda name: ''
+    xbmc.getSkinDir = lambda: skin
     xbmcgui = types.ModuleType('xbmcgui')
     xbmcgui.Window = lambda ident: types.SimpleNamespace(getProperty=lambda name: '')
 
@@ -111,6 +116,8 @@ def run_autosub(states, toasts='true', pick_at=None, stop_at=None, overlay=True,
         if link != current['link']:
             return {}
         state = states[min(index, len(states) - 1)]
+        if isinstance(state, tuple):        # (state, kind) as kodi_utils gives it
+            return {'state': state[0], 'kind': state[1]}
         return {'state': state} if state else {}
 
     kodi.get_subtitle_sync_status = status
@@ -179,7 +186,8 @@ def run_autosub(states, toasts='true', pick_at=None, stop_at=None, overlay=True,
     # the lines about the loaded subtitle, with the seconds each was up
     lines = []
     for index, text in enumerate(overlays):
-        if 'כתובית' in text and 'מחפש' not in text:
+        # 0.3.122: a "not verified" heading says why, without the word subtitle
+        if ('כתובית' in text or 'התזמון' in text) and 'מחפש' not in text:
             heading = text.replace('[COLOR lightblue]', '').replace('[/COLOR]', '').split('\n')[0]
             lines.append((heading, round(slept.get(index, 0.0), 1)))
     return {'lines': lines, 'last': overlays[-1] if overlays else None, 'reads': reads['n'],
@@ -353,6 +361,33 @@ class OverlayThroughTheCheck(unittest.TestCase):
             self.assertEqual(r['last'], 'END')
         plain = run_autosub(['checking'], miss=None)
         self.assertFalse(any('אי אפשר' in t for t in plain['all']))
+
+    def test_not_verified_says_why_and_where_to_move_it(self):
+        for kind, why in (('nothing', 'אין מקור אמין לבדיקת התזמון'),
+                          ('unfinished', 'בדיקת התזמון לא הושלמה'),
+                          ('conflict', 'ייתכן שהתזמון לא מתאים לקובץ'),
+                          ('double', 'קובץ של כמה פרקים, התזמון לא נבדק'),
+                          ('', 'אין מקור אמין לבדיקת התזמון'),
+                          ('unknown-kind', 'אין מקור אמין לבדיקת התזמון')):
+            r = run_autosub([('unverified', kind)])
+            self.assertEqual(r['lines'], [(why + ' · ' + HINT, 5.0)], kind)
+
+    def test_a_check_that_ends_not_verified_keeps_its_reason(self):
+        r = run_autosub(['checking'] * 31 + [('unverified', 'unfinished')])
+        self.assertEqual(r['lines'], [(CHECKING, 6.0), ('בדיקת התזמון לא הושלמה · ' + HINT, 5.0)])
+
+    def test_onyx_points_at_its_clock_button(self):
+        r = run_autosub([('unverified', 'nothing')], skin='skin.povil.onyx')
+        self.assertEqual(r['lines'], [('אין מקור אמין לבדיקת התזמון · ' + HINT_ONYX, 5.0)])
+        r = run_autosub(['confirmed'], skin='skin.povil.onyx')
+        self.assertEqual(r['lines'], [(CONFIRMED, 5.0)])
+
+    def test_the_reason_adds_no_line_to_the_overlay(self):
+        def shown(states):
+            r = run_autosub(states)
+            return [t for t in r['all'] if 'Film.WEB-DL.heb' in t]
+        for text in shown([('unverified', 'double')]) + shown(['confirmed']):
+            self.assertEqual(text.count('\n'), 1, text)
 
     def test_without_the_overlay_nothing_waits(self):
         r = run_autosub(['checking'], overlay=False)
