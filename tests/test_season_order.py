@@ -270,6 +270,84 @@ class Build(unittest.TestCase):
         self.assertIsNone(self.sob.pair(tmdb, late))                          # aired days apart: not the same
         self.assertIsNone(self.sob.pair(tmdb, tmdb))                          # nothing moved
 
+    def test_too_few_episodes_not_asked_further(self):
+        show = {'external_ids': {'imdb_id': 'tt1'}, 'seasons': [{'season_number': 0, 'episode_count': 30},
+                                                               {'season_number': 1, 'episode_count': 7}]}
+        client = types.SimpleNamespace(tmdb=lambda *a, **k: show)
+        asked = []
+        old, self.sob._json = self.sob._json, lambda *a, **k: asked.append(a)
+        try:
+            self.assertEqual(self.sob.show_moves(client, 5, datetime.date(2026, 12, 10)),
+                             ('too few episodes', None))                # specials are not counted
+        finally:
+            self.sob._json = old
+        self.assertEqual(asked, [])                                      # Cinemeta not asked
+
+    def test_evidence_at_numbers_one_numbering_lacks(self):
+        # Foyle's War: TMDb's 9 series, the release's 8 (TMDb's S4 + S5 are the release's S4)
+        tmdb = [(1, 4), (2, 4), (3, 4), (4, 2), (5, 2), (6, 3), (7, 3), (8, 3), (9, 3)]
+        release = [(1, 4), (2, 4), (3, 4), (4, 4), (5, 3), (6, 3), (7, 3), (8, 3)]
+        moved = {'5': {'1': [4, 3], '2': [4, 4]}}
+        for s in (6, 7, 8, 9):
+            moved[str(s)] = {str(e): [s - 1, e] for e in (1, 2, 3)}
+        # S08E03 is TMDb's S8E3 too; S05E03 only the release has, S09E03 only TMDb
+        release_pts, tmdb_pts = self.sob.evidence_points(moved, tmdb, release)
+        self.assertEqual(release_pts, [(5, 3), (4, 4), (4, 3)])                  # the last first
+        self.assertEqual(tmdb_pts, [(9, 3), (9, 2), (9, 1)])
+        # every moved number in both numberings: no evidence
+        swap = {'1': {'2': [1, 3], '3': [1, 2]}}
+        self.assertEqual(self.sob.evidence_points(swap, [(1, 4)], [(1, 4)]), ([], []))
+
+    def _moves(self, release_named, tmdb_named, newest_without_files=False, refused=()):
+        # TMDb: 2 seasons of 4; the release (Cinemeta): one season of 8 (Florida Man Murders' shape)
+        d = datetime.date
+        days = [d(2024, 1, 1) + datetime.timedelta(days=7 * i) for i in range(8)]
+        show = {'name': 'X', 'external_ids': {'imdb_id': 'tt1'},
+                'seasons': [{'season_number': 1, 'episode_count': 4}, {'season_number': 2, 'episode_count': 4}]}
+        seasons = {n: {'episodes': [{'episode_number': e, 'air_date': days[(n - 1) * 4 + e - 1].isoformat()}
+                                    for e in (1, 2, 3, 4)]} for n in (1, 2)}
+
+        def tmdb(path, **_k):
+            return seasons[int(path.rsplit('/', 1)[1])] if '/season/' in path else show
+
+        def fetch(url, _pace):
+            if any(url.endswith(':%d:%d.json' % point) for point in refused):
+                raise RuntimeError('no answer')                                # Torrentio's 429, three times
+            if 'cinemeta' in url:
+                return {'meta': {'videos': [{'season': 1, 'episode': i + 1, 'released': days[i].isoformat()}
+                                            for i in range(8)]}}
+            if url.endswith(':1:8.json'):
+                if newest_without_files:
+                    return {'streams': []}
+                return {'streams': [{'title': 'X.S01E08.1080p'}] * release_named + [{'title': 'X.1080p'}]}
+            if url.endswith(':1:7.json') and newest_without_files:
+                return {'streams': [{'title': 'X.S01E07.1080p'}] * release_named}
+            if url.endswith(':2:4.json'):
+                return {'streams': [{'title': 'X.S02E04.720p'}] * tmdb_named}
+            if 'torrentio' in url:
+                return {'streams': []}                                         # no files for the others
+            raise AssertionError(url)
+        old, self.sob._json = self.sob._json, fetch
+        try:
+            return self.sob.show_moves(types.SimpleNamespace(tmdb=tmdb), 5, d(2026, 12, 10))
+        finally:
+            self.sob._json = old
+
+    def test_kept_only_when_more_files_follow_the_release(self):
+        status, record = self._moves(5, 1)
+        self.assertEqual(status, 'kept')
+        self.assertEqual(record['map'], {'2': {'1': [1, 5], '2': [1, 6], '3': [1, 7], '4': [1, 8]}})
+        self.assertEqual(record['files'], "5 of 6 named S01E08, TMDb's 1 of 1 named S02E04")
+        self.assertEqual(self._moves(3, 8)[0], 'files follow TMDb')            # Foyle's War: 3 against 8
+        self.assertEqual(self._moves(5, 5)[0], 'files follow TMDb')
+        self.assertEqual(self._moves(2, 0)[0], 'files not named so')
+        status, record = self._moves(4, 0, newest_without_files=True)  # aired this week: no files yet
+        self.assertEqual((status, record['files']), ('kept', "4 of 4 named S01E07, TMDb's 0 of 0 named S02E04"))
+        status, record = self._moves(4, 0, newest_without_files=True, refused=[(1, 8), (2, 4)])
+        self.assertEqual((status, record['files']), ('kept', "4 of 4 named S01E07, TMDb's 0 of 0 named S02E03"))
+        with self.assertRaises(RuntimeError):                          # none answered: skipped, asked again later
+            self._moves(4, 0, refused=[(1, 8), (1, 7), (1, 6)])
+
     def test_files_named_by_the_numbers(self):
         streams = [{'title': 'Lupin.S04E01.Chapter.1.2160p'}, {'title': 'Lupin 4x01 ITA'}, {'title': 'Lupin S04E10'},
                    {'title': 'Lupin.S04E011'}, {'title': 'Lupin.S03E01'}, {'title': 'Lupin S04 E01 1080p'}]
