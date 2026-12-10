@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-10T01:26:49Z",
+  "generated": "2026-12-10T07:17:37Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -167,13 +167,13 @@
     "service.subtitles.kodipovilai": {
       "id": "service.subtitles.kodipovilai",
       "name": "MoranSubs",
-      "version": "0.3.121",
+      "version": "0.3.122",
       "type": "subtitle",
-      "filename": "service.subtitles.kodipovilai-0.3.121.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.121.zip",
-      "size": 4787772,
-      "sha256": "90750962799a3d0e278988beecf94973a40f11dd23ca7e5648c8b5e3f4f06153",
-      "updated": "2026-12-09T22:05:38Z"
+      "filename": "service.subtitles.kodipovilai-0.3.122.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.122.zip",
+      "size": 4794917,
+      "sha256": "c2cb2d414c95f9f6dacaa32739c0295ecc782d74e14df4ab90c98e55e676f2b9",
+      "updated": "2026-12-10T07:17:37Z"
     },
     "skin.estuary": {
       "id": "skin.estuary",
@@ -200,13 +200,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Kodi POV IL - Onyx",
-      "version": "1.0.56",
+      "version": "1.0.57",
       "type": "skin",
-      "filename": "skin.povil.onyx-1.0.56.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-1.0.56.zip",
-      "size": 3469896,
-      "sha256": "25fe52d6d1dbd9c3006cd3a575e3c71821b9a981c400ed14f44955d2931bd5d4",
-      "updated": "2026-12-06T04:39:31Z"
+      "filename": "skin.povil.onyx-1.0.57.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-1.0.57.zip",
+      "size": 3471403,
+      "sha256": "49ecb29559699667d55fc6556c7fdda27b7a23904d145f8fad8771ae882b792c",
+      "updated": "2026-12-10T07:17:37Z"
     }
   }
 }
