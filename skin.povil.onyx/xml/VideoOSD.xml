@@ -272,7 +272,7 @@
 					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
 					<onclick>Dialog.Close(VideoOSD,true)</onclick>
-					<onclick>Action(SubtitleDelay)</onclick>
+					<onclick>ActivateWindow(1172)</onclick>
 					<visible>!VideoPlayer.Content(LiveTV) | VideoPlayer.HasSubtitles</visible>
 				</control>
 				<control type="button" id="7025">
@@ -354,7 +354,7 @@
 					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
 					<onclick>Dialog.Close(VideoOSD,true)</onclick>
-					<onclick>Action(SubtitleDelay)</onclick>
+					<onclick>ActivateWindow(1172)</onclick>
 					<visible>VideoPlayer.SubtitlesEnabled</visible>
 				</control>
 				<control type="button" id="7112"><width>auto</width><height>84</height><top>8</top><font>povil_meta_bold</font>
@@ -582,7 +582,7 @@
 					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
 					<onclick>Dialog.Close(VideoOSD,true)</onclick>
-					<onclick>Action(SubtitleDelay)</onclick>
+					<onclick>ActivateWindow(1172)</onclick>
 					<visible>VideoPlayer.SubtitlesEnabled</visible>
 				</control>
 				<control type="button" id="7163">
@@ -829,7 +829,7 @@
 					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
 					<onclick>Dialog.Close(VideoOSD,true)</onclick>
-					<onclick>Action(SubtitleDelay)</onclick>
+					<onclick>ActivateWindow(1172)</onclick>
 					<visible>VideoPlayer.SubtitlesEnabled</visible>
 				</control>
 				<control type="image" id="7231"><width>10</width><height>84</height><texture></texture></control>
