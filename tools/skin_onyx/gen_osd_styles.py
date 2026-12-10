@@ -19,9 +19,10 @@ SWITCH = 'RunPlugin(%s?mode=player_style)' % WIZARD
 SUBS_SEARCH = 'RunScript(service.subtitles.kodipovilai,action=choose_subs)'
 SOURCE = 'RunPlugin(%s?mode=player_change_source)' % WIZARD
 EPISODES = 'RunPlugin(%s?mode=player_episodes)' % WIZARD
-# Kodi's subtitle-sync slider, from the picture's own window: the controls close at once first -- an action
-# sent while their closing animation runs is lost (QA Kodi, Onyx 1.0.21: the sync button showed nothing)
-SYNC = ['Dialog.Close(VideoOSD,true)', 'Action(SubtitleDelay)']
+# The subtitle-sync panel (gen_sync.py, window 1172: arrows move a tenth of a second or a whole second; Kodi's own
+# slider moved a tenth only), from the picture's own window: the controls close at once first -- an action sent
+# while their closing animation runs is lost (QA Kodi, Onyx 1.0.21: the sync button showed nothing)
+SYNC = ['Dialog.Close(VideoOSD,true)', 'ActivateWindow(1172)']
 NOT_LIVE_SOURCE = ('!String.Contains(Player.Folderpath,plugin.video.idanplus) + !String.Contains(Player.Folderpath,plugin.video.supertv)'
                    ' + !String.Contains(Player.Folderpath,plugin.video.flashstream)')
 SOURCE_SHOWN = '[VideoPlayer.Content(movies) | VideoPlayer.Content(episodes)] + !VideoPlayer.Content(LiveTV) + ' + NOT_LIVE_SOURCE
