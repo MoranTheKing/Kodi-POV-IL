@@ -139,8 +139,8 @@ class ForeignScriptRepairTests(unittest.TestCase):
 
         blocks, counts = sr.repair(self.SRC, self.OUT, request)
         self.assertEqual(len(prompts), 1)
-        self.assertEqual(counts, {'selected': 3, 'requests': 1, 'repaired': 2, 'rejected': 1,
-                                  'kept': 0, 'error': ''})
+        self.assertEqual(counts, {'selected': 3, 'found': 3, 'requests': 1, 'repaired': 2,
+                                  'rejected': 1, 'kept': 0, 'error': ''})
         self.assertEqual(blocks, [block(1, '.אני מנהלת את המקום עכשיו'), self.OUT[1],
                                   self.OUT[2], block(4, 'ועל הסיפון 400 מיליון דולר')])
 
@@ -186,6 +186,22 @@ class ForeignScriptRepairTests(unittest.TestCase):
             blocks, counts = sr.repair(self.SRC, self.OUT, request)
             self.assertEqual(blocks, self.OUT)
             self.assertEqual(counts['repaired'], 0)
+
+    def test_lines_past_the_cap_are_counted_not_sent(self):
+        # The log says how many flagged lines one request could not hold.
+        src = [block(n, 'Line number %d.' % n) for n in range(1, 31)]
+        out = [block(n, 'שורה مرحبا %d' % n) for n in range(1, 31)]
+        prompts = []
+
+        def request(prompt):
+            prompts.append(prompt)
+            return '[]'
+
+        blocks, counts = sr.repair(src, out, request)
+        self.assertEqual((counts['found'], counts['selected'], len(prompts)), (30, 24, 1))
+        self.assertEqual(blocks, out)
+        text = (LIB / 'translate.py').read_text(encoding='utf-8')
+        self.assertIn("_script_counts.get('found', 0) - _script_counts['selected']", text)
 
     def test_nothing_to_repair_costs_no_request(self):
         clean = [block(1, 'שלום')]
