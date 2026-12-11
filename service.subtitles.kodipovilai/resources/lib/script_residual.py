@@ -168,15 +168,21 @@ def repair(source_blocks, current_blocks, request, cancelled=None, log=None):
     malformed response, an unknown or repeated id, a failure or a
     cancellation leaves the original list unchanged.
     """
-    counts = {'selected': 0, 'requests': 0, 'repaired': 0, 'rejected': 0,
-              'kept': 0, 'error': ''}
+    counts = {'selected': 0, 'found': 0, 'requests': 0, 'repaired': 0,
+              'rejected': 0, 'kept': 0, 'error': ''}
     original = list(current_blocks)
     cancelled = cancelled or (lambda: False)
     try:
         if cancelled() or len(source_blocks) != len(current_blocks):
             return original, counts
         chosen, positions = [], {}
-        for index, offset, line in candidates(source_blocks, current_blocks):
+        found = candidates(source_blocks, current_blocks)
+        # Every flagged line, sent or not, so the log can say how many the
+        # cap (or the size limit) left out. NG's offline count (NG11-T044,
+        # Dec 2026) found up to 62 such lines in one light-model run with an
+        # Arabic reference; how often a run here passes 24 is not known yet.
+        counts['found'] = len(found)
+        for index, offset, line in found:
             ident = '{}:{}'.format(index, offset - 2)
             item = {'id': ident, 'text': line,
                     'source_cue': source_blocks[index],

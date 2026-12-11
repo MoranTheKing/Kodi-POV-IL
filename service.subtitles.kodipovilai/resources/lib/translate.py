@@ -9785,6 +9785,14 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                     _script_counts['rejected'], _script_counts['kept'],
                     ', ' + _script_counts['error'] if _script_counts['error'] else ''),
                     level='INFO')
+            # Measure before changing: lines a request could not hold.
+            _unsent = _script_counts.get('found', 0) - _script_counts['selected']
+            if _unsent > 0:
+                kodi_utils.log('Foreign-script repair: {0} more line(s) with foreign '
+                               'letters were not sent ({1} found, {2} sent in one '
+                               'request)'.format(
+                    _unsent, _script_counts['found'], _script_counts['selected']),
+                    level='INFO')
         except Exception:
             kodi_utils.log('Foreign-script repair skipped; existing translation retained',
                            level='WARNING')
