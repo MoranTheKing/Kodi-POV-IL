@@ -176,10 +176,10 @@ def _diagnose():
     will_fire = auto_translate_on or (
         dl_marker_present and force_toggle_on)
     if auto_translate_on:
-        detail = 'auto_translate=ON ב-DarkSubs → הוק יפעל'
+        detail = 'auto_translate=ON ב-DarkSubs — הוק יפעל'
     elif force_toggle_on and dl_marker_present:
         detail = ('auto_translate=OFF ב-DarkSubs, אבל force-toggle '
-                  'מופעל ב-AI Subs → הוק יפעל בכל זאת')
+                  'מופעל ב-AI Subs — הוק יפעל בכל זאת')
     elif force_toggle_on and not dl_marker_present:
         detail = ('force-toggle מופעל אבל פאצ\' download_sub חסר — '
                   'הוק לא יפעל')

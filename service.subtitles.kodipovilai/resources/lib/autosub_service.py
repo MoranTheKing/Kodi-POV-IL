@@ -1089,7 +1089,7 @@ def snapshot_on_play():
     This is the only producer of the play-start snapshot that
     subs_engine_bridge.embedded_candidates() needs, and the picker shows NO
     embedded row without it -- neither "[מובנה] XX" nor
-    "תרגום מובנה → עברית (AI)". It used to live inside autosub_on_play, behind
+    "תרגום מובנה לעברית (AI)". It used to live inside autosub_on_play, behind
     that function's engine_autosub / hebrew_subtitle_wanted / skip_autosub /
     live-stream guards, so a user who turned OFF "auto-search and apply Hebrew
     on play" silently lost every embedded row as well -- two features that have

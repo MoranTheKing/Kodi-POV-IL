@@ -2122,7 +2122,7 @@ def _maybe_start_autosub_player():
     reference in its module STATE, which outlives this call).
 
     It always snapshots the file's embedded subtitle streams -- the picker's
-    "[מובנה] XX" and "תרגום מובנה → עברית (AI)" rows are built from that
+    "[מובנה] XX" and "תרגום מובנה לעברית (AI)" rows are built from that
     snapshot -- and auto-searches Hebrew only when engine_autosub is on."""
     try:
         from resources.lib import autosub_service
