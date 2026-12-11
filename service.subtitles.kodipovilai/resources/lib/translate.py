@@ -932,6 +932,12 @@ def _mark_current(results):
         cur = kodi_utils.get_current_subtitle()
         if not cur:
             return results
+        if not kodi_utils.current_subtitle_on_this_video():
+            # the previous video's pick: a row of this list that looks the
+            # same (the AI translation of the built-in English track) is not
+            # on screen, and first place would make the automatic subtitle
+            # pick it over every Hebrew subtitle (0.3.123)
+            return results
         match = next((i for i, c in enumerate(results)
                       if c.get('link') == cur), None)
         if match is None:
@@ -1851,8 +1857,10 @@ def list_candidates(info, modal_progress=True, quick=False):
             # NATIVELY (instant, already synced) while the Hebrew is extracted+
             # translated in the background.
             _emb_src = _decode_link(c.get('link') or '') or {}
+            # no arrow: the skins' fonts have no U+2192, it showed as an
+            # empty box in the picker (QA Kodi, Dec 2026)
             results.append({
-                'filename': 'תרגום מובנה → עברית (AI) · {0}'.format(
+                'filename': 'תרגום מובנה לעברית (AI) · {0}'.format(
                     _lang_display(code)),
                 'language': 'he',
                 'link': _encode_link({'type': 'embedded_ai',

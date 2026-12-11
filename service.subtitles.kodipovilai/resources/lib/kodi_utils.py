@@ -551,6 +551,14 @@ _CURRENT_SUB_PROP = 'moransubs.current_sub'
 _CURRENT_SUB_ID_PROP = 'moransubs.current_sub_id'
 _CURRENT_SUB_STATUS_PROP = 'moransubs.current_subsync_status'
 _CURRENT_SUB_TOKEN_PROP = 'moransubs.current_sub_token'
+# The playing object the current subtitle was picked on (an opaque digest).
+# The properties live for the whole Kodi session, so without it the previous
+# video's pick looked like this video's: an AI translation of the built-in
+# English track has the same row in every video, and the next film's list put
+# it first as "current" -- the automatic subtitle translated a series that had
+# Hebrew subtitles (a viewer, Dec 2026: Dexter translated, then How I Met Your
+# Mother translated too, over four Ktuvit subtitles).
+_CURRENT_SUB_STREAM_PROP = 'moransubs.current_sub_stream'
 _CURRENT_SUB_FIX_READY_PROP = 'moransubs.current_subsync_fix_ready'
 _CURRENT_SUB_DELIVERY_PROP = 'moransubs.current_subsync_delivery'
 
@@ -798,9 +806,18 @@ def set_current_subtitle(link, renew=False):
             old_token = win.getProperty(_CURRENT_SUB_TOKEN_PROP) or ''
         except Exception:
             old_token = ''
+        try:
+            old_stream = win.getProperty(_CURRENT_SUB_STREAM_PROP) or ''
+        except Exception:
+            old_stream = ''
+        new_stream = _current_stream_hash() if new_link else ''
+        # The same row picked on another video is another selection: its
+        # verdict, staged fix and delay records were the other video's.
+        other_video = bool(new_link and old_link == new_link and old_stream
+                           and new_stream and old_stream != new_stream)
         # A verdict belongs to one selected candidate. Re-selecting the same
         # one preserves its result; selecting anything else invalidates it.
-        if old_link != new_link or renew:
+        if old_link != new_link or renew or other_video:
             clear_subtitle_sync_status()
             # Background and manual-delay records are token-scoped. Retire only
             # the selection being replaced, so a late process cannot erase the
@@ -820,8 +837,30 @@ def set_current_subtitle(link, renew=False):
         win.setProperty(_CURRENT_SUB_PROP, new_link)
         win.setProperty(_CURRENT_SUB_ID_PROP,
                         subtitle_candidate_identity(new_link) if new_link else '')
+        # nothing readable plays this moment: the same row keeps the object
+        # it was picked on
+        win.setProperty(_CURRENT_SUB_STREAM_PROP, new_stream or (
+            old_stream if new_link and old_link == new_link else ''))
     except Exception:
         pass
+
+
+def current_subtitle_on_this_video():
+    """False when the current subtitle was picked on another playing object
+    (the previous video). True when it was picked on this one, or when either
+    side is unknown (a pick made before 0.3.123, nothing readable playing):
+    those keep the old behaviour."""
+    if not KODI_AVAILABLE:
+        return True
+    try:
+        win = _home_window()
+        picked_on = (win.getProperty(_CURRENT_SUB_STREAM_PROP) or '') if win else ''
+        if not picked_on:
+            return True
+        playing = _current_stream_hash()
+        return not playing or playing == picked_on
+    except Exception:
+        return True
 
 
 def get_current_subtitle():
