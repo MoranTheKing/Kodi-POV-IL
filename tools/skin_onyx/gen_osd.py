@@ -57,7 +57,7 @@ PILL_IDS = (PROVIDER_PILL,) + PILLS + (SIZE_PILL,)
 # (id, icon, Hebrew name, onclick list, visible), each group left to right
 LEFT_BUTTONS = [
     # the other players (gen_osd_styles.py; the Wizard asks which): the farthest from the middle, the least wanted
-    (7013, 'layout', 'החלפת נגן', [S.SWITCH], ''),
+    (7013, 'layout', 'החלפת נגן', list(S.SWITCH), ''),
     # (Onyx 1.0.35: here, in films and series too -- the right group is full while an episode plays)
     (7027, 'channels', 'רשימת ערוצים', S.CHANNELS, S.CHANNELS_SHOWN),
     (7010, 'stop', 'עצירה', ['PlayerControl(Stop)'], ''),
