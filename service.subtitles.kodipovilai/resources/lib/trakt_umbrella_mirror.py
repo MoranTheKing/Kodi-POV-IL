@@ -238,7 +238,9 @@ def mirror():
     # the test and the copy, and POV would end up with halves of two pairs.
     umb_refresh = umbrella(UMB_REFRESH) or ''
     umb_expires = umbrella(UMB_EXPIRES) or ''
-    adopt = (umb_token and umb_token != token and umb_refresh
+    # any field differing counts (not only the token): a pass between Umbrella's own token and refresh writes
+    # can leave the same token with Umbrella's new refresh token -- the later expiry decides either way
+    adopt = (umb_token and umb_refresh and (umb_token != token or umb_refresh != refresh)
              and umbrella('trakt.authed.clientid') == client_id
              and _newer(umb_expires, expires))
     # The switch forbids the write to POV, and it does NOT permit the opposite
@@ -284,7 +286,12 @@ def mirror():
         src, settle_keys = umbrella_watch_source.pairs(
             umbrella, umbrella_watch_source.TRAKT)
 
-    if (stale or umb_token == token) and not src:
+    # The same pair means all three: POV writes its token, then the refresh token, then the expiry, so a pass
+    # that read POV in between gave Umbrella the new token with the retired refresh token. Comparing the token
+    # alone then called that 'unchanged' on every later pass, and Umbrella kept the retired refresh token until
+    # its own renewal failed and it dropped the authorisation (the reviewer, Wizard 0.5.85).
+    same_pair = (umb_token == token and umb_refresh == refresh and umb_expires == expires)
+    if (stale or same_pair) and not src:
         # Nothing to write, but the look at the watch-source settings still
         # counts -- see the same branch in mdblist_umbrella_mirror for why
         # skipping it here would quietly re-claim a setting the user moved
