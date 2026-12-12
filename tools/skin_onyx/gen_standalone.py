@@ -89,7 +89,11 @@ def radio(x, d, cid, label, selected, clicks, visible=None):
     x(d + 1, '<focusedcolor>$VAR[FocusTextColor]</focusedcolor>')
     x(d + 1, '<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>')
     for click in clicks:
-        x(d + 1, '<onclick>%s</onclick>' % e(click))
+        # (an action may come with its condition: (condition, action))
+        if isinstance(click, tuple):
+            x(d + 1, '<onclick condition="%s">%s</onclick>' % (e(click[0]), e(click[1])))
+        else:
+            x(d + 1, '<onclick>%s</onclick>' % e(click))
     x(d + 1, '<selected>%s</selected>' % selected)
     x(d, '</control>')
 
@@ -131,7 +135,11 @@ def choice():
         selected = ('String.IsEmpty(Skin.String(POVILPlayer))' if not value else
                     'String.IsEqual(Skin.String(POVILPlayer),%s)' % value)
         click = 'Skin.Reset(POVILPlayer)' if not value else 'Skin.SetString(POVILPlayer,%s)' % value
-        radio(x, 4, 7710 + n, name, selected, [click, 'Dialog.Close(%d)' % CHOICE_ID], 'String.IsEqual(%s,player)' % mode)
+        # asked from a player's own button (Onyx 1.0.58): its controls make way, so the new player's controls open next time --
+        # the focus was on a button the new player does not have (onyx_player_style.choose does the same)
+        radio(x, 4, 7710 + n, name, selected,
+              [click, 'Dialog.Close(%d)' % CHOICE_ID, ('Window.IsActive(videoosd)', 'Dialog.Close(videoosd,true)')],
+              'String.IsEqual(%s,player)' % mode)
     for n, (tab, name) in enumerate(SCREENS):
         radio(x, 4, 7730 + n, name, '!Skin.HasSetting(POVILHideTab_%s)' % tab, ['Skin.ToggleSetting(POVILHideTab_%s)' % tab],
               'String.IsEqual(%s,tabs)' % mode)

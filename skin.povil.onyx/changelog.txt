@@ -1,3 +1,6 @@
+[B]Kodi POV IL - Onyx 1.0.58[/B]
+- The button "החלפת נגן" inside every player works without the Wizard: it opens the skin's own list of players (the one the "סוג נגן" tile opens), and the choice closes the controls, so the new player's controls open next time. Until now the button only called the Wizard, so with Onyx alone (installed from the zip, e.g. on CoreELEC) it did nothing and only one player could be seen from inside a video. With the Wizard nothing changes.
+
 [B]Kodi POV IL - Onyx 1.0.57[/B]
 - The player's subtitle-sync button (the stopwatch) opens a small panel instead of Kodi's slider, which moved a tenth of a second per press: right and left move the subtitle a tenth of a second, up and down a whole second, the delay shown big above, OK or Back closes. It sits above the middle, so the subtitle at the bottom and MoranSubs' line at the top stay in view, every line inside the panel; four buttons (-1, -0.1, +0.1, +1) for a mouse or touch; the line under them says which way: "מוקדם מדי? מינוס · מאוחר מדי? פלוס" (Kodi's plus shows the subtitle earlier). Kodi's own delay, so MoranSubs learns from it; it works without the Wizard and MoranSubs too.
 

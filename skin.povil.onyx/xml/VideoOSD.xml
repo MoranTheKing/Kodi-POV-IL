@@ -127,7 +127,9 @@
 					<label></label>
 					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
-					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="System.AddonIsEnabled(plugin.program.kodipovilwizard)">RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">SetProperty(povil.choice,player,home)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">ActivateWindow(1161)</onclick>
 				</control>
 				<control type="button" id="7027">
 					<width>84</width><height>84</height><top>20</top>
@@ -437,7 +439,9 @@
 					<label>החלפת נגן</label><font>povil_small</font><textcolor>00FFFFFF</textcolor><focusedcolor>00FFFFFF</focusedcolor>
 					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
-					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="System.AddonIsEnabled(plugin.program.kodipovilwizard)">RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">SetProperty(povil.choice,player,home)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">ActivateWindow(1161)</onclick>
 				</control>
 				<control type="button" id="7122">
 					<width>84</width><height>84</height><top>8</top>
@@ -627,7 +631,9 @@
 					<label>החלפת נגן</label><font>povil_small</font><textcolor>00FFFFFF</textcolor><focusedcolor>00FFFFFF</focusedcolor>
 					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
-					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="System.AddonIsEnabled(plugin.program.kodipovilwizard)">RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">SetProperty(povil.choice,player,home)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">ActivateWindow(1161)</onclick>
 				</control>
 				<control type="image" id="7171"><width>10</width><height>80</height><texture></texture></control>
 			</control>
@@ -893,7 +899,9 @@
 					<label>החלפת נגן</label><font>povil_small</font><textcolor>00FFFFFF</textcolor><focusedcolor>00FFFFFF</focusedcolor>
 					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
-					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="System.AddonIsEnabled(plugin.program.kodipovilwizard)">RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">SetProperty(povil.choice,player,home)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">ActivateWindow(1161)</onclick>
 				</control>
 				<control type="image" id="7233"><width>10</width><height>84</height><texture></texture></control>
 			</control>
@@ -993,7 +1001,9 @@
 					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>34</textoffsetx>
 					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
 					<label>החלפת נגן</label>
-					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="System.AddonIsEnabled(plugin.program.kodipovilwizard)">RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">SetProperty(povil.choice,player,home)</onclick>
+					<onclick condition="!System.AddonIsEnabled(plugin.program.kodipovilwizard)">ActivateWindow(1161)</onclick>
 				</control>
 			</control>
 		</control>

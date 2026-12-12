@@ -15,7 +15,14 @@ import gen_home as H
 WIZARD = 'plugin://plugin.program.kodipovilwizard/'
 CHOICE = 'POVILPlayer'
 STYLES = ('simple', 'advanced', 'netflix', 'pretty')
-SWITCH = 'RunPlugin(%s?mode=player_style)' % WIZARD
+# The button "החלפת נגן" in every player: the Wizard's list (onyx_player_style.py) where the Wizard answers, else the
+# skin's own window 1161 (gen_standalone.py, the list the settings tile opens without the Wizard). Until Onyx 1.0.58 the
+# button only called the Wizard, so with Onyx alone (installed from the zip, a viewer on CoreELEC, Dec 2026: "I have
+# only one player") it did nothing. AddonIsEnabled, not HasAddon: a disabled Wizard answers nothing either.
+WIZARD_ON = 'System.AddonIsEnabled(plugin.program.kodipovilwizard)'
+SWITCH = [(WIZARD_ON, 'RunPlugin(%s?mode=player_style)' % WIZARD),
+          ('!' + WIZARD_ON, 'SetProperty(povil.choice,player,home)'),
+          ('!' + WIZARD_ON, 'ActivateWindow(1161)')]
 SUBS_SEARCH = 'RunScript(service.subtitles.kodipovilai,action=choose_subs)'
 SOURCE = 'RunPlugin(%s?mode=player_change_source)' % WIZARD
 EPISODES = 'RunPlugin(%s?mode=player_episodes)' % WIZARD
@@ -201,7 +208,7 @@ def simple(x, d):
     row_open(x, d, 7102, RIGHT - 900 + 10 + 14, 904, 900, height, 'right', [7116, 7115], 'noop', style=style)
     chip(x, d + 1, 7126, 'channels', 'רשימת ערוצים', CHANNELS, CHANNELS_SHOWN)
     chip(x, d + 1, 7120, 'source', 'החלפת מקור', [SOURCE], SOURCE_SHOWN)
-    chip(x, d + 1, 7121, 'layout', 'החלפת נגן', [SWITCH])
+    chip(x, d + 1, 7121, 'layout', 'החלפת נגן', list(SWITCH))
     chip(x, d + 1, 7122, 'audio', 'רצועת השמע הבאה', ['AudioNextLanguage'], 'Integer.IsGreater(VideoPlayer.AudioStreamCount,1)')
     chip(x, d + 1, 7123, 'zoomin', 'הגדלת התמונה', ['ZoomIn'])
     chip(x, d + 1, 7124, 'zoomout', 'הקטנת התמונה', ['ZoomOut'])
@@ -238,7 +245,7 @@ def advanced(x, d):
     chip(x, d + 1, 7159, 'settings', 'הגדרות וידאו', ['ActivateWindow(OSDVideoSettings)'], **small)
     chip(x, d + 1, 7160, 'audio', 'הגדרות שמע', ['ActivateWindow(OSDAudioSettings)'], **small)
     chip(x, d + 1, 7161, 'source', 'החלפת מקור', [SOURCE], SOURCE_SHOWN, **small)
-    chip(x, d + 1, 7162, 'layout', 'החלפת נגן', [SWITCH], **small)
+    chip(x, d + 1, 7162, 'layout', 'החלפת נגן', list(SWITCH), **small)
     row_close(x, d, height, style)
 
 
@@ -309,7 +316,7 @@ def netflix(x, d):
     chip(x, d + 1, 7211, 'source', 'החלפת מקור', [SOURCE], SOURCE_SHOWN, **small)
     chip(x, d + 1, 7212, 'audio', 'הגדרות שמע', ['ActivateWindow(OSDAudioSettings)'], **small)
     chip(x, d + 1, 7213, 'settings', 'הגדרות וידאו', ['ActivateWindow(OSDVideoSettings)'], **small)
-    chip(x, d + 1, 7214, 'layout', 'החלפת נגן', [SWITCH], **small)
+    chip(x, d + 1, 7214, 'layout', 'החלפת נגן', list(SWITCH), **small)
     row_close(x, d, height, style)
 
 
@@ -341,7 +348,7 @@ def pretty(x, d, pills_row):
     text_button(x, d + 1, 7252, 'חיפוש כתובית', [SUBS_SEARCH], SUBS_SHOWN, height=80)
     text_button(x, d + 1, 7253, 'החלפת מקור', [SOURCE], SOURCE_SHOWN, height=80)
     text_button(x, d + 1, 7254, '$VAR[POVIL_PS_Subs]', ['ShowSubtitles'], 'VideoPlayer.HasSubtitles', height=80)
-    text_button(x, d + 1, 7255, 'החלפת נגן', [SWITCH], height=80)
+    text_button(x, d + 1, 7255, 'החלפת נגן', list(SWITCH), height=80)
     row_close(x, d, 96)
 
 

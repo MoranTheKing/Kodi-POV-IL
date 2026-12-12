@@ -32,6 +32,7 @@
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<onclick>Skin.Reset(POVILPlayer)</onclick>
 					<onclick>Dialog.Close(1161)</onclick>
+					<onclick condition="Window.IsActive(videoosd)">Dialog.Close(videoosd,true)</onclick>
 					<selected>String.IsEmpty(Skin.String(POVILPlayer))</selected>
 				</control>
 				<control type="radiobutton" id="7711">
@@ -42,6 +43,7 @@
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<onclick>Skin.SetString(POVILPlayer,netflix)</onclick>
 					<onclick>Dialog.Close(1161)</onclick>
+					<onclick condition="Window.IsActive(videoosd)">Dialog.Close(videoosd,true)</onclick>
 					<selected>String.IsEqual(Skin.String(POVILPlayer),netflix)</selected>
 				</control>
 				<control type="radiobutton" id="7712">
@@ -52,6 +54,7 @@
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<onclick>Skin.SetString(POVILPlayer,advanced)</onclick>
 					<onclick>Dialog.Close(1161)</onclick>
+					<onclick condition="Window.IsActive(videoosd)">Dialog.Close(videoosd,true)</onclick>
 					<selected>String.IsEqual(Skin.String(POVILPlayer),advanced)</selected>
 				</control>
 				<control type="radiobutton" id="7713">
@@ -62,6 +65,7 @@
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<onclick>Skin.SetString(POVILPlayer,simple)</onclick>
 					<onclick>Dialog.Close(1161)</onclick>
+					<onclick condition="Window.IsActive(videoosd)">Dialog.Close(videoosd,true)</onclick>
 					<selected>String.IsEqual(Skin.String(POVILPlayer),simple)</selected>
 				</control>
 				<control type="radiobutton" id="7714">
@@ -72,6 +76,7 @@
 					<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 					<onclick>Skin.SetString(POVILPlayer,pretty)</onclick>
 					<onclick>Dialog.Close(1161)</onclick>
+					<onclick condition="Window.IsActive(videoosd)">Dialog.Close(videoosd,true)</onclick>
 					<selected>String.IsEqual(Skin.String(POVILPlayer),pretty)</selected>
 				</control>
 				<control type="radiobutton" id="7730">
