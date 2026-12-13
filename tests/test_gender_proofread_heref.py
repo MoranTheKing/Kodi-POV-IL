@@ -95,7 +95,7 @@ class HebrewReference(unittest.TestCase):
 
     def test_the_models_for_it(self):
         self.assertEqual(translate._gp_models(True), ('gemini-4-hydrogen',))
-        self.assertEqual(translate._gp_models(False), ('gemini-4-hydrogen', 'gemini-3.7-flash'))
+        self.assertEqual(translate._gp_models(False), ('gemini-3.8-flash', 'gemini-4-hydrogen'))
         self.assertEqual(translate._gp_models(), translate._gp_models(False))
 
     def test_made_here_with_another_reference_or_none_is_due(self):

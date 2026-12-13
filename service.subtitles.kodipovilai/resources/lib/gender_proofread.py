@@ -48,7 +48,22 @@ import re
 # -- adopted under the rule scaled to 20 lines (net >= 5, at most 4 broken).
 # Not shown to be better than 3.7 (28-0-2 over 30 in 005): it is first
 # because it answers. The other Flash models stay out (002).
-MODELS = ('gemini-4-hydrogen', 'gemini-3.7-flash')
+# Since 0.3.126 gemini-3.8-flash first, gemini-4-hydrogen after it. Google
+# answers a request for gemini-3.7-flash with gemini-3.8-flash (modelVersion;
+# 51 of 51 in NG11's logs, and on this add-on's test key on 13 Dec 2026), so
+# "3.7" above is 3.8. The first head-to-head of the two on this prompt
+# (unchanged since 0.3.84): SRT AI Translator NG's blind test NG11 (7 titles,
+# two blind AI judges, re-counted from its raw files on 16 Nov 2026) -- on the
+# lines where the two disagreed, 3.8 right 206 times, gemini-4-hydrogen 111.
+# Busy is what the order behind it is for: in the 14 days to 13 Dec 2026 3.8
+# made 159 of the viewers' 552 proofreads while asked second. The owner's
+# word, 13 Dec 2026. A viewer who translates with 3.8 gets gemini-4-hydrogen
+# first (translate._gp_models): a free key allows about 20 requests a day a
+# model, and the translation needs that model's.
+MODELS = ('gemini-3.8-flash', 'gemini-4-hydrogen')
+# The proofread's names a stored translator model goes by (the picker no
+# longer offers 3.7; Google answers it with 3.8).
+SAME_MODEL = {'gemini-3.7-flash': 'gemini-3.8-flash'}
 # After a Hebrew gender reference: gemini-4-hydrogen alone (0.3.88). That
 # proofread had been off since 0.3.72 -- the models of then broke more lines
 # than they fixed there (12-15-3), 3.7 alone fixed 19 and broke 8 (004). Pre-
