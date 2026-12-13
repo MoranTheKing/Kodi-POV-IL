@@ -5418,12 +5418,30 @@ def _gp_settle(markers, report, stopped):
             _gp_try_mark(m, False)
 
 
+def _gp_own_model():
+    """The viewer's translation model as the proofread names it ('' when
+    unknown): a stored 3.7 is 3.8 (gender_proofread.SAME_MODEL)."""
+    try:
+        from . import gender_proofread
+        mine = (kodi_utils.get_setting('model', '') or '').strip().lower()
+        return gender_proofread.SAME_MODEL.get(mine, mine)
+    except Exception:
+        return ''
+
+
 def _gp_models(hebrew_ref=False):
     """The proofread's models for a translation: gemini-4-hydrogen alone for
-    one made with a Hebrew gender reference."""
+    one made with a Hebrew gender reference. The viewer's own translation
+    model goes last (0.3.126): with 3.8 picked as the translator,
+    gemini-4-hydrogen first, so the proofread does not spend the requests the
+    translations need (about 20 a day a model on a free key)."""
     from . import gender_proofread
-    return (gender_proofread.HEBREW_REF_MODELS if hebrew_ref
-            else gender_proofread.MODELS)
+    models = (gender_proofread.HEBREW_REF_MODELS if hebrew_ref
+              else gender_proofread.MODELS)
+    mine = _gp_own_model()
+    if len(models) > 1 and mine in models[:-1]:
+        models = tuple(m for m in models if m != mine) + (mine,)
+    return models
 
 
 def _gp_models_left(hebrew_ref=False):
@@ -5624,7 +5642,12 @@ def _run_gender_proofread(blocks, src_text, api_key, model, cast, stopped,
             sources, texts, _request, models=_models,
             cast=people, cancelled=stopped)
         _wait, _rounds = _GP_BUSY_WAIT, 1
-        _turn = list(reversed(_models))
+        # the rounds start from the last model asked; the viewer's own
+        # translation model stays last here too (_gp_models), so it is asked
+        # the fewer times
+        _mine = _gp_own_model()
+        _turn = ([m for m in reversed(_models) if m != _mine]
+                 + [m for m in reversed(_models) if m == _mine])
         while (background and rounds and _rounds <= _GP_BUSY_ROUNDS
                and not report.get('model') and not report.get('spent')
                and not set(_fails) - {'busy', 'quota', 'error'}
@@ -5962,7 +5985,7 @@ class _GpLaterGone(Exception):
 
 
 def gp_later_tick(should_cancel=None):
-    """The service's turn: asks gemini-3.7-flash again for one queued
+    """The service's turn: asks the proofread's models again for one queued
     proofread when one is due (gp_later's pacing). The corrected file replaces
     the translation where it is kept (and its copies), with their markers, and
     goes to the pool when sharing is on. Returns what happened, in a word (''

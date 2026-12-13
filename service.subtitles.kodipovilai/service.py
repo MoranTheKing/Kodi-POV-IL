@@ -1857,7 +1857,7 @@ def _start_pool_queue_drainer(monitor):
 
 def _start_gp_later_runner(monitor):
     """Every few minutes, the gender proofread's queue (translate.gp_later_tick,
-    0.3.75): a translation whose proofread found gemini-3.7-flash busy is asked
+    0.3.75): a translation whose proofread found its models busy is asked
     again later, one request at a time and spaced out (gp_later). A request
     takes minutes, so it has a thread of its own, apart from the uploads."""
     def _loop():
@@ -1918,6 +1918,12 @@ def _start_he_warm_drainer(monitor):
                 return
             preload_at = time.time() + _background_settle_seconds()
             engine_ready = False
+            # A job whose file would not go away runs once per write (path ->
+            # the mtime it ran at). A queue folder that refused deletes re-ran
+            # every queued title on every poll, a pool /lookup each, day and
+            # night (found in a review of the pool's requests, 13 Dec 2026;
+            # not seen on a device).
+            stuck = {}
             while not monitor.abortRequested():
                 picked_up = False
                 try:
@@ -1931,11 +1937,15 @@ def _start_he_warm_drainer(monitor):
                             path = os.path.join(d, fn)
                             info = None
                             age = -1.0
+                            mtime = None
                             try:
                                 import time as _t
-                                age = _t.time() - os.path.getmtime(path)
+                                mtime = os.path.getmtime(path)
+                                age = _t.time() - mtime
                             except OSError:
                                 pass
+                            if mtime is not None and stuck.get(path) == mtime:
+                                continue
                             try:
                                 with open(path, 'r', encoding='utf-8') as f:
                                     info = json.load(f)
@@ -1945,8 +1955,15 @@ def _start_he_warm_drainer(monitor):
                             # can't make us reprocess it in a tight loop.
                             try:
                                 os.remove(path)
-                            except OSError:
-                                pass
+                            except FileNotFoundError:
+                                pass        # taken meanwhile: not listed again
+                            except OSError as e:
+                                if not stuck:
+                                    _hsm._dbg('drainer cannot delete queued jobs; '
+                                              'each runs once: ' + repr(e)[:120])
+                                if len(stuck) >= 2000:
+                                    stuck.clear()
+                                stuck[path] = mtime
                             if info:
                                 picked_up = True
                                 _hsm._dbg('drainer picked up {0} (queued {1:.1f}s ago)'.format(
