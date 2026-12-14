@@ -1166,9 +1166,10 @@
 	</timer>
 	<timer>
 		<name>povil_rtl_5091</name>
-		<start reset="true">Window.IsVisible(home) + String.IsEqual(Window(home).Property(povil.tab),hub) + !Container(5091).IsUpdating + Integer.IsGreater(Container(5091).NumItems,1) + Integer.IsEqual(Container(5091).CurrentItem,1) + String.IsEqual(Container(5091).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5091).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5091))</start>
+		<start reset="true">Window.IsVisible(home) + String.IsEqual(Window(home).Property(povil.tab),hub) + !Container(5091).IsUpdating + Integer.IsGreater(Container(5091).NumItems,1) + [[Integer.IsEqual(Container(5091).CurrentItem,1) + String.IsEqual(Container(5091).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(5091).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.5091))] | [!String.IsEmpty(Container(5091).ListItemAbsolute(0).Property(povil_rank_origin)) + !String.IsEqual(Container(5091).ListItemAbsolute(0).Property(povil_rank_origin),Window(home).Property(povil.rank.origin))]]</start>
 		<onstart>SetProperty(povil.rtl.5091,$ESCINFO[Container(5091).ListItemAbsolute(0).Label],home)</onstart>
-		<onstart>Control.Move(5091,-1)</onstart>
+		<onstart>SetProperty(povil.rank.origin,$INFO[Container(5091).ListItemAbsolute(0).Property(povil_rank_origin)],home)</onstart>
+		<onstart>Control.Move(5091,-$INFO[Container(5091).CurrentItem])</onstart>
 		<stop>true</stop>
 	</timer>
 	<timer>

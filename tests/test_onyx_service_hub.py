@@ -109,6 +109,11 @@ class HubTests(unittest.TestCase):
         for rid in ROWS:
             values = self.variables['POVIL_Path_%s' % rid].findall('value')
             plain = [v for v in values if 'povil.retry' not in v.get('condition')]
+            if rid == '5091':
+                self.assertIn('!System.AddonIsEnabled(plugin.program.kodipovilwizard)', plain[0].get('condition'))
+                self.assertEqual(plain[0].text, 'plugin://skin.povil.onyx/?row=hub&kind=$INFO[Window(home).Property(povil.hub.type)]'
+                                 '&provider=$INFO[Window(home).Property(povil.hub.id)]')
+                plain = plain[1:]
             self.assertEqual(len(plain), 3, rid)
             kinds = []
             for value in plain:

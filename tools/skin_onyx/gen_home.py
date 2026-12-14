@@ -229,6 +229,8 @@ FAV_COUNT = 9890
 # System.HasAddon is true for a disabled add-on too (QA Kodi), and a disabled Wizard answers nothing;
 # System.AddonIsEnabled is false both for a disabled add-on and for one not installed (QA Kodi, Dec 2026).
 WIZARD_ON = 'System.AddonIsEnabled(plugin.program.kodipovilwizard)'
+# Only the three numbered rows. Keep the Wizard's own routes verbatim (including prebuild).
+RANK_SOURCE = 'plugin://skin.povil.onyx/?row='
 FAV_ROW = WIZARD + '?mode=favourites_row&r=$INFO[Container(%d).NumItems]&t=$INFO[Window(home).Property(povil.fav.t)]' % FAV_COUNT
 FAV_FALLBACK = 'favourites://'
 # The live screen's own-channels row: Kodi's live TV (IPTV Simple and the like) through the Wizard (pvr_row.py: last
@@ -1092,6 +1094,8 @@ def rtl_path(path):
 
 
 RESORT = 'Window(home).Property(povil.rtl.reset)'     # a library row's order changed: it starts on the right again
+HUB_RANK = row_id(TAB_INDEX[HUB], 0)
+HUB_ORIGIN = 'Container(%d).ListItemAbsolute(0).Property(povil_rank_origin)' % HUB_RANK
 
 
 def rtl_waiting(cid, home=True, library=''):
@@ -1104,6 +1108,11 @@ def rtl_waiting(cid, home=True, library=''):
     changed = '!String.IsEqual(%(c)s.ListItemAbsolute(0).Label,%(p)s)'
     addon = ('Integer.IsEqual(%(c)s.CurrentItem,1) + String.IsEqual(%(c)s.ListItemAbsolute(0).Property(povil_rtl),1) + '
              + changed)
+    if cid == HUB_RANK:
+        # Two services can have the same "More" label. Use the origin on the *returned*
+        # items, not a chip that may have changed while the old list is still visible.
+        addon = ('[[' + addon + '] | [!String.IsEmpty(' + HUB_ORIGIN + ') + !String.IsEqual(' +
+                 HUB_ORIGIN + ',Window(home).Property(povil.rank.origin))]]')
     if library:
         # A library row: whenever its first item is another (a new order, the library read again), wherever its
         # selection is -- Kodi reads the row before the skin's order applies and keeps the selected film through the
@@ -1395,7 +1404,10 @@ def gen_timers():
             x(2, '<start reset="true">Window.IsVisible(home) + %s + %s</start>'
               % (tab_cond(tab), rtl_waiting(rid, library=library_row(ti, ri, named=False))))
             x(2, '<onstart>SetProperty(povil.rtl.%d,$ESCINFO[Container(%d).ListItemAbsolute(0).Label],home)</onstart>' % (rid, rid))
-            if library_row(ti, ri):
+            if rid == HUB_RANK:
+                x(2, '<onstart>SetProperty(povil.rank.origin,$INFO[%s],home)</onstart>' % HUB_ORIGIN)
+                x(2, '<onstart>Control.Move(%d,-$INFO[Container(%d).CurrentItem])</onstart>' % (rid, rid))
+            elif library_row(ti, ri):
                 # (to the far end from any item: back by the current item's number, the last wrapping round)
                 x(2, '<onstart>Control.Move(%d,-$INFO[Container(%d).CurrentItem])</onstart>' % (rid, rid))
                 x(2, '<onstart>ClearProperty(povil.rtl.reset,home)</onstart>')
@@ -1738,6 +1750,19 @@ def gen_includes():
     # A tab's first row loads the first time the tab is selected (timer povil_tabs),
     # the rows below it once the user leaves the tabs for its chips or rows
     # (timer povil_deep): browsing the tabs costs one list each.
+    def ranked_path(ti, ri, gate, pre, name):
+        # Onyx alone: give the skin a fixed row name, never a user-supplied plug-in URL.
+        # A failed conversion falls back to the original list for this row.
+        rid = row_id(ti, ri)
+        path = RANK_SOURCE + name
+        if name == 'hub':
+            path += '&amp;kind=' + hub_prop('type') + '&amp;provider=' + hub_prop('id')
+        cond = (pre + '!%s + !String.IsEmpty(Window(home).Property(%s)) + '
+                'String.IsEmpty(Window(home).Property(povil.rank.native.%d))' % (WIZARD_ON, gate, rid))
+        x(2, '<value condition="%s + !String.IsEmpty(Window(home).Property(povil.retry.%d))">'
+             '%s&amp;retry=$INFO[Window(home).Property(povil.retry.%d)]</value>' % (cond, rid, path, rid))
+        x(2, '<value condition="%s">%s</value>' % (cond, path))
+
     def path_values(ti, ri, row, gate, pre):
         """The values of slot ri's address for one of its rows; `pre`: the condition that the slot shows it."""
         if is_custom(row[1]):
@@ -1758,6 +1783,8 @@ def gen_includes():
             return
         if is_hub(row[1]):
             # one address per choice (all / films / series); the service is in the address itself
+            if row[2] == 'ranked':
+                ranked_path(ti, ri, gate, pre, 'hub')
             opened = '!String.IsEmpty(Window(home).Property(%s))' % gate
             for kind in HUB_TYPES:
                 path = rtl_path(HUB_ROWS[int(row[1][4:])][1][kind][1])
@@ -1767,6 +1794,7 @@ def gen_includes():
             return
         if row[1] in COMMUNITY:
             # the build's own Top 10 while the Wizard has it full, else Trakt's (the same steps for each address)
+            ranked_path(ti, ri, gate, pre, TABS[ti]['id'])
             own, prop, _title = COMMUNITY[row[1]]
             path_values(ti, ri, (row[0], own) + tuple(row[2:]), gate, pre + community_on(prop) + ' + ')
             path_values(ti, ri, (row[0], 'trakt:' + row[1]) + tuple(row[2:]), gate, pre + '![%s] + ' % community_on(prop))
