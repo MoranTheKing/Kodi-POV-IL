@@ -406,8 +406,9 @@ class HomeOrderTests(unittest.TestCase):
         for k in range(len(tab['rows'])):
             rid = H.row_id(ti, k)
             part = home.split('<control type="list" id="%d">' % rid)[1].split('</content>')[0]
-            self.assertIn('<content target="videos" sortby="$VAR[POVIL_SortBy_%d]" sortorder="$VAR[POVIL_SortOrder_%d]">'
-                          '$VAR[POVIL_Path_%d]</content' % (rid, rid, rid), part + '</content')
+            cap = ' limit="10" browse="never"' if k == 0 else ''
+            self.assertIn('<content target="videos" sortby="$VAR[POVIL_SortBy_%d]" sortorder="$VAR[POVIL_SortOrder_%d]"%s>'
+                          '$VAR[POVIL_Path_%d]</content' % (rid, rid, cap, rid), part + '</content')
             self.assertTrue(variable('POVIL_SortBy_%d' % rid).rstrip().endswith('<value>size</value>'),
                             'by size unless a library row of the viewer\'s own is shown')
             if k == 0:

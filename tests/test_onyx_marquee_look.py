@@ -43,11 +43,55 @@ class TopTen(unittest.TestCase):
             self.assertRegex(self.home, r'<include content="POVIL_Item_ranked"><param name="id" value="%s" />' % rid)
         layout = re.search(r'<include name="POVIL_Item_ranked">(.*?)</include>', self.includes, re.S).group(1)
         # (at rest and focused, each with a room for one digit and one for two -- Onyx 1.0.55)
-        self.assertEqual(layout.count('povil/rank/$INFO[ListItem.Property(povil_rank)].png'), 4, 'at rest and focused')
-        # never asked for a title without a place (Onyx without the Wizard), nor for a place with no picture
+        self.assertEqual(layout.count('$VAR[POVIL_RankImage]'), 4, 'at rest and focused')
+        # When the Wizard supplies a place, its original order always wins.
         self.assertEqual(layout.count('!String.IsEmpty(ListItem.Property(povil_rank)) + '
                                       'Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),'), 4)
         self.assertEqual(layout.count('Integer.IsLessOrEqual(ListItem.Property(povil_rank),30)'), 2)
+
+    def test_standalone_rank_uses_each_tile_position_and_keeps_wizard_priority(self):
+        tree = ET.fromstring(self.includes)
+        image = tree.find("variable[@name='POVIL_RankImage']")
+        explicit, native = image.findall('value')
+        self.assertEqual(explicit.get('condition'), '!String.IsEmpty(ListItem.Property(povil_rank))')
+        self.assertEqual(explicit.text, 'povil/rank/$INFO[ListItem.Property(povil_rank)].png')
+        self.assertIsNone(native.get('condition'))
+        self.assertEqual(native.text, 'povil/rank/$INFO[ListItem.CurrentItem].png')
+        layout = tree.find("include[@name='POVIL_Item_ranked']")
+        for tag in ('focusedlayout', 'itemlayout'):
+            ranks = layout.findall(".//%s//control[@description='rank']" % tag)
+            self.assertEqual(len(ranks), 2)
+            for control, (lo, hi) in zip(ranks, ((1, 9), (10, 30))):
+                visible = control.findtext('visible')
+                self.assertIn('!ListItem.IsParentFolder', visible)
+                self.assertIn('new_page=', visible)
+                self.assertIn('Page&url=', visible)
+                self.assertIn(' | [String.IsEmpty(ListItem.Property(povil_rank)) + '
+                              'Integer.IsGreaterOrEqual(ListItem.CurrentItem,%d) + '
+                              'Integer.IsLessOrEqual(ListItem.CurrentItem,%d)' % (lo, hi), visible)
+
+    def test_only_the_two_weekly_rows_get_the_ten_item_limit(self):
+        root = ET.fromstring(self.home)
+        ranked = {row.get('id'): row.find('content').get('limit')
+                  for row in root.iter('control') if row.find("include[@content='POVIL_Item_ranked']") is not None}
+        self.assertEqual(ranked, {'5011': '10', '5021': '10', '5091': None})
+        for content in root.iter('content'):
+            if 'POVIL_Path_' in (content.text or '') and content.get('limit') == '10':
+                self.assertIn(content.text, ('$VAR[POVIL_Path_5011]', '$VAR[POVIL_Path_5021]'))
+                self.assertEqual(content.get('browse'), 'never', 'Kodi would add its own eleventh tile')
+
+    def test_standalone_hero_shows_the_same_rank_and_skips_navigation(self):
+        hero = ET.fromstring(self.includes).find("variable[@name='POVIL_HeroEpisode']")
+        for cid, last in ((5011, 10), (5021, 10), (5091, 30)):
+            position = 'Container(%d).CurrentItem' % cid
+            values = [v for v in hero if '$INFO[%s]' % position in (v.text or '')]
+            self.assertEqual(len(values), 1)
+            condition = values[0].get('condition')
+            self.assertIn(' + String.IsEmpty(Container(%d).ListItem.Property(povil_rank))' % cid, condition)
+            self.assertIn('Integer.IsLessOrEqual(%s,%d)' % (position, last), condition)
+            self.assertIn('new_page=', condition)
+            self.assertIn('Page&url=', condition)
+            self.assertIn('!Container(%d).ListItem.IsParentFolder' % cid, condition)
 
     def test_the_numeral_ends_inside_its_items_own_room(self):
         """A list cuts what it draws at its edge: the first place's numeral stood past the row's right end (QA Kodi)."""

@@ -2624,7 +2624,7 @@
 						<animation effect="slide" end="712,0" time="0" condition="Integer.IsEqual(Container(5011).NumItems,3)">Conditional</animation>
 						<animation effect="slide" end="356,0" time="0" condition="Integer.IsEqual(Container(5011).NumItems,4)">Conditional</animation>
 						<include content="POVIL_Item_ranked"><param name="id" value="5011" /></include>
-						<content target="videos" sortby="$VAR[POVIL_SortBy_5011]" sortorder="$VAR[POVIL_SortOrder_5011]">$VAR[POVIL_Path_5011]</content>
+						<content target="videos" sortby="$VAR[POVIL_SortBy_5011]" sortorder="$VAR[POVIL_SortOrder_5011]" limit="10" browse="never">$VAR[POVIL_Path_5011]</content>
 					</control>
 				</control>
 				<control type="group" description="slot 2">
@@ -3239,7 +3239,7 @@
 						<animation effect="slide" end="712,0" time="0" condition="Integer.IsEqual(Container(5021).NumItems,3)">Conditional</animation>
 						<animation effect="slide" end="356,0" time="0" condition="Integer.IsEqual(Container(5021).NumItems,4)">Conditional</animation>
 						<include content="POVIL_Item_ranked"><param name="id" value="5021" /></include>
-						<content target="videos" sortby="$VAR[POVIL_SortBy_5021]" sortorder="$VAR[POVIL_SortOrder_5021]">$VAR[POVIL_Path_5021]</content>
+						<content target="videos" sortby="$VAR[POVIL_SortBy_5021]" sortorder="$VAR[POVIL_SortOrder_5021]" limit="10" browse="never">$VAR[POVIL_Path_5021]</content>
 					</control>
 				</control>
 				<control type="group" description="slot 2">

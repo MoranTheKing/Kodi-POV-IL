@@ -1,3 +1,6 @@
+[B]Kodi POV IL - Onyx 1.0.59[/B]
+- On its own, Onyx now numbers the weekly Top 10 films and series and the ranked service rows. Each poster gets its position in the list. The focused title shows its place as well. No extra add-on is needed. When the Wizard supplies a rank, Onyx keeps that rank and the build's existing order.
+
 [B]Kodi POV IL - Onyx 1.0.58[/B]
 - The button "החלפת נגן" inside every player works without the Wizard: it opens the skin's own list of players (the one the "סוג נגן" tile opens), and the choice closes the controls, so the new player's controls open next time. Until now the button only called the Wizard, so with Onyx alone (installed from the zip, e.g. on CoreELEC) it did nothing and only one player could be seen from inside a video. With the Wizard nothing changes.
 
