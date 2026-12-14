@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="skin.povil.onyx" version="1.0.59" name="Kodi POV IL - Onyx" provider-name="MoranTheKing">
+<addon id="skin.povil.onyx" version="1.0.60" name="Kodi POV IL - Onyx" provider-name="MoranTheKing">
 	<requires>
 		<import addon="xbmc.gui" version="5.17.0"/>
 	</requires>
 	<extension point="xbmc.gui.skin" debugging="false">
 		<res width="1920" height="1080" aspect="16:9" default="true" folder="xml" />
 	</extension>
+	<extension point="xbmc.python.pluginsource" library="scripts/povil_ranked.py"/>
 	<extension point="xbmc.addon.metadata">
 		<platform>all</platform>
 		<license>CC BY-SA 4.0, GNU GENERAL PUBLIC LICENSE Version 2.0</license>
