@@ -147,7 +147,7 @@ class HubTests(unittest.TestCase):
         for rank in ranks:
             # Onyx 1.0.47: a picture of the numeral, hollow (gen_rank.py) -- Kodi draws text filled only
             self.assertEqual(rank.get('type'), 'image')
-            self.assertEqual(rank.findtext('texture'), 'povil/rank/$INFO[ListItem.Property(povil_rank)].png')
+            self.assertEqual(rank.findtext('texture'), '$VAR[POVIL_RankImage]')
             self.assertIn('new_page=', rank.findtext('visible'), 'never beside the "more" tile')
         self.assertEqual([r.find('texture').get('colordiffuse') for r in ranks][2:], ['FFD9B77E'] * 2,
                          "the focused title's numeral is gold")

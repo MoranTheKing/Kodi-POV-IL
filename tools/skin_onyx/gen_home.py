@@ -1596,7 +1596,8 @@ def gen_includes():
     x(1, '</variable>')
     x(1, '<variable name="POVIL_HeroEpisode">')
     # A ranked row in focus: the title's place under its name ("TOP 10 · מקום 2 בסרטים היום"), in the line an
-    # episode's season and number take on other rows. Only a title that has a place (povil_rank, from the Wizard).
+    # episode's season and number take on other rows. The Wizard reverses rows and provides their original
+    # positions. Unmodified POV leaves titles in source order, so the focused position is the rank.
     for ti, tab in enumerate(TABS):
         for k in range(len(tab['rows'])):
             for i, when in candidates(ti, k):
@@ -1616,6 +1617,13 @@ def gen_includes():
                      '%sמקום $INFO[Container(%d).ListItem.Property(povil_rank)] %s%s</value>'
                   % (row_focus(ti, k), (' + ' + when) if when else '', cid, 'TOP %d  ·  ' % TOP_N if top else '', cid,
                      where, 'השבוע' if top else 'היום'))
+                item = 'Container(%d).ListItem' % cid
+                pos = 'Container(%d).CurrentItem' % cid
+                x(2, '<value condition="%s%s + String.IsEmpty(%s.Property(povil_rank)) + %s + %s">'
+                     '%sמקום $INFO[%s] %s%s</value>'
+                  % (row_focus(ti, k), (' + ' + when) if when else '', item, rank_title(item),
+                     rank_range(pos, 1, TOP_N if top else RANK_PICTURES), 'TOP %d  ·  ' % TOP_N if top else '',
+                     pos, where, 'השבוע' if top else 'היום'))
     for cond, cid in plain_sources:
         x(2, '<value condition="%s + String.IsEqual(Container(%d).ListItem.DBType,episode)">$INFO[Container(%d).ListItem.Season,עונה , · ]$INFO[Container(%d).ListItem.Episode,פרק ]$INFO[Container(%d).ListItem.Title,  ·  ]</value>'
           % (cond, cid, cid, cid, cid))
@@ -1855,7 +1863,22 @@ ITEM_RATED = ('[Integer.IsGreater(ListItem.Rating,0) | !String.IsEmpty(%s)] + !L
               '![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)]')
 
 
+def rank_title(item):
+    return ('![String.Contains(%s.FolderPath,new_page=) | String.Contains(%s.FolderPath,Page&amp;url=)]'
+            ' + !%s.IsParentFolder' % (item, item, item))
+
+
+def rank_range(label, first, last):
+    return ('Integer.IsGreaterOrEqual(%s,%d) + Integer.IsLessOrEqual(%s,%d)' % (label, first, label, last))
+
+
 def item_layouts(x):
+    # CurrentItem is one-based for each rendered tile. Container.CurrentItem would give every tile
+    # the focused position. Resolve the image per item, keeping the existing single/double-digit geometry.
+    x(1, '<variable name="POVIL_RankImage">')
+    x(2, '<value condition="!String.IsEmpty(ListItem.Property(povil_rank))">povil/rank/$INFO[ListItem.Property(povil_rank)].png</value>')
+    x(2, '<value>povil/rank/$INFO[ListItem.CurrentItem].png</value>')
+    x(1, '</variable>')
     for kind in ('poster', 'landscape', 'square', 'ranked'):
         item_layout(x, 'POVIL_Item_%s' % kind, kind)
     item_layout(x, 'POVIL_ViewItem_poster', 'poster', VIEW_COND['poster'])
@@ -1900,14 +1923,13 @@ def item_layout(x, name, kind, cond=None, title='POVIL_ItemTitle', subtitle='POV
                 for first, last, left in ((1, 9, w - 64), (10, RANK_PICTURES, w - RANK_TWO_UNDER)):
                     x(5, '<control type="image" description="rank">')
                     x(6, '<left>%d</left><top>%d</top><width>%d</width><height>%d</height>' % (left, top + h - 262, step - PAD - left, 262))
-                    x(6, '<texture colordiffuse="%s">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>'
+                    x(6, '<texture colordiffuse="%s">$VAR[POVIL_RankImage]</texture>'
                       % ('FFD9B77E' if focused else '8CF5F2EC'))
                     x(6, '<aspectratio align="right" aligny="bottom">keep</aspectratio>')
-                    # (only for a title that has a place, and one there is a picture for: without the Wizard no item
-                    # carries povil_rank, and Kodi would ask for "povil/rank/.png" at every tile it draws -- review of 1.0.47)
-                    x(6, '<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder'
-                         ' + !String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),%d)'
-                         ' + Integer.IsLessOrEqual(ListItem.Property(povil_rank),%d)</visible>' % (first, last))
+                    x(6, '<visible>%s + [[!String.IsEmpty(ListItem.Property(povil_rank)) + %s]'
+                         ' | [String.IsEmpty(ListItem.Property(povil_rank)) + %s]]</visible>'
+                      % (rank_title('ListItem'), rank_range('ListItem.Property(povil_rank)', first, last),
+                         rank_range('ListItem.CurrentItem', first, last)))
                     x(5, '</control>')
             # drop shadow
             x(5, '<control type="image">')
@@ -2908,8 +2930,11 @@ def slot_row(x, d, ti, k, ids, top):
             x(d + 2, '<include content="POVIL_Item_%s"><param name="id" value="%d" /></include>' % (kind, rid))
     # (by size: no order that a playback makes Kodi ask the row again -- unless a library row of the viewer's own
     # is shown, sorted as the viewer chose: slot_sorts)
-    x(d + 2, '<content target="videos" sortby="$VAR[POVIL_SortBy_%d]" sortorder="$VAR[POVIL_SortOrder_%d]">'
-             '$VAR[POVIL_Path_%d]</content>' % (rid, rid, rid))
+    # Stock POV ignores povil_top. Limit only the pinned weekly rows, never service or custom rows.
+    # Otherwise Kodi appends its own "More..." tile as an eleventh item on longer lists.
+    cap = ' limit="%d" browse="never"' % TOP_N if k == 0 and tab['id'] in PINNED else ''
+    x(d + 2, '<content target="videos" sortby="$VAR[POVIL_SortBy_%d]" sortorder="$VAR[POVIL_SortOrder_%d]"%s>'
+             '$VAR[POVIL_Path_%d]</content>' % (rid, rid, cap, rid))
     x(d + 1, '</control>')
     for kind, kcond in kinds.items():
         if kcond:

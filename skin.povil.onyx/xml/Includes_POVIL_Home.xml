@@ -1776,9 +1776,12 @@
 	<variable name="POVIL_HeroEpisode">
 		<value condition="[Control.HasFocus(5011) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5011)]] + true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1) + !String.IsEmpty(Container(5011).ListItem.Property(povil_rank))">מקום $INFO[Container(5011).ListItem.Property(povil_rank)] בבילד השבוע</value>
 		<value condition="[Control.HasFocus(5011) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5011)]] + true + !String.IsEmpty(Container(5011).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5011).ListItem.Property(povil_rank)] בסרטים השבוע</value>
+		<value condition="[Control.HasFocus(5011) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5011)]] + true + String.IsEmpty(Container(5011).ListItem.Property(povil_rank)) + ![String.Contains(Container(5011).ListItem.FolderPath,new_page=) | String.Contains(Container(5011).ListItem.FolderPath,Page&amp;url=)] + !Container(5011).ListItem.IsParentFolder + Integer.IsGreaterOrEqual(Container(5011).CurrentItem,1) + Integer.IsLessOrEqual(Container(5011).CurrentItem,10)">TOP 10  ·  מקום $INFO[Container(5011).CurrentItem] בסרטים השבוע</value>
 		<value condition="[Control.HasFocus(5021) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5021)]] + true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1) + !String.IsEmpty(Container(5021).ListItem.Property(povil_rank))">מקום $INFO[Container(5021).ListItem.Property(povil_rank)] בבילד השבוע</value>
 		<value condition="[Control.HasFocus(5021) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5021)]] + true + !String.IsEmpty(Container(5021).ListItem.Property(povil_rank))">TOP 10  ·  מקום $INFO[Container(5021).ListItem.Property(povil_rank)] בסדרות השבוע</value>
+		<value condition="[Control.HasFocus(5021) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5021)]] + true + String.IsEmpty(Container(5021).ListItem.Property(povil_rank)) + ![String.Contains(Container(5021).ListItem.FolderPath,new_page=) | String.Contains(Container(5021).ListItem.FolderPath,Page&amp;url=)] + !Container(5021).ListItem.IsParentFolder + Integer.IsGreaterOrEqual(Container(5021).CurrentItem,1) + Integer.IsLessOrEqual(Container(5021).CurrentItem,10)">TOP 10  ·  מקום $INFO[Container(5021).CurrentItem] בסדרות השבוע</value>
 		<value condition="[Control.HasFocus(5091) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5091)]] + !String.IsEmpty(Container(5091).ListItem.Property(povil_rank))">מקום $INFO[Container(5091).ListItem.Property(povil_rank)] היום</value>
+		<value condition="[Control.HasFocus(5091) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5091)]] + String.IsEmpty(Container(5091).ListItem.Property(povil_rank)) + ![String.Contains(Container(5091).ListItem.FolderPath,new_page=) | String.Contains(Container(5091).ListItem.FolderPath,Page&amp;url=)] + !Container(5091).ListItem.IsParentFolder + Integer.IsGreaterOrEqual(Container(5091).CurrentItem,1) + Integer.IsLessOrEqual(Container(5091).CurrentItem,30)">מקום $INFO[Container(5091).CurrentItem] היום</value>
 		<value condition="[Control.HasFocus(5011) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5011)]] + String.IsEqual(Container(5011).ListItem.DBType,episode)">$INFO[Container(5011).ListItem.Season,עונה , · ]$INFO[Container(5011).ListItem.Episode,פרק ]$INFO[Container(5011).ListItem.Title,  ·  ]</value>
 		<value condition="[Control.HasFocus(5011) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5011)]]"></value>
 		<value condition="[Control.HasFocus(5012) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5012)]] + String.IsEqual(Container(5012).ListItem.DBType,episode)">$INFO[Container(5012).ListItem.Season,עונה , · ]$INFO[Container(5012).ListItem.Episode,פרק ]$INFO[Container(5012).ListItem.Title,  ·  ]</value>
@@ -3902,6 +3905,10 @@
 		<value condition="String.IsEqual(Window(home).Property(povil.tab),continue)">povil_white</value>
 		<value>povil_faint</value>
 	</variable>
+	<variable name="POVIL_RankImage">
+		<value condition="!String.IsEmpty(ListItem.Property(povil_rank))">povil/rank/$INFO[ListItem.Property(povil_rank)].png</value>
+		<value>povil/rank/$INFO[ListItem.CurrentItem].png</value>
+	</variable>
 	<include name="POVIL_Item_poster">
 		<param name="id" />
 		<definition>
@@ -4286,15 +4293,15 @@
 					<left>42</left><top>0</top>
 					<control type="image" description="rank">
 						<left>132</left><top>54</top><width>182</width><height>262</height>
-						<texture colordiffuse="8CF5F2EC">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>
+						<texture colordiffuse="8CF5F2EC">$VAR[POVIL_RankImage]</texture>
 						<aspectratio align="right" aligny="bottom">keep</aspectratio>
-						<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder + !String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),1) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),9)</visible>
+						<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder + [[!String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),1) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),9)] | [String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.CurrentItem,1) + Integer.IsLessOrEqual(ListItem.CurrentItem,9)]]</visible>
 					</control>
 					<control type="image" description="rank">
 						<left>182</left><top>54</top><width>132</width><height>262</height>
-						<texture colordiffuse="8CF5F2EC">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>
+						<texture colordiffuse="8CF5F2EC">$VAR[POVIL_RankImage]</texture>
 						<aspectratio align="right" aligny="bottom">keep</aspectratio>
-						<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder + !String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),10) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),30)</visible>
+						<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder + [[!String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),10) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),30)] | [String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.CurrentItem,10) + Integer.IsLessOrEqual(ListItem.CurrentItem,30)]]</visible>
 					</control>
 					<control type="image">
 						<left>-30</left><top>0</top><width>256</width><height>354</height>
@@ -4358,15 +4365,15 @@
 					<animation effect="zoom" start="100" end="108" center="140,169" time="240" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
 					<control type="image" description="rank">
 						<left>132</left><top>54</top><width>182</width><height>262</height>
-						<texture colordiffuse="FFD9B77E">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>
+						<texture colordiffuse="FFD9B77E">$VAR[POVIL_RankImage]</texture>
 						<aspectratio align="right" aligny="bottom">keep</aspectratio>
-						<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder + !String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),1) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),9)</visible>
+						<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder + [[!String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),1) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),9)] | [String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.CurrentItem,1) + Integer.IsLessOrEqual(ListItem.CurrentItem,9)]]</visible>
 					</control>
 					<control type="image" description="rank">
 						<left>182</left><top>54</top><width>132</width><height>262</height>
-						<texture colordiffuse="FFD9B77E">povil/rank/$INFO[ListItem.Property(povil_rank)].png</texture>
+						<texture colordiffuse="FFD9B77E">$VAR[POVIL_RankImage]</texture>
 						<aspectratio align="right" aligny="bottom">keep</aspectratio>
-						<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder + !String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),10) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),30)</visible>
+						<visible>![String.Contains(ListItem.FolderPath,new_page=) | String.Contains(ListItem.FolderPath,Page&amp;url=)] + !ListItem.IsParentFolder + [[!String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.Property(povil_rank),10) + Integer.IsLessOrEqual(ListItem.Property(povil_rank),30)] | [String.IsEmpty(ListItem.Property(povil_rank)) + Integer.IsGreaterOrEqual(ListItem.CurrentItem,10) + Integer.IsLessOrEqual(ListItem.CurrentItem,30)]]</visible>
 					</control>
 					<control type="image">
 						<left>-30</left><top>0</top><width>256</width><height>354</height>
