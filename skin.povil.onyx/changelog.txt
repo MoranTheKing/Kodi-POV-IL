@@ -1,5 +1,5 @@
 [B]Kodi POV IL - Onyx 1.0.60[/B]
-- Standalone Onyx now starts the weekly Top 10 and each service's numbered row with #1 on the right. Move left for #2. The Wizard keeps supplying its own lists in the full build.
+- Standalone Onyx now starts the weekly Top 10 for movies and series and each service's numbered row with #1 on the right. Move left for #2. No settings changes are needed. The Wizard keeps supplying its own lists in the full build.
 
 [B]Kodi POV IL - Onyx 1.0.59[/B]
 - On its own, Onyx now numbers the weekly Top 10 films and series and the ranked service rows. Each poster gets its position in the list. The focused title shows its place as well. No extra add-on is needed. When the Wizard supplies a rank, Onyx keeps that rank and the build's existing order.

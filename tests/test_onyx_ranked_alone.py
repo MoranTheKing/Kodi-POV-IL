@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
 spec = importlib.util.spec_from_file_location('ranked_onyx', SKIN / 'scripts/povil_ranked.py')
 R = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(R)
+# Loading the widget during test discovery must leave the skin package clean.
+with patch.object(sys, 'dont_write_bytecode', True):
+    spec.loader.exec_module(R)
 
 
 def entry(n):
