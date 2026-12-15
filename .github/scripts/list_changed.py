@@ -44,14 +44,18 @@ def unpublished_addons(addons, manifest_path=None):
     """Recover source versions left unpublished by a previous partial run."""
     try:
         with open(manifest_path or os.path.join(REPO_ROOT, 'manifest.json'), encoding='utf-8') as source:
-            entries = json.load(source)['addons']
+            manifest = json.load(source)
+            entries = manifest['addons']
+            optional = manifest.get('optional_skins') or {}
+            if not isinstance(optional, dict):
+                raise ValueError('Malformed optional skins')
         if not isinstance(entries, dict):
             raise ValueError('Malformed addon manifest')
     except (OSError, ValueError, KeyError, TypeError):
         return {addon.id for addon in addons}
     pending = set()
     for addon in addons:
-        previous = entries.get(addon.id)
+        previous = (optional if addon.id == 'skin.povil.onyx2' else entries).get(addon.id)
         if (not isinstance(previous, dict) or previous.get('version') != addon.version
                 or not previous.get('size') or not previous.get('sha256')):
             pending.add(addon.id)

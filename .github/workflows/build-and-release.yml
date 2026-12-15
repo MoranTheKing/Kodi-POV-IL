@@ -27,6 +27,10 @@ on:
       - ".github/umbrella-pin.json"
       - ".github/workflows/build-and-release.yml"
       - "tests/test_search_provider_skins.py"
+      - "tests/test_onyx_optional.py"
+      - "tests/test_repo_stays_small.py"
+      - ".github/scripts/list_changed.py"
+      - ".github/scripts/gen_manifest.py"
   workflow_dispatch: {}
 
 permissions:
