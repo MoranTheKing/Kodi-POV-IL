@@ -791,8 +791,8 @@ class WizardRegistryTests(unittest.TestCase):
         self.assertIn("': 'skin.povil.onyx'", wizard)
         self.assertIn("if not ensure_onyx_installed():", wizard)
         updater = (LIBS / 'modular_updater.py').read_text(encoding='utf-8')
-        self.assertIn("ON_DEMAND_SKINS = frozenset(('skin.povil.onyx',))", updater)
-        self.assertIn('OPTIONAL_SKINS = frozenset()', updater)
+        self.assertIn("ON_DEMAND_SKINS = frozenset(('skin.povil.onyx', 'skin.povil.onyx2'))", updater)
+        self.assertIn("OPTIONAL_SKINS = frozenset(('skin.povil.onyx2',))", updater)
 
     def test_rtl_patches_are_registered_first_in_their_entry_scripts(self):
         ns = {}

@@ -688,7 +688,9 @@ class DrawnLinesTests(unittest.TestCase):
         fonts = (ROOT / 'skin.povil.onyx/xml/Font.xml').read_text(encoding='utf-8')
         self.assertEqual(fonts.count('<name>povil_trailer_sub</name>'), 2, 'Heebo and the Arial fallback')
         source = (ROOT / 'plugin.program.kodipovilwizard/resources/libs/trailers.py').read_text(encoding='utf-8')
-        self.assertIn("xbmc.getSkinDir() == 'skin.povil.onyx'", source)
+        self.assertIn("active = xbmc.getSkinDir()", source)
+        self.assertIn("active in ('skin.povil.onyx', 'skin.povil.onyx2')", source)
+        self.assertIn("'System.AddonVersion(%s)' % active", source)
 
 
 class WithdrawnTests(unittest.TestCase):

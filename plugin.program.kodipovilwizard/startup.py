@@ -777,7 +777,7 @@ logging.log('[Startup] first-launch notice gate: buildname={0}, dismissed={1}'.f
 if CONFIG.get_setting('buildname') and CONFIG.get_setting('build_skin_switch_notifcation_dismiss') == 'false':
     window.show_contact(CONFIG.CONTACT)
     CONFIG.set_setting('build_skin_switch_notifcation_dismiss', 'true')
-    msg = f"על מנת להחליף סקין יש ללחוץ: כפתור כיבוי --> החלף סקין.\nהסקינים הקיימים בבילד:\n1. סקין Onyx\n2. סקין FENtastic\n3. סקין Arctic Fuse 3\n4. סקין Estuary"
+    msg = f"על מנת להחליף סקין יש ללחוץ: כפתור כיבוי --> החלף סקין.\nהסקינים הקיימים בבילד:\n1. Onyx\n2. Onyx 2.0 לבחירה\n3. FENtastic\n4. Arctic Fuse 3\n5. Estuary"
     window.show_notification_with_extra_image(msg, 888, CONFIG.BUILD_SKIN_SWITCH_IMAGE_URL)
 #####################################
 

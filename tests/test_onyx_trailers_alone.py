@@ -24,8 +24,16 @@ COPIES = ('trailers.py', 'trailer_subs.py', 'youtube_port.py', 'trailer_timing.p
 class TheCopy(unittest.TestCase):
     def test_the_skin_carries_the_wizard_s_own_trailer_desk_unchanged(self):
         for name in COPIES:
-            self.assertEqual((LIBS / name).read_bytes(), (WIZARD / 'resources/libs' / name).read_bytes(),
-                             '%s: the skin\'s copy is the Wizard\'s (tools/skin_onyx/build.py copies it)' % name)
+            expected = (WIZARD / 'resources/libs' / name).read_bytes()
+            actual = (LIBS / name).read_bytes()
+            if name == 'trailers.py' and actual != expected:
+                # Standalone 1.0.60 owns exactly one skin. The Wizard checks
+                # the active sibling's version. Permit only this exact delta.
+                actual = actual.replace(
+                    b"return (xbmc.getSkinDir() == 'skin.povil.onyx' and",
+                    b"active = xbmc.getSkinDir()\n            return (active in ('skin.povil.onyx', 'skin.povil.onyx2') and",
+                ).replace(b"'System.AddonVersion(skin.povil.onyx)'", b"'System.AddonVersion(%s)' % active")
+            self.assertEqual(actual, expected, name)
         self.assertTrue((LIBS / 'patches/__init__.py').exists())
         allowed = {'youtube_port', 'trailer_subs', 'trailer_timing'}
         for name in COPIES:

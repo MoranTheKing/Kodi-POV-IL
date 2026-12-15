@@ -236,7 +236,7 @@ def _qr(url, token):
 def show(home):
     """The QR, big: Onyx's window, or the Wizard's QR dialog on another skin."""
     import xbmc
-    if xbmc.getSkinDir() == 'skin.povil.onyx':
+    if xbmc.getSkinDir() in ('skin.povil.onyx', 'skin.povil.onyx2'):
         xbmc.executebuiltin('ActivateWindow(%d)' % WINDOW)
         return
     from resources.libs.gui import window

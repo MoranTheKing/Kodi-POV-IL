@@ -75,6 +75,11 @@ def _umbrella_db():
     return xbmcvfs.translatePath('special://profile/addon_data/plugin.video.umbrella/views.db')
 
 
+def _view_skin():
+    import xbmc
+    return 'skin.povil.onyx2' if xbmc.getSkinDir() == 'skin.povil.onyx2' else SKIN
+
+
 def seed_umbrella_views():
     """Umbrella's views for Onyx: the showcase views, unless the user chose others."""
     import os
@@ -86,7 +91,7 @@ def seed_umbrella_views():
     try:
         con.execute('CREATE TABLE IF NOT EXISTS views (skin TEXT, view_type TEXT, view_id TEXT, UNIQUE(skin, view_type));')
         con.executemany('INSERT OR IGNORE INTO views VALUES (?, ?, ?)',
-                        [(SKIN, content, view) for content, view in UMBRELLA_VIEWS.items()])
+                        [(_view_skin(), content, view) for content, view in UMBRELLA_VIEWS.items()])
         con.commit()
     finally:
         con.close()
@@ -98,7 +103,7 @@ def _seed_umbrella_once():
     database. The mark holds the database's path, which differs per profile."""
     import xbmcgui
     home = xbmcgui.Window(10000)
-    path = _umbrella_db()
+    path = _umbrella_db() + '|' + _view_skin()
     if home.getProperty(SEEDED) == path:
         return
     if seed_umbrella_views():
@@ -122,7 +127,7 @@ def _view_for(content, addon, query):
         import sqlite3
         con = sqlite3.connect(_umbrella_db(), timeout=2)
         try:
-            row = con.execute('SELECT view_id FROM views WHERE skin=? AND view_type=?', (SKIN, content)).fetchone()
+            row = con.execute('SELECT view_id FROM views WHERE skin=? AND view_type=?', (_view_skin(), content)).fetchone()
         finally:
             con.close()
         return row[0] if row else ''
@@ -134,7 +139,7 @@ def _full_screen_view(content, addon, query):
     """The add-on's own view for this list is one of Onyx's horizontal views."""
     import xbmc
     import xbmcgui
-    if not addon or xbmc.getSkinDir() != SKIN or xbmcgui.getCurrentWindowId() != 10025:
+    if not addon or xbmc.getSkinDir() not in (SKIN, 'skin.povil.onyx2') or xbmcgui.getCurrentWindowId() != 10025:
         return False
     if content not in MEDIA:
         return False
@@ -400,7 +405,7 @@ def install(pov=False, umbrella=False):
     if not addon and sys.argv and 'plugin.video.idanplus' in sys.argv[0]:
         addon = 'idanplus'     # its hook (default.py) passes no flag
     flagged = FLAG in query
-    onyx = xbmc.getSkinDir() == SKIN
+    onyx = xbmc.getSkinDir() in (SKIN, 'skin.povil.onyx2')
     state.update(items=[], sorts=[], content='', query=query, addon=addon, flagged=flagged,
                  active=flagged or bool(addon and onyx))
     if umbrella and onyx:
