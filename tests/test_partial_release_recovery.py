@@ -35,6 +35,17 @@ class PartialReleaseRecoveryTests(unittest.TestCase):
                    'service': {'version': '3', 'size': None, 'sha256': None}}
         self.assertEqual(self.pending(entries), {'service', 'skin'})
 
+    def test_optional_skin_is_carried_only_after_publication(self):
+        skin = SimpleNamespace(id='skin.povil.onyx2', version='2.0.0')
+        row = dict(version=skin.version, size=100, sha256='a'*64)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'manifest.json'
+            for optional, needed in [({}, True), ({skin.id: row}, False),
+                                     ({skin.id: dict(row, version='1.9.9')}, True),
+                                     ({skin.id: dict(row, sha256=None)}, True)]:
+                path.write_text(json.dumps({'addons': {}, 'optional_skins': optional}), 'utf8')
+                self.assertEqual(module.unpublished_addons([skin], path), {skin.id} if needed else set())
+
     def test_unreadable_manifest_uses_a_complete_build(self):
         self.assertEqual(module.unpublished_addons([SimpleNamespace(id='wizard', version='2')],
                                                    ROOT/'nonexistent-private-manifest.json'), {'wizard'})
