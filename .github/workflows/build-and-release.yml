@@ -314,6 +314,7 @@ jobs:
           assets = set(sys.argv[1].splitlines())
           manifest = json.load(open('manifest.json'))
           entries = list(manifest.get('addons', {}).values()) + [manifest.get('config') or {}]
+          entries.extend(manifest.get('optional_skins', {}).values())
           missing = [e.get('filename') for e in entries
                      if not e.get('filename') or not e.get('sha256')
                      or e['filename'] not in assets]

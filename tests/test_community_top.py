@@ -171,7 +171,7 @@ class Wiring(unittest.TestCase):
         src = (ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs' / 'community_top.py').read_text(encoding='utf-8')
         body = src[src.index('def watch():'):]
         self.assertLess(body.index('write_top(top_path'), body.index('xbmc.executebuiltin(REFRESH_ROWS)'))
-        self.assertIn('changed_on_home(before, last) and xbmc.getSkinDir() == ONYX', body)
+        self.assertIn("changed_on_home(before, last) and xbmc.getSkinDir() in (ONYX, 'skin.povil.onyx2')", body)
 
     def test_asked_for_soon_and_over_a_home_trailer(self):
         # Wizard 0.5.70 (the owner, 6 Dec 2026: "why not much earlier?"): half a minute after the start, and a trailer

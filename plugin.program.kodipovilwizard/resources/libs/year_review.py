@@ -164,7 +164,7 @@ def run(now=None):
     if numbers['films'] == '0' and numbers['episodes'] == '0':
         xbmcgui.Dialog().ok(heading, 'עוד לא נצפה השנה שום סרט או פרק דרך POV בפרופיל הזה.')
         return numbers
-    if xbmc.getSkinDir() == 'skin.povil.onyx':
+    if xbmc.getSkinDir() in ('skin.povil.onyx', 'skin.povil.onyx2'):
         home = xbmcgui.Window(10000)
         for name in PROPS:
             home.clearProperty('povil.year.' + name)

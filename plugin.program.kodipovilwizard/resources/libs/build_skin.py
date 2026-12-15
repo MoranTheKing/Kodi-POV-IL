@@ -12,7 +12,7 @@ import xbmc
 import xbmcvfs
 import xbmcgui
 
-SKINS = ('skin.estuary', 'skin.fentastic', 'skin.arctic.fuse.3', 'skin.povil.onyx')
+SKINS = ('skin.estuary', 'skin.fentastic', 'skin.arctic.fuse.3', 'skin.povil.onyx', 'skin.povil.onyx2')
 # The skin a new installation and a new profile open with.
 DEFAULT_SKIN = 'skin.povil.onyx'
 

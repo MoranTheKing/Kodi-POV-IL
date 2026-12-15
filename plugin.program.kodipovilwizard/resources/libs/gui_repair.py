@@ -110,7 +110,7 @@ def _offer_skin(defaults):
         return
     names = {'skin.fentastic': 'FENtastic',
              'skin.estuary': 'Estuary', 'skin.arctic.fuse.3': 'Arctic Fuse 3',
-             'skin.povil.onyx': 'Onyx'}
+             'skin.povil.onyx': 'Onyx', 'skin.povil.onyx2': 'Onyx 2.0'}
     if xbmcgui.Dialog().yesno(TITLE, 'לחזור גם לסקין {0}?'.format(names.get(target, target)),
                               nolabel='לא', yeslabel='כן'):
         if not build_skin.activate(target):

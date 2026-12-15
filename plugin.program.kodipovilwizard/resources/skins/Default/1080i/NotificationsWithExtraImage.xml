@@ -55,7 +55,7 @@
                 <height>1300</height>
                 <aspectratio aligny="center" align="center">keep</aspectratio>
             </control>
-            <!-- -------------------------------------------------------------- -->
+            <!-- Message -->
             <control type="textbox" id="104">
                 <left>27</left>
                 <top>85</top>

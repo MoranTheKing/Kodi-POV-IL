@@ -38,6 +38,7 @@ RELEASE_TAG = os.environ.get("RELEASE_TAG", "addons-latest")
 MANIFEST_OUT = os.environ.get("MANIFEST_OUT", os.path.join(REPO_ROOT, "manifest.json"))
 DIST_DIR = os.path.join(REPO_ROOT, "dist")
 MANIFEST_VERSION = 1
+OPTIONAL_SKINS = frozenset({"skin.povil.onyx2"})
 POV_HOST_MIGRATION = os.path.join(REPO_ROOT, '.github', 'pov-host-migration.json')
 UMBRELLA_PIN = os.path.join(REPO_ROOT, '.github', 'umbrella-pin.json')
 
@@ -64,7 +65,7 @@ def _load_previous() -> dict:
     try:
         with open(MANIFEST_OUT, "r", encoding="utf-8") as fh:
             data = json.load(fh)
-        return data.get("addons", {}) or {}
+        return {**(data.get("addons") or {}), **(data.get("optional_skins") or {})}
     except (json.JSONDecodeError, OSError):
         return {}
 
@@ -226,7 +227,10 @@ def main() -> int:
         "pov_host_migration": _pov_host_migration(),
         "umbrella_pin": _umbrella_pin(),
         "config": _config_entry(now),
-        "addons": entries,
+        # Older fresh installers install every ID in addons. Keep opt-in
+        # packages outside that map even when a pre-upgrade Wizard reads it.
+        "optional_skins": {k: v for k, v in entries.items() if k in OPTIONAL_SKINS},
+        "addons": {k: v for k, v in entries.items() if k not in OPTIONAL_SKINS},
     }
 
     cfg = manifest["config"]

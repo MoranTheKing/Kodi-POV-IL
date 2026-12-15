@@ -8,7 +8,7 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
-SKINS = ('skin.povil.onyx', 'skin.estuary', 'skin.fentastic', 'skin.arctic.fuse.3')
+SKINS = ('skin.povil.onyx', 'skin.povil.onyx2', 'skin.estuary', 'skin.fentastic', 'skin.arctic.fuse.3')
 # Kodi's native settings controls are generated from negative IDs (-180).
 # Positive IDs belong to dialog chrome/templates, not the editable settings.
 NATIVE_SETTING_CONTROLS = range(-180, -160)

@@ -16,10 +16,10 @@ class ModularUpdater:
     # Onyx is required for fresh installs (it is the skin they open with).
     # A device installed before it became the default gets it through
     # Switch Skin or skin_retirement; OTA never changes a chosen skin.
-    ON_DEMAND_SKINS = frozenset(('skin.povil.onyx',))
+    ON_DEMAND_SKINS = frozenset(('skin.povil.onyx', 'skin.povil.onyx2'))
     # Optional skins are never installed automatically, not even on a fresh
-    # install: only Switch Skin installs them. None at present.
-    OPTIONAL_SKINS = frozenset()
+    # install: only Switch Skin installs them.
+    OPTIONAL_SKINS = frozenset(('skin.povil.onyx2',))
 
     @staticmethod
     def _pending_addon_receipt(addon_id):
@@ -45,6 +45,12 @@ class ModularUpdater:
         never be detected. We now append the letter as an extra ordinal
         component: '0.6.20' -> (0,6,20), '0.6.20a' -> (0,6,20,1) < (0,6,20,2).
         """
+        # A local Onyx preview (2.0.0~alpha25) precedes 2.0.0. Its serial
+        # must not be concatenated with the patch component as 2.0.25.
+        base, sep, serial = str(ver).partition('~alpha')
+        if sep and serial.isdigit() and all(p.isdigit() for p in base.split('.')):
+            parts = [int(p) for p in base.split('.')]
+            return tuple(parts[:-1] + [parts[-1] - 1, -1, int(serial)])
         parts = []
         for chunk in str(ver).split('.'):
             num = ''.join(ch for ch in chunk if ch.isdigit())
@@ -138,6 +144,16 @@ class ModularUpdater:
             if not isinstance(manifest, dict) or not isinstance(
                     manifest.get('addons'), dict):
                 raise ValueError('manifest has no addons object')
+            # Only the known opt-in IDs are eligible. Ignore a malformed
+            # optional section so it cannot break required build updates.
+            optional = manifest.get('optional_skins')
+            if isinstance(optional, dict):
+                for ident in self.OPTIONAL_SKINS:
+                    mod = optional.get(ident)
+                    if (isinstance(mod, dict) and mod.get('id') == ident
+                            and mod.get('type') == 'skin' and mod.get('version')
+                            and mod.get('zip') and mod.get('sha256') and mod.get('size')):
+                        manifest['addons'][ident] = mod
             return manifest
         except Exception as exc:
             logging.log('[ModularUpdater] manifest fetch failed: {0}'.format(exc),

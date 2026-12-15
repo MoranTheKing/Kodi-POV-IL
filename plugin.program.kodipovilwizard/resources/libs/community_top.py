@@ -285,7 +285,7 @@ def watch():
                     show_props(home, last)
                     next_top = time.time() + TOP_EVERY_S
                     log('the build\'s own Top 10: %s' % ', '.join('%s %d' % (k, len(v)) for k, v in sorted(found.items())))
-                    if changed_on_home(before, last) and xbmc.getSkinDir() == ONYX:
+                    if changed_on_home(before, last) and xbmc.getSkinDir() in (ONYX, 'skin.povil.onyx2'):
                         if monitor.waitForAbort(REFRESH_AFTER_S):
                             break
                         xbmc.executebuiltin(REFRESH_ROWS)
