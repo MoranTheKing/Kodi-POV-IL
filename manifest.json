@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-14T16:37:28Z",
+  "generated": "2026-12-15T17:15:12Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -31,6 +31,19 @@
     "sha256": "550b8e61943ed0e1a9f30c9f584baa09d14157db4093d3efd6d18d76adb8c927",
     "updated": "2026-11-17T21:11:48Z"
   },
+  "optional_skins": {
+    "skin.povil.onyx2": {
+      "id": "skin.povil.onyx2",
+      "name": "Onyx 2.0",
+      "version": "2.0.0",
+      "type": "skin",
+      "filename": "skin.povil.onyx2-2.0.0.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx2-2.0.0.zip",
+      "size": 5102710,
+      "sha256": "6b5cad196cb24972441699b0a0fa56aac78b750a13aba364ec2b5039401870d7",
+      "updated": "2026-12-15T17:15:12Z"
+    }
+  },
   "addons": {
     "plugin.program.autocompletion": {
       "id": "plugin.program.autocompletion",
@@ -46,13 +59,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.85",
+      "version": "0.5.86",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.85.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.85.zip",
-      "size": 2810082,
-      "sha256": "4261cd7f4c0819762637b9d68d3ddb0f5cde6f1346abbc60d909cea97e5d5c32",
-      "updated": "2026-12-12T16:38:30Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.86.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.86.zip",
+      "size": 2810901,
+      "sha256": "b543191e6cef6d3813f820ddc1894832fc9ecf3871fc4ebd278af2985b7651a3",
+      "updated": "2026-12-15T17:15:12Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
