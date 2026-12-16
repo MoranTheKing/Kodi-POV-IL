@@ -41,9 +41,9 @@ class LiveTvRowAlone(unittest.TestCase):
         (cond, path), (fallback_cond, fallback_path) = values
         self.assertTrue(path.startswith(ROUTE), name)
         self.assertIn('p=$INFO[Window(home).Property(povil.pvr)]', path, 'reloads once Kodi has its channels')
-        self.assertTrue(cond.startswith(ON + ' + '), '%s: the Wizard\'s route only while the Wizard is enabled' % name)
+        self.assertTrue(cond == ON, '%s: the Wizard\'s route only while the Wizard is enabled' % name)
         self.assertEqual(fallback_path, FALLBACK, name)
-        self.assertEqual(fallback_cond, cond.replace(ON + ' + ', '!%s + %s + ' % (ON, READY)),
+        self.assertEqual(fallback_cond, '!%s + %s' % (ON, READY),
                          '%s: the same lazy gate, the Wizard not enabled, and Kodi has its channels' % name)
 
     def test_kodi_is_not_asked_before_it_has_channels(self):

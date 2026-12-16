@@ -16,10 +16,10 @@ class ModularUpdater:
     # Onyx is required for fresh installs (it is the skin they open with).
     # A device installed before it became the default gets it through
     # Switch Skin or skin_retirement; OTA never changes a chosen skin.
-    ON_DEMAND_SKINS = frozenset(('skin.povil.onyx', 'skin.povil.onyx2'))
+    ON_DEMAND_SKINS = frozenset(('skin.povil.onyx',))
     # Optional skins are never installed automatically, not even on a fresh
     # install: only Switch Skin installs them.
-    OPTIONAL_SKINS = frozenset(('skin.povil.onyx2',))
+    OPTIONAL_SKINS = frozenset()
 
     @staticmethod
     def _pending_addon_receipt(addon_id):

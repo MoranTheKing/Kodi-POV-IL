@@ -108,7 +108,7 @@ class HubTests(unittest.TestCase):
     def test_every_row_asks_tmdb_for_the_service_and_follows_the_choice(self):
         for rid in ROWS:
             values = self.variables['POVIL_Path_%s' % rid].findall('value')
-            plain = [v for v in values if 'povil.retry' not in v.get('condition')]
+            plain = [v for v in values if v.text and 'povil.retry' not in v.get('condition')]
             if rid == '5091':
                 self.assertIn('!System.AddonIsEnabled(plugin.program.kodipovilwizard)', plain[0].get('condition'))
                 self.assertEqual(plain[0].text, 'plugin://skin.povil.onyx/?row=hub&kind=$INFO[Window(home).Property(povil.hub.type)]'
@@ -172,17 +172,26 @@ class HubTests(unittest.TestCase):
                             for v in ambient.findall('value')))
 
     def test_nine_lists_are_not_asked_for_at_once(self):
-        gates = {rid: re.search(r'Property\((povil\.\w+\.hub)\)', self.variables['POVIL_Path_%s' % rid].find('value').get('condition')).group(1)
-                 for rid in ROWS}
-        self.assertEqual([gates[r] for r in ROWS[:3]], ['povil.tab.hub', 'povil.deep.hub', 'povil.deep.hub'])
-        self.assertEqual(set(gates[r] for r in ROWS[3:]), {'povil.far.hub'}, 'the rest once the viewer is among the rows')
         timers = {t.findtext('name'): t for t in ET.parse(XML / 'Timers.xml').getroot().findall('timer')}
-        self.assertIn('Control.HasFocus(5091)', timers['povil_far_hub'].findtext('start'))
-        # another service chosen from a tab starts the lower rows waiting again
+        for rid in ROWS:
+            values = self.variables['POVIL_Path_%s' % rid].findall('value')
+            self.assertIn('Skin.HasSetting(POVILChild)', values[0].get('condition'))
+            self.assertIsNone(values[0].text)
+            gates = ' '.join(v.get('condition', '') for v in values)
+            number = int(rid) - 5090
+            if number <= 3:
+                self.assertIn('povil.%s.hub' % ('tab' if number == 1 else 'deep'), gates)
+                continue
+            first = number - number % 2
+            prop = 'onyx2.hub.%d' % first
+            self.assertTrue(all('Property(%s)' % prop in v.get('condition') for v in values if v.text))
+            timer = timers['onyx2_fetch_%d' % first]
+            self.assertIn('Control.HasFocus(%d)' % (5090 + first - 1), timer.findtext('start'))
+            self.assertIn('SetProperty(%s,1,home)' % prop, timer.findtext('onstart'))
         netflix = next(c for c in self.chips('movies') if c.findtext('label') == 'נטפליקס')
         clicks = [n.text for n in netflix.findall('onclick')]
-        self.assertIn('ClearProperty(povil.far.hub,home)', clicks)
-        self.assertLess(clicks.index('ClearProperty(povil.far.hub,home)'), clicks.index('SetProperty(povil.tab,hub,home)'))
+        for first in (4, 6, 8):
+            self.assertLess(clicks.index('ClearProperty(onyx2.hub.%d,home)' % first), clicks.index('SetProperty(povil.tab,hub,home)'))
 
     def test_the_wizard_keeps_these_lists_and_leaves_povs_discover_history_alone(self):
         env = types.SimpleNamespace(log=lambda *a: None, LOGINFO=1, LOGWARNING=2)

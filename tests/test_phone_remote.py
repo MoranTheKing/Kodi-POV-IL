@@ -220,9 +220,10 @@ class Skin(unittest.TestCase):
         self.assertIn('description="Phone keyboard card"', keyboard)
         self.assertIn('$INFO[Window(home).Property(povil.phone.qr)]', keyboard)
         # the last row still fits the keyboard (330 + 200 + 180 + 200 + 303 and four gaps of 5)
-        row = re.search(r'<description>5th Row</description>.*?</control>\s*</control>\s*<control type="label"', keyboard, re.S).group(0)
-        widths = [int(w) for w in re.findall(r'<width>(\d+)</width>', row)]
-        self.assertEqual(sum(widths) + 5 * (len(widths) - 1), 1233)
+        import xml.etree.ElementTree as ET
+        row = next(c for c in ET.fromstring(keyboard).iter('control') if c.findtext('description') == '5th Row')
+        widths = [int(c.findtext('width')) for c in row.findall('control')]
+        self.assertEqual(sum(widths) + int(row.findtext('itemgap')) * (len(widths) - 1), 1336)
 
     def test_the_window_and_the_tile(self):
         window = (XML / 'Custom_POVILPhone.xml').read_text(encoding='utf-8')

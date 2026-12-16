@@ -680,8 +680,10 @@ class DrawnLinesTests(unittest.TestCase):
             text = (ROOT / 'skin.povil.onyx/xml' / name).read_text(encoding='utf-8')
             label = text.split('<control type="label" description="trailer subtitles">')[1].split('</control>')[0]
             self.assertIn('<label>$INFO[Window(home).Property(povil.tsub.line)]</label>', label, name)
-            self.assertIn('<visible>%s + !String.IsEmpty(Window(home).Property(povil.tsub.line))</visible>'
-                          % H.TRAILER_ALONE, label, name)
+            visible = H.TRAILER_ALONE + ' + !String.IsEmpty(Window(home).Property(povil.tsub.line))'
+            if name == 'Home.xml':
+                visible = '!Skin.HasSetting(POVILChild) + [' + visible + ']'
+            self.assertIn('<visible>%s</visible>' % visible, label, name)
             self.assertIn('<font>povil_trailer_sub</font>', label)
             shade = text.split('<control type="image" description="trailer subtitles backdrop">')[1].split('</control>')[0]
             self.assertIn('!String.IsEmpty(Window(home).Property(povil.tsub.on))', shade, 'a shade only under a trailer that has them')

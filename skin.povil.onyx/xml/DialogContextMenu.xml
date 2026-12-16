@@ -1,54 +1,54 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <window>
 	<defaultcontrol>996</defaultcontrol>
 	<include>DialogOpenClose</include>
 	<coordinates>
 		<left>0</left>
 		<top>0</top>
-		<origin x="38%" y="292" />
+		<origin x="34%" y="235"/>
 	</coordinates>
 	<controls>
-		<control type="button">
+		<control type="image"><left>-1920</left><top>-1080</top><width>5760</width><height>3240</height><texture colordiffuse="9603050C">povil/white.png</texture></control><control type="button">
 			<left>-1920</left>
 			<top>-1080</top>
 			<width>5760</width>
 			<height>3240</height>
-			<texturefocus />
-			<texturenofocus />
+			<texturefocus/>
+			<texturenofocus/>
 			<onclick>Action(close)</onclick>
 		</control>
 		<control type="group">
 			<control type="image" id="999">
-				<left>-70</left>
-				<top>-68</top>
-				<width>590</width>
+				<left>-45</left>
+				<top>-55</top>
+				<width>700</width>
 				<height max="920">720</height>
-				<texture colordiffuse="$VAR[MenuTransperancy]" border="128">povil/panel.png</texture>
+				<texture border="29">povil/studio/slate.png</texture>
 			</control>
 			<control type="grouplist" id="996">
 				<left>0</left>
 				<top>0</top>
-				<width>450</width>
-				<itemgap>3</itemgap>
-				<height max="577">auto</height>
+				<width>610</width>
+				<itemgap>7</itemgap>
+				<height max="625">auto</height>
 				<usecontrolcoords>true</usecontrolcoords>
 			</control>
 			<include content="UpDownArrows">
-				<param name="container_id" value="996" />
-				<param name="posx" value="201" />
-				<param name="up_posy" value="-40" />
-				<param name="down_posy" value="598" />
+				<param name="container_id" value="996"/>
+				<param name="posx" value="281"/>
+				<param name="up_posy" value="-40"/>
+				<param name="down_posy" value="630"/>
 			</include>
 		</control>
 		<control type="button" id="1000">
 			<left>0</left>
-			<top></top>
-			<width>450</width>
-			<height>60</height>
+			<top/>
+			<width>610</width>
+			<height>72</height>
 			<align>center</align>
-			<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
-			<texturefocus colordiffuse="$VAR[FocusBoxColor]" border="14">povil/focus_box.png</texturefocus>
-			<texturenofocus />
-		</control>
+			<focusedcolor>FF14100E</focusedcolor>
+			<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
+			<texturenofocus colordiffuse="FF1E2230" border="23">povil/pill48.png</texturenofocus>
+		<textwidth>558</textwidth><textoffsetx>20</textoffsetx><font>povil_hero_meta_bold</font><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>00000000</shadowcolor></control>
 	</controls>
 </window>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <includes>
 	<include name="DefaultMediaInfo">
 		<control type="group" description="Media info">
@@ -189,17 +189,17 @@
 				<animation condition="Container.Position(6)" effect="slide" start="0,0" end="0,450" time="0" easing="inout" reversible="true">Conditional</animation>
 				<control type="label" description="Solid focus-colored name">
 					<enable>false</enable>
-					<left>880</left>
+					<left>883</left>
 					<posy>280</posy>
-					<width>560</width>
+					<width>604</width>
 					<height>75</height>
 					<aligny>center</aligny>
-					<font>size20</font>
+					<font>povil_hero_meta_bold</font>
 					<scroll>false</scroll>
 					<textcolor>$VAR[FocusColor]</textcolor>
 					<disabledcolor>$VAR[FocusColor]</disabledcolor>
 					<label>$INFO[Container($PARAM[list_id]).ListItem.Label]</label>
-				</control>
+				<align>right</align></control>
 			</control>
 		</definition>
 	</include>
@@ -1767,8 +1767,8 @@
 		<font>size24</font>
 		<align>left</align>
 		<textoffsetx>20</textoffsetx>
-		<texturenofocus></texturenofocus>
-		<alttexturenofocus></alttexturenofocus>
+		<texturenofocus/>
+		<alttexturenofocus/>
 		<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 		<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 		<alttexturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</alttexturefocus>
@@ -1794,8 +1794,8 @@
 		<aligny>center</aligny>
 		<font>size22</font>
 		<disabledcolor>Grey</disabledcolor>
-		<texturenofocus></texturenofocus>
-		<alttexturenofocus></alttexturenofocus>
+		<texturenofocus/>
+		<alttexturenofocus/>
 		<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 		<texturefocus colordiffuse="$VAR[FocusBoxColor]" border="14">povil/focus_box.png</texturefocus>
 		<alttexturefocus colordiffuse="$VAR[FocusBoxColor]" border="14">povil/focus_box.png</alttexturefocus>
@@ -1806,8 +1806,8 @@
 		<aligny>center</aligny>
 		<font>size24</font>
 		<disabledcolor>Grey</disabledcolor>
-		<texturenofocus></texturenofocus>
-		<alttexturenofocus></alttexturenofocus>
+		<texturenofocus/>
+		<alttexturenofocus/>
 		<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 		<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
 		<alttexturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</alttexturefocus>
@@ -1991,7 +1991,7 @@
 		<onright>9000</onright>
 		<onup>9000</onup>
 		<ondown>9000</ondown>
-		<pagecontrol></pagecontrol>
+		<pagecontrol/>
 		<itemlayout height="42" width="1560">
 			<control type="label">
 				<selectedcolor>$VAR[HighlightColor]</selectedcolor>

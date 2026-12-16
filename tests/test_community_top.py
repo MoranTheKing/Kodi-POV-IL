@@ -202,8 +202,8 @@ class Wiring(unittest.TestCase):
             self.assertTrue(all(on in c and '![' + on + ']' not in c for c in own_values), kind)
             self.assertTrue(all('![' + on + ']' in c for c in trakt_values), 'Trakt\'s otherwise, and without the Wizard')
         # by the build's name (the owner: "is it made clear it is our build's?"), and its place line too
-        self.assertIn('הסרטים הכי נצפים בבילד השבוע', includes)
-        self.assertIn('הסדרות הכי נצפות בבילד השבוע', includes)
+        self.assertIn('הסרטים הכי נצפים [COLOR FFFFD799]בבילד[/COLOR] השבוע', includes)
+        self.assertIn('הסדרות הכי נצפות [COLOR FFFFD799]בבילד[/COLOR] השבוע', includes)
         self.assertIn('בבילד השבוע</value>', includes)
         self.assertNotIn('אצלנו השבוע', includes)
 

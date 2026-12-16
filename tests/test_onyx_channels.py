@@ -8,6 +8,7 @@ it, the panel closed and the player was full screen again.
 """
 import re
 import unittest
+from onyx_windows import window, window_text
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -21,7 +22,7 @@ SHOWN = 'VideoPlayer.Content(LiveTV) | System.HasAddon(plugin.video.idanplus)'
 
 class TheButton(unittest.TestCase):
     def setUp(self):
-        self.osd = ET.parse(XML / 'VideoOSD.xml').getroot()
+        self.osd = window(XML / 'VideoOSD.xml')
 
     def button(self, bid):
         return next(c for c in self.osd.iter('control') if c.get('id') == str(bid))
@@ -75,7 +76,7 @@ class OverAFilm(unittest.TestCase):
     (as while it saves), the channel waited for it to be cleared (5.3 s) and played at 6.1 s."""
 
     def test_a_film_is_stopped_first_and_its_add_on_sees_the_stop(self):
-        win = ET.parse(XML / 'Custom_POVILChannels.xml').getroot()
+        win = window(XML / 'Custom_POVILChannels.xml')
         lst = next(c for c in win.iter('control') if c.get('id') == '9520')
         clicks = [(c.get('condition') or '', c.text) for c in lst.findall('onclick')]
         film = 'Player.HasVideo + !VideoPlayer.Content(LiveTV) + !String.Contains(Player.FolderPath,plugin.video.idanplus)'
@@ -102,7 +103,7 @@ class OverAFilm(unittest.TestCase):
 
 class TheWindow(unittest.TestCase):
     def setUp(self):
-        self.win = ET.parse(XML / 'Custom_POVILChannels.xml').getroot()
+        self.win = window(XML / 'Custom_POVILChannels.xml')
 
     def test_a_dialog_over_the_picture_with_idan_plus_s_channels_or_radio(self):
         self.assertEqual((self.win.get('type'), self.win.get('id')), ('dialog', '1164'))

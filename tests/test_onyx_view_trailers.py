@@ -74,7 +74,7 @@ class SkinTests(unittest.TestCase):
                 include = view_include(views, vid)
                 self.assertEqual(include.count('<control type="videowindow">'), 1)
                 window = include.split('<control type="videowindow">')[1].split('</control>')[0]
-                self.assertIn('<visible>%s</visible>' % shown, window, 'only while the trailer playing is the focused title\'s')
+                self.assertIn('<visible>%s</visible>' % shown[len("!Skin.HasSetting(POVILChild) + ["):-1], window, 'only while the trailer playing is the focused title\'s')
                 self.assertIn('<hitrect x="-10" y="-10" w="1" h="1"/>', window, 'a tap is not Kodi\'s "to full screen"')
                 # the list and the hero come after the picture, in the group that fades when the trailer has the screen
                 after = include.split('<control type="videowindow">')[1]

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <window>
 	<!-- POVIL right to left -->
 	<defaultcontrol always="true">3000</defaultcontrol>
@@ -156,6 +156,69 @@
 					<selected>Skin.HasSetting(TintFrame)</selected>
 					<radioposx>20</radioposx>
 				</control>
+				<control type="radiobutton" id="3977" description="Onyx2LowMotion">
+					<include>POVIL_SkinSettingsButton</include>
+					<label>הפחתת תנועה ואפקטים</label>
+					<onclick>Skin.ToggleSetting(Onyx2LowMotion)</onclick>
+					<selected>Skin.HasSetting(Onyx2LowMotion)</selected>
+					<radioposx>20</radioposx>
+				<onclick>ReloadSkin()</onclick></control>
+				<control type="radiobutton" id="3982" description="StudioForceFull">
+					<include>POVIL_SkinSettingsButton</include>
+					<label>ביטול החיסכון האוטומטי לפי עומס המכשיר</label>
+					<onclick>Skin.ToggleSetting(StudioForceFull)</onclick>
+					<selected>Skin.HasSetting(StudioForceFull)</selected>
+					<radioposx>20</radioposx>
+				<onclick>ReloadSkin()</onclick></control>
+				<control type="radiobutton" id="3983" description="StudioNoTint">
+					<include>POVIL_SkinSettingsButton</include>
+					<label>צבע זהב קבוע במקום צבעי הכרזה</label>
+					<onclick>Skin.ToggleSetting(StudioNoTint)</onclick>
+					<selected>Skin.HasSetting(StudioNoTint)</selected>
+					<radioposx>20</radioposx>
+				<onclick>ReloadSkin()</onclick></control>
+				<control type="radiobutton" id="3984" description="StudioNoCinema">
+					<include>POVIL_SkinSettingsButton</include>
+					<label>מעבר רגיל לקדימון בלי עמעום מקדים</label>
+					<onclick>Skin.ToggleSetting(StudioNoCinema)</onclick>
+					<selected>Skin.HasSetting(StudioNoCinema)</selected>
+					<radioposx>20</radioposx>
+				<onclick>ReloadSkin()</onclick></control>
+				<control type="radiobutton" id="3985" description="StudioPrivacy">
+					<include>POVIL_SkinSettingsButton</include>
+					<label>הסתרת פרטי פרקים שטרם נצפו</label>
+					<onclick>Skin.ToggleSetting(StudioPrivacy)</onclick>
+					<selected>Skin.HasSetting(StudioPrivacy)</selected>
+					<radioposx>20</radioposx>
+				<onclick>ReloadSkin()</onclick></control>
+				<control type="radiobutton" id="3986" description="StudioPreview">
+					<include>POVIL_SkinSettingsButton</include>
+					<label>כרזות מהביקור האחרון בזמן טעינת השורות</label>
+					<onclick>Skin.ToggleSetting(StudioPreview)</onclick>
+					<selected>Skin.HasSetting(StudioPreview)</selected>
+					<radioposx>20</radioposx>
+				<onclick>RunScript(special://skin/scripts/onyx21.py,clearpreview)</onclick></control>
+				<control type="radiobutton" id="3988" description="StudioResumeFirst">
+					<include>POVIL_SkinSettingsButton</include>
+					<label>פתיחה ישירה בהמשך צפייה</label>
+					<onclick>Skin.ToggleSetting(StudioResumeFirst)</onclick>
+					<selected>Skin.HasSetting(StudioResumeFirst)</selected>
+					<radioposx>20</radioposx>
+				<visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + !Skin.HasSetting(POVILHideTab_continue)</visible></control>
+				<control type="radiobutton" id="3991" description="StudioEarlyRows">
+					<include>POVIL_SkinSettingsButton</include>
+					<label>להכין את השורות הבאות אחרי טעינת הדירוגים</label>
+					<onclick>Skin.ToggleSetting(StudioEarlyRows)</onclick>
+					<selected>Skin.HasSetting(StudioEarlyRows)</selected>
+					<radioposx>20</radioposx>
+				<visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + !Skin.HasSetting(POVILOrdered_movies)</visible></control>
+				<control type="button" id="3989" description="Clear personal pins"><include>POVIL_SkinSettingsButton</include><label>הסרת כל ההצמדות מהמשך צפייה בפרופיל הזה</label><onclick>RunScript(special://skin/scripts/onyx21.py,unpinall)</onclick><visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</visible></control><control type="button" id="3987" description="StudioRecapsClear"><include>POVIL_SkinSettingsButton</include><label>מחיקת כל תזכורות הפרקים בפרופיל הזה</label><onclick>RunScript(special://skin/scripts/onyx21.py,forget)</onclick><visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</visible></control><control type="radiobutton" id="3981" description="OnyxShowNames">
+					<include>POVIL_SkinSettingsButton</include>
+					<label>הצגת שמות מתחת לכרזות</label>
+					<onclick>Skin.ToggleSetting(OnyxShowNames)</onclick>
+					<selected>Skin.HasSetting(OnyxShowNames)</selected>
+					<radioposx>20</radioposx>
+				<onclick>ReloadSkin()</onclick></control>
 				<control type="radiobutton" id="3100" description="_AutoScrollOff">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31107]</label>
@@ -198,7 +261,7 @@
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[20084]</label>
 					<onclick>Skin.ToggleSetting(ShowWeather)</onclick>
-					<onclick condition="Skin.HasSetting(ShowWeather) + String.IsEmpty(Weather.Plugin)">Notification(Onyx,No weather service is set in Kodi. Choose one in Settings > Services > Weather.,6000)</onclick>
+					<onclick condition="Skin.HasSetting(ShowWeather) + String.IsEmpty(Weather.Plugin)">Notification(Onyx,No weather service is set in Kodi. Choose one in Settings &gt; Services &gt; Weather.,6000)</onclick>
 					<selected>Skin.HasSetting(ShowWeather)</selected>
 					<radioposx>20</radioposx>
 				</control>
@@ -1066,7 +1129,7 @@
 			<textcolor>$VAR[HighlightColor]</textcolor>
 			<label>$VAR[SkinSettingHelp]</label>
 		</control>
-		<control type="image"  description="Reset Skin icon">
+		<control type="image" description="Reset Skin icon">
 			<posx>132</posx>
 			<posy>174</posy>
 			<visible>Control.HasFocus(3900)</visible>

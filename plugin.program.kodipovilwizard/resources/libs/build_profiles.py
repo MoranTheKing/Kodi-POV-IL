@@ -14,7 +14,7 @@ from resources.libs import profile_store
 from resources.libs.patches import profile_age_guard
 
 WIZARD = 'plugin.program.kodipovilwizard'
-SKINS = (('skin.povil.onyx', 'Onyx'), ('skin.povil.onyx2', 'Onyx 2.0'), ('skin.fentastic', 'FENtastic'),
+SKINS = (('skin.povil.onyx', 'Onyx'), ('skin.fentastic', 'FENtastic'),
          ('skin.estuary', 'Estuary'), ('skin.arctic.fuse.3', 'Arctic Fuse 3'))
 
 

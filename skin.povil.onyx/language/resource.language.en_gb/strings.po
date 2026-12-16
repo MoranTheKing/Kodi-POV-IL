@@ -816,3 +816,8 @@ msgstr "White"
 msgctxt "#31904"
 msgid "Light blue"
 msgstr "Light blue"
+
+
+msgctxt "#31905"
+msgid "Backspace"
+msgstr "Backspace"

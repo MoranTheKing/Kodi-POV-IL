@@ -9,6 +9,7 @@ player's controls open next time (the focus was on a button the new player does 
 """
 import sys
 import unittest
+from onyx_windows import window, window_text
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -32,7 +33,7 @@ def clicks(control):
 
 class SwitchButtonTests(unittest.TestCase):
     def setUp(self):
-        self.osd = ET.parse(SKIN / 'xml/VideoOSD.xml').getroot()
+        self.osd = window(SKIN / 'xml/VideoOSD.xml')
 
     def switch_buttons(self):
         found = {}
@@ -68,7 +69,7 @@ class SwitchButtonTests(unittest.TestCase):
 
 class ChoiceWindowTests(unittest.TestCase):
     def setUp(self):
-        self.win = ET.parse(SKIN / 'xml/Custom_POVILChoice.xml').getroot()
+        self.win = window(SKIN / 'xml/Custom_POVILChoice.xml')
 
     def test_the_window_is_a_dialog_with_the_id_the_button_opens(self):
         self.assertEqual(self.win.get('type'), 'dialog')

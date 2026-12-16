@@ -1,21 +1,46 @@
-# -*- coding: utf-8 -*-
-"""Regenerate every generated part of skin.povil.onyx, in order.
+"""Validate the authored Onyx 2.x skin and optionally export a clean copy.
 
-    python build.py            (from tools/skin_onyx)
-
-Home.xml + Includes_POVIL_Home.xml + RTL timers, the views, then the player
-and Kodi's settings screens (their variables are appended to
-Includes_POVIL_Home.xml, so they run after the home).
-Textures and fonts are separate: gen_textures.py, gen_settings_textures.py, gen_icons.py, gen_ratings.py, gen_fonts.py
-(they need Pillow and fontTools; the XML generators use the standard library
-only, so the tests can run them anywhere).
+Run python tools/skin_onyx/build.py [empty-destination]. The legacy 1.x
+generators in this directory overwrite edited XML and are for 1.x only.
 """
-import os
-import subprocess
-import sys
+import argparse
+from pathlib import Path
+import shutil
+import xml.etree.ElementTree as ET
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SKIN = os.path.normpath(os.path.join(HERE, '..', '..', 'skin.povil.onyx'))
-for script in ('gen_strings.py', 'patch_onyx.py', 'gen_home.py', 'gen_standalone.py', 'gen_views.py', 'gen_lists.py', 'gen_pvr.py', 'gen_year.py', 'gen_phone.py', 'gen_sync.py', 'gen_osd.py', 'gen_info.py', 'gen_dialogs.py',
-               'gen_settings.py'):
-    subprocess.run([sys.executable, os.path.join(HERE, script), SKIN], cwd=HERE, check=True)
+SKIN = Path(__file__).resolve().parents[2] / 'skin.povil.onyx'
+
+
+def validate():
+    root = ET.parse(SKIN / 'addon.xml').getroot()
+    if root.get('id') != SKIN.name or not root.get('version', '').startswith('2.'):
+        raise ValueError('Unexpected Onyx package')
+    for name in ('xml/Home.xml', 'xml/Includes_POVIL_Home.xml', 'scripts/onyx21.py',
+                 'xml/View_POVIL.xml', 'xml/VideoOSD.xml', 'xml/Font.xml'):
+        if not (SKIN / name).is_file():
+            raise FileNotFoundError(name)
+    for path in SKIN.rglob('*'):
+        if path.suffix not in ('.xml', '.py'):
+            continue
+        data = path.read_bytes()
+        if b'skin.povil.onyx2' in data:
+            raise ValueError('Unmerged preview reference in %s' % path)
+        if path.suffix == '.py':
+            compile(data, str(path), 'exec')
+        else:
+            ET.fromstring(data)
+    fonts = {p.name.lower() for p in (SKIN / 'fonts').iterdir()}
+    for font in ET.parse(SKIN / 'xml/Font.xml').iter('filename'):
+        if font.text.lower() not in fonts | {'arial.ttf'}:  # Kodi fallback
+            raise ValueError('Missing font %s' % font.text)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('destination', type=Path, nargs='?')
+    args = parser.parse_args()
+    validate()
+    if args.destination:
+        if SKIN in args.destination.resolve().parents:
+            parser.error('Choose a destination outside the skin')
+        shutil.copytree(SKIN, args.destination, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))

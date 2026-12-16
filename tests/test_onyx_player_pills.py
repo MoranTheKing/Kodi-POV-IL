@@ -5,6 +5,7 @@ import re
 import sys
 import types
 import unittest
+from onyx_windows import window, window_text
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
@@ -32,7 +33,7 @@ class PlayerPillsTests(unittest.TestCase):
     def test_both_player_windows_carry_the_pills_and_none_takes_the_focus(self):
         # (the controls draw them twice: in Onyx's own player and in the large one, gen_osd_styles.py)
         for name, times in (('VideoOSD.xml', 2), ('VideoFullScreen.xml', 1)):
-            root = ET.parse(XML / name).getroot()
+            root = window(XML / name)
             pills = [c for c in root.iter('control')
                      if c.get('type') == 'button' and (c.findtext('label') or '').startswith('$VAR[POVIL_OSD_')]
             self.assertEqual(sorted(c.findtext('label')[5:-1] for c in pills),
@@ -43,7 +44,7 @@ class PlayerPillsTests(unittest.TestCase):
                 self.assertIn('Control.GetLabel(', pill.findtext('visible'), 'a pill with nothing to say is not drawn')
 
     def test_the_pills_read_right_to_left_from_the_picture_size(self):
-        text = (XML / 'VideoOSD.xml').read_text('utf-8')
+        text = window_text(XML / 'VideoOSD.xml')
         order = re.findall(r'<label>\$VAR\[(POVIL_OSD_(?:Res|Fps|Hdr|Audio|Codec))\]</label><enable>', text)
         # a right-aligned row lays its items out left to right: the last one is read first
         self.assertEqual(order[-1], 'POVIL_OSD_Res')
@@ -83,7 +84,7 @@ class PlayerPillsTests(unittest.TestCase):
                       'String.Contains(Player.Folderpath,plugin.video.pov)]', block)
         # a pill of its own, in gold, the last one read (the owner, Nov 2026: "the source's pills at the bottom")
         for name in ('VideoOSD.xml', 'VideoFullScreen.xml'):
-            text = (XML / name).read_text('utf-8')
+            text = window_text(XML / name)
             self.assertNotIn('$VAR[POVIL_OSD_Provider,', text, 'no longer a word in the details line')
             pill = re.search(r'<control type="button"[^>]*>(?:(?!</control>).)*<label>\$VAR\[POVIL_OSD_Provider\]</label>', text)
             self.assertIsNotNone(pill, name)
@@ -102,7 +103,7 @@ class PlayerPillsTests(unittest.TestCase):
         self.assertIn('[String.StartsWith(Player.Folderpath,http) | String.Contains(Player.Folderpath,plugin.video.pov)]', block)
         self.assertIn('$INFO[Window(Home).Property(povil_osd_size)]', block)
         for name, bases in (('VideoOSD.xml', (7910, 7930)), ('VideoFullScreen.xml', (7910,))):
-            text = (XML / name).read_text('utf-8')
+            text = window_text(XML / name)
             pill = re.search(r'<control type="button"[^>]*>(?:(?!</control>).)*<label>\$VAR\[POVIL_OSD_Size\]</label>', text)
             self.assertIsNotNone(pill, name)
             self.assertIn('<textcolor>povil_white</textcolor>', pill.group(0), 'one of the plain pills: the provider alone is gold')
@@ -139,7 +140,7 @@ class PlayerPillsTests(unittest.TestCase):
 
     def test_the_pills_sit_over_the_controls_not_under_the_title(self):
         # the owner, Nov 2026: "the source's pills at the bottom, a little above the player's bottom edge"
-        osd = ET.parse(XML / 'VideoOSD.xml').getroot()
+        osd = window(XML / 'VideoOSD.xml')
         pills = next(c for c in osd.iter('control') if c.get('description') == 'what is playing')
         buttons = next(c for c in osd.iter('control') if c.get('id') == '7000')
         ratings = next(c for c in osd.iter('control') if c.get('description') == 'ratings')
@@ -147,7 +148,7 @@ class PlayerPillsTests(unittest.TestCase):
         self.assertLessEqual(bottom, int(buttons.findtext('top')))
         self.assertGreater(int(pills.findtext('top')), 700)
         self.assertLess(int(ratings.findtext('top')), 320, 'the ratings stay with the title')
-        info = ET.parse(XML / 'VideoFullScreen.xml').getroot()
+        info = window(XML / 'VideoFullScreen.xml')
         low = next(c for c in info.iter('control') if c.get('description') == 'what is playing')
         self.assertTrue(700 < int(low.findtext('top')) < 980 - 42, 'over the timeline')
 
@@ -233,7 +234,7 @@ class SubtitlePositionTests(unittest.TestCase):
         self.assertEqual(self.settings['subtitles.marginvertical'], 3.3)
 
     def test_the_player_has_the_two_buttons_and_the_home_a_power_button(self):
-        osd = (XML / 'VideoOSD.xml').read_text('utf-8')
+        osd = window_text(XML / 'VideoOSD.xml')
         for step, label in (('up', 'כתוביות למעלה'), ('down', 'כתוביות למטה')):
             self.assertIn('?mode=player_subs_position&amp;step=%s)' % step, osd)
             self.assertIn(label, (XML / 'Includes_POVIL_Home.xml').read_text('utf-8') + osd)
@@ -242,7 +243,7 @@ class SubtitlePositionTests(unittest.TestCase):
                 self.assertTrue((ROOT / 'skin.povil.onyx/media/povil/osd' / (name + suffix + '.png')).is_file(), name)
         router = (ROOT / 'plugin.program.kodipovilwizard/resources/libs/common/router.py').read_text('utf-8')
         self.assertIn("'player_subs_position', 'player_style'):", router, 'a kids profile may move its subtitles too')
-        home = ET.parse(XML / 'Home.xml').getroot()
+        home = window(XML / 'Home.xml')
         power = next(c for c in home.iter('control') if c.get('id') == '9099')
         self.assertEqual(power.findtext('onclick'), 'ActivateWindow(ShutdownMenu)')
         # (Onyx 1.0.18: the tabs are the buttons of a list, and the list sends "left" of its first button here)

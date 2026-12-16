@@ -276,6 +276,10 @@ def run():
         addons = xbmcvfs.translatePath('special://home/addons/')
         if not os.path.isfile(os.path.join(master, 'kodipovil.provisioned')):
             return
+        if xbmc.getSkinDir() == 'skin.povil.onyx2':
+            from resources.libs import onyx_migration
+            _log('preview profile on unified Onyx: {0}'.format(onyx_migration.move(monitor, active, addons)))
+            return
         on_disk = any(os.path.isdir(os.path.join(addons, ident)) for ident in RETIRED)
         if (not on_disk and not names_retired(master) and xbmc.getSkinDir() not in RETIRED
                 and not os.path.isfile(os.path.join(active, MARKER))

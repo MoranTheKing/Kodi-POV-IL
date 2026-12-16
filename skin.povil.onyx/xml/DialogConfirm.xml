@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <window>
 	<onload condition="Skin.HasSetting(YesNotoNO) + Control.IsVisible(10)">SetFocus(10)</onload>
     <onload condition="!Skin.HasSetting(YesNotoNO) + Control.IsVisible(11)">SetFocus(11)</onload>
@@ -8,71 +8,64 @@
 		<top>0</top>
 	</coordinates>
 	<controls>
-		<control type="image">
-			<centerleft>960</centerleft>
-			<centertop>540</centertop>
-			<width>1200</width>
-			<height>590</height>
-			<texture colordiffuse="$VAR[MenuTransperancy]" border="128">povil/panel.png</texture>
-		</control>
-		<control type="label" id="1">
-			<left>480</left>
-			<top>330</top>
+		<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="A9020409">povil/white.png</texture></control><control type="image"><left>352</left><top>240</top><width>1216</width><height>600</height><texture>povil/studio/ask17.png</texture></control><control type="image"><left>922</left><top>264</top><width>76</width><height>76</height><texture>povil/studio/mark.png</texture></control><control type="label" id="1">
+			<left>-2200</left>
+			<top>0</top>
 			<width>920</width>
 			<height>45</height>
 			<align>center</align>
-			<font></font>
-			<textcolor>$VAR[HighlightColor]</textcolor>
+			<font>povil_meta</font>
+			<textcolor>00000000</textcolor>
 		</control>
 		<control type="label" id="100" description="Heading and Progress">
-			<posx>480</posx>
-			<posy>330</posy>
-			<width>970</width>
-			<height>45</height>
-			<textcolor>$VAR[HighlightColor]</textcolor>
-			<font>size25</font>
+			<posx>432</posx>
+			<posy>344</posy>
+			<width>1056</width>
+			<height>72</height>
+			<textcolor>FFFFD799</textcolor>
+			<font>povil_clock</font>
 			<align>center</align>
 			<label>$INFO[Control.GetLabel(1)]$INFO[System.Progressbar,  ,%]</label>
-		</control>
+		<aligny>center</aligny></control>
 		<control type="textbox" id="9">
-			<left>500</left>
-			<top>414</top>
-			<width>920</width>
-			<height>200</height>
+			<left>436</left>
+			<top>453</top>
+			<width>1048</width>
+			<height>192</height>
 			<align>center</align>
-			<font>size22</font>
+			<font>povil_plot</font>
 			<autoscroll time="2000" delay="8000" repeat="5000">!Skin.HasSetting(_AutoScrollOff) + !System.ScreenSaverActive</autoscroll>
-		</control>
+		<textcolor>FFFFF7ED</textcolor></control>
 		<control type="grouplist" id="9000">
 			<orientation>horizontal</orientation>
-			<left>398</left>
-			<top>670</top>
-			<width>1125</width>
-			<height>75</height>
+			<left>397</left>
+			<top>687</top>
+			<width>1126</width>
+			<height>84</height>
 			<align>center</align>
 			<!-- POVIL right to left -->
 			<control type="button" id="12">
-				<width>365</width>
-				<height>75</height>
-				<font>size23</font>
+				<width>356</width>
+				<height>84</height>
+				<font>povil_hero_meta_bold</font>
 				<align>center</align>
-			</control>
+			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF232834" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="10">
-				<width>365</width>
-				<height>75</height>
-				<font>size23</font>
+				<width>356</width>
+				<height>84</height>
+				<font>povil_hero_meta_bold</font>
 				<align>center</align>
-			</control>
+			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF232834" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="11">
-				<width>365</width>
-				<height>75</height>
-				<font>size23</font>
+				<width>356</width>
+				<height>84</height>
+				<font>povil_hero_meta_bold</font>
 				<align>center</align>
-			</control>
-		</control>
+			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF232834" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+		<itemgap>18</itemgap></control>
 
 
 
 
-	</controls>
+	<control type="image"><left>650</left><top>662</top><width>620</width><height>3</height><texture>povil/studio/rule.png</texture></control></controls>
 </window>

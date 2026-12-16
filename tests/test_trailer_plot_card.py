@@ -144,7 +144,7 @@ class TheSkin(unittest.TestCase):
             cards = [c for c in root.iter('control') if c.get('description') == 'plot card']
             self.assertTrue(cards, name)
             for card in cards:
-                self.assertIsNone(card.find('visible'), 'the group is always there (see below)')
+                self.assertEqual(card.findtext('visible'), '!Skin.HasSetting(POVILChild)' if name == 'Home.xml' else None)
                 parts = {c.get('description'): c for c in card.findall('control')}
                 self.assertEqual(set(parts), {'plot card corner', 'plot card title', 'plot card text'})
                 for part in parts.values():

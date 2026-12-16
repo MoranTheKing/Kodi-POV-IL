@@ -796,3 +796,8 @@ msgstr "Plain text in the focus box"
 msgctxt "#31970"
 msgid "With the focus box shown, keep the focused text in its normal color and let the box alone show where you are, instead of also using the focus color."
 msgstr "With the focus box shown, keep the focused text in its normal color and let the box alone show where you are, instead of also using the focus color."
+
+
+msgctxt "#31905"
+msgid "Backspace"
+msgstr "Backspace"

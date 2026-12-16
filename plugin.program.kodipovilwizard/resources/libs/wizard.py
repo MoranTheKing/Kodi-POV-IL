@@ -422,7 +422,7 @@ def update_favourites_xml_file(gotoskin):
 PACK_BASE_URL = "https://github.com/MoranTheKing/Kodi-POV-IL/raw/main/dist"
 # Onyx (skin.povil.onyx), the build's default skin: installed from the modular
 # manifest -- by a fresh install, by Switch Skin, or by skin_retirement.
-ONYX_SKIN_VERSION = '1.0.0'
+ONYX_SKIN_VERSION = '2.0.1'
 
 
 # KODI-POV-IL - UMBRELLA PILOT (opt-in, on-demand). Umbrella + CocoScrapers
@@ -1295,21 +1295,16 @@ def build_switch_skin():
     if not build_skin.close_switch_menu():
         return
     from resources.libs.gui import window
-    msg = f"הסקינים הקיימים בבילד:\n1. Onyx\n2. Onyx 2.0 לבחירה\n3. FENtastic\n4. Arctic Fuse 3\n5. Estuary"
+    msg = f"הסקינים הקיימים בבילד:\n1. Onyx\n2. FENtastic\n3. Arctic Fuse 3\n4. Estuary"
     if policy is None:
         window.show_notification_with_extra_image(msg, 888, CONFIG.BUILD_SKIN_SWITCH_IMAGE_URL)
 
     skin_mapping = {
         'סקין Onyx - יוקרתי, מימין לשמאל': 'skin.povil.onyx',
-        'סקין Onyx 2.0': 'skin.povil.onyx2',
         'סקין FENtastic - יפהפה': 'skin.fentastic',
         'סקין Arctic Fuse 3 - מודרני (ניסיוני)': 'skin.arctic.fuse.3',
         'סקין Estuary - מראה פשוט עם כפתורים': 'skin.estuary'
     }
-
-    # Only adult profiles can opt into the new skin.
-    if policy is not None:
-        skin_mapping.pop('סקין Onyx 2.0')
 
     # Get the name of the current active skin. If the user manually
     # switched to a skin not in our mapping (e.g. via Kodi's own
@@ -1336,13 +1331,10 @@ def build_switch_skin():
     selected_skin = skins_list[gotoskin_index_number]
     gotoskin = skin_mapping[selected_skin]
 
-    installing = (gotoskin == 'skin.povil.onyx2' and
-                  not xbmc.getCondVisibility('System.HasAddon(skin.povil.onyx2)'))
-    prompt = ('להוריד את Onyx 2.0 ולעבור אליו?\nאפשר לחזור לסקין הנוכחי בכל רגע דרך ״החלף סקין״.'
-              if installing else 'לעבור אל {0}?'.format(selected_skin))
+    prompt = 'לעבור אל {0}?'.format(selected_skin)
     yes_pressed = dialog.yesno(CONFIG.ADDONTITLE, prompt,
                        nolabel='[B][COLOR red]ביטול[/COLOR][/B]',
-                       yeslabel='הורדה ומעבר' if installing else 'החלף סקין')
+                       yeslabel='החלף סקין')
 
     if yes_pressed:
         # Arctic Fuse 3 is installed ON DEMAND, natively, from
@@ -1354,16 +1346,6 @@ def build_switch_skin():
                     CONFIG.ADDONTITLE,
                     '[COLOR {0}]Arctic Fuse 3 לא הותקן - מבטל[/COLOR]'.format(
                         CONFIG.COLOR2))
-                return
-        elif gotoskin == 'skin.povil.onyx2':
-            progress = xbmcgui.DialogProgressBG()
-            progress.create('Onyx 2.0', 'מכין את הסקין…')
-            try:
-                ready = ensure_modular_skin(gotoskin, '2.0.0', 'Onyx2')
-            finally:
-                progress.close()
-            if not ready:
-                dialog.ok('Onyx 2.0', 'ההתקנה לא הושלמה. הסקין הנוכחי נשמר. אפשר לנסות שוב בהמשך.')
                 return
         elif gotoskin == 'skin.povil.onyx':
             if not ensure_onyx_installed():

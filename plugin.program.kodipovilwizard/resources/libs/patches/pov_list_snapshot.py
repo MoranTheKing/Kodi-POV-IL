@@ -126,6 +126,7 @@ TRAKT_PUBLIC_PREFIXES = ('trakt_movies_', 'trakt_tv_', 'trakt_moviesanime_', 'tr
 # and the dependency that carries their rows.
 OWN_FAVOURITES_PREFIX = 'favorites_'
 OWN_FAVOURITES = 'favorites'
+NEXT_FAVOURITES = 'next_favorites'
 LISTS_TOKEN = '$INFO[Window(home).Property(povil.lists.t)]'
 # (Onyx 1.0.26: a row that changes after a film -- continue watching, the next episode -- carries the time the last
 # film or episode ended, gen_home.py PLAY_TOKEN; empty at start, like the lists' token)
@@ -445,7 +446,7 @@ def _dep_file(key):
         return ACCTMGR_SETTINGS
     if key == COMMUNITY:
         return COMMUNITY_FILE
-    if key == OWN_FAVOURITES:
+    if key in (OWN_FAVOURITES, NEXT_FAVOURITES):
         return WATCH_DBS[0]
     return key.split(':')[0]
 
@@ -464,6 +465,11 @@ def _deps(profile, params, keep=None, fresh=None):
     def reuse(key):
         return keep is not None and fresh is not None and key not in fresh and key in keep
     out = {}
+    # A favorite is a source of Next Episode, including when a same-count
+    # replacement leaves the watch-table marks unchanged.
+    if params.get('mode') == 'build_next_episode':
+        out[NEXT_FAVOURITES] = keep[NEXT_FAVOURITES] if reuse(NEXT_FAVOURITES) else _rows_crc(
+            os.path.join(profile, WATCH_DBS[0]), 'favorites')
     action = params.get('action') or ''
     if action:
         out['list'] = keep['list'] if reuse('list') else _list_rows(
@@ -1051,6 +1057,10 @@ def _watch_only_change(old, new):
     if not isinstance(old, dict) or not isinstance(new, dict):
         return False
     changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
+    # In Next Episode a changed history can add/remove entire shows.
+    # Never return the old directory first in that case (including after a restart).
+    if NEXT_FAVOURITES in new:
+        return False
     return bool(changed) and changed <= set(WATCH_DBS)
 
 

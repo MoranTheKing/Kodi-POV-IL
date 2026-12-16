@@ -46,7 +46,7 @@ class BiggerTextTests(unittest.TestCase):
             from PIL import ImageFont
         except ImportError:
             self.skipTest('Pillow')
-        font = ImageFont.truetype(str(SKIN / 'fonts/Heebo-Medium.ttf'), fonts()['povil_tab'])
+        font = ImageFont.truetype(str(SKIN / 'fonts/OnyxUI-SemiBold.ttf'), fonts()['povil_tab'])
         for tab in H.TABS:
             if tab['id'] in H.BAR:
                 with self.subTest(tab['id']):

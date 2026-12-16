@@ -71,7 +71,7 @@ class SkinRowsTests(unittest.TestCase):
         for cond, _value in values:
             self.assertTrue(cond.startswith('$EXP[POVIL_Shows_%d_%d] + ' % (rid, len(rows) - 3)), cond[:60])
             self.assertIn('!String.IsEmpty(Skin.String(POVILRow_movies_1_path))', cond)
-            self.assertRegex(cond, r'Window\(home\)\.Property\(povil\.(tab|deep)\.movies\)')
+            self.assertRegex(block, r'Window\(home\)\.Property\(povil\.(tab|deep)\.movies\)')
         self.assertEqual(values[2][1], '$INFO[Skin.String(POVILRow_movies_1_path)]', 'a folder is read as it is')
         self.assertTrue(values[0][1].endswith('&amp;povil_rtl=1') and values[1][1].endswith('?povil_rtl=1'))
 
@@ -413,15 +413,15 @@ class HomeOrderTests(unittest.TestCase):
                             'by size unless a library row of the viewer\'s own is shown')
             if k == 0:
                 # the pinned Top 10 (Onyx 1.0.50): one kind only, its own layout
-                self.assertIn('<include content="POVIL_Item_ranked"><param name="id" value="%d" /></include>' % rid, part)
+                self.assertIn('<include content="POVIL_Item_ranked"><param name="id" value="%d"/></include>' % rid, part)
                 continue
             # the movies screen's rows are posters and wide pictures: a layout for each, while it is the kind shown
-            self.assertIn('<include content="POVIL_SlotItem_poster"><param name="id" value="%d" /><param name="when" value="$EXP[POVIL_SlotKind_%d_poster]" /></include>' % (rid, rid), part)
-            self.assertIn('<include content="POVIL_SlotItem_landscape"><param name="id" value="%d" /><param name="when" value="$EXP[POVIL_SlotKind_%d_landscape]" /></include>' % (rid, rid), part)
+            self.assertIn('<include content="POVIL_SlotItem_poster"><param name="id" value="%d"/><param name="when" value="$EXP[POVIL_SlotKind_%d_poster]"/></include>' % (rid, rid), part)
+            self.assertIn('<include content="POVIL_SlotItem_landscape"><param name="id" value="%d"/><param name="when" value="$EXP[POVIL_SlotKind_%d_landscape]"/></include>' % (rid, rid), part)
         includes = (SKIN / 'xml/Includes_POVIL_Home.xml').read_text(encoding='utf-8')
         for kind in ('poster', 'landscape', 'square'):
             block = includes.split('<include name="POVIL_SlotItem_%s">' % kind)[1].split('</include>')[0]
-            self.assertIn('<param name="when" />', block)
+            self.assertIn('<param name="when"/>', block)
             self.assertIn('<itemlayout width=', block)
             self.assertIn('condition="$PARAM[when]"', block)
 

@@ -89,7 +89,7 @@ class ContinueRows(unittest.TestCase):
         focus = ('[Control.HasFocus(5102) | [String.IsEmpty(System.CurrentControlId) + '
                  'String.IsEqual(Window(home).Property(povil.focus),5102)]]')
         episode = var.index('<value condition="%s + String.IsEqual(Container(5102).ListItem.DBType,episode)">' % focus)
-        empty = var.index('<value condition="%s"></value>' % focus)
+        empty = var.index('<value condition="%s"/>' % focus)
         fallback = var.index('String.IsEqual(Window(home).Property(povil.tab),continue)')
         self.assertLess(episode, empty)
         self.assertLess(empty, fallback)

@@ -41,7 +41,7 @@ class BarTests(unittest.TestCase):
         H = gen_home()
         home = (SKIN / 'xml/Home.xml').read_text(encoding='utf-8')
         bar = home.split('<control type="grouplist" id="9000" description="tabs">')[1].split('</control>')[0]
-        places = re.findall(r'<include content="POVIL_Tab_(\w+)"><param name="id" value="(\d+)" />', bar)
+        places = re.findall(r'<include content="POVIL_Tab_(\w+)"><param name="id" value="(\d+)"/>', bar)
         self.assertEqual(len(places), H.BAR_PLACES * len(H.BAR_IDS))
         # XML order is left to right: the last place first -- place 0 (the films, unordered) the rightmost
         self.assertEqual(places[-len(H.BAR_IDS):][0], ('movies', str(H.bar_button(0, 'movies'))))
