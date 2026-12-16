@@ -56,6 +56,31 @@ class ContinuationTests(unittest.TestCase):
         self.modules.start()
         self.addCleanup(self.modules.stop)
 
+    def test_favorites_fill_only_missing_series_in_next_episode(self):
+        self.local.local_favorites = Mock(return_value=[{'tmdb_id': val} for val in
+                                                        ('9', '9', '11', '10', '12', '13', 'invalid')])
+        history = dict(id=10, season=3, episode=9, last_played='2026-12-12')
+        cloud = dict(id=11, unwatched=True, season=1, episode=0)
+        menu = types.SimpleNamespace(list_type='next_episode_pov', watched_indicators=0,
+            list=[history, cloud, dict(id=10, unwatched=True)], bookmarks={
+                'older': ('episode', '13', 1, 2, '11', '110', '2026-11-10'),
+                'latest': ('episode', '13', 2, 4, '43', '310', '2026-12-10')})
+        with patch.object(helper, 'dropped_info', return_value={12}):
+            helper.filter_episode_sources(menu)
+        self.local.local_favorites.assert_called_once_with(None, 'tvshow', 'all')
+        self.assertEqual([x['id'] for x in menu.list], [10, 11, 9, 13])
+        self.assertIs(menu.list[0], history)
+        self.assertTrue(menu.list[2]['unwatched'])
+        self.assertEqual((menu.list[3]['season'], menu.list[3]['episode']), (2, 3))
+        self.check_history()
+
+    def test_missing_favorites_table_preserves_next_episode(self):
+        self.local.local_favorites = Mock(side_effect=sqlite3.OperationalError('locked'))
+        menu = types.SimpleNamespace(list=[{'id': 10}], list_type='next_episode_pov', watched_indicators=0)
+        with patch.object(helper, 'dropped_info', return_value=set()):
+            helper.filter_episode_sources(menu)
+        self.assertEqual(menu.list, [{'id': 10}])
+
     def sql(self, command, values=()):
         with closing(sqlite3.connect(self.db)) as c:
             c.row_factory = sqlite3.Row

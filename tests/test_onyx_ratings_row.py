@@ -2,6 +2,7 @@
 views, the info screen and the player (tools/skin_onyx/ratings_row.py; the Wizard's ratings.py answers)."""
 import re
 import unittest
+from onyx_windows import window, window_text
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -15,7 +16,7 @@ WINDOWS = {'Home.xml': (9807, 'povil.rt.'), 'View_POVIL.xml': (9807, 'povil.rt.'
 
 
 def rows(name):
-    root = ET.parse(XML / name).getroot()
+    root = window(XML / name)
     return [c for c in root.iter('control') if c.get('type') == 'grouplist' and c.get('description') == 'ratings']
 
 
@@ -62,13 +63,13 @@ class RowTests(unittest.TestCase):
 
     def test_each_window_carries_its_key_label_and_the_label_tmdb_is_tested_by(self):
         for name, (key, _prefix) in WINDOWS.items():
-            text = (XML / name).read_text('utf-8')
+            text = window_text(XML / name)
             self.assertIn('id="%d" description="ratings key"' % key, text, name)
             self.assertIn('<control type="label" id="%d">' % (key + 1), text, name)
 
     def test_the_star_gives_way_to_tmdbs_mark(self):
         for name in ('Home.xml', 'View_POVIL.xml', 'DialogVideoInfo.xml'):
-            text = (XML / name).read_text('utf-8')
+            text = window_text(XML / name)
             stars = re.findall(r'povil/star\.png</texture>\s*<visible>([^<]*)</visible>', text)
             self.assertTrue(stars, name)
             for shown in stars:
@@ -87,7 +88,7 @@ class RowTests(unittest.TestCase):
 
 class AskingTests(unittest.TestCase):
     def timers(self):
-        root = ET.parse(XML / 'Timers.xml').getroot()
+        root = window(XML / 'Timers.xml')
         return {t.findtext('name'): t for t in root.iter('timer')}
 
     def test_a_title_is_asked_once_the_moment_it_is_shown_and_the_timer_is_ready_for_the_next(self):
@@ -120,7 +121,7 @@ class LayoutTests(unittest.TestCase):
     def test_the_row_sits_between_the_details_and_the_plot(self):
         for name, plot_label in (('Home.xml', '$VAR[POVIL_HeroPlot]'), ('View_POVIL.xml', '$VAR[POVIL_V_Plot]'),
                                  ('DialogVideoInfo.xml', '$INFO[ListItem.Plot]'), ('VideoFullScreen.xml', '$INFO[VideoPlayer.Plot]')):
-            root = ET.parse(XML / name).getroot()
+            root = window(XML / name)
             row = rows(name)[0]
             # (not the plot card: it is at the top of a trailer that has the screen to itself, the row gone -- Onyx 1.0.34)
             plots = [c for c in root.iter('control') if c.get('type') == 'textbox' and c.findtext('label') == plot_label
@@ -143,7 +144,7 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(re.findall(r'<control type="[a-z]+"(?![^>]*\bid=)[^>]*>', text), [])
 
     def test_a_tap_on_the_picture_does_not_land_on_the_row(self):
-        osd = ET.parse(XML / 'VideoOSD.xml').getroot()
+        osd = window(XML / 'VideoOSD.xml')
         tap = next(c for c in osd.iter('control') if c.get('id') == '7005')
         row = rows('VideoOSD.xml')[0]
         self.assertGreaterEqual(self.top(tap), self.top(row) + int(row.findtext('height')))
@@ -175,7 +176,7 @@ class PosterBadgeTests(unittest.TestCase):
     """The owner, Nov 2026: "a general rating on the poster itself, top right -- something luxurious"."""
 
     def layouts(self):
-        root = ET.parse(XML / 'Includes_POVIL_Home.xml').getroot()
+        root = window(XML / 'Includes_POVIL_Home.xml')
         return {i.get('name'): i for i in root.findall('include') if (i.get('name') or '').startswith(('POVIL_Item_', 'POVIL_ViewItem_'))}
 
     def test_every_poster_and_wide_tile_carries_its_rating_top_right(self):
@@ -186,7 +187,7 @@ class PosterBadgeTests(unittest.TestCase):
             if name.endswith('square'):
                 self.assertEqual(badges, [], "an add-on's or a channel's tile has no rating")
                 continue
-            self.assertEqual(len(badges), 2, name + ': at rest and focused')
+            self.assertEqual(len(badges), 6 if name == 'POVIL_ViewItem_episodes' else 2, name + ': at rest and focused')
             for badge in badges:
                 shown = badge.findtext('visible')
                 self.assertIn('Integer.IsGreater(ListItem.Rating,0)', shown)

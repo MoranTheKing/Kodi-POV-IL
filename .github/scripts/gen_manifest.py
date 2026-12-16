@@ -38,7 +38,7 @@ RELEASE_TAG = os.environ.get("RELEASE_TAG", "addons-latest")
 MANIFEST_OUT = os.environ.get("MANIFEST_OUT", os.path.join(REPO_ROOT, "manifest.json"))
 DIST_DIR = os.path.join(REPO_ROOT, "dist")
 MANIFEST_VERSION = 1
-OPTIONAL_SKINS = frozenset({"skin.povil.onyx2"})
+OPTIONAL_SKINS = frozenset()
 POV_HOST_MIGRATION = os.path.join(REPO_ROOT, '.github', 'pov-host-migration.json')
 UMBRELLA_PIN = os.path.join(REPO_ROOT, '.github', 'umbrella-pin.json')
 

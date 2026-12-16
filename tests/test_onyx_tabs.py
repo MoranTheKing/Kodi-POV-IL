@@ -73,7 +73,7 @@ class BarTests(unittest.TestCase):
             else:
                 self.assertEqual(button.findtext('visible'), ordered + ' + !Skin.HasSetting(POVILHideTab_%s)' % name)
             # the line under the chosen tab is drawn at the button's own width: one file per width
-            file_name = 'tab_line_%s.png' % button.findtext('width')
+            file_name = 'finish/tab.png'
             for texture in ('alttexturefocus', 'alttexturenofocus'):
                 self.assertEqual(button.findtext(texture), 'povil/' + file_name, name)
                 self.assertFalse(button.findtext(texture.replace('alt', '')), 'nothing behind a tab that is not the chosen one')

@@ -430,12 +430,85 @@ def _filter_rows(what, source, hidden):
     return rows
 
 
+def _favorite_episodes(menu, hidden):
+    """Add missing POV shows without changing the user's watched history.
+
+    The history rows include finished shows. Reserve their IDs even when POV
+    will find no next episode, so a finale never wraps back to the pilot.
+    """
+    if isinstance(hidden, _UnknownHidden):
+        return
+    try:
+        from indexers.local_api import local_favorites
+        favorites = local_favorites(None, 'tvshow', 'all')
+    except Exception:
+        return  # a locked/unavailable favorites table must not cost the history
+    if not favorites:
+        return
+    seen = set(hidden)
+    # A cloud watchlist can contain the same show as history or local favorites.
+    # Keep history in preference to either unstarted entry.
+    for row in menu.list:
+        if isinstance(row, dict) and row.get('unwatched'):
+            continue
+        try:
+            seen.add(_row_tmdb(row))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            pass
+    resumes = {}
+    for mark in (getattr(menu, 'bookmarks', None) or {}).values():
+        try:
+            if mark[0] != 'episode':
+                continue
+            key = _id(mark[1])
+            season, episode = _id(mark[2]), _id(mark[3])
+            stamp = str(mark[6] or '')
+            if key not in resumes or stamp > resumes[key][0]:
+                resumes[key] = (stamp, season, episode)
+        except (IndexError, KeyError, TypeError, ValueError):
+            continue
+
+    def starter(key, row):
+        if key not in resumes:
+            return row
+        stamp, season, episode = resumes[key]
+        # POV advances the pointer by one, then applies its normal resume data.
+        return dict(id=key, media_ids={'tmdb': key}, season=season,
+                    episode=episode - 1, last_played=stamp)
+
+    merged = []
+    for row in menu.list:
+        if isinstance(row, dict) and row.get('unwatched'):
+            try:
+                key = _row_tmdb(row)
+                if key in seen:
+                    continue
+                seen.add(key)
+                row = starter(key, row)
+            except (KeyError, ValueError, TypeError, AttributeError):
+                pass
+        merged.append(row)
+    for fav in favorites:
+        try:
+            key = _id(fav['tmdb_id'])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(starter(key, dict(id=key, media_ids={'tmdb': key},
+                                        season=1, episode=0, unwatched=True)))
+    menu.list = merged
+
+
 def filter_episode_sources(menu):
     # Also cover optional watchlist additions and partially watched bookmarks;
     # the native last-watched query alone cannot filter these extra sources.
     if not (menu.list_type.startswith('next_episode') or menu.list_type == 'in_progress'):
         return
     hidden = dropped_info({}, menu.watched_indicators)
+    if menu.list_type == 'next_episode_pov':
+        _favorite_episodes(menu, hidden)
     menu.list = _filter_rows(menu.list_type, menu.list, hidden)
 
 

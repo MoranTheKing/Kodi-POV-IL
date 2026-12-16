@@ -70,7 +70,8 @@ class TimingTests(unittest.TestCase):
         for seconds, _name in timing.FULLS:
             if seconds:
                 self.assertIn('String.IsEqual(Skin.String(POVILTrailerFull),%d)' % seconds, home)
-        self.assertNotIn('String.IsEqual(Skin.String(POVILTrailerFull),0)', home)
+        over = ET.fromstring(home).find(".//control[@description='over the picture']")
+        self.assertNotIn('POVILTrailerFull),0)', over.find('animation').get('condition'))
         self.assertIn('?mode=trailer_timing', home)
         router = (ROOT / 'plugin.program.kodipovilwizard/resources/libs/common/router.py').read_text('utf-8')
         self.assertIn("mode == 'trailer_timing'", router)

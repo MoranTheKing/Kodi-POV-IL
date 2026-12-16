@@ -935,7 +935,7 @@ class SkinTests(unittest.TestCase):
         order = [c.get('description') for c in controls]
         self.assertLess(order.index('backdrop'), order.index('trailer'))
         self.assertLess(order.index('under the trailer'), order.index('trailer'))
-        for shade in ('hero shade', 'rows shade', 'top shade'):
+        for shade in ('hero shade',):
             self.assertLess(order.index('trailer'), order.index(shade), 'under every shade: the text stays clear')
         plot = next(c for c in controls if c.get('description') == 'plot')
         # (Onyx 1.0.34: the plot stays while the trailer plays, and rises to a card at the top -- test_trailer_plot_card)
@@ -971,7 +971,7 @@ class SkinTests(unittest.TestCase):
             self.assertIn(part, inside, part)
         self.assertNotIn('trailer', inside, 'the picture itself stays')
         shades = [c for c in home.iter('control') if (c.get('description') or '').endswith('shade') or c.get('description') == 'vignette']
-        self.assertEqual(len(shades), 4)
+        self.assertEqual(len(shades), 1)
         for shade in shades:
             self.assertEqual(shade.find('animation').get('condition'), alone, shade.get('description'))
         timers = {t.findtext('name'): t for t in ET.parse(XML / 'Timers.xml').getroot().findall('timer')}

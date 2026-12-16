@@ -40,8 +40,8 @@ class TopTen(unittest.TestCase):
 
     def test_a_slot_screen_draws_the_ranked_row_with_its_numerals(self):
         for rid in ('5011', '5021'):
-            self.assertRegex(self.home, r'<include content="POVIL_Item_ranked"><param name="id" value="%s" />' % rid)
-        layout = re.search(r'<include name="POVIL_Item_ranked">(.*?)</include>', self.includes, re.S).group(1)
+            self.assertRegex(self.home, r'<include content="POVIL_Item_ranked"><param name="id" value="%s"/>' % rid)
+        layout = re.search(r'<include name="POVIL_Item_ranked">(.*?</definition>)\s*</include>', self.includes, re.S).group(1)
         # (at rest and focused, each with a room for one digit and one for two -- Onyx 1.0.55)
         self.assertEqual(layout.count('$VAR[POVIL_RankImage]'), 4, 'at rest and focused')
         # When the Wizard supplies a place, its original order always wins.
@@ -95,10 +95,10 @@ class TopTen(unittest.TestCase):
 
     def test_the_numeral_ends_inside_its_items_own_room(self):
         """A list cuts what it draws at its edge: the first place's numeral stood past the row's right end (QA Kodi)."""
-        layout = re.search(r'<include name="POVIL_Item_ranked">(.*?)</include>', self.includes, re.S).group(1)
+        layout = re.search(r'<include name="POVIL_Item_ranked">(.*?</definition>)\s*</include>', self.includes, re.S).group(1)
         step = int(re.search(r'<itemlayout width="(\d+)"', layout).group(1))
         pad = int(re.search(r'<control type="group">\s*<left>(\d+)</left>', layout).group(1))
-        rooms = re.findall(r'description="rank">\s*<left>(\d+)</left><top>\d+</top><width>(\d+)</width>', layout)
+        rooms = re.findall(r'description="rank">\s*<left>(\d+)</left><top>-?\d+</top><width>(\d+)</width>', layout)
         self.assertEqual(len(rooms), 4)
         for left, width in rooms:
             self.assertLessEqual(pad + int(left) + int(width), step)
@@ -181,7 +181,7 @@ class InnerScreens(unittest.TestCase):
         for info in ('ListItem.ChannelNumberLabel', 'Container(50).ListItem.NextTitle', 'Container(50).ListItem.Progress',
                      '<control type="videowindow">'):
             self.assertIn(info, text)
-        self.assertIn('gen_pvr.py', (ROOT / 'tools/skin_onyx/build.py').read_text(encoding='utf-8'))
+        self.assertTrue((XML / 'MyPVRChannels.xml').is_file())
 
     def test_the_add_on_browser_uses_the_list_view_and_the_home_s_buttons(self):
         text = (XML / 'AddonBrowser.xml').read_text(encoding='utf-8')
@@ -219,9 +219,9 @@ class BoldAndDark(unittest.TestCase):
     def test_the_names_over_the_rows_are_bold(self):
         fonts = (XML / 'Font.xml').read_text(encoding='utf-8')
         default = fonts.split('<fontset id="Arial"')[0]
-        self.assertRegex(default, r'<name>povil_row_title</name>\s*<filename>Heebo-Bold.ttf</filename>\s*<size>31</size>')
-        self.assertRegex(default, r'<name>povil_hero</name>\s*<filename>Heebo-Bold.ttf</filename>')
-        self.assertRegex(default, r'<name>povil_tab</name>\s*<filename>Heebo-SemiBold.ttf</filename>')
+        self.assertRegex(default, r'<name>povil_row_title</name>\s*<filename>OnyxUI-Bold.ttf</filename>\s*<size>31</size>')
+        self.assertRegex(default, r'<name>povil_hero</name>\s*<filename>OnyxUI-Bold.ttf</filename>')
+        self.assertRegex(default, r'<name>povil_tab</name>\s*<filename>OnyxUI-SemiBold.ttf</filename>')
         self.assertIn('<name>povil_row_title</name>', fonts.split('<fontset id="Arial"')[1], 'the Arial set has it too')
         titles = re.findall(r'<font>(povil_row\w*)</font><align>right</align><aligny>center</aligny>\s*'
                             r'<textcolor>\$VAR\[POVIL_RowTitleColor_\d+\]', self.home)
@@ -230,9 +230,9 @@ class BoldAndDark(unittest.TestCase):
 
     def test_the_place_of_a_ranked_title_under_its_name(self):
         body = re.search(r'<variable name="POVIL_HeroEpisode">(.*?)</variable>', self.includes, re.S).group(1)
-        values = re.findall(r'<value condition="([^"]*)">([^<]*)</value>', body)
-        films = [(c, v) for c, v in values if v == 'TOP 10  ·  מקום $INFO[Container(5011).ListItem.Property(povil_rank)] בסרטים השבוע']
-        series = [(c, v) for c, v in values if v == 'TOP 10  ·  מקום $INFO[Container(5021).ListItem.Property(povil_rank)] בסדרות השבוע']
+        values = re.findall(r'<value condition="([^"]*)">([^<]*)</value>', body.replace('"/>', '"></value>'))
+        films = [(c, v) for c, v in values if v == 'מקום $INFO[Container(5011).ListItem.Property(povil_rank)] בבילד השבוע']
+        series = [(c, v) for c, v in values if v == 'מקום $INFO[Container(5021).ListItem.Property(povil_rank)] בבילד השבוע']
         self.assertEqual((len(films), len(series)), (1, 1))
         for cond, _v in films + series:
             self.assertIn('!String.IsEmpty(Container(50', cond, 'only a title that has a place')
@@ -249,8 +249,8 @@ class BoldAndDark(unittest.TestCase):
         finally:
             sys.path.pop(0)
         self.assertEqual(GH.FOCUS_ZOOM, {'poster': 108, 'landscape': 106, 'square': 106})
-        layout = re.search(r'<include name="POVIL_Item_poster">(.*?)</include>', self.includes, re.S).group(1)
-        self.assertIn('effect="zoom" start="100" end="108"', layout)
+        layout = re.search(r'<include name="POVIL_Item_poster">(.*?</definition>)\s*</include>', self.includes, re.S).group(1)
+        self.assertIn('effect="zoom" start="100" end="104"', layout)
         for kind, zoom in GH.FOCUS_ZOOM.items():
             g = GH.GEOM[kind]
             # the gold frame (the tile's own edge) stays inside the list's padding at full zoom
@@ -260,9 +260,10 @@ class BoldAndDark(unittest.TestCase):
         shades = re.findall(r'<control type="image" description="(hero shade[^"]*|rows shade[^"]*)">\s*<left>[-\d]+</left>'
                             r'<top>[-\d]+</top><width>\d+</width><height>\d+</height>\s*<texture([^>]*)>', self.home)
         names = [name for name, _attr in shades]
-        self.assertEqual(names, ['hero shade', 'hero shade, near', 'rows shade', 'rows shade, near'])
-        self.assertEqual([attr.strip() for _n, attr in shades],
-                         ['', 'colordiffuse="8CFFFFFF"', '', 'colordiffuse="99FFFFFF"'])
+        self.assertEqual(names, ['hero shade'])
+        shade = ET.fromstring(self.home).find(".//control[@description='hero shade']")
+        self.assertEqual(shade.findtext('texture'), 'povil/finish/stage.png')
+        self.assertTrue((SKIN / 'media' / shade.findtext('texture')).is_file())
 
 
 class HeroButtons(unittest.TestCase):

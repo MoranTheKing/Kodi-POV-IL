@@ -11,6 +11,7 @@ import importlib.util
 import re
 import sys
 import unittest
+from onyx_windows import window, window_text
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -29,7 +30,7 @@ spec.loader.exec_module(choice)
 
 
 def osd():
-    return ET.parse(OSD).getroot()
+    return window(OSD)
 
 
 def groups(root):
@@ -51,7 +52,7 @@ class StyleTests(unittest.TestCase):
         root = osd()
         ids = Counter(c.get('id') for c in root.iter('control') if c.get('id'))
         self.assertEqual([i for i, n in ids.items() if n > 1], [], 'a repeated id breaks the remote (FENtastic 1.0.35)')
-        text = OSD.read_text(encoding='utf-8')
+        text = window_text(OSD)
         targets = set(re.findall(r'<on(?:left|right|up|down|back)[^>]*>(\d+)</', text)) | set(re.findall(r'SetFocus\((\d+)\)', text))
         self.assertEqual(sorted(t for t in targets if t not in ids), [])
 
@@ -91,12 +92,12 @@ class StyleTests(unittest.TestCase):
                                          ('80 דקות', 'Seek(%s4800)' % sign)])
 
     def test_every_icon_a_player_draws_is_in_the_skin(self):
-        for icon in set(re.findall(r'povil/osd/([a-z_]+)\.png', OSD.read_text(encoding='utf-8'))):
+        for icon in set(re.findall(r'povil/osd/([a-z_]+)\.png', window_text(OSD))):
             self.assertTrue((SKIN / 'media/povil/osd' / (icon + '.png')).is_file(), icon)
 
     def test_the_variables_the_players_read_are_defined(self):
         includes = (SKIN / 'xml/Includes_POVIL_Home.xml').read_text(encoding='utf-8')
-        for name in set(re.findall(r'\$VAR\[([A-Za-z_]+)', OSD.read_text(encoding='utf-8'))):
+        for name in set(re.findall(r'\$VAR\[([A-Za-z_]+)', window_text(OSD))):
             self.assertIn('<variable name="%s">' % name, includes)
 
 

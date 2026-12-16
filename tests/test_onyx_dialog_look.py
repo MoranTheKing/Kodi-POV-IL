@@ -26,8 +26,8 @@ class DialogLookTests(unittest.TestCase):
         self.assertGreaterEqual(len(panels), 30)
         # the original's own geometry: the same 9-slice border, so no dialog's layout moves
         self.assertTrue(all('border="128"' in use for use in panels), [u for u in panels if 'border="128"' not in u][:3])
-        self.assertIn('povil/panel.png', texts['DialogContextMenu.xml'])
-        self.assertIn('povil/panel.png', texts['DialogConfirm.xml'])
+        self.assertIn('povil/studio/slate.png', texts['DialogContextMenu.xml'])
+        self.assertIn('povil/studio/ask17.png', texts['DialogConfirm.xml'])
 
     def test_the_focused_row_gets_the_rounded_box_with_a_border_that_fits_it(self):
         texts = ''.join(self.texts().values())

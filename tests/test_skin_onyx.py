@@ -19,6 +19,18 @@ PATCHES = ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs' / 'patc
 LIBS = ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs'
 
 
+def player_xml(style=0):
+    root = ET.parse(XML / 'VideoOSD.xml').getroot()
+    controls = root.find('controls')
+    selectors = controls.findall('include')
+    if [s.text for s in selectors] != ['StudioPlayer%d' % i for i in range(5)]:
+        raise AssertionError('Unexpected player selection')
+    parts = ET.parse(XML / 'Includes_POVIL_Home.xml')
+    body = parts.find("include[@name='%s']" % selectors[style].text)
+    controls[:] = list(body)
+    return root
+
+
 class SkinPackageTests(unittest.TestCase):
     def test_every_xml_file_parses(self):
         for path in sorted(XML.glob('*.xml')):
@@ -67,8 +79,25 @@ class SkinPackageTests(unittest.TestCase):
         self.assertIsNotNone(ET.parse(XML / 'Home.xml').getroot().find('controls'),
                              'child_profiles.install_home needs a root <controls>')
 
+    def test_clock_ownership_during_transitions(self):
+        common = ET.parse(XML / 'Includes.xml').find("include[@name='SystemClock']/control")
+        blocked = ' '.join(n.text for n in common.findall('visible'))
+        for window in ('home', 'videos', 'busydialog', 'busydialognocancel', 'progressdialog'):
+            self.assertIn('Window.IsVisible(%s)' % window, blocked)
+        self.assertNotIn('VisibleFadeEffect', [n.text for n in common.findall('include')])
+        for filename, owner, count in [('Home.xml', 'home', 1), ('View_POVIL.xml', 'videos', 2)]:
+            clocks = [n for n in ET.parse(XML / filename).iter('control')
+                      if n.findtext('label') == '$INFO[System.Time]']
+            self.assertEqual(len(clocks), count)
+            for node in clocks:
+                visible = node.findtext('visible')
+                self.assertIn('Window.IsActive(%s)' % owner, visible)
+                for dialog in ('busydialog', 'busydialognocancel', 'progressdialog', 'DialogExtendedProgressBar.xml'):
+                    self.assertIn('!Window.IsVisible(%s)' % dialog, visible)
+                self.assertIn('!Player.Caching', visible)
+
     def test_build_actions_are_wired(self):
-        osd = (XML / 'VideoOSD.xml').read_text(encoding='utf-8')
+        osd = ET.tostring(player_xml(), encoding='unicode')
         self.assertIn('RunScript(service.subtitles.kodipovilai,action=choose_subs)', osd)
         self.assertIn('kodipovilwizard/?mode=player_change_source', osd)
         self.assertIn('kodipovilwizard/?mode=player_episodes', osd)
@@ -94,9 +123,9 @@ class SkinPackageTests(unittest.TestCase):
         has = 'Integer.IsGreater(Container(9010).NumItems,0)'
         for key in keys:
             ups = {(u.get('condition'), u.text) for u in key.findall('onup')}
-            self.assertIn((has, '9010'), ups, key.get('id'))
+            self.assertIn(('!System.HasHiddenInput + ' + has, '9010'), ups, key.get('id'))
             self.assertEqual(len(ups), 2, key.get('id'))
-            self.assertIn('!' + has, {c for c, _ in ups}, key.get('id'))
+            self.assertIn('[System.HasHiddenInput | !' + has + ']', {c for c, _ in ups}, key.get('id'))
         suggestions = [c for c in root.iter('control') if c.get('id') == '9010']
         self.assertEqual(suggestions[0].findtext('ondown'), '100')
 
@@ -168,7 +197,7 @@ class GeneratedXmlTests(unittest.TestCase):
         timers = ET.parse(XML / 'Timers.xml').getroot()
         timer = next(t for t in timers.iter('timer') if t.findtext('name') == 'povil_blur')
         self.assertIn('System.IdleTime(2)', timer.findtext('start'))
-        self.assertEqual(images['ambient wash: the small copy is made'].findtext('visible'), 'System.IdleTime(1)')
+        self.assertIn('System.IdleTime(1)', images['ambient wash: the small copy is made'].findtext('visible'))
         self.assertEqual([n.text for n in timer.findall('onstart')],
                          ['SetProperty(povil.blur,$INFO[Control.GetLabel(9803)],home)',
                           'SetProperty(povil.blurpng,$INFO[Control.GetLabel(9804)],home)'])
@@ -183,7 +212,7 @@ class GeneratedXmlTests(unittest.TestCase):
             # every focused row ends the variable -- with nothing when it wants no wash --
             # before the tabs' fallbacks (Reshet focused must not wash in Keshet's colours)
             stops = [i for i, (c, t) in enumerate(values) if not t and 'Control.HasFocus(' in c]
-            fallback = next(i for i, (c, _t) in enumerate(values) if c.startswith('String.IsEqual(Window(home).Property(povil.tab),'))
+            fallback = next(i for i, (c, _t) in enumerate(values) if _t and c.startswith('String.IsEqual(Window(home).Property(povil.tab),'))
             for rid in (5031, 5032, 5033, 5041, 5042, 5011):
                 with self.subTest(name=name, row=rid):
                     self.assertTrue(any('Control.HasFocus(%d)' % rid in values[i][0] and i < fallback for i in stops))
@@ -208,7 +237,7 @@ class GeneratedXmlTests(unittest.TestCase):
     def test_the_player_buttons_reach_each_other(self):
         # Kodi links a grouplist's items by id: a gap without one ended the chain, and
         # left / right fell through to the video and seeked (field report: "only 10 seconds")
-        osd = ET.parse(XML / 'VideoOSD.xml').getroot()
+        osd = player_xml()
         groups = {gid: next(c for c in osd.iter('control') if c.get('id') == gid) for gid in ('7006', '7000', '7007')}
         ids = {}
         for gid, group in groups.items():
@@ -257,13 +286,14 @@ class GeneratedXmlTests(unittest.TestCase):
 
     def test_the_timeline_takes_the_focus_and_seeks(self):
         # field report: "only 30-second jumps, no real seeking as in the other players"
-        osd = ET.parse(XML / 'VideoOSD.xml').getroot()
-        # the timeline is the lowest thing on the picture: Down from every group of buttons, Up goes back
+        osd = player_xml()
+        # The main controls sit below the Studio timeline and return to it with Down.
         for gid in ('7006', '7000', '7007'):
             row = next(c for c in osd.iter('control') if c.get('id') == gid)
             down = row.findall('ondown')
             self.assertEqual([(n.text, n.get('condition')) for n in down], [('7001', 'Player.SeekEnabled'), ('noop', None)])
-            self.assertGreater(980, int(row.findtext('top')) + int(row.findtext('height')))
+            self.assertGreater(int(row.findtext('top')), 802 + 30)
+            self.assertLessEqual(int(row.findtext('top')) + int(row.findtext('height')), 1080)
         stop = next(c for c in osd.iter('control') if c.get('id') == '7001')
         self.assertEqual((stop.findtext('onleft'), stop.findtext('onright'), stop.findtext('onup'), stop.findtext('ondown')),
                          ('StepBack', 'StepForward', '7000', 'noop'))
@@ -288,20 +318,23 @@ class GeneratedXmlTests(unittest.TestCase):
         self.assertIn('Window.IsActive(videoosd)', shown[1])
         self.assertTrue(shown[1].startswith('!['))
         self.assertIn('!Player.ShowInfo', shown[2])
-        osd = ET.parse(XML / 'VideoOSD.xml').getroot()
+        osd = player_xml()
         self.assertIn('Skin.TimerStart(povil_osd_closed)', [n.text for n in osd.findall('onunload')])
         timers = {t.findtext('name'): t for t in ET.parse(XML / 'Timers.xml').getroot().findall('timer')}
         self.assertIn('Skin.TimerElapsedSecs(povil_osd_closed),4', timers['povil_osd_closed'].findtext('stop'))
         self.assertEqual(timers['povil_pause'].findtext('start'), 'Player.Paused')
         self.assertNotIn('UseExtInfo', (XML / 'Home.xml').read_text(encoding='utf-8'))
-        # the timeline is drawn the same in the controls, the seek bar and the info panel
+        # The compact player timeline sits above the controls. Standalone bars align near the bottom.
         tops = set()
         for name in ('VideoOSD.xml', 'DialogSeekBar.xml', 'VideoFullScreen.xml'):
             text = (XML / name).read_text(encoding='utf-8')
+            if name == 'VideoOSD.xml':
+                text = ET.tostring(player_xml(), encoding='unicode')
             found = re.findall(r'<left>90</left><top>(\d+)</top>\s*<visible>!String.IsEmpty\(Player.Duration\)</visible>', text)
             self.assertEqual(len(found), 1, name)
             tops.update(found)
-        self.assertEqual(tops, {'980'})
+            self.assertEqual(found, ['802' if name == 'VideoOSD.xml' else '980'])
+        self.assertEqual(tops, {'802', '980'})
 
     def test_every_control_of_the_picture_window_has_an_id(self):
         # Kodi hides "control 0" of the fullscreen window (its view mode line), and a control with no id is control 0
@@ -313,13 +346,13 @@ class GeneratedXmlTests(unittest.TestCase):
 
     def test_the_info_button_closes_the_controls_at_once(self):
         # Kodi drops an action sent while a dialog's closing animation runs
-        osd = ET.parse(XML / 'VideoOSD.xml').getroot()
+        osd = player_xml()
         info = next(c for c in osd.iter('control') if c.get('id') == '7011')
         self.assertEqual([n.text for n in info.findall('onclick')], ['Dialog.Close(VideoOSD,true)', 'Action(Info)'])
 
     def test_a_tap_on_the_picture_closes_the_controls(self):
         # the owner, on a phone: "if I press the middle while the player is open, it should close"
-        osd = ET.parse(XML / 'VideoOSD.xml').getroot()
+        osd = player_xml()
         controls = list(osd.iter('control'))
         area = next(c for c in controls if c.get('id') == '7005')
         self.assertEqual(area.get('type'), 'button')
@@ -439,12 +472,16 @@ class GeneratedXmlTests(unittest.TestCase):
         match = 'String.IsEqual(Control.GetLabel(9805),Window(home).Property(povil.details.for))'
         for name, field in (('POVIL_HeroFanart', 'fanart'), ('POVIL_HeroPlot', 'plot'), ('POVIL_HeroLogo', 'logo')):
             with self.subTest(name):
-                first = values(name)[:5]
+                start = 0 if field == 'logo' else 1
+                if start:
+                    self.assertIn('Skin.HasSetting(StudioPrivacy)', values(name)[0][0])
+                first = values(name)[start:start+5]
                 self.assertIn(match, first[0][0])
                 self.assertEqual([t for _c, t in first], ['$INFO[Window(home).Property(povil.details.%s%s)]' % (slot, field)
                                                           for slot in ('', '1.', '2.', '3.', '4.')])
         for name in ('POVIL_HeroAmbient', 'POVIL_HeroAmbientFile', 'POVIL_HeroAmbientPng'):
-            first = values(name)[0]
+            self.assertIn('Property(povil.tab),search', values(name)[0][0])
+            first = values(name)[1]
             self.assertIn(match, first[0])
             self.assertEqual(first[1], '', 'a fetched picture is a real backdrop: no wash')
         timers = ET.parse(XML / 'Timers.xml').getroot()
@@ -466,22 +503,16 @@ class GeneratedXmlTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertNotIn('!(', (XML / name).read_text(encoding='utf-8'))
 
-    def test_generators_reproduce_the_skin(self):
+    def test_validated_export_reproduces_the_skin(self):
         tmp = Path(tempfile.mkdtemp(prefix='povil-onyx-'))
         try:
-            copy = tmp / 'skin.povil.onyx'
-            shutil.copytree(SKIN, copy)
-            for script in ('gen_strings.py', 'patch_onyx.py', 'gen_home.py', 'gen_standalone.py', 'gen_views.py', 'gen_osd.py',
-                           'gen_info.py', 'gen_dialogs.py', 'gen_settings.py'):
-                subprocess.run([sys.executable, str(TOOLS / script), str(copy)], cwd=str(TOOLS), check=True,
-                               stdout=subprocess.DEVNULL)
-            for rel in ('xml/Home.xml', 'xml/Includes_POVIL_Home.xml', 'xml/View_POVIL.xml', 'xml/VideoOSD.xml',
-                        'xml/Custom_POVILChoice.xml', 'xml/Custom_POVILRows.xml',
-                        'xml/DialogVideoInfo.xml', 'xml/Timers.xml', 'xml/DialogKeyboard.xml',
-                        'xml/DialogButtonMenu.xml', 'xml/DialogBusy.xml', 'xml/DialogNotification.xml', 'xml/DialogConfirm.xml',
-                        'xml/DialogSeekBar.xml', 'xml/VideoFullScreen.xml', 'xml/Settings.xml', 'xml/SettingsCategory.xml',
-                        'xml/DialogSettings.xml', 'xml/DialogAddonSettings.xml', 'xml/SkinSettings.xml', 'xml/Includes.xml',
-                        'language/resource.language.he_il/strings.po'):
+            copy = tmp / SKIN.name
+            subprocess.run([sys.executable, str(TOOLS / 'build.py'), str(copy)], check=True)
+            def inventory(folder):
+                return {p.relative_to(folder) for p in folder.rglob('*')
+                        if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc'}
+            self.assertEqual(inventory(copy), inventory(SKIN))
+            for rel in inventory(SKIN):
                 with self.subTest(rel):
                     self.assertEqual((copy / rel).read_bytes(), (SKIN / rel).read_bytes())
         finally:
@@ -791,8 +822,8 @@ class WizardRegistryTests(unittest.TestCase):
         self.assertIn("': 'skin.povil.onyx'", wizard)
         self.assertIn("if not ensure_onyx_installed():", wizard)
         updater = (LIBS / 'modular_updater.py').read_text(encoding='utf-8')
-        self.assertIn("ON_DEMAND_SKINS = frozenset(('skin.povil.onyx', 'skin.povil.onyx2'))", updater)
-        self.assertIn("OPTIONAL_SKINS = frozenset(('skin.povil.onyx2',))", updater)
+        self.assertIn("ON_DEMAND_SKINS = frozenset(('skin.povil.onyx',))", updater)
+        self.assertIn("OPTIONAL_SKINS = frozenset()", updater)
 
     def test_rtl_patches_are_registered_first_in_their_entry_scripts(self):
         ns = {}

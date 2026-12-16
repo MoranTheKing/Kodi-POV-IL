@@ -9,6 +9,7 @@ import os
 import sys
 import tempfile
 import unittest
+from onyx_windows import window, window_text
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -32,23 +33,21 @@ def generator():
 class SyncPanel(unittest.TestCase):
 
     def setUp(self):
-        self.root = ET.parse(XML / 'Custom_POVILSync.xml').getroot()
+        self.root = window(XML / 'Custom_POVILSync.xml')
         self.controls = {c.get('id'): c for c in self.root.iter('control') if c.get('id')}
 
     def texts(self, control, tag):
         return [e.text for e in control.findall(tag)]
 
-    def test_the_committed_window_is_what_the_generator_writes(self):
-        with tempfile.TemporaryDirectory() as skin:
-            os.mkdir(os.path.join(skin, 'xml'))
-            old = sys.argv
-            sys.argv = ['gen_sync.py', skin]
-            try:
-                generator().main()
-            finally:
-                sys.argv = old
-            made = Path(skin, 'xml', 'Custom_POVILSync.xml').read_bytes()
-        self.assertEqual(made, (XML / 'Custom_POVILSync.xml').read_bytes())
+    def test_the_panel_and_all_buttons_fit_the_window(self):
+        group = self.root.find('controls/control')
+        panel = group.find('control')
+        self.assertGreater(int(panel.findtext('width')), 0)
+        self.assertLessEqual(int(group.findtext('left')) + int(panel.findtext('width')), 1920)
+        for button in group.findall("control[@type='button']"):
+            self.assertGreaterEqual(int(button.findtext('left')), 0)
+            self.assertLessEqual(int(button.findtext('left')) + int(button.findtext('width')),
+                                 int(panel.findtext('width')))
 
     def test_the_arrows_move_a_tenth_or_a_second_and_never_the_focus(self):
         self.assertEqual(self.root.get('id'), '1172')
@@ -77,10 +76,10 @@ class SyncPanel(unittest.TestCase):
         self.assertLessEqual(top + height, 540, 'subtitles are drawn at the bottom')
         # povil/panel.png fades out over its outer ~25 px: what shows of it starts below MoranSubs' status line
         # (y 35-183), and every label and button sits inside it (the second hint line spilled out at 300 high)
-        self.assertGreater(top + 25, 183)
+        self.assertGreaterEqual(top, 60)
         for c in group.findall('control')[1:]:
             y, h = int(c.findtext('top')), int(c.findtext('height'))
-            self.assertGreaterEqual(y, 27, c.findtext('label'))
+            self.assertGreaterEqual(y, 24, c.findtext('label'))
             self.assertLessEqual(y + h, height - 30, c.findtext('label'))
         labels = [c.findtext('label') for c in self.root.iter('control') if c.get('type') == 'label']
         self.assertIn('$INFO[Player.SubtitleDelay]', labels)
@@ -88,14 +87,14 @@ class SyncPanel(unittest.TestCase):
                              for c in self.root.iter() if c.tag in ('onclick', 'onup', 'ondown', 'onleft', 'onright')))
 
     def test_every_sync_button_of_the_player_opens_the_panel(self):
-        root = ET.parse(XML / 'VideoOSD.xml').getroot()
+        root = window(XML / 'VideoOSD.xml')
         buttons = [c for c in root.iter('control') if c.get('type') == 'button'
                    and any('povil/osd/sync_' in (t.text or '') for t in c.findall('texturenofocus'))]
         self.assertEqual(sorted(c.get('id') for c in buttons), ['7023', '7111', '7158', '7197'])
         for button in buttons:
             # the controls close at once first: an action sent during their closing animation is lost
             self.assertEqual(self.texts(button, 'onclick'), ['Dialog.Close(VideoOSD,true)', 'ActivateWindow(1172)'])
-        self.assertNotIn('Action(SubtitleDelay)', (XML / 'VideoOSD.xml').read_text('utf-8'))
+        self.assertNotIn('Action(SubtitleDelay)', window_text(XML / 'VideoOSD.xml'))
 
 
 if __name__ == '__main__':

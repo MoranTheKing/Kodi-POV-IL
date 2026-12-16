@@ -33,13 +33,10 @@ PACKAGES = (
     r'repo/zips/service\.subtitles\.kodipovilai/service\.subtitles\.kodipovilai-' + VERSION + r'\.zip',
 )
 # Measured on 17 Nov 2026: 3,365 files, 420.6 MB (302 MB of it the packs above). Room for ordinary growth only.
-MAX_FILES = 3700
-# Onyx 2.0 is an independently installable source tree. 290 of its 425
-# paths reuse Git blobs already in Onyx. Reserve only the shipped tree,
-# with no extra room for other files. Both skins still count toward the
-# overall byte budget and every package and cache rule applies to both.
-ONYX2_MAX_FILES = 425
-ONYX2_MAX_MB = 13
+# Unified Onyx replaces 325 legacy files with 425 and removes the optional tree.
+MAX_FILES = 3800
+ONYX_MAX_FILES = 425
+ONYX_MAX_MB = 13
 MAX_TOTAL_MB = 450
 MAX_FILE_MB = 72
 
@@ -97,11 +94,10 @@ class RepositoryStaysSmallTests(unittest.TestCase):
     def test_the_whole_tree_stays_within_its_size(self):
         sizes = {f: (ROOT / f).stat().st_size for f in self.files if (ROOT / f).is_file()}
         total = sum(sizes.values()) / 1048576.0
-        onyx2 = [f for f in self.files if f.startswith('skin.povil.onyx2/')]
-        self.assertLessEqual(len(onyx2), ONYX2_MAX_FILES, 'Onyx 2.0 source files')
-        self.assertLessEqual(sum(sizes.get(f, 0) for f in onyx2), ONYX2_MAX_MB * 1048576)
-        self.assertLessEqual(len(self.files) - len(onyx2), MAX_FILES, 'files outside the Onyx 2.0 source tree')
-        self.assertLessEqual(len(self.files), MAX_FILES + ONYX2_MAX_FILES)
+        onyx = [f for f in self.files if f.startswith('skin.povil.onyx/')]
+        self.assertLessEqual(len(onyx), ONYX_MAX_FILES, 'Onyx source files')
+        self.assertLessEqual(sum(sizes.get(f, 0) for f in onyx), ONYX_MAX_MB * 1048576)
+        self.assertLessEqual(len(self.files), MAX_FILES)
         self.assertLessEqual(total, MAX_TOTAL_MB, 'tracked megabytes: was 420.6 after the clean-up')
         big = {f: round(size / 1048576.0, 1) for f, size in sizes.items() if size > MAX_FILE_MB * 1048576}
         self.assertEqual(big, {})

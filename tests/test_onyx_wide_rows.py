@@ -73,11 +73,11 @@ class WideRows(unittest.TestCase):
     def test_the_episodes_view_from_the_edge(self):
         text = xml('View_POVIL.xml')
         left, width, block = list_rect(text, 55)
-        self.assertEqual(left, 10)
-        self.assertEqual(width, 5 * 362 + self.H.PAD)
+        self.assertEqual(left, 32)
+        self.assertEqual(width, 1920 - 32 - 36)
         self.assertNotIn('end="280,0"', text, 'no wide row in the films\' view starts at x=290 either')
-        peek = text.split('<control type="list" id="55">')[1].split('description="peek"')[1]
-        self.assertIn('<left>-310</left>', peek.split('</control>')[0])
+        peek = text.split('description="peek"')[1]
+        self.assertIn('<left>-174</left>', peek.split('</control>')[0])
 
     def test_every_wide_row_of_the_home_from_the_edge(self):
         H, text = self.H, xml('Home.xml')
@@ -88,7 +88,7 @@ class WideRows(unittest.TestCase):
             for ri, (_title, path, kind, _opt) in enumerate(tab['rows']):
                 if kind == 'landscape' and H.is_rtl(path):
                     with self.subTest(tab['id'], row=ri):
-                        self.assertEqual(list_rect(text, H.row_id(ti, ri))[0], 10)
+                        self.assertEqual(list_rect(text, H.row_id(ti, ri))[0], 32)
                         seen += 1
         self.assertGreater(seen, 3)
         self.assertNotIn('<left>290</left>', text)

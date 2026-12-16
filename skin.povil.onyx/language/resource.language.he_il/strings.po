@@ -808,3 +808,8 @@ msgstr "לבן"
 msgctxt "#31904"
 msgid "Light blue"
 msgstr "תכלת"
+
+
+msgctxt "#31905"
+msgid "Backspace"
+msgstr "מחיקה"

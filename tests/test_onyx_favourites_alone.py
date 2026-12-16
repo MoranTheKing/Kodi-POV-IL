@@ -36,10 +36,10 @@ class FavouritesRowAlone(unittest.TestCase):
             self.assertEqual(len(routes), 1, name)
             i = routes[0]
             cond = values[i][0]
-            self.assertIn(' + %s + ' % ON, cond, '%s: the Wizard\'s route only while the Wizard is enabled' % name)
+            self.assertIn(' + %s' % ON, cond, '%s: the Wizard\'s route only while the Wizard is enabled' % name)
             fallback_cond, fallback_path = values[i + 1]
             self.assertEqual(fallback_path, 'favourites://', name)
-            self.assertEqual(fallback_cond, cond.replace(' + %s + ' % ON, ' + !%s + ' % ON),
+            self.assertEqual(fallback_cond, cond.replace(' + %s' % ON, ' + !%s' % ON),
                              '%s: the same slot and the same lazy gate, the Wizard not enabled' % name)
         self.assertEqual(slots, 8, 'the favourites screen\'s eight slots (the viewer may order its rows)')
 

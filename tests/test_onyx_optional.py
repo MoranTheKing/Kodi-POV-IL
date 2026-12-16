@@ -1,4 +1,4 @@
-"""The sibling stays optional even for pre-0.5.86 fresh installers."""
+"""The unified package, including compatibility with older manifests."""
 import ast
 import io
 import json
@@ -20,9 +20,10 @@ UPDATER = LIBS / 'modular_updater.py'
 
 class OptionalOnyxTests(unittest.TestCase):
     def test_package_and_default(self):
-        root = ET.parse(ROOT / SECOND / 'addon.xml').getroot()
-        self.assertEqual(root.get('id'), SECOND)
-        self.assertEqual(root.get('name'), 'Onyx 2.0')
+        self.assertFalse((ROOT / SECOND / 'addon.xml').exists())
+        root = ET.parse(ROOT / ORIGINAL / 'addon.xml').getroot()
+        self.assertEqual(root.get('id'), ORIGINAL)
+        self.assertEqual(root.get('name'), 'Onyx')
         self.assertIsNotNone(root.find("extension[@point='xbmc.gui.skin']"))
         self.assertIn("DEFAULT_SKIN = 'skin.povil.onyx'", (LIBS / 'build_skin.py').read_text('utf8'))
         self.assertEqual(ET.parse(ROOT / 'userdata/guisettings.xml').findtext(
@@ -63,17 +64,18 @@ class OptionalOnyxTests(unittest.TestCase):
                 self.assertEqual(set(read(obj)['addons']), {ORIGINAL, SECOND} if installed else {ORIGINAL})
 
     def test_no_install_on_decline_or_in_a_child_profile(self):
-        for policy, yes, available in [(None, False, True), ({'age': 8}, True, False)]:
+        for policy, yes, available in [(None, False, False), ({'age': 8}, True, False)]:
             gui = Mock()
             dialog = gui.Dialog.return_value
             def select(title, choices):
                 label = 'סקין Onyx 2.0'
                 self.assertEqual(label in choices, available)
-                return choices.index(label) if available else -1
+                self.assertEqual(sum('Onyx' in name for name in choices), 1)
+                return -1
             dialog.select.side_effect = select
             dialog.yesno.return_value = yes
             kodi = Mock()
-            kodi.getSkinDir.return_value = ORIGINAL
+            kodi.getSkinDir.return_value = 'skin.estuary'
             kodi.getCondVisibility.return_value = False
             ensure, switch = Mock(), Mock()
             guard = types.SimpleNamespace(active_policy=lambda: policy)
@@ -88,4 +90,70 @@ class OptionalOnyxTests(unittest.TestCase):
             dialog.select.assert_called_once()
             ensure.assert_not_called()
             switch.assert_not_called()
+
+
+class MigrationTests(unittest.TestCase):
+    def setUp(self):
+        import importlib.util
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.active = Path(tmp.name).resolve()
+        self.src = self.active / 'addon_data' / SECOND / 'settings.xml'
+        self.dst = self.active / 'addon_data' / ORIGINAL / 'settings.xml'
+        for path, value in ((self.src, 'true'), (self.dst, 'false')):
+            path.parent.mkdir(parents=True)
+            path.write_text('<settings><setting id="onyx2lowmotion">%s</setting></settings>' % value)
+        self.kodi = Mock()
+        self.kodi.getSkinDir.return_value = SECOND
+        self.kodi.getCondVisibility.side_effect = lambda cond: cond == 'Window.IsActive(home)'
+        self.build = Mock()
+        self.monitor = Mock()
+        self.monitor.abortRequested.return_value = False
+        self.vfs = Mock()
+        self.vfs.translatePath.return_value = str(self.active)
+        retirement = Mock()
+        retirement._wait.return_value = True
+        retirement._atomic.side_effect = lambda p, d: Path(p).write_bytes(d)
+        libs = types.SimpleNamespace(build_skin=self.build, skin_retirement=retirement, wizard=Mock())
+        libs.wizard.ensure_onyx_installed.return_value = False
+        mods = {'xbmc': self.kodi, 'xbmcgui': Mock(), 'xbmcvfs': self.vfs, 'resources.libs': libs}
+        mockmods = patch.dict(sys.modules, mods)
+        mockmods.start()
+        self.addCleanup(mockmods.stop)
+        spec = importlib.util.spec_from_file_location('preview_migration', LIBS / 'onyx_migration.py')
+        self.m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.m)
+
+    def move(self, addons=ROOT):
+        return self.m.move(self.monitor, str(self.active), str(addons))
+
+    def test_switch_and_backup(self):
+        original = self.dst.read_bytes()
+        self.build.switch.side_effect = lambda target: setattr(self.kodi.getSkinDir, 'return_value', target)
+        self.assertTrue(self.move())
+        self.assertEqual(self.dst.read_bytes(), self.src.read_bytes())
+        self.assertEqual(self.dst.with_name('settings.xml.before-onyx2').read_bytes(), original)
+        self.assertFalse(self.move())
+        self.build.switch.assert_called_once_with(ORIGINAL)
+
+    def test_switch_failure_restores_previous_settings(self):
+        original = self.dst.read_bytes()
+        self.src.with_name('recaps.json').write_text('{"series": []}')
+        self.assertFalse(self.move())
+        self.build.switch.assert_called_once()
+        self.assertEqual(self.dst.read_bytes(), original)
+        self.assertFalse(self.dst.with_name('recaps.json').exists())
+        self.assertTrue(self.src.with_name('recaps.json').exists())
+
+    def test_offline_different_profile_or_player_does_not_switch(self):
+        original = self.dst.read_bytes()
+        self.assertFalse(self.move(self.active))
+        self.kodi.getCondVisibility.side_effect = lambda cond: True
+        self.assertFalse(self.move())
+        self.kodi.getCondVisibility.side_effect = lambda cond: cond == 'Window.IsActive(home)'
+        self.vfs.translatePath.return_value = str(self.active / 'other')
+        self.assertFalse(self.move())
+        self.build.switch.assert_not_called()
+        self.assertEqual(self.dst.read_bytes(), original)
 
