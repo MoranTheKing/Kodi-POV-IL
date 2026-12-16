@@ -422,7 +422,7 @@ def update_favourites_xml_file(gotoskin):
 PACK_BASE_URL = "https://github.com/MoranTheKing/Kodi-POV-IL/raw/main/dist"
 # Onyx (skin.povil.onyx), the build's default skin: installed from the modular
 # manifest -- by a fresh install, by Switch Skin, or by skin_retirement.
-ONYX_SKIN_VERSION = '2.0.1'
+ONYX_SKIN_VERSION = '2.0.2'
 
 
 # KODI-POV-IL - UMBRELLA PILOT (opt-in, on-demand). Umbrella + CocoScrapers
