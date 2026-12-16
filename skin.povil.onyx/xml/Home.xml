@@ -2708,6 +2708,7 @@
 						<onleft>noop</onleft><onright>noop</onright>
 						<onfocus>SetProperty(povil.tab,movies,home)</onfocus>
 						<onfocus>SetProperty(povil.focus,5011,home)</onfocus>
+					<onfocus>SetProperty(povil.top.used.5011,1,home)</onfocus>
 						<onfocus condition="Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),movies) + !ControlGroup(9000).HasFocus() + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.movies)) + !System.HasActiveModalDialog + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + Integer.IsGreater(Container(5011).NumItems,0)">SetProperty(povil.deep.movies,1,home)</onfocus><ondown condition="Integer.IsGreater(Container(5012).NumItems,0)">5012</ondown>
 						<ondown condition="!Integer.IsGreater(Container(5012).NumItems,0) + Integer.IsGreater(Container(5013).NumItems,0)">5013</ondown>
 						<ondown condition="!Integer.IsGreater(Container(5012).NumItems,0) + !Integer.IsGreater(Container(5013).NumItems,0) + Integer.IsGreater(Container(5014).NumItems,0)">5014</ondown>
@@ -3240,6 +3241,7 @@
 						<onleft>noop</onleft><onright>noop</onright>
 						<onfocus>SetProperty(povil.tab,tv,home)</onfocus>
 						<onfocus>SetProperty(povil.focus,5021,home)</onfocus>
+					<onfocus>SetProperty(povil.top.used.5021,1,home)</onfocus>
 						<onfocus condition="Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),tv) + !ControlGroup(9000).HasFocus() + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.tv)) + !System.HasActiveModalDialog + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + Integer.IsGreater(Container(5021).NumItems,0)">SetProperty(povil.deep.tv,1,home)</onfocus><ondown condition="Integer.IsGreater(Container(5022).NumItems,0)">5022</ondown>
 						<ondown condition="!Integer.IsGreater(Container(5022).NumItems,0) + Integer.IsGreater(Container(5023).NumItems,0)">5023</ondown>
 						<ondown condition="!Integer.IsGreater(Container(5022).NumItems,0) + !Integer.IsGreater(Container(5023).NumItems,0) + Integer.IsGreater(Container(5024).NumItems,0)">5024</ondown>

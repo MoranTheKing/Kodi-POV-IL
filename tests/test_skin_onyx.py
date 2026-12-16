@@ -79,6 +79,42 @@ class SkinPackageTests(unittest.TestCase):
         self.assertIsNotNone(ET.parse(XML / 'Home.xml').getroot().find('controls'),
                              'child_profiles.install_home needs a root <controls>')
 
+    def test_season_direction_button_returns_to_first_season_only_on_explicit_click(self):
+        nav = ET.parse(XML / 'MyVideoNav.xml')
+        button = nav.find(".//control[@id='4']")
+        for event in ('onclick', 'altclick'):
+            actions = button.findall(event)
+            self.assertEqual(len(actions), 6)
+            for view in (52, 54, 502):
+                for index in (0, 1):
+                    action, = (x for x in actions if x.text == 'SetFocus(%d,%d,absolute)' % (view, index))
+                    gate = action.get('condition')
+                    self.assertIn('Container.Content(seasons)', gate)
+                    self.assertIn('String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/)', gate)
+                    self.assertIn('Control.IsVisible(%d)' % view, gate)
+                    self.assertTrue(gate.endswith(' + %sContainer(%d).ListItemAbsolute(0).IsParentFolder'
+                                                  % ('' if index else '!', view)))
+
+    def test_ranked_row_aligns_after_late_source_change_until_the_viewer_browses(self):
+        timers = {n.findtext('name'): n for n in ET.parse(XML / 'Timers.xml').iter('timer')}
+        home = ET.parse(XML / 'Home.xml')
+        includes = ET.parse(XML / 'Includes_POVIL_Home.xml')
+        for rid, tab in [('5011', 'movies'), ('5021', 'tv')]:
+            marker = 'povil.top.used.' + rid
+            timer = timers['povil_rtl_' + rid]
+            gate = timer.findtext('start')
+            self.assertIn('String.IsEmpty(Window(home).Property(%s))' % marker, gate)
+            self.assertIn('!Control.HasFocus(%s)' % rid, gate)
+            self.assertIn('!Container(%s).IsUpdating' % rid, gate)
+            self.assertIn('Integer.IsGreater(Container(%s).ListItem.Property(povil_rank),1)' % rid, gate)
+            self.assertIn('Control.Move(%s,-$INFO[Container(%s).CurrentItem])' % (rid, rid),
+                          [n.text for n in timer.findall('onstart')])
+            row = home.find(".//control[@id='%s']" % rid)
+            self.assertIn('SetProperty(%s,1,home)' % marker, [n.text for n in row.findall('onfocus')])
+            actions = includes.find("include[@name='POVIL_Tab_%s']" % tab).iter('onfocus')
+            clear, = (n for n in actions if n.text == 'ClearProperty(%s,home)' % marker)
+            self.assertIn('!String.IsEqual(Window(home).Property(povil.tab),%s)' % tab, clear.get('condition'))
+
     def test_clock_ownership_during_transitions(self):
         common = ET.parse(XML / 'Includes.xml').find("include[@name='SystemClock']/control")
         blocked = ' '.join(n.text for n in common.findall('visible'))
@@ -738,6 +774,33 @@ class RtlPatchTests(unittest.TestCase):
         del calls[:]
         calls, _items = self._run('?mode=build_movie_list', window=10025, plugin=stub, keep_module=True)
         self.assertIn(('many', ['c', 'b', 'a']), calls, 'and the next Onyx full-screen list is reversed again')
+
+    def test_pov_seasons_use_numeric_sort_outside_the_horizontal_views(self):
+        for view in ('52', '54', '502'):
+            with self.subTest(view=view):
+                calls, items = self._run('?tmdb_id=456&mode=build_season_list',
+                    content='seasons', window=10025, view=view, sort=40,
+                    labels=('Season 1', 'Season 2', 'Season 10'))
+                self.assertEqual([c for c in calls if c[0] == 'sort'], [('sort', 24)])
+                self.assertIn(('many', ['a', 'b', 'c']), calls)
+                self.assertFalse(any(i.props for i in items))
+
+    def test_season_sort_keeps_widget_rtl_provider_sorts_and_other_skins(self):
+        for opts, expected, reversed_list in (
+                ({'view': '51'}, 40, True), ({'window': 10000}, 40, False),
+                ({'sort': 3}, 3, False), ({'skin': 'skin.estuary'}, 40, False),
+                ({'query': '?mode=build_season_list&povil_rtl=1'}, 40, True),
+                ({'query': '?mode=choose_view'}, 40, False)):
+            with self.subTest(opts=opts):
+                args = dict(query='?mode=build_season_list', window=10025, content='seasons', view='502', sort=40)
+                args.update(opts)
+                calls, items = self._run(**args)
+                self.assertEqual([c[1] for c in calls if c[0] == 'sort'], [expected])
+                if args.get('skin') == 'skin.estuary':
+                    self.assertIn(('many', ['a', 'b']), calls)
+                    self.assertIn(('one', 'c'), calls)
+                else:
+                    self.assertIn(('many', list('cba' if reversed_list else 'abc')), calls)
 
     def test_season_episodes_start_on_episode_one(self):
         calls, items = self._run('?mode=build_episode_list', window=10025, view='55', sort=24, content='episodes')

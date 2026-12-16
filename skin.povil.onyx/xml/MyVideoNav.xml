@@ -125,6 +125,19 @@
 					<include>9000Buttons</include>
 					<label>$LOCALIZE[21429]: $LOCALIZE[584]</label>
 					<altlabel>$LOCALIZE[21429]: $LOCALIZE[585]</altlabel>
+					<!-- After an explicit change Kodi keeps the old selection. Start on the first season, past any parent entry. -->
+					<onclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(52) + !Container(52).ListItemAbsolute(0).IsParentFolder">SetFocus(52,0,absolute)</onclick>
+					<onclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(52) + Container(52).ListItemAbsolute(0).IsParentFolder">SetFocus(52,1,absolute)</onclick>
+					<altclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(52) + !Container(52).ListItemAbsolute(0).IsParentFolder">SetFocus(52,0,absolute)</altclick>
+					<altclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(52) + Container(52).ListItemAbsolute(0).IsParentFolder">SetFocus(52,1,absolute)</altclick>
+					<onclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(54) + !Container(54).ListItemAbsolute(0).IsParentFolder">SetFocus(54,0,absolute)</onclick>
+					<onclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(54) + Container(54).ListItemAbsolute(0).IsParentFolder">SetFocus(54,1,absolute)</onclick>
+					<altclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(54) + !Container(54).ListItemAbsolute(0).IsParentFolder">SetFocus(54,0,absolute)</altclick>
+					<altclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(54) + Container(54).ListItemAbsolute(0).IsParentFolder">SetFocus(54,1,absolute)</altclick>
+					<onclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(502) + !Container(502).ListItemAbsolute(0).IsParentFolder">SetFocus(502,0,absolute)</onclick>
+					<onclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(502) + Container(502).ListItemAbsolute(0).IsParentFolder">SetFocus(502,1,absolute)</onclick>
+					<altclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(502) + !Container(502).ListItemAbsolute(0).IsParentFolder">SetFocus(502,0,absolute)</altclick>
+					<altclick condition="Container.Content(seasons) + String.StartsWith(Container.FolderPath,plugin://plugin.video.pov/) + Control.IsVisible(502) + Container(502).ListItemAbsolute(0).IsParentFolder">SetFocus(502,1,absolute)</altclick>
 				</control>
 				<control type="button" id="2" description="Views">
 					<texturenofocus></texturenofocus>

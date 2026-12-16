@@ -24,7 +24,8 @@ reversed, so A (א) ends up on the right. A reversed list offers Kodi no sort
 but its own order: Kodi saves the sort a user picks per list and applies it
 again at every visit, and "by episode" put episode 1 back on the left
 (field report, 29 Oct 2026). A list sorted any other way keeps its order and
-is not marked.
+is not marked. Vertical POV season folders use Kodi's numeric episode sort,
+whose primary key is season. Unsorted folders ignore Kodi's direction toggle.
 
 Each item of a home row (the 200 nearest its start) also gets the art
 povil_blur: its picture as Kodi itself shrinks it to 10 pixels wide
@@ -357,6 +358,14 @@ def _wrap(xbmcplugin, state):
             # Only the list's own (reversed) order: a sort saved for this list
             # (Kodi keeps the one a user picked) then has nothing to re-apply.
             sorts = [(unsorted, (), {})] if unsorted is not None else []
+        elif (succeeded and items and state['addon'] == 'pov' and state['content'] == 'seasons'
+              and not state['flagged'] and episode_sort is not None and len(sorts) == 1
+              and first in own_order and re.search(r'(?:^|[?&])mode=build_season_list(?:&|$)', state['query'])):
+            # POV supplies each season number in the video tag. Keep the items,
+            # art, specials and links intact and let Kodi save direction by folder.
+            import xbmcgui
+            if xbmcgui.getCurrentWindowId() == 10025:
+                sorts = [(episode_sort, (), {})]
         for method, args, kwargs in sorts:
             original['addSortMethod'](handle, method, *args, **kwargs)
         idan_view = reverse and not state['flagged'] and state['addon'] == 'idanplus'
