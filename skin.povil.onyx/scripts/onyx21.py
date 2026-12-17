@@ -130,6 +130,9 @@ def restore(low,key):
  if count(5011) or not vis('Skin.HasSetting(StudioPreview)'):return
  old=load(store/'last-home.json',2400)
  if old.get('key')!=coldkey() or not isinstance(old.get('ts'),(int,float)) or not 0<=time.time()-old['ts']<7200:return
+ if vis('System.AddonIsEnabled(plugin.program.kodipovilwizard)'):
+  current=load(root/'addon_data/plugin.program.kodipovilwizard/community_top.json',32000).get('movie')
+  if old.get('source')!='build' or not isinstance(current,list) or len(current)<5 or old.get('members')!=digest(current[:5]):return
  pictures=old.get('art')
  if not isinstance(pictures,list)or len(pictures)!=5:return
  paths=list(map(thumb,pictures))
@@ -167,7 +170,7 @@ def remember(low,key):
    members=load(root/'addon_data/plugin.program.kodipovilwizard/community_top.json',32000).get('movie',[])
    if isinstance(members,list) and [str(x)for x in members[:5]]==[ids[n]for n in range(1,6)]:source='build'
   else:source='trakt'
- record=dict(key=coldkey(),art=files,source=source,bg=landscape if thumb(landscape)else '',logo=hits.get(logo,'') if thumb(hits.get(logo,''))else '')
+ record=dict(key=coldkey(),art=files,source=source,members=digest(members[:5]) if source=='build' else '',bg=landscape if thumb(landscape)else '',logo=hits.get(logo,'') if thumb(hits.get(logo,''))else '')
  if not same() or child()or p('studio.session')!=key or not vis('Skin.HasSetting(StudioPreview)'):return False
  old=load(store/'last-home.json',2400)
  if all(old.get(k)==v for k,v in record.items())and isinstance(old.get('ts'),(int,float))and 0<=time.time()-old['ts']<600:return True
@@ -199,7 +202,12 @@ def chart_update(key,tab):
   pairs[get(ref+'Property(povil_rank)')]=get(ref+'UniqueID(tmdb)')
  if [pairs.get(str(j))for j in range(1,11)]!=entries:return
  raw=load(target,2800)
- version=roll_chart(raw.get(kind),entries,current.get('at'),int(time.time()))
+ stamp=current.get(kind+'_at',current.get('at'))
+ # Use the same complete public pair as the arrows even if this tab
+ # wasn't visible during the previous refresh.
+ previous=current.get(kind+'_previous')
+ if not isinstance(previous,dict) or not chart(previous.get('ids')):previous=raw.get(kind)
+ version=roll_chart(previous,entries,stamp,int(time.time()))
  if not version or not same() or child() or p('studio.session')!=key:return
  if version!=raw.get(kind):
   data={kind:version}
@@ -230,7 +238,7 @@ def watch():
  if not same():return
  key=digest(str(who)+str(time.monotonic()))
  setp('studio.session',key)
- for k in ('preview','remain','eta','availability','rank','tint','hint','due','next','color'):
+ for k in ('preview','remain','eta','rank','tint','hint','due','next','color'):
   home.clearProperty('studio.'+k)
  weak=auto()and not vis('Skin.HasSetting(StudioForceFull)')
  fixed=weak or vis('Skin.HasSetting(Onyx2LowMotion)')
@@ -243,6 +251,14 @@ def watch():
  if not allowed():
   if key==p('studio.session'):home.clearProperty('studio.session')
   return
+ # An already saved build chart is usable even if the Wizard service
+ # is still starting. Reuse this home observer, never wait for a download.
+ if vis('System.AddonIsEnabled(plugin.program.kodipovilwizard)') and (not p('povil.community.movie') or not p('povil.community.tv')):
+  saved=load(root/'addon_data/plugin.program.kodipovilwizard/community_top.json',32000)
+  for kind in ('movie','tv'):
+   ids=saved.get(kind)
+   if isinstance(ids,list) and len({i for i in ids if type(i)is int and 0<i<100000000})>=5 and not p('povil.community.'+kind) and same() and not child():
+    setp('povil.community.'+kind,'1')
  if p('povil.tab')in ('','movies'):restore(low,key)
  helper=context23()
  preview23=vis('Skin.HasSetting(StudioPreview)') and p('povil.tab')in ('','movies','tv')
@@ -298,7 +314,7 @@ def watch():
   if token!=prev:
    stable=now;prev=token;last=''
    if dirty:
-    for k in ('remain','eta','availability','color'):home.clearProperty('studio.'+k)
+    for k in ('remain','eta','color'):home.clearProperty('studio.'+k)
     setp('studio.tint',gold);dirty=False
    continue
   if token==last:
@@ -329,10 +345,6 @@ def watch():
    if 0<remaining<duration:
     setp('studio.remain','נותרו כ־%d דקות'%math.ceil(remaining/60))
     setp('studio.eta','סיום משוער  '+time.strftime('%H:%M',time.localtime(time.time()+remaining)))
-  if d['kind']!='tvshow':
-   if 'he' not in cache:cache['he']=load(subs/'he_avail_cache.json',3500000 if low else 10000000)
-   he=availability(cache['he'],d['num'],d['season'],d['episode'])
-   if he:setp('studio.availability',he)
   if not low and not vis('Skin.HasSetting(StudioNoTint)'):
    from poster21 import cached
    uri=imageurl(d['poster'])
@@ -1040,6 +1052,9 @@ def main(args):
   u=SimpleNamespace(**globals())
   if action=='jump':discover21.jump(u)
   else:discover21.discover(u,action=='similar')
+ elif action=='weekly' and len(args) in (2,3) and allowed():
+  import weekly31
+  weekly31.show(context23(),args[1],args[2] if len(args)==3 else '')
  elif action=='tonight'and len(args)==2 and allowed():
   import tonight23
   tonight23.show(context23(),args[1])

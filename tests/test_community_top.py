@@ -127,6 +127,134 @@ class Sending(unittest.TestCase):
         self.assertNotIn('base', re.findall(r"log\((.*)\)", source)[-1], 'no address in the log')
 
 
+class WeeklyHome(unittest.TestCase):
+    def setUp(self):
+        self.c = community()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.file = pathlib.Path(folder.name) / self.c.TOP_FILE
+        self.movies = list(range(1, 11))
+        self.series = list(range(101, 111))
+
+    def test_request_only_the_missing_or_expired_chart(self):
+        top = {'movie': self.movies, 'at': 500}
+        self.assertEqual(self.c.next_query(top, 'movie', 600), 500 + self.c.TOP_EVERY_S)
+        self.assertEqual(self.c.next_query(top, 'tv', 600), 600)
+        for invalid in (None, self.movies[:4], [1] * 10, [True, '12', 1, 2, 3, 4]):
+            self.assertEqual(self.c.next_query(dict(top, tv=invalid), 'tv', 600), 600)
+        for stamp in (-100000, 999, '500', None):
+            self.assertEqual(self.c.next_query(dict(top, movie_at=stamp), 'movie', 600), 600)
+        send = lambda *args: (200, b'{"ok":true,"k":"movie","items":[{"id":1},{"id":1},{"id":true}]}')
+        self.assertEqual(self.c.fetch_top('https://example.invalid', 'qa', send), {'movie': [1]})
+
+    def test_legacy_cache_upgrades_independently_and_retains_two_distinct_charts(self):
+        old = dict(at=20, movie=self.movies, tv=self.series)
+        self.file.write_text(json.dumps(old), encoding='utf-8')
+        after = self.movies[::-1]
+        result = self.c.write_top(str(self.file), {'movie': after}, 100)
+        self.assertEqual(result['movie_previous'], {'ids': self.movies, 'at': 20})
+        self.assertEqual((result['tv_at'], result['tv']), (20, self.series))
+        repeated = self.c.write_top(str(self.file), {'movie': after, 'tv': [1]}, 140)
+        self.assertEqual(repeated['movie_previous'], result['movie_previous'])
+        self.assertEqual((repeated['tv_at'], repeated['tv']), (20, self.series))
+        self.assertEqual(repeated['movie_at'], 140)
+        short = self.c.write_top(str(self.file), {'movie': after[:7]}, 160)
+        self.assertNotIn('movie_previous', short)
+        expired = self.c.write_top(str(self.file), {'tv': self.series[::-1]}, 8 * 86400)
+        self.assertNotIn('tv_previous', expired)
+
+    def test_only_exact_complete_community_results_can_claim_movement(self):
+        import sys
+        import time
+        from unittest.mock import patch, Mock
+        rtl = load(WIZARD / 'resources/libs/patches/povil_rtl.py', 'povil_rtl_weekly')
+        current = [3, 1, 111] + self.movies[3:]
+        now = int(time.time())
+        self.c.write_top(str(self.file), {'movie': self.movies}, now - 100)
+        data = self.c.write_top(str(self.file), {'movie': current}, now)
+        vfs = Mock()
+        vfs.translatePath.return_value = str(self.file)
+        items = [('plugin://plugin.video.pov/?tmdb_id=%s' % i, None, False) for i in current]
+        query = '?mode=build_movie_list&action=povil_community_movies&povil_rtl=1'
+        with patch.dict(sys.modules, xbmcvfs=vfs):
+            self.assertEqual(rtl._rank_moves(query, items), {1: 2, 2: -1, 3: 'new'})
+            self.assertFalse(rtl._rank_moves(query, items[:-1]))
+            self.assertFalse(rtl._rank_moves(query, items[::-1]))
+            self.assertFalse(rtl._rank_moves('?action=trakt_movies_most_watched', items))
+            self.assertFalse(rtl._rank_moves('?action=povil_community_tvshows', items))
+            for before in ({'at': now - 8 * 86400, 'ids': self.movies}, {'at': now - 10, 'ids': [1] * 10}, None):
+                self.file.write_text(json.dumps(dict(data, movie_previous=before)), encoding='utf-8')
+                self.assertFalse(rtl._rank_moves(query, items))
+
+    def test_legacy_onyx_badge_and_poster_arrows_use_the_same_chart(self):
+        import sys
+        import time
+        from unittest.mock import Mock, patch
+        rtl = load(WIZARD / 'resources/libs/patches/povil_rtl.py', 'povil_rtl_upgrade')
+        now = int(time.time())
+        old = [str(i) for i in self.movies]
+        current = [3, 1, 2] + self.movies[3:]
+        self.file.write_text(json.dumps(dict(movie=current, at=now)), encoding='utf-8')
+        chart = self.file.with_name('charts.json')
+        vfs = Mock()
+        vfs.translatePath.side_effect = lambda p: str(chart if p.endswith('/charts.json') else self.file)
+        items = [('plugin://plugin.video.pov/?tmdb_id=%s' % i, None, False) for i in current]
+        query = '?action=povil_community_movies&povil_rtl=1'
+        with patch.dict(sys.modules, xbmcvfs=vfs):
+            self.assertFalse(rtl._rank_moves(query, items))
+            saved = dict(ids=list(map(str, current)), at=now, before=old, since=now - 150)
+            for entry in (dict(ids=old, at=now - 150), saved):
+                chart.write_text(json.dumps(dict(movie=entry)), encoding='utf-8')
+                self.assertEqual(rtl._rank_moves(query, items), {1: 2, 2: -1, 3: -1})
+            for bad in (dict(saved, since=now), dict(saved, at=now + 900), dict(saved, since=now - 8 * 86400),
+                        dict(saved, before=old[:9]), dict(saved, before=['1'] * 10), dict(ids=old, at=now)):
+                chart.write_text(json.dumps(dict(movie=bad)), encoding='utf-8')
+                self.assertFalse(rtl._rank_moves(query, items))
+
+    def test_no_speculative_trakt_or_home_subtitle_badge(self):
+        import xml.etree.ElementTree as ET
+        xml = ET.parse(XML / 'Includes_POVIL_Home.xml')
+        for slot, kind in ((5011, 'movie'), (5021, 'tv')):
+            fallback = 'povil.community.fallback.' + kind
+            values = xml.findall("./variable[@name='POVIL_Path_%d']/value" % slot)
+            trakt = [v for v in values if 'action=trakt_' in (v.text or '')]
+            self.assertEqual(len(trakt), 2)
+            self.assertTrue(all(fallback in v.get('condition') for v in trakt))
+            title = xml.findall("./variable[@name='POVIL_SlotTitle_%d']/value" % slot)
+            self.assertTrue(any(fallback in v.get('condition', '') and 'בבילד' in v.text for v in title))
+        self.assertNotIn('studio.availability', (XML / 'Home.xml').read_text(encoding='utf-8'))
+        self.assertEqual(len([n for n in xml.iter('include') if n.text == 'POVIL_ChartMove']), 2)
+
+    def test_first_request_precedes_wait_and_failure_does_not_replace_usable_cache(self):
+        import sys
+        from unittest.mock import Mock, patch
+        c = self.c
+        home, kodi, gui, addon, vfs = (Mock() for _ in range(5))
+        props, requests = {}, []
+        home.getProperty.side_effect = lambda k: props.get(k, '')
+        home.clearProperty.side_effect = lambda k: props.pop(k, None)
+        home.setProperty.side_effect = props.__setitem__
+        gui.Window.return_value = home
+        vfs.translatePath.return_value = str(self.file.parent)
+        kodi.Monitor.return_value.abortRequested.return_value = False
+        kodi.Monitor.return_value.waitForAbort.return_value = True
+        kodi.getCondVisibility.return_value = False
+        kodi.Player.return_value.isPlayingVideo.return_value = False
+        def fetch(*args, **kwargs):
+            self.assertFalse(kodi.Monitor.return_value.waitForAbort.called)
+            requests.extend(kwargs['kinds'])
+            return {}
+        c.write_top(str(self.file), {'movie': self.movies}, 123)
+        with patch.dict(sys.modules, xbmc=kodi, xbmcgui=gui, xbmcaddon=addon, xbmcvfs=vfs), \
+                patch.object(c, 'base_of', return_value='https://example.invalid'), patch.object(c, 'fetch_top', fetch):
+            c.watch()
+        self.assertEqual(requests, ['movie', 'tv'])
+        self.assertEqual(props['povil.community.movie'], '1')
+        self.assertEqual(props['povil.community.fallback.movie'], '')
+        self.assertEqual(props['povil.community.fallback.tv'], '1')
+        self.assertEqual(c.read_top(self.file)['movie'], self.movies)
+
+
 class Places(unittest.TestCase):
     def test_two_digit_places_stand_beside_the_poster(self):
         """The owner, Dec 2026: on the 10th title only the 0 showed -- its 1 stood behind the poster."""

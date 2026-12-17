@@ -709,6 +709,43 @@ PATCH_CONFIG = [
         )
     },
     {
+        "id": "pov_recover_blank_movie",
+        "name": "Retry an empty movie metadata record without clearing the cache",
+        "addon_id": "plugin.video.pov", "enabled": True, "optional": True,
+        "target_file": "resources/lib/indexers/metadata.py",
+        "marker": "# WIZARD_POV_RETRY_BLANK_MOVIE_v1",
+        "anchor": "\tmeta = metacache_get('movie', id_type, media_id)",
+        "action": "append_after",
+        "hook": (
+            "\tif isinstance(meta, dict) and meta.get('blank_entry'):\n"
+            "\t\tmeta = None\n"
+            "\t\ttry:\n"
+            "\t\t\tmetacache.delete_memory_cache('movie', id_type, media_id)\n"
+            "\t\t\t_cached_movie = metacache_get('movie', id_type, media_id)\n"
+            "\t\t\tif isinstance(_cached_movie, dict) and not _cached_movie.get('blank_entry'):\n"
+            "\t\t\t\tmeta = _cached_movie\n"
+            "\t\texcept Exception:\n"
+            "\t\t\tpass\n"
+        )
+    },
+    {
+        "id": "pov_busy_category_menu",
+        "name": "Use a temporary category menu during a navigator database lock",
+        "addon_id": "plugin.video.pov", "enabled": True, "optional": True,
+        "target_file": "resources/lib/menus/navigator.py",
+        "marker": "# WIZARD_POV_BUSY_CATEGORY_v1",
+        "anchor": "\t\tcontents = nc.currently_used_list(self.list_name)",
+        "action": "prepend_before",
+        "hook": (
+            "\t\tif self.list_name in ('MovieList', 'TVShowList'):\n"
+            "\t\t\ttry:\n"
+            "\t\t\t\timport pov_nav_read_fix\n"
+            "\t\t\t\tif pov_nav_read_fix.temporary_menu(self, nc, ku): return\n"
+            "\t\t\texcept Exception:\n"
+            "\t\t\t\tpass\n"
+        )
+    },
+    {
         "id": "pov_movie_meta_blank_guard",
         "name": "POV Movie Meta Blank Guard",
         "addon_id": "plugin.video.pov",

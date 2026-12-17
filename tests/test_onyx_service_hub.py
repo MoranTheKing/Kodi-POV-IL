@@ -164,8 +164,21 @@ class HubTests(unittest.TestCase):
         for n in (1, 10, 20):
             self.assertTrue((XML.parent / ('media/povil/rank/%d.png' % n)).is_file(), n)
         # the numeral is the title's place in the add-on's own order: the Wizard's reversed rows carry it
-        source = (WIZARD / 'resources/libs/patches/povil_rtl.py').read_text('utf-8')
-        self.assertIn("listitem.setProperty('povil_rank', str(len(items) - index))", source)
+        spec = importlib.util.spec_from_file_location('rtl_hub_test', WIZARD / 'resources/libs/patches/povil_rtl.py')
+        rtl = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rtl)
+        plugin = mock.Mock()
+        send = plugin.addDirectoryItems
+        state = dict(active=True, flagged=True, addon='pov', content='movies', items=[], sorts=[],
+                     query='?action=tmdb_media_discover&povil_hub=1&povil_rtl=1')
+        rtl._wrap(plugin, state)
+        titles = [('plugin://plugin.video.pov/?tmdb_id=%s' % n, mock.Mock(), False) for n in range(1, 21)]
+        plugin.addDirectoryItems(42, titles)
+        plugin.endOfDirectory(42)
+        self.assertEqual(send.call_args[0][1], titles[::-1])
+        for rank, (_, item, _) in enumerate(titles, 1):
+            item.setProperty.assert_any_call('povil_rank', str(rank))
+            self.assertFalse(any(call[0][0] in ('povil_change', 'povil_arrow') for call in item.setProperty.call_args_list))
         # a poster's shape everywhere else: the hero treats the row as a row of posters
         ambient = self.variables['POVIL_HeroAmbient']
         self.assertTrue(any('Container(5091)' in (v.get('condition') or '') and 'Art(fanart)' in (v.get('condition') or '')

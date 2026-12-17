@@ -261,6 +261,70 @@ def _enrich(items):
             pass
 
 
+def item_id(url, item):
+    from urllib.parse import parse_qs, urlsplit
+    ident = parse_qs(urlsplit(url).query).get('tmdb_id', [''])[0]
+    return str(ident or item.getVideoInfoTag().getUniqueID('tmdb'))
+
+
+def _rank_moves(query, items):
+    """Compare only verified, complete build rows. Never infer a move from Trakt,
+    skipped metadata, a different profile, or an individual viewing history."""
+    if len(items) != 10 or 'povil_community_' not in query:
+        return {}
+    try:
+        import json
+        import time
+        import xbmcvfs
+        from urllib.parse import parse_qs
+        action = parse_qs(query.lstrip('?')).get('action', [''])[0]
+        kind = {'povil_community_movies': 'movie', 'povil_community_tvshows': 'tv'}[action]
+        path = xbmcvfs.translatePath('special://profile/addon_data/plugin.program.kodipovilwizard/community_top.json')
+        with open(path, encoding='utf-8') as stream:
+            data = json.loads(stream.read(32768))
+        current = data[kind]
+        at = data.get(kind + '_at', data.get('at'))
+        if kind + '_previous' in data:
+            prev = data[kind + '_previous']
+        else:
+            # Onyx already tracked verified charts for its focused-title badge
+            # before the Wizard kept a pair. Reuse that profile's chart on upgrade.
+            chart = xbmcvfs.translatePath('special://profile/addon_data/skin.povil.onyx/charts.json')
+            with open(chart, encoding='utf-8') as stream:
+                saved = json.loads(stream.read(2800))[kind]
+            ids = saved['ids']
+            if not isinstance(ids, list) or type(saved['at']) is not int or saved['at'] > at:
+                return {}
+            if ids == [str(i) for i in current]:
+                ids, when = saved['before'], saved['since']
+                if when >= saved['at']:
+                    return {}
+            else:
+                when = saved['at']
+            if not isinstance(ids, list) or len(ids) != 10 or not all(
+                    isinstance(i, str) and re.fullmatch('[1-9][0-9]{0,7}', i) for i in ids):
+                return {}
+            prev = {'ids': [int(i) for i in ids], 'at': when}
+        before = prev['ids']
+        if type(at) is not int or type(prev['at']) is not int:
+            return {}
+        if not (0 < prev['at'] < at <= time.time() < prev['at'] + 7 * 86400):
+            return {}
+        for ids in (before, current):
+            if not isinstance(ids, list) or len(ids) != 10 or len(set(ids)) != 10:
+                return {}
+            if any(type(i) is not int or not 0 < i < 100000000 for i in ids):
+                return {}
+        for index, (url, item, _) in enumerate(items):
+            if item_id(url, item) != str(current[index]):
+                return {}
+        ranks = {ident: index for index, ident in enumerate(before)}
+        return {pos + 1: ranks[ident] - pos if ident in ranks else 'new'
+                for pos, ident in enumerate(current) if ranks.get(ident) != pos}
+    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RuntimeError):
+        return {}
+
+
 def _wrap(xbmcplugin, state):
     original = {name: getattr(xbmcplugin, name) for name in
                 ('addDirectoryItem', 'addDirectoryItems', 'addSortMethod', 'endOfDirectory', 'setContent')}
@@ -357,6 +421,10 @@ def _wrap(xbmcplugin, state):
                 # A skin that did not update yet cannot keep the strip RTL.
                 numeric_seasons = _season_strip_ready()
         if reverse:
+            query = state.get('query') or ''
+            chart = (state['flagged'] and state['addon'] == 'pov' and
+                     re.search(r'(?:^|[?&])action=povil_community_(movies|tvshows)(?:&|$)', query))
+            moves = _rank_moves(query, items) if chart else {}
             items.reverse()
             # the shrunk picture for the 200 items nearest the row's start (now its
             # end): a row of 663 (Keshet) costs a few milliseconds, not dozens
@@ -368,12 +436,29 @@ def _wrap(xbmcplugin, state):
                         listitem.setProperty('povil_season_order', '1')
                     # the item's place in the add-on's own order (the first is 1): Onyx writes it
                     # beside the picture in a row that ranks its titles
-                    listitem.setProperty('povil_rank', str(len(items) - index))
+                    rank = len(items) - index
+                    listitem.setProperty('povil_rank', str(rank))
+                    change = moves.get(rank)
+                    if change == 'new':
+                        listitem.setProperty('povil_change', 'חדש')
+                    elif change:
+                        arrow = 'rise15' if change > 0 else 'fall15'
+                        listitem.setProperty('povil_arrow', 'povil/studio/' + arrow + '.png')
+                        listitem.setProperty('povil_change', str(abs(change)))
                     # Kodi would move a pinned item (Umbrella's next page:
                     # SpecialSort=bottom) back to the end, the row's first place
                     listitem.setProperty('SpecialSort', '')
                     if index >= blur_from:
                         blur_art(listitem)
+                    if chart and 1 <= rank <= 10:
+                        # Attach to the normal long-press menu. Keep all POV actions.
+                        import xbmc
+                        if xbmc.getSkinDir() == 'skin.povil.onyx':
+                            ident = item_id(_url, listitem)
+                            if re.fullmatch('[1-9][0-9]{0,7}', ident):
+                                kind = 'movie' if chart.group(1) == 'movies' else 'tvshow'
+                                cmd = 'RunScript(special://skin/scripts/onyx21.py,weekly,%s,%s)' % (kind, ident)
+                                listitem.addContextMenuItems([('מגמת הדירוג בבילד', cmd)])
                 except Exception:
                     pass
             # Only the list's own (reversed) order: a sort saved for this list

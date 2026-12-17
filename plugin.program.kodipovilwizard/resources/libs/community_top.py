@@ -10,9 +10,9 @@ playing item TMDb's id: a film's own, an episode its series'). Trailers do not c
   week. Items of Kodi's own library are not counted (a library
   episode's TMDb id is the episode's, not its series'). The address of the pool's server is read from the installed MoranSubs (its
   POOL_URL), never written here or into the log.
-- What comes back, every 3 hours: the week's ten most watched films and series (GET /top). Asked for half a minute
-  after Kodi's start (when the last answer is older), and not while a film or an episode plays (a trailer over the home
-  is no reason to wait). Kept in community_top.json,
+- What comes back, every 3 hours: the week's ten most watched films and series (GET /top). Fetched
+  in a background thread on launch when no usable chart is cached, then at most
+  once per refresh interval while healthy. Kept in community_top.json,
   which the Wizard's pov_my_lists patch hands to POV for the actions povil_community_movies / povil_community_tvshows.
   From FULL titles the home window says so (povil.community.movie / .tv) and Onyx's pinned Top 10 row shows it
   instead of Trakt's (gen_home.py COMMUNITY). The server lists a title from 3 network-days in the week (the owner's
@@ -39,9 +39,7 @@ WATCH_S = 600                       # ten minutes of watching
 TICK_S = 15
 TOP_EVERY_S = 3 * 3600             # (the owner, Dec 2026: often, for every viewer)
 TOP_RETRY_S = 1800
-# The first ask, a little after Kodi's start: the home's rows are in by then (a phone, Dec 2026: ~10 s), and the
-# answer comes before the viewer is deep in a screen (it was 90 s: the owner waited for it, 6 Dec 2026).
-FIRST_TOP_S = 30
+FIRST_TOP_S = 0                     # An empty chart should not wait for the first playback tick.
 FULL = 5                            # a list shows on the home from five titles (the owner's choice: soon rather than full)
 TOP_N = 10                          # ... and holds ten at most
 PROP = 'povil.community.%s'
@@ -154,11 +152,11 @@ def report(base, what, state, now, version, send=_request):
     return False
 
 
-def fetch_top(base, version, send=_request, stop=lambda: False):
+def fetch_top(base, version, send=_request, stop=lambda: False, kinds=('movie', 'tv')):
     """{'movie': [ids], 'tv': [ids]} from the server; a kind it did not answer is left out. `stop`: Kodi is closing
     (asked before each request, so an exit never waits for both)."""
     found = {}
-    for kind in ('movie', 'tv'):
+    for kind in kinds:
         if stop():
             break
         try:
@@ -166,11 +164,18 @@ def fetch_top(base, version, send=_request, stop=lambda: False):
             data = json.loads(body.decode('utf-8')) if status == 200 else {}
         except Exception:
             continue
-        items = data.get('items') if isinstance(data, dict) else None
+        if not isinstance(data, dict) or data.get('ok') is False or data.get('k', kind) != kind:
+            continue
+        items = data.get('items')
         if isinstance(items, list):
-            found[kind] = [int(i['id']) for i in items
-                           if isinstance(i, dict) and isinstance(i.get('id'), int) and 0 < i['id'] < 100000000][:TOP_N]
+            found[kind] = valid_ids([i.get('id') for i in items if isinstance(i, dict)])
     return found
+
+
+def valid_ids(items):
+    if not isinstance(items, list):
+        return []
+    return list(dict.fromkeys(i for i in items if type(i) is int and 0 < i < 100000000))[:TOP_N]
 
 
 def read_top(path):
@@ -182,9 +187,51 @@ def read_top(path):
         return {}
 
 
+def _remember_days(data, kind, old, at, new, now):
+    """One complete closing observation per local calendar day, no invented values for gaps."""
+    key = kind + '_days'
+    snapshots = data.get(key)
+    if not isinstance(snapshots, list):
+        snapshots = []
+    latest = {}
+    for entry in snapshots[-7:] + [{'at': at, 'ids': old}, {'at': int(now), 'ids': new}]:
+        if not isinstance(entry, dict):
+            continue
+        stamp, ids = entry.get('at'), entry.get('ids')
+        if type(stamp) is not int or not 0 < stamp <= now or now - stamp > 8 * 86400:
+            continue
+        if not isinstance(ids, list) or len(ids) != TOP_N or valid_ids(ids) != ids:
+            continue
+        day = time.strftime('%Y-%m-%d', time.localtime(stamp))
+        if day not in latest or stamp >= latest[day]['at']:
+            latest[day] = {'at': stamp, 'ids': ids}
+    if latest:
+        data[key] = [latest[d] for d in sorted(latest)[-7:]]
+    else:
+        data.pop(key, None)
+
+
 def write_top(path, found, now):
     data = read_top(path)
-    data.update(found)
+    # Keep the last two distinct full charts per kind. A missing TV answer
+    # must not advance the timestamp or erase the history of the TV chart.
+    for kind in ('movie', 'tv'):
+        if kind in data:
+            data.setdefault(kind + '_at', data.get('at', 0))
+        if kind not in found:
+            continue
+        new = valid_ids(found[kind])
+        old = valid_ids(data.get(kind))
+        if len(new) < FULL and len(old) >= FULL:
+            continue
+        at = data.get(kind + '_at', data.get('at'))
+        _remember_days(data, kind, old, at, new, now)
+        if old != new:
+            data.pop(kind + '_previous', None)
+            if (len(old) == len(new) == TOP_N and type(at) is int and 0 < int(now) - at < 7 * 86400):
+                data[kind + '_previous'] = {'ids': old, 'at': at}
+        data[kind] = new
+        data[kind + '_at'] = int(now)
     data['at'] = int(now)
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -192,7 +239,7 @@ def write_top(path, found, now):
             json.dump(data, f)
         os.replace(path + '.tmp', path)
     except OSError:
-        pass
+        return read_top(path)  # Only advertise what POV can read.
     return data
 
 
@@ -216,8 +263,16 @@ def changed_on_home(before, after):
 def show_props(home, top):
     """The home window says which of the build's own lists is full (Onyx's Top 10 row follows)."""
     for kind in ('movie', 'tv'):
-        ids = top.get(kind) if isinstance(top.get(kind), list) else []
+        ids = valid_ids(top.get(kind))
         home.setProperty(PROP % kind, '1' if len(ids) >= FULL else '')
+
+
+def next_query(top, kind, now):
+    stamp = top.get(kind + '_at', top.get('at'))
+    if (len(valid_ids(top.get(kind))) >= FULL and type(stamp) in (int, float)
+            and 0 <= now - stamp < TOP_EVERY_S):
+        return stamp + TOP_EVERY_S
+    return now + FIRST_TOP_S
 
 
 def watch():
@@ -236,6 +291,7 @@ def watch():
     top_path = os.path.join(folder, TOP_FILE)
     last = read_top(top_path)
     show_props(home, last)
+    home.setProperty('povil.community.session', str(time.time_ns()))
     state = State(os.path.join(folder, STATE_FILE))
     player = xbmc.Player()
     # What plays is read on every tick, not from Kodi's playback events: this thread starts only after the start-up
@@ -243,18 +299,17 @@ def watch():
     # A new file is a new playback. The trailer's mark is read on every tick too: a film started over a home trailer
     # may begin before the trailer desk clears it (and a trailer never reaches ten minutes anyway).
     playing = {'file': None, 'what': None, 'seen': 0}
-    # the first ask a little after Kodi's start -- unless the last answer is younger than TOP_EVERY_S (a Kodi started
-    # again and again does not ask each time)
-    try:
-        at = float(last.get('at') or 0)
-        if at > time.time() + TOP_EVERY_S:       # written while the clock was wrong: it must not hold every ask back
-            at = 0
-        next_top = max(time.time() + FIRST_TOP_S, at + TOP_EVERY_S)
-    except (TypeError, ValueError):
-        next_top = time.time() + FIRST_TOP_S
+    now = time.time()
+    due = {kind: next_query(last, kind, now) for kind in ('movie', 'tv')}
+    for kind in due:
+        home.clearProperty('povil.community.fallback.' + kind)
+    initial = True
     while not monitor.abortRequested():
-        if monitor.waitForAbort(TICK_S):
+        if not initial and monitor.waitForAbort(TICK_S):
             break
+        if xbmcvfs.translatePath(DATA) != folder:
+            return
+        first, initial = initial, False
         try:
             addon = xbmcaddon.Addon(WIZARD)
             share = addon.getSetting(SETTING) != 'false'
@@ -270,24 +325,39 @@ def watch():
                     what = what_plays(tag.getMediaType(), tag.getUniqueID('tmdb'), tag.getDbId())
                 playing.update(file=playing_file, what=what, seen=0)
             what = playing['what']
-            if what and not xbmc.getCondVisibility('Player.Paused') and not home.getProperty('povil.tr.on'):
+            if not first and what and not xbmc.getCondVisibility('Player.Paused') and not home.getProperty('povil.tr.on'):
                 playing['seen'] += TICK_S
                 if playing['seen'] >= WATCH_S:
                     playing['what'] = None           # once a playback
                     if share and not monitor.abortRequested() and report(base_of(home, xbmcvfs), what, state, time.time(), version):
                         log('counted a %s' % ('film' if what[0] == 'movie' else 'series'))
-            if time.time() >= next_top and may_ask(xbmc.getCondVisibility('Player.HasVideo'), home.getProperty('povil.tr.on')):
-                next_top = time.time() + TOP_RETRY_S
+            if time.time() >= min(due.values()) and may_ask(xbmc.getCondVisibility('Player.HasVideo'), home.getProperty('povil.tr.on')):
                 base = base_of(home, xbmcvfs)
-                found = fetch_top(base, version, stop=monitor.abortRequested) if base else {}
-                if found:
-                    before, last = last, write_top(top_path, found, time.time())
-                    show_props(home, last)
-                    next_top = time.time() + TOP_EVERY_S
-                    log('the build\'s own Top 10: %s' % ', '.join('%s %d' % (k, len(v)) for k, v in sorted(found.items())))
-                    if changed_on_home(before, last) and xbmc.getSkinDir() in (ONYX, 'skin.povil.onyx2'):
-                        if monitor.waitForAbort(REFRESH_AFTER_S):
-                            break
+                before = last
+                # Let the visible tab render before the second request completes.
+                order = ('tv', 'movie') if home.getProperty('povil.tab') == 'tv' else ('movie', 'tv')
+                for kind in order:
+                    if time.time() < due[kind] or monitor.abortRequested():
+                        continue
+                    if xbmcvfs.translatePath(DATA) != folder:
+                        return
+                    due[kind] = time.time() + TOP_RETRY_S
+                    found = fetch_top(base, version, stop=monitor.abortRequested, kinds=(kind,)) if base else {}
+                    if monitor.abortRequested() or xbmcvfs.translatePath(DATA) != folder:
+                        return
+                    if len(found.get(kind, [])) >= FULL:
+                        last = write_top(top_path, found, time.time())
+                        if last.get(kind) == found[kind]:
+                            due[kind] = time.time() + TOP_EVERY_S
+                        show_props(home, last)
+                    # Never start Trakt speculatively. Only permit it after a
+                    # failed request on a profile with no usable saved chart.
+                    missing = len(valid_ids(last.get(kind))) < FULL
+                    home.setProperty('povil.community.fallback.' + kind, '1' if missing else '')
+                if changed_on_home(before, last) and xbmc.getSkinDir() in (ONYX, 'skin.povil.onyx2'):
+                    if monitor.waitForAbort(REFRESH_AFTER_S):
+                        break
+                    if xbmcvfs.translatePath(DATA) == folder:
                         xbmc.executebuiltin(REFRESH_ROWS)
                         log('the home rows asked again: a list changed')
         except Exception as exc:
