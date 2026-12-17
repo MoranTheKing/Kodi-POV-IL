@@ -16,6 +16,7 @@
         <summary lang="en">[COLOR blue]Kodi POV IL Wizard[/COLOR]</summary>
         <description lang="en">Installs and updates the modular Kodi POV IL build. The new Onyx design is included in fresh installations and updates.</description>
         <platform>all</platform>
+        <news>Faster startup for the build chart. POV categories stay available during menu database locks, and movie lists recover from empty cache entries.</news>
         <reuselanguageinvoker>false</reuselanguageinvoker>
         <source>https://www.github.com/a4k-openproject/plugin.program.openwizard/</source>
         <assets>
