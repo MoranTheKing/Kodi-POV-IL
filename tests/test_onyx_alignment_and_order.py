@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 D=Path(__file__).resolve().parents[1]
 BASE='skin.povil.onyx'
 scripts = str(D/BASE/'scripts')
-with patch.object(sys, 'path', [scripts] + sys.path), patch.dict(sys.modules, {'xbmc':NS(), 'xbmcgui':NS(WindowXMLDialog=object)}):
+with patch.object(sys, 'dont_write_bytecode', True), patch.object(sys, 'path', [scripts] + sys.path), patch.dict(sys.modules, {'xbmc':NS(), 'xbmcgui':NS(WindowXMLDialog=object)}):
  for module in ('sync32','shelf21','velocity23','tonight23','weekly31','studio_core21','badges23','week_data31'):
   sys.modules.pop(module,None)
  import sync32 as align, shelf21 as shelf, velocity23 as speed, tonight23 as night, weekly31 as weekly
@@ -234,7 +234,7 @@ class RtlLabels(unittest.TestCase):
 class FavouriteOrder(unittest.TestCase):
  def setUp(self):
   base = D/'plugin.program.kodipovilwizard/resources/libs/patches'
-  with patch.object(sys, 'path', [str(base)] + sys.path), patch.dict(sys.modules):
+  with patch.object(sys, 'dont_write_bytecode', True), patch.object(sys, 'path', [str(base)] + sys.path), patch.dict(sys.modules):
    sys.modules.pop('pov_favorites_order', None)
    sys.modules.pop('povil_rtl', None)
    import pov_favorites_order, povil_rtl
@@ -274,3 +274,9 @@ class FavouriteOrder(unittest.TestCase):
    self.assertEqual([e[0]for e in result],[items[i][0]+'&povil_from=favorites' for i in (1,0,2)])
    self.assertEqual(self.rtl._favourite_folder(result,'tvshows',False)[0][0].count('povil_from='),1)
    self.assertEqual(self.rtl._favourite_folder(items,'movies',False)[0][0],items[1][0])
+
+class PreviewVisibility(unittest.TestCase):
+ def test_native_slider_yields_only_while_the_timing_dialog_owns_it(self):
+  dialog=ET.parse(D/BASE/'xml/DialogSlider.xml')
+  self.assertEqual(dialog.findtext('controls/control/visible'),
+      '!Window.IsVisible(11172) + !String.IsEqual(Window(home).Property(studio.align33),1)')
