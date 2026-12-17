@@ -660,6 +660,15 @@ def _profile_guard():
 
 # Don't run the script while video is playing :)
 _start_watch('POVILProfileGuard', _profile_guard)
+
+
+# Expose the local weekly charts before waiting for home rows or doing OTA
+# checks. Any network work remains on the existing background thread.
+def _community_watch():
+    from resources.libs import community_top as _community
+    _community.watch()
+
+
 check_for_video()
 # A native secondary profile does not include build addon_data/favourites.
 # Repair missing defaults before interpreting it as a fresh APK installation.
@@ -671,6 +680,9 @@ try:
         logging.log('[Profiles] add-on registration incomplete; retrying next startup', level=xbmc.LOGWARNING)
 except Exception as profile_err:
     logging.log('[Profiles] active repair failed: {}'.format(type(profile_err).__name__), level=xbmc.LOGERROR)
+# Resolve the active profile before touching its weekly chart. Do not wait
+# for home rows or update checks, as the first row needs this worker.
+_start_watch('POVILCommunity', _community_watch)
 # Ensure that any needed folders are created
 tools.ensure_folders()
 
@@ -1059,16 +1071,6 @@ def _cloud_sync_watch():
 
 _start_watch('POVILSync', _cloud_sync_watch)
 
-
-# KODI-POV-IL - "הכי נצפים אצלנו" (community_top.py, 0.5.64; the owner's OK, 5 Dec 2026): a film or an episode
-# watched for 10 minutes is counted anonymously (off: the setting community_share), and every 6 hours the week's
-# ten most watched come back for Onyx's Top 10 row.
-def _community_watch():
-    from resources.libs import community_top as _community
-    _community.watch()
-
-
-_start_watch('POVILCommunity', _community_watch)
 
 # KODI-POV-IL - the trailer POV names for a title (patches/pov_trailer_pick.py): the
 # series POV already holds in its cache were asked for Hebrew videos only, and a

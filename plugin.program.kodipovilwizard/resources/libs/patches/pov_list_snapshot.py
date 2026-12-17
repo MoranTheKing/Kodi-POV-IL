@@ -325,7 +325,7 @@ def _rows_crc(path, table):
     sqlite3 = _db_module()
     if not os.path.isfile(path):
         return None
-    con = sqlite3.connect(path, timeout=DB_TIMEOUT)
+    con = sqlite3.connect(path, timeout=0.08 if table == 'navigator' else DB_TIMEOUT)
     try:
         return _crc(repr(con.execute('SELECT * FROM "%s" ORDER BY 1, 2' % table).fetchall()).encode('utf-8'))
     except sqlite3.Error:
@@ -664,6 +664,29 @@ def _today():
     return time.strftime('%Y-%m-%d')
 
 
+def _pagination_only(calls):
+    # A failed metadata lookup can leave the Next Page link as the only
+    # result. Do not freeze that state across future visits.
+    found = False
+    try:
+        for name, args, _ in calls:
+            if name == 'addDirectoryItems':
+                urls = (row[0] for row in args[0])
+            elif name == 'addDirectoryItem':
+                urls = (args[0],)
+            else:
+                continue
+            for url in urls:
+                if not isinstance(url, str) or not url.startswith('plugin://plugin.video.pov/?new_page='):
+                    return False
+                if '&mode=build_movie_list&' not in url and '&mode=build_tvshow_list&' not in url:
+                    return False
+                found = True
+    except (ValueError, IndexError, KeyError, TypeError):
+        return False
+    return found
+
+
 def read(path, raw):
     """The saved record for this full key, or None."""
     try:
@@ -674,7 +697,7 @@ def read(path, raw):
         return None
     if not isinstance(snap, dict) or snap.get('format') != FORMAT or snap.get('key') != raw:
         return None
-    return snap
+    return None if _pagination_only(snap.get('calls', ())) else snap
 
 
 def _age(snap, now):
@@ -927,7 +950,7 @@ class Recorder(object):
 
     def snapshot(self, deps):
         ended = any(c[0] == 'endOfDirectory' for c in self.calls)
-        if self.state['unsupported'] or not ended or not self.items or not _trusted(deps):
+        if self.state['unsupported'] or not ended or not self.items or not _trusted(deps) or _pagination_only(self.calls):
             return None
         return {'format': FORMAT, 'created': time.time(), 'day': _today(), 'deps': deps,
                 'items': self.items, 'calls': self.calls}
@@ -2037,6 +2060,8 @@ def wrap(original, native):
                 result = None
         if not shadow:
             stamp(xbmcgui)
+        if params.get('mode') == 'navigator.main' and getattr(sys.modules.get('pov_nav_read_fix'), 'temporary', False):
+            return result
         try:
             # Taken after the build: POV writes its own caches while building.
             new = None

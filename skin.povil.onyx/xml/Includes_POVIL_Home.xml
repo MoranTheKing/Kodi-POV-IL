@@ -2623,8 +2623,8 @@
 		<value condition="true + !System.AddonIsEnabled(plugin.program.kodipovilwizard) + !String.IsEmpty(Window(home).Property(povil.tab.movies)) + String.IsEmpty(Window(home).Property(povil.rank.native.5011))">plugin://skin.povil.onyx/?row=movies</value>
 		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1) + !String.IsEmpty(Window(home).Property(povil.tab.movies)) + !String.IsEmpty(Window(home).Property(povil.retry.5011))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=povil_community_movies&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5011)]</value>
 		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1) + !String.IsEmpty(Window(home).Property(povil.tab.movies))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=povil_community_movies&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
-		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1)] + !String.IsEmpty(Window(home).Property(povil.tab.movies)) + !String.IsEmpty(Window(home).Property(povil.retry.5011))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_movies_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5011)]</value>
-		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1)] + !String.IsEmpty(Window(home).Property(povil.tab.movies))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_movies_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
+		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1)] + [!System.AddonIsEnabled(plugin.program.kodipovilwizard) | String.IsEqual(Window(home).Property(povil.community.fallback.movie),1)] + !String.IsEmpty(Window(home).Property(povil.tab.movies)) + !String.IsEmpty(Window(home).Property(povil.retry.5011))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_movies_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5011)]</value>
+		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1)] + [!System.AddonIsEnabled(plugin.program.kodipovilwizard) | String.IsEqual(Window(home).Property(povil.community.fallback.movie),1)] + !String.IsEmpty(Window(home).Property(povil.tab.movies))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=trakt_movies_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%99%D7%9D%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
 	</variable>
 	<variable name="POVIL_Path_5012"><value condition="Skin.HasSetting(POVILChild)"/>
 		<value condition="String.IsEmpty(Window(home).Property(povil.deep.movies)) + ![Skin.HasSetting(StudioEarlyRows) + !Skin.HasSetting(POVILOrdered_movies) + !String.IsEmpty(Window(home).Property(studio.discovery)) + !String.IsEmpty(Window(home).Property(povil.tab.movies)) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)]"/><value condition="$EXP[POVIL_Shows_5012_0] + !String.IsEmpty(Window(home).Property(povil.retry.5012))">plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_movies_popular&amp;name=%D7%A4%D7%95%D7%A4%D7%95%D7%9C%D7%A8%D7%99%D7%99%D7%9D%20%D7%A2%D7%9B%D7%A9%D7%99%D7%95&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5012)]</value>
@@ -2763,8 +2763,8 @@
 		<value condition="true + !System.AddonIsEnabled(plugin.program.kodipovilwizard) + !String.IsEmpty(Window(home).Property(povil.tab.tv)) + String.IsEmpty(Window(home).Property(povil.rank.native.5021))">plugin://skin.povil.onyx/?row=tv</value>
 		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1) + !String.IsEmpty(Window(home).Property(povil.tab.tv)) + !String.IsEmpty(Window(home).Property(povil.retry.5021))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=povil_community_tvshows&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5021)]</value>
 		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1) + !String.IsEmpty(Window(home).Property(povil.tab.tv))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=povil_community_tvshows&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
-		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1)] + !String.IsEmpty(Window(home).Property(povil.tab.tv)) + !String.IsEmpty(Window(home).Property(povil.retry.5021))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5021)]</value>
-		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1)] + !String.IsEmpty(Window(home).Property(povil.tab.tv))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
+		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1)] + [!System.AddonIsEnabled(plugin.program.kodipovilwizard) | String.IsEqual(Window(home).Property(povil.community.fallback.tv),1)] + !String.IsEmpty(Window(home).Property(povil.tab.tv)) + !String.IsEmpty(Window(home).Property(povil.retry.5021))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5021)]</value>
+		<value condition="true + ![System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1)] + [!System.AddonIsEnabled(plugin.program.kodipovilwizard) | String.IsEqual(Window(home).Property(povil.community.fallback.tv),1)] + !String.IsEmpty(Window(home).Property(povil.tab.tv))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_most_watched&amp;povil_top=10&amp;name=10%20%D7%94%D7%A0%D7%A6%D7%A4%D7%95%D7%AA%20%D7%91%D7%99%D7%95%D7%AA%D7%A8%20%D7%94%D7%A9%D7%91%D7%95%D7%A2&amp;povil_rtl=1</value>
 	</variable>
 	<variable name="POVIL_Path_5022"><value condition="Skin.HasSetting(POVILChild)"/>
 		<value condition="String.IsEmpty(Window(home).Property(povil.deep.tv))"/><value condition="$EXP[POVIL_Shows_5022_0] + !String.IsEmpty(Window(home).Property(povil.retry.5022))">plugin://plugin.video.pov/?mode=build_tvshow_list&amp;action=trakt_tv_trending&amp;name=%D7%98%D7%A8%D7%A0%D7%93%D7%99%D7%95%D7%AA%20%D7%A2%D7%9B%D7%A9%D7%99%D7%95&amp;povil_rtl=1&amp;povil_retry=$INFO[Window(home).Property(povil.retry.5022)]</value>
@@ -3335,6 +3335,7 @@
 	</variable>
 	<variable name="POVIL_SlotTitle_5011">
 		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.movie),1)">הסרטים הכי נצפים [COLOR FFFFD799]בבילד[/COLOR] השבוע</value>
+		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + !String.IsEqual(Window(home).Property(povil.community.fallback.movie),1)">הסרטים הכי נצפים [COLOR FFFFD799]בבילד[/COLOR] השבוע</value>
 		<value condition="true">הסרטים הכי נצפים השבוע ב־Trakt</value>
 	</variable>
 	<variable name="POVIL_SlotTitle_5012">
@@ -3387,6 +3388,7 @@
 	</variable>
 	<variable name="POVIL_SlotTitle_5021">
 		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEqual(Window(home).Property(povil.community.tv),1)">הסדרות הכי נצפות [COLOR FFFFD799]בבילד[/COLOR] השבוע</value>
+		<value condition="true + System.AddonIsEnabled(plugin.program.kodipovilwizard) + !String.IsEqual(Window(home).Property(povil.community.fallback.tv),1)">הסדרות הכי נצפות [COLOR FFFFD799]בבילד[/COLOR] השבוע</value>
 		<value condition="true">הסדרות הכי נצפות השבוע ב־Trakt</value>
 	</variable>
 	<variable name="POVIL_SlotTitle_5022">
@@ -4266,6 +4268,27 @@
 			</focusedlayout>
 		</definition>
 	</include>
+	<include name="POVIL_ChartMove">
+		<control type="group" description="Change since the last complete build chart">
+			<left>213</left><top>22</top>
+			<visible>!String.IsEmpty(ListItem.Property(povil_change)) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</visible>
+			<control type="image">
+				<width>84</width><height>40</height>
+				<texture border="18" colordiffuse="F30C121C">povil/pill48.png</texture>
+			</control>
+			<control type="image">
+				<left>11</left><top>5</top><width>30</width><height>30</height>
+				<texture>$INFO[ListItem.Property(povil_arrow)]</texture>
+			</control>
+			<control type="label">
+				<left>0</left><top>0</top><width>84</width><height>40</height>
+				<font>povil_badge</font><align>center</align><aligny>center</aligny>
+				<textcolor>povil_gold</textcolor><shadowcolor>00000000</shadowcolor>
+				<animation effect="slide" end="15,0" time="0" condition="!String.IsEmpty(ListItem.Property(povil_arrow))">Conditional</animation>
+				<label>$INFO[ListItem.Property(povil_change)]</label>
+			</control>
+		</control>
+	</include>
 	<include name="POVIL_Item_ranked">
 		<param name="id"/>
 		<definition>
@@ -4332,6 +4355,7 @@
 						<control type="image"><left>0</left><top>0</top><width>78</width><height>34</height><texture>povil/ratings/badge.png</texture></control>
 						<control type="label"><left>33</left><top>0</top><width>36</width><height>34</height><font>povil_badge</font><textcolor>povil_white</textcolor><align>center</align><aligny>center</aligny><label>$VAR[POVIL_ItemAverage]</label></control>
 					</control>
+					<include>POVIL_ChartMove</include>
 				</control>
 			<include condition="Skin.HasSetting(OnyxShowNames)">CaptionPOVIL_Item_rankeditemlayout</include></itemlayout>
 			<focusedlayout width="356" height="364">
@@ -4408,6 +4432,7 @@
 						<control type="image"><left>0</left><top>0</top><width>78</width><height>34</height><texture>povil/ratings/badge.png</texture></control>
 						<control type="label"><left>33</left><top>0</top><width>36</width><height>34</height><font>povil_badge</font><textcolor>povil_white</textcolor><align>center</align><aligny>center</aligny><label>$VAR[POVIL_ItemAverage]</label></control>
 					</control>
+					<include>POVIL_ChartMove</include>
 				</control>
 			<include condition="Skin.HasSetting(OnyxShowNames)">CaptionPOVIL_Item_rankedfocusedlayout</include></focusedlayout>
 		</definition>

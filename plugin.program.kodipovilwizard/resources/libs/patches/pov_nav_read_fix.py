@@ -4,6 +4,53 @@ import ast
 import types
 import xbmc
 
+temporary = False
+
+
+def temporary_menu(nav, cache, ku):
+    """Serve read-only categories only when POV would block on an exclusive SQLite lock."""
+    global temporary
+    temporary = False
+    name = nav.list_name
+    if name not in ('MovieList', 'TVShowList') or cache.get_memory_cache(name, 'default'):
+        return False
+    import sqlite3
+    from pathlib import Path
+    import xbmcvfs
+    path = Path(xbmcvfs.translatePath(cache.db_file))
+    if not path.is_file():
+        return False
+    try:
+        db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=0.12)
+        try:
+            db.execute('SELECT 1 FROM navigator LIMIT 1').fetchone()
+        finally:
+            db.close()
+        return False
+    except sqlite3.OperationalError as exc:
+        if 'locked' not in str(exc).lower() and 'busy' not in str(exc).lower():
+            return False
+
+    from modules import menu_lists
+    defaults = [dict(item) for item in menu_lists.main_menus[name]
+                if item.get('mode') and item.get('name') and item.get('isFolder') != 'false']
+    if not defaults:
+        return False
+    # Default positions do not describe the viewer's edited menu. Keep edit
+    # commands out of this temporary listing and never cache it for later use.
+    temporary = True
+    handle = nav.params_get('handle')
+    for item in defaults:
+        item['name'] = ku.local_string(item['name'])
+        item['exclude_external'] = 'true'
+        nav._add_item(item, item.get('iconImage', ''))
+    ku.set_category(handle, ku.local_string(nav.params_get('name')))
+    ku.set_content(handle, '')
+    ku.end_directory(handle, False)
+    xbmc.log('[POV IL] temporary categories while menu database is locked', xbmc.LOGINFO)
+    return True
+
+
 def run(navigator_cache_instance):
     """
     Shadows the jsloads method on the instantiated navigator_cache singleton.

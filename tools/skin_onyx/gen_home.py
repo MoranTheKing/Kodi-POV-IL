@@ -753,7 +753,7 @@ for _tab, _row in (('movies', ('10 הנצפים ביותר השבוע', pov_movi
 
 # "הכי נצפים אצלנו" (Onyx 1.0.54 / Wizard 0.5.64; the owner's OK, 5 Dec 2026): the build's own Top 10 -- what its
 # viewers watched this week, counted anonymously by the Wizard (community_top.py) -- takes the pinned row's place while
-# the Wizard says its list is full (povil.community.<kind>); until then, and without the Wizard, Trakt's. Its title says
+# available. Trakt is for standalone use or a failed fetch with no saved chart. The row title says
 # so -- by the build's name, not "ours" (the owner, Dec 2026: "is it made clear it is our build's?"); it may hold 5 to 10
 # titles, so no number in it. COMMUNITY: the Trakt address -> (the build's own address, the home property, its title).
 COMMUNITY = {
@@ -766,6 +766,10 @@ COMMUNITY = {
 
 def community_on(prop):
     return '%s + String.IsEqual(Window(home).Property(%s),1)' % (WIZARD_ON, prop)
+
+
+def community_fallback(prop):
+    return 'String.IsEqual(Window(home).Property(povil.community.fallback.%s),1)' % prop.rsplit('.', 1)[1]
 
 
 def order_rows(tab):
@@ -1793,11 +1797,12 @@ def gen_includes():
                 x(2, '<value condition="' + pre + '%s + %s">%s</value>' % (opened, hub_type(kind), e(path)))
             return
         if row[1] in COMMUNITY:
-            # the build's own Top 10 while the Wizard has it full, else Trakt's (the same steps for each address)
+            # Leave the source unset while the first build chart is being fetched.
             ranked_path(ti, ri, gate, pre, TABS[ti]['id'])
             own, prop, _title = COMMUNITY[row[1]]
             path_values(ti, ri, (row[0], own) + tuple(row[2:]), gate, pre + community_on(prop) + ' + ')
-            path_values(ti, ri, (row[0], 'trakt:' + row[1]) + tuple(row[2:]), gate, pre + '![%s] + ' % community_on(prop))
+            fallback = '![%s] + [!%s | %s] + ' % (community_on(prop), WIZARD_ON, community_fallback(prop))
+            path_values(ti, ri, (row[0], 'trakt:' + row[1]) + tuple(row[2:]), gate, pre + fallback)
             return
         if row[1].startswith('trakt:'):
             row = (row[0], row[1][6:]) + tuple(row[2:])
@@ -1841,6 +1846,7 @@ def gen_includes():
                 own = COMMUNITY.get(tab['rows'][i][1])
                 if own:
                     x(2, '<value condition="%s + %s">%s</value>' % (when, community_on(own[1]), e(own[2])))
+                    x(2, '<value condition="%s + %s + !%s">%s</value>' % (when, WIZARD_ON, community_fallback(own[1]), e(own[2])))
                 x(2, '<value condition="%s">%s</value>' % (when, e(tab['rows'][i][0])))
             x(1, '</variable>')
     for ti, tab in enumerate(TABS):
@@ -1907,6 +1913,27 @@ def item_layouts(x):
     x(2, '<value condition="!String.IsEmpty(ListItem.Property(povil_rank))">povil/rank/$INFO[ListItem.Property(povil_rank)].png</value>')
     x(2, '<value>povil/rank/$INFO[ListItem.CurrentItem].png</value>')
     x(1, '</variable>')
+    x(1, '<include name="POVIL_ChartMove">')
+    x(2, '<control type="group" description="Change since the last complete build chart">')
+    x(3, '<left>213</left><top>22</top>')
+    x(3, '<visible>!String.IsEmpty(ListItem.Property(povil_change)) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</visible>')
+    x(3, '<control type="image">')
+    x(4, '<width>84</width><height>40</height>')
+    x(4, '<texture border="18" colordiffuse="F30C121C">povil/pill48.png</texture>')
+    x(3, '</control>')
+    x(3, '<control type="image">')
+    x(4, '<left>11</left><top>5</top><width>30</width><height>30</height>')
+    x(4, '<texture>$INFO[ListItem.Property(povil_arrow)]</texture>')
+    x(3, '</control>')
+    x(3, '<control type="label">')
+    x(4, '<left>0</left><top>0</top><width>84</width><height>40</height>')
+    x(4, '<font>povil_badge</font><align>center</align><aligny>center</aligny>')
+    x(4, '<textcolor>povil_gold</textcolor><shadowcolor>00000000</shadowcolor>')
+    x(4, '<animation effect="slide" end="15,0" time="0" condition="!String.IsEmpty(ListItem.Property(povil_arrow))">Conditional</animation>')
+    x(4, '<label>$INFO[ListItem.Property(povil_change)]</label>')
+    x(3, '</control>')
+    x(2, '</control>')
+    x(1, '</include>')
     for kind in ('poster', 'landscape', 'square', 'ranked'):
         item_layout(x, 'POVIL_Item_%s' % kind, kind)
     item_layout(x, 'POVIL_ViewItem_poster', 'poster', VIEW_COND['poster'])
@@ -2069,6 +2096,8 @@ def item_layout(x, name, kind, cond=None, title='POVIL_ItemTitle', subtitle='POV
                     x(6, '<font>povil_small</font><align>right</align><aligny>center</aligny>')
                     x(6, '<textcolor>povil_faint</textcolor><label>$VAR[%s]</label>' % subtitle)
                     x(5, '</control>')
+            if ranked:
+                x(5, '<include>POVIL_ChartMove</include>')
             x(4, '</control>')
             x(3, '</%s>' % tag)
         x(2, '</definition>')
