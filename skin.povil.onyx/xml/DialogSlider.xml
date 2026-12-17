@@ -36,6 +36,6 @@
 				<align>center</align>
 				<font>size22</font>
 			</control>
-		<visible>!Window.IsVisible(11172)</visible></control>
+		<visible>!Window.IsVisible(11172) + !String.IsEqual(Window(home).Property(studio.align33),1)</visible></control>
 	</controls>
 </window>
