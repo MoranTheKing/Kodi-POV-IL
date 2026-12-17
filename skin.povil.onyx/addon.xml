@@ -9,6 +9,7 @@
 	<extension point="xbmc.python.pluginsource" library="scripts/povil_ranked.py"/>
 	<extension point="xbmc.addon.metadata">
 		<platform>all</platform>
+		<news>השבוע בבילד מציג עליות בדירוג, כותרים שטרם ראיתם ושינויים מאז הביקור הקודם. לחיצה ארוכה על כרזה בדירוג פותחת את תפריט המגמות.</news>
 		<license>CC BY-SA 4.0, GNU GENERAL PUBLIC LICENSE Version 2.0</license>
 		<summary lang="en_GB">Onyx for Kodi POV IL</summary>
 		<summary lang="he_IL">Onyx לבילד Kodi POV IL</summary>

@@ -22,7 +22,9 @@ SCRIPTS = SKIN / 'scripts'
 def module(path):
     spec = importlib.util.spec_from_file_location(path.stem, path)
     ns = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(ns)
+    # Keep bytecode out of both Kodi packages even in a standard discovery run.
+    with patch.object(sys, 'dont_write_bytecode', True):
+        spec.loader.exec_module(ns)
     return ns
 
 
