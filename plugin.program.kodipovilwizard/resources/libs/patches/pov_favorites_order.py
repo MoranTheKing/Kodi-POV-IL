@@ -65,3 +65,37 @@ def toggle():
         xbmc.executebuiltin('Container.Refresh')
     xbmcgui.Dialog().notification('המועדפים של POV', 'מסודרים עכשיו ' + SAID[order], xbmcgui.NOTIFICATION_INFO, 3000)
     return order
+
+
+def direction(kind, by_name, toggle=False):
+    """Direction per profile, media type and sort key. Never affects the source query."""
+    if kind not in ('movies', 'tvshows'):
+        raise ValueError('Unknown favourites list')
+    path = _path() + '.' + kind + ('.name' if by_name else '.added')
+    try:
+        with open(path, 'r', encoding='ascii') as source:
+            flipped = source.read(8).strip() == 'flip'
+    except (OSError, ValueError):
+        flipped = False
+    if toggle:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + '.new', 'w', encoding='ascii') as target:
+            target.write('normal' if flipped else 'flip')
+        os.replace(path + '.new', path)
+        flipped = not flipped
+    return flipped
+
+
+def reverse_folder():
+    """Only the active POV folder may change its own direction."""
+    from urllib.parse import urlsplit, parse_qs
+    import xbmc
+    folder = urlsplit(xbmc.getInfoLabel('Container.FolderPath'))
+    query = parse_qs(folder.query)
+    if folder.scheme != 'plugin' or folder.netloc != 'plugin.video.pov':
+        return
+    for kind in ('movies', 'tvshows'):
+        if query.get('action') == ['favorites_' + kind] and query.get('mode') == ['build_' + kind[:-1] + '_list']:
+            direction(kind, current() == BY_NAME, True)
+            xbmc.executebuiltin('Container.Refresh')
+            return

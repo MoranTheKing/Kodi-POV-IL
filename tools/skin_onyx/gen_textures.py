@@ -105,13 +105,11 @@ save(rounded_mask(400, 400, 22), 'mask_square.png')
 save(rounded_mask(120, 120, 24), 'rounded_fill.png')          # 9-slice panels (border 30)
 save(rounded_mask(64, 64, 32), 'pill.png')                     # 9-slice pills (border 31)
 save(ring(120, 120, 24, 4), 'focus_ring.png')                  # 9-slice (border 30), tinted gold
-save(ring(120, 120, 24, 2), 'focus_ring_thin.png')
 save(glow(120, 120, 24, 36, 0.9), 'focus_glow.png')            # 9-slice (border 66)
 save(shadow(120, 120, 24, 30, 0.85), 'shadow.png')             # 9-slice (border 60)
 save(gradient(1024, 8, [(0, 0), (0.30, 30), (0.60, 150), (0.84, 182), (1, 115)], 'x'), 'grad_right.png')   # dark behind the RTL text, lighter at the edge (was 245 there)
 save(gradient(8, 1024, [(0, 0), (0.38, 60), (0.70, 195), (1, 205)], 'y'), 'grad_bottom.png')   # was 250 at the edge
 save(gradient(8, 512, [(0, 150), (0.55, 50), (1, 0)], 'y'), 'grad_top.png')                     # was 200 at the edge
-save(gradient(8, 512, [(0, 0), (1, 255)], 'y'), 'grad_simple.png')
 
 
 def corner(w, h, top, sx, sy):

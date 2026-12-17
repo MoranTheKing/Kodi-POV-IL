@@ -397,7 +397,7 @@ def _is_sdh_ext(cand, release):
 
     We deliberately do NOT trust the provider's own hearing-impaired flag: it
     means "has sound cues", which is NOT the same as "has speaker labels", so it
-    mislabels ordinary subs as 'SDH (מדויק למגדר)' -- a false positive the user
+    mislabels ordinary subs as SDH -- a false positive the user
     saw in the field (a plain sub flagged HI by the provider but with no
     character names). Zero false positives on this label matters more than
     catching every SDH sub; the content-detection path recovers the genuine ones
@@ -1898,9 +1898,9 @@ def list_candidates(info, modal_progress=True, quick=False):
                 src['src_lang'] = code
                 rel = src.get('filename') or code
                 have_hebrew = True
-                # SDH items are tagged so the user knows they're the best pick for
-                # זכר/נקבה accuracy (complete dialogue + speaker labels).
-                _label = ('תרגום AI לעברית · SDH (מדויק למגדר) · {0}%  —  {1}'
+                # SDH describes the source. Speaker cues can help the model,
+                # but the translation has not even been made at selection time.
+                _label = ('תרגום AI לעברית · מקור לכבדי שמיעה (SDH) · {0}%  —  {1}'
                           if _sdh else
                           'תרגום AI לעברית · {0}%  —  {1}').format(pct, rel)
                 results.append({
@@ -8972,7 +8972,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                     if overload_attempts not in _busy_toasts:
                         _busy_toasts.add(overload_attempts)
                         kodi_utils.notify(
-                            'AI: Gemini עמוס. ניסיון {0}/{1} בעוד {2}ש'
+                            'עומס ב־Gemini · ניסיון חוזר אוטומטי {0} מתוך {1} בעוד {2} שניות'
                             .format(overload_attempts,
                                     len(OVERLOAD_BACKOFF), wait),
                             time_ms=min(wait * 1000, 8000))
@@ -8981,8 +8981,8 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                     _cancel_aware_wait(wait)
                     continue
                 raise _AbortTranslation('overload',
-                    'AI: Gemini עמוס מדי גם אחרי {0} ניסיונות. '
-                    'תרגום נכשל ב-chunk {1}/{2}.'.format(
+                    'העומס ב־Gemini נמשך אחרי {0} ניסיונות חוזרים. '
+                    'התרגום נעצר בחלק {1} מתוך {2}.'.format(
                         len(OVERLOAD_BACKOFF), idx, total))
             except gemini.GeminiError as e:
                 # Not served to this key (404), or sent and no reply within

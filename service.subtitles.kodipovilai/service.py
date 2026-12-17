@@ -2075,6 +2075,10 @@ def _start_subsync_delay_watch(monitor):
             import xbmcgui
             active, session = None, None
             reported = set()
+            # Advertise support from the running watcher. A skin update can
+            # arrive before this service has restarted on a quick update.
+            home = xbmcgui.Window(10000)
+            home.setProperty('subsync.align.ready', '1')
             while not monitor.abortRequested():
                 try:
                     playing = False
@@ -2091,8 +2095,12 @@ def _start_subsync_delay_watch(monitor):
                         if active is not None:
                             # Sample even while paused, so a change made
                             # during a pause is seen (it still has to settle).
-                            session.sample(_delay_now(),
-                                           _watching_with_subtitles())
+                            # The viewer can audition a delay and cancel. Do not
+                            # count the loop as viewing time or a manual change.
+                            if not home.getProperty('studio.align33'):
+                                value = _delay_now()
+                                if not home.getProperty('studio.align33'):
+                                    session.sample(value, _watching_with_subtitles())
                     elif active is not None:
                         akey = active.get('key') or ''
                         if akey and akey not in reported:
@@ -2127,6 +2135,11 @@ def _start_subsync_delay_watch(monitor):
                     break
         except Exception:
             pass
+        finally:
+            try:
+                home.clearProperty('subsync.align.ready')
+            except Exception:
+                pass
 
     try:
         threading.Thread(target=_loop, daemon=True).start()

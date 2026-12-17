@@ -333,3 +333,51 @@ def describe_move(delta):
  unit='מקום אחד' if n==1 else 'שני מקומות' if n==2 else '%d מקומות'%n
  return ('עלייה של ' if delta.startswith('up')else 'ירידה של ')+unit
 
+
+
+# Keep the start of a Hebrew line. Kodi's default overflow can hide the first word.
+# Width envelope for the installed Hebrew UI fonts and the alternate font.
+_HE_ADV=(67,61,45,59,64,32,39,64,65,34,59,56,60,66,66,32,44,70,62,64,66,58,58,66,59,86,66)
+def _advance(c):
+ if 'א'<=c<='ת':return _HE_ADV[ord(c)-1488]
+ if c in " .,:;!/'׳־|-":return 34
+ if c in 'ilI()[]':return 38
+ if c in 'MWwm%@…':return 104
+ if c.isdigit():return 64
+ if 'a'<=c<='z':return 68
+ if 'A'<=c<='Z':return 83
+ return 102
+def width33(text):
+ return sum(map(_advance,text))
+def fit33(text,limit,lines=1):
+ # Wrap at word boundaries. The full label remains available to the action.
+ s=' '.join((text or '').split())
+ if not s or limit<120 or lines<1:return ''
+ result=[]
+ for n in range(lines):
+  total=width33(s)
+  if total<=limit:
+   result.append(s);break
+  # Balance a two-line heading so the last word is not stranded.
+  if lines-n==2 and total<=2*limit:
+   score=total;best=0;used=0
+   for j,c in enumerate(s):
+    if c==' ' and used<=limit and total-used-_advance(' ')<=limit:
+     cost=abs(2*used-total)
+     if cost<score:score,best=cost,j
+    used+=_advance(c)
+    if used>limit:break
+   if best:
+    result.extend([s[:best],s[best+1:]]);break
+  space=limit-(110 if n+1==lines else 0)
+  cut=0;word=0
+  for j,c in enumerate(s):
+   space-=_advance(c)
+   if space<0:break
+   cut=j+1
+   if c==' ':word=j
+  if word:cut=word
+  result.append(s[:cut].rstrip(' ·־-')+('…' if n+1==lines else ''))
+  s=s[cut:].lstrip(' ·־-')
+  if not s:break
+ return '\n'.join(result)

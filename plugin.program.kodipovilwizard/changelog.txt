@@ -1,3 +1,6 @@
+0.5.91
+- Sort POV favourites by name or date added in either direction. Movie and TV directions are independent. A series opened from favourites has its own season order.
+
 0.5.85
 - Trakt no longer drops off a profile, or POV, when the same Trakt connection is kept in two places (a viewer, Dec 2026: "the Trakt connection keeps disappearing although My Services shows it connected"). Trakt retires a refresh token once it is used, and the build keeps one connection in more than one place on purpose: a new profile gets the main profile's Trakt when the viewer ticks it, and POV shares its connection with Umbrella. Whichever copy renewed first left every other copy with a retired token: the next renewal there was refused, POV kept the dead token (so My Services still read "connected") and the viewer got "the connection expired". When POV's renewal is refused now, it takes the newest connection kept by Umbrella in the same profile, or by POV or Umbrella in another profile on the same device -- only one of POV's own Trakt app and the same Trakt account -- renews it at once if it has already expired, and repeats the request; nothing is taken while this profile's own renewal works, and a network failure takes nothing. A connection that really ended (another device renewed it) still shows "the connection expired, reconnect".
 

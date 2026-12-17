@@ -173,6 +173,35 @@ def _name_key(listitem, ignore_the=False):
     return [(0, int(part), '') if part.isdecimal() else (1, 0, part) for part in re.split(r'(\d+)', name) if part]
 
 
+def _favourite_folder(items, kind, by_name):
+    """Run after snapshot replay, before horizontal RTL. Pinned entries keep their ends."""
+    import pov_favorites_order
+    flip = pov_favorites_order.direction(kind, by_name)
+    if by_name:
+        label = 'מת׳ עד א׳' if flip else 'מא׳ עד ת׳'
+    else:
+        label = 'הישנים קודם' if flip else 'החדשים קודם'
+    result = []
+    for url, item, folder in items:
+        # Kodi persists sort state by folder URL. Keep seasons opened here
+        # independent from the same series opened in the general catalogue.
+        if (kind == 'tvshows' and folder and isinstance(url, str)
+                and url.startswith('plugin://plugin.video.pov/?')
+                and re.search(r'[?&]mode=build_season_list(?:&|$)', url)
+                and '&povil_from=' not in url):
+            url += '&povil_from=favorites'
+        item.setProperty('povil_fav_dir', label)
+        item.setProperty('povil_fav_sort', 'לפי שם' if by_name else 'לפי מועד הוספה')
+        result.append((url, item, folder))
+    if flip:
+        ends = {'top': [], 'bottom': []}
+        middle = []
+        for entry in result:
+            ends.get(_pinned(entry[1]), middle).append(entry)
+        result = ends['top'] + middle[::-1] + ends['bottom']
+    return result
+
+
 def _favourites_by_name(query):
     """This list is POV's own favourites and the viewer chose them by name."""
     if 'action=favorites_' not in (query or ''):
@@ -376,7 +405,8 @@ def _wrap(xbmcplugin, state):
                     reverse = _full_screen_view(state['content'], state['addon'], state['query'])
                 except Exception:
                     reverse = False
-        if succeeded and items and _favourites_by_name(state.get('query')):
+        named = succeeded and items and _favourites_by_name(state.get('query'))
+        if named:
             # POV's own favourites, by name when the viewer chose that (pov_favorites_order.py): by the
             # name on screen. POV's query orders them by the name it stored when the title was saved,
             # which may be the title in another language (seen in the QA Kodi: a film saved under its
@@ -389,6 +419,21 @@ def _wrap(xbmcplugin, state):
                 items = ends['top'] + sorted(middle, key=lambda entry: _name_key(entry[1], True)) + ends['bottom']
             except Exception:
                 pass                 # never lose a list over a name: POV's own order
+        kind = state['content']
+        if (succeeded and items and state['addon'] == 'pov' and not state['flagged']
+                and kind in ('movies', 'tvshows') and 'action=favorites_' in state['query']):
+            try:
+                import xbmcgui
+                from urllib.parse import parse_qs
+                params = parse_qs(state['query'].lstrip('?'))
+                if (params.get('action') == ['favorites_' + kind]
+                        and params.get('mode') == ['build_' + kind[:-1] + '_list']
+                        and xbmcgui.getCurrentWindowId() == 10025):
+                    items = _favourite_folder(items, kind, named)
+                    sorts = [(unsorted, (), {})] if unsorted is not None else []
+                    first = unsorted
+            except (AttributeError, ImportError, OSError, RuntimeError, ValueError):
+                pass
         if reverse and first in by_name:
             try:
                 # items the add-on pinned (a next page) keep their end
