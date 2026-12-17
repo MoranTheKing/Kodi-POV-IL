@@ -368,13 +368,18 @@ def _table_marks(con, table):
     return list(con.execute('SELECT count(*), max(rowid)%s FROM "%s"' % (extra, table)).fetchone())
 
 
-def _db_marks(path, tables, hidden=False):
+def _db_marks(path, tables, hidden=False, episode_rows=False):
     sqlite3 = _db_module()
     if not os.path.isfile(path):
         return None
     con = sqlite3.connect(path, timeout=DB_TIMEOUT)
     try:
         out = {t: _table_marks(con, t) for t in tables}
+        if episode_rows and out.get('progress'):
+            # A same-count replacement can preserve both max(rowid) and
+            # last_played. Reuse the connection and only read episode rows.
+            rows = con.execute("SELECT * FROM progress WHERE db_type='episode' ORDER BY rowid")
+            out['resume'] = _crc(repr(rows.fetchall()).encode('utf-8'))
         if hidden:
             # Trakt shows hidden from progress steer "Continue watching".
             rows = con.execute("SELECT id, data FROM trakt_data WHERE id LIKE '%hidden%' ORDER BY id").fetchall()
@@ -465,12 +470,16 @@ def _deps(profile, params, keep=None, fresh=None):
     def reuse(key):
         return keep is not None and fresh is not None and key not in fresh and key in keep
     out = {}
-    # A favorite is a source of Next Episode, including when a same-count
-    # replacement leaves the watch-table marks unchanged.
-    if params.get('mode') == 'build_next_episode':
+    # Continuation rows can gain/lose titles even if the count, last
+    # row and latest timestamp stay unchanged. Recheck only changed DBs.
+    mode, action = params.get('mode'), params.get('action') or ''
+    shows = action == 'in_progress_tvshows'
+    if mode == 'build_next_episode' or shows:
         out[NEXT_FAVOURITES] = keep[NEXT_FAVOURITES] if reuse(NEXT_FAVOURITES) else _rows_crc(
             os.path.join(profile, WATCH_DBS[0]), 'favorites')
-    action = params.get('action') or ''
+    continuation = mode in EPISODE_ROUTES or shows
+    if continuation:
+        out['continuation'] = True
     if action:
         out['list'] = keep['list'] if reuse('list') else _list_rows(
             os.path.join(profile, 'maincache.db'), action, params)
@@ -510,7 +519,7 @@ def _deps(profile, params, keep=None, fresh=None):
         out[name] = _crc(raw)
     for name in WATCH_DBS:
         out[name] = keep[name] if reuse(name) else _db_marks(
-            os.path.join(profile, name), WATCH_TABLES, hidden=(name == 'traktcache.db'))
+            os.path.join(profile, name), WATCH_TABLES, hidden=(name == 'traktcache.db'), episode_rows=continuation)
     if (params.get('mode') or '').startswith('navigator.'):
         out[NAVIGATOR_DB] = keep[NAVIGATOR_DB] if reuse(NAVIGATOR_DB) else _rows_crc(
             os.path.join(profile, NAVIGATOR_DB), 'navigator')
@@ -1057,9 +1066,8 @@ def _watch_only_change(old, new):
     if not isinstance(old, dict) or not isinstance(new, dict):
         return False
     changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
-    # In Next Episode a changed history can add/remove entire shows.
-    # Never return the old directory first in that case (including after a restart).
-    if NEXT_FAVOURITES in new:
+    # Never serve the previous membership first on a continuation screen.
+    if new.get('continuation'):
         return False
     return bool(changed) and changed <= set(WATCH_DBS)
 

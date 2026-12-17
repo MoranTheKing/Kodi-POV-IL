@@ -220,7 +220,7 @@ def view_waiting(vid):
     return ('Control.IsVisible(%d) + !Container.IsUpdating + Integer.IsGreater(Container.NumItems,1)'
             ' + !Integer.IsGreater(Container.CurrentItem,1)'
             ' + [String.IsEqual(Container.ListItemAbsolute(0).Property(povil_rtl),1) | String.IsEqual(Container.ListItemAbsolute(1).Property(povil_rtl),1)]'
-            ' + !String.IsEqual(Container.FolderPath,Window(home).Property(povil.rtl.view))'
+            ' + [!Container.SortDirection(Ascending) | !String.IsEqual(Container.ListItemAbsolute(1).Property(povil_season_order),1)] + !String.IsEqual(Container.FolderPath,Window(home).Property(povil.rtl.view))'
             ' + !String.IsEqual(Container.FolderPath,Window(home).Property(povil.rtl.view.prev))') % vid
 
 

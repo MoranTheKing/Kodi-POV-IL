@@ -347,6 +347,28 @@ class ContinuationTests(unittest.TestCase):
         self.assertEqual(self.local_rows(None,'tvshow','all'),[{'tmdb_id':'1396','title':'Show'}])
         self.check_history()
 
+    def test_show_directory_uses_real_resumes_then_favorites_without_restarting_finales(self):
+        self.local.local_favorites = Mock(return_value=[
+            {'tmdb_id': key, 'title': 'title'} for key in ('1', '2', '3', '4', '4', '5', 'bad')])
+        native = [{'id': '1', 'title': 'history', 'last_played': '2026-12-10'}]
+        # 2 is a finished show, 3 hidden, 4 only bookmarked, 5 still unstarted.
+        marks = {i: ('episode', key, 1, i, 0, 4, stamp, 0, 'ep') for i, (key, stamp) in enumerate(
+            [('3', '2026-12-16'), ('4', '2026-12-15'), ('4', '2026-12-14'), ('6', '2026-12-11')])}
+        reader = Mock(return_value=marks)
+        actual = helper.complete_show_list(native, {'1': (), '2': ()}, {3}, 0, reader)
+        reader.assert_called_once_with(0, 'episode')
+        self.assertEqual([r['id'] for r in actual], ['1', '4', '6', '5'])
+        self.assertEqual(actual[1]['last_played'], '2026-12-15')
+        self.assertEqual(actual[3]['last_played'], '')
+        self.assertEqual(len(native), 1)
+        self.assertIs(helper.complete_show_list(native, {}, helper._UnknownHidden(), 1, reader), native)
+        reader.assert_called_once()
+
+    def test_show_directory_does_not_lose_history_when_favorites_and_bookmarks_fail(self):
+        self.local.local_favorites = Mock(side_effect=OSError())
+        rows = [{'id': 21}]
+        self.assertIs(helper.complete_show_list(rows, {}, set(), 0, Mock(side_effect=OSError())), rows)
+
     def test_show_continuation_filters_hidden_titles_without_changing_personal_lists(self):
         rows=['1396','456','82728'];self.add('dropped','tvshow',1396,'Show')
         with patch.object(helper,'remote_hidden',return_value={82728}):

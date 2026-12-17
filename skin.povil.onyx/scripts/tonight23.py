@@ -359,9 +359,18 @@ class Tonight(Discover):
     i=self.start+k-4600
     if self.nav=='row'and self.idx==i:self.choose()
     else:self.idx=i;self.nav='row';self.paint()
+
+def can_open(u):
+ # A preview belongs to the home screen. Opening a modal tells the
+ # trailer service to retire it. Never issue Stop against user playback.
+ if not u.vis('Player.HasVideo'):return True
+ path=u.p('povil.tr.file')
+ try:return bool(path) and xbmc.Player().getPlayingFile()==path
+ except Exception:return not u.vis('Player.HasVideo')
+
 def show(u,kind):
  tab='movies'if kind=='movie'else 'tv'
- def valid():return u.allowed()and u.p('povil.tab')==tab and u.vis('Window.IsActive(home)')and not u.vis('Player.HasVideo')
+ def valid():return u.allowed()and u.p('povil.tab')==tab and u.vis('Window.IsActive(home)')and can_open(u)
  if kind not in ('movie','tvshow')or not valid():return
  win=Tonight('OnyxTonight23.xml',u.tr('special://skin/'),'Default','1080i')
  win.setup_night(u,kind)

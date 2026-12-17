@@ -564,6 +564,55 @@ def append_show_actions(scope, build_url, run_plugin):
     scope['cm_append']((1, '[B]הסר מהמשך צפייה[/B]', run_plugin % build_url(params)))
 
 
+def complete_show_list(rows, watched, hidden, indicator, get_bookmarks):
+    """Fill gaps in the series directory before POV slices it into pages.
+
+    A bookmark can precede the first watched credit. Keep completed shows
+    reserved, just as in Next episode. Never fabricate a resume point.
+    """
+    if isinstance(hidden, _UnknownHidden):
+        return rows
+    reserved = set(hidden)
+    for key in watched:
+        try:
+            reserved.add(_id(key))
+        except (ValueError, TypeError):
+            continue
+    for row in rows:
+        try:
+            reserved.add(_row_tmdb(row))
+        except (KeyError, ValueError, TypeError):
+            continue
+    extra = {}
+    try:
+        bookmarks = get_bookmarks(indicator, 'episode') or {}
+    except Exception:
+        bookmarks = {}
+    for mark in bookmarks.values():
+        try:
+            if mark[0] != 'episode':
+                continue
+            key, stamp = _id(mark[1]), str(mark[6] or '')
+            if key in reserved or (key in extra and extra[key]['last_played'] >= stamp):
+                continue
+            extra[key] = dict(id=str(key), title=str(mark[8] or ''), last_played=stamp)
+        except (IndexError, ValueError, TypeError):
+            continue
+    try:
+        from indexers.local_api import local_favorites
+        favorites = local_favorites(None, 'tvshow', 'all') or []
+    except Exception:
+        favorites = []
+    for fav in favorites:
+        try:
+            key = _id(fav['tmdb_id'])
+            if key not in reserved and key not in extra:
+                extra[key] = dict(id=str(key), title=str(fav.get('title') or ''), last_played='')
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+    return list(rows) + list(extra.values()) if extra else rows
+
+
 def filter_show_sources(menu):
     if menu.action != 'in_progress_tvshows':
         return
