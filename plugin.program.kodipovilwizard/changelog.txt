@@ -1,3 +1,6 @@
+0.5.92
+- From a POV episode, add its season or the whole series to Home. Existing shortcuts and menu actions stay available.
+
 0.5.91
 - Sort POV favourites by name or date added in either direction. Movie and TV directions are independent. A series opened from favourites has its own season order.
 

@@ -121,3 +121,84 @@ def run(handle, params):
         xbmc.executebuiltin('Container.Refresh')
         return
     xbmc.executebuiltin(favourites[index][2])
+
+
+def _target(path):
+    """A POV folder's identity, independent of parameter order or display options."""
+    from urllib.parse import parse_qs, urlsplit
+    import re
+    try:
+        url = urlsplit(path)
+        if url.scheme != 'plugin' or url.netloc != 'plugin.video.pov' or url.path != '/':
+            return None
+        params = parse_qs(url.query, keep_blank_values=True)
+        ids = params.get('tmdb_id') or []
+        if len(ids) != 1 or not re.fullmatch('[1-9][0-9]{0,8}', ids[0]):
+            return None
+        if params.get('mode') == ['build_season_list']:
+            return ids[0], None
+        seasons = params.get('season') or []
+        if (params.get('mode') == ['build_episode_list'] and len(seasons) == 1
+                and re.fullmatch('0|[1-9][0-9]{0,3}', seasons[0])):
+            return ids[0], seasons[0]
+    except (ValueError, TypeError, AttributeError):
+        pass
+    return None
+
+
+def add_series(params):
+    """Use Kodi's own API. A duplicate add would toggle the shortcut off."""
+    import json
+    import re
+    import time
+    if _child() or xbmc.getSkinDir() != 'skin.povil.onyx':
+        return
+    ident, season = params.get('tmdb_id', ''), params.get('season')
+    if (not re.fullmatch('[1-9][0-9]{0,8}', ident)
+            or season is not None and not re.fullmatch('0|[1-9][0-9]{0,3}', season)):
+        return
+
+    def info(key):
+        return xbmc.getInfoLabel('ListItem.' + key).strip()
+
+    def tell(text):
+        xbmcgui.Dialog().notification('מסך הבית', text, time=2700, sound=False)
+
+    def rpc(method, args):
+        payload = dict(jsonrpc='2.0', id=1, method='Favourites.' + method, params=args)
+        response = json.loads(xbmc.executeJSONRPC(json.dumps(payload)))
+        return response['result']
+
+    title = info('TVShowTitle')
+    if (not title or info('UniqueID(tmdb)') != ident or info('DBType') not in ('season', 'episode')
+            or season is not None and info('Season') != season):
+        tell('בחרו שוב את הסדרה או הפרק')
+        return
+    if season is None:
+        path = 'plugin://plugin.video.pov/?mode=build_season_list&tmdb_id=' + ident
+    else:
+        path = 'plugin://plugin.video.pov/?mode=build_episode_list&season=' + season + '&tmdb_id=' + ident
+        title += ' · ' + ('עונה ' + season if season != '0' else 'פרקים מיוחדים')
+    thumb = info('Art(tvshow.poster)') or info('Art(poster)')
+    if not thumb.startswith(('https://image.tmdb.org/', 'https://images.tmdb.org/')):
+        thumb = ''
+    try:
+        # Kodi is the owner of favourites.xml, including the in-memory list.
+        result = rpc('GetFavourites', {'properties': ['window', 'windowparameter']})
+        if not isinstance(result.get('favourites'), list):
+            raise ValueError()
+        if any(i.get('type') == 'window' and _target(i.get('windowparameter', '')) == (ident, season)
+               for i in result['favourites']):
+            tell('הקיצור כבר נמצא במועדפים')
+            return
+        if _child():
+            return
+        entry = dict(title=title, type='window', window='videos', windowparameter=path)
+        if thumb:
+            entry['thumbnail'] = thumb
+        if rpc('AddFavourite', entry) != 'OK':
+            raise ValueError()
+        xbmcgui.Window(10000).setProperty('povil.fav.t', str(time.time()))
+        tell('נשמר במועדפים · ' + title)
+    except (ValueError, TypeError, KeyError, AttributeError, RuntimeError):
+        tell('שמירת הקיצור לא הצליחה')

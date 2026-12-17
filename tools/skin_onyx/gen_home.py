@@ -2151,7 +2151,12 @@ def gen_home():
     for ti, tab in enumerate(TABS):
         for ri, row in enumerate(tab['rows']):
             if any(is_rtl(tab['rows'][i][1]) for i, _when in candidates(ti, ri)):
-                x(1, '<onload>ClearProperty(povil.rtl.%d,home)</onload>' % row_id(ti, ri))
+                # A populated favourites row survives a visit to Videos. Clearing
+                # its marker would send Left on the last shortcut back to the start.
+                rid = row_id(ti, ri)
+                guard = (' condition="!Integer.IsGreater(Container(%d).NumItems,0)"' % rid
+                         if tab['id'] == 'favourites' else '')
+                x(1, '<onload%s>ClearProperty(povil.rtl.%d,home)</onload>' % (guard, rid))
     # The views' guard: a season opened again from the home starts on its first item
     x(1, '<onload>ClearProperty(povil.rtl.view,home)</onload>')
     x(1, '<onload>ClearProperty(povil.rtl.view.prev,home)</onload>')

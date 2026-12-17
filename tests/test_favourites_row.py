@@ -101,6 +101,70 @@ class FavouritesRowTests(unittest.TestCase):
         self.mod.run(-1, {'i': '0', 'n': '[B]POV[/B]'})
         self.assertFalse([c for c in self.calls if c[0] == 'builtin'])
 
+    def test_home_folder_id(self):
+        parse = self.mod._target
+        base = 'plugin://plugin.video.pov/?'
+        self.assertEqual(parse(base + 'tmdb_id=23&mode=build_season_list&povil_from=favorites'), ('23', None))
+        self.assertEqual(parse(base + 'season=0&mode=build_episode_list&tmdb_id=23'), ('23', '0'))
+        for path in (None, 'https://example.org/?mode=build_season_list&tmdb_id=23',
+                     base + 'mode=play_media&season=4&tmdb_id=23', base + 'mode=build_episode_list&tmdb_id=23',
+                     base + 'mode=build_season_list&tmdb_id=0', base + 'mode=build_season_list&tmdb_id=23&tmdb_id=44',
+                     base + 'mode=build_episode_list&season=-1&tmdb_id=23'):
+            self.assertIsNone(parse(path))
+
+    def _home(self):
+        import json
+        state = []
+        labels = {'TVShowTitle': 'סדרה', 'DBType': 'episode', 'UniqueID(tmdb)': '23', 'Season': '4',
+                  'Art(poster)': 'https://image.tmdb.org/t/p/w500/cover.jpg'}
+
+        def rpc(req):
+            call = json.loads(req)
+            self.calls.append(call['method'])
+            if call['method'] == 'Favourites.GetFavourites':
+                return json.dumps({'result': {'favourites': state}})
+            self.assertEqual(call['method'], 'Favourites.AddFavourite')
+            state.append(call['params'])
+            return json.dumps({'result': 'OK'})
+
+        self.mod.xbmc.executeJSONRPC = rpc
+        self.mod.xbmc.getSkinDir = lambda: 'skin.povil.onyx'
+        self.mod.xbmc.getInfoLabel = lambda k: labels.get(k.split('.', 1)[1], '')
+        self.mod.xbmcgui.Dialog = lambda: types.SimpleNamespace(notification=lambda *a, **k: None)
+        self.mod.xbmcgui.Window = lambda w: types.SimpleNamespace(setProperty=lambda k, v: self.calls.append(k))
+        return state
+
+    def test_two_distinct_pins_never_toggle(self):
+        state = self._home()
+        for season in ({'season': '4'}, {}, {}, {'season': '4'}):
+            self.mod.add_series(dict(tmdb_id='23', **season))
+        self.assertEqual(self.calls.count('Favourites.AddFavourite'), 2)
+        self.assertEqual(self.calls.count('povil.fav.t'), 2)
+        self.assertEqual([i['title'] for i in state], ['סדרה · עונה 4', 'סדרה'])
+        self.assertEqual([self.mod._target(i['windowparameter']) for i in state], [('23', '4'), ('23', None)])
+        self.assertTrue(all(i['type'] == 'window' and i['window'] == 'videos' and i['thumbnail'] for i in state))
+
+    def test_home_refuses_stale_or_child_selection_and_failed_reads(self):
+        state = self._home()
+        for data in (dict(tmdb_id='12'), dict(tmdb_id='23', season='2'), dict(tmdb_id='23', season='4&x=0')):
+            self.mod.add_series(data)
+        self.child = True
+        self.mod.add_series(dict(tmdb_id='23'))
+        self.assertEqual(self.calls, [])
+        self.child = False
+        self.mod.xbmc.executeJSONRPC = lambda r: self.calls.append(r) or '{}'
+        self.mod.add_series(dict(tmdb_id='23'))
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(state, [])
+
+    def test_reentering_populated_home_preserves_rtl_position(self):
+        import xml.etree.ElementTree as ET
+        home = ET.parse(ROOT / 'skin.povil.onyx/xml/Home.xml')
+        guards = {n.text: n.get('condition') for n in home.findall('onload')}
+        for row in range(5061, 5069):
+            self.assertEqual(guards['ClearProperty(povil.rtl.%d,home)' % row],
+                             '!Integer.IsGreater(Container(%d).NumItems,0)' % row)
+
     def test_no_file_no_items(self):
         (self.tmp / 'favourites.xml').unlink()
         self.mod.row(1)
