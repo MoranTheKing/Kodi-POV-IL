@@ -830,6 +830,30 @@ class SnapshotTests(unittest.TestCase):
         self.open()
         self.assertEqual(self.env.built, 2)
 
+    def test_continuation_replaces_stale_membership_on_first_visit(self):
+        shows = '?mode=build_tvshow_list&action=in_progress_tvshows'
+        episodes = '?mode=build_in_progress_episode'
+        self.open(shows)
+        self.open(episodes)
+        self.env.label = 'Fresh'
+        c = sqlite3.connect(str(self.env.profile / 'watched.db'))
+        try:
+            c.execute("insert into favorites values ('tvshow','1','x')")
+            c.execute("insert into progress values ('episode','1',1,2,15,120,'2026-12-14',1)")
+            c.commit()
+            for q in (shows, episodes):
+                self.assertEqual(self.labels(self.open(q))[0], 'Fresh 0')
+            self.env.label = 'Replaced'
+            c.execute("update progress set media_id='8'")
+            c.execute("update favorites set tmdb_id='8'")
+            c.commit()
+            for q in (shows, episodes):
+                self.assertEqual(self.labels(self.open(q))[0], 'Replaced 0')
+                self.open(q)
+            self.assertEqual(self.env.built, 6)
+        finally:
+            c.close()
+
     def test_favourites_and_mdblist_dropped_shows_are_dependencies(self):
         self.open()
         c = sqlite3.connect(str(self.env.profile / 'watched.db'))

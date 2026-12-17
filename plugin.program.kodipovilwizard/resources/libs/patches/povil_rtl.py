@@ -24,8 +24,9 @@ reversed, so A (א) ends up on the right. A reversed list offers Kodi no sort
 but its own order: Kodi saves the sort a user picks per list and applies it
 again at every visit, and "by episode" put episode 1 back on the left
 (field report, 29 Oct 2026). A list sorted any other way keeps its order and
-is not marked. Vertical POV season folders use Kodi's numeric episode sort,
-whose primary key is season. Unsorted folders ignore Kodi's direction toggle.
+is not marked. POV season folders in Onyx 2.0.3+ always offer Kodi's numeric
+episode sort, whose primary key is season. The skin enforces descending order
+on horizontal strips. A switch to a list doesn't ask POV for the folder again.
 
 Each item of a home row (the 200 nearest its start) also gets the art
 povil_blur: its picture as Kodi itself shrinks it to 10 pixels wide
@@ -134,6 +135,15 @@ def _view_for(content, addon, query):
         return row[0] if row else ''
     import xbmcgui
     return xbmcgui.Window(10000).getProperty('pov_view.%s' % _pov_view_key(content, query))
+
+
+def _season_strip_ready():
+    import xbmc
+    try:
+        version = xbmc.getInfoLabel('System.AddonVersion(skin.povil.onyx)')
+        return xbmc.getSkinDir() == SKIN and tuple(map(int, version.split('.'))) >= (2, 0, 3)
+    except (AttributeError, ValueError, TypeError):
+        return False
 
 
 def _full_screen_view(content, addon, query):
@@ -337,6 +347,15 @@ def _wrap(xbmcplugin, state):
                              if 'new_page=' not in str(entry[0]) and 'Page&url=' not in str(entry[0])][:int(top.group(1))]
             except Exception:
                 pass                 # never lose a row over its length: the whole list
+        numeric_seasons = (succeeded and items and state['addon'] == 'pov' and state['content'] == 'seasons'
+                           and not state['flagged'] and episode_sort is not None and len(sorts) == 1
+                           and first in own_order and re.search(r'(?:^|[?&])mode=build_season_list(?:&|$)', state['query']))
+        if numeric_seasons:
+            import xbmcgui
+            numeric_seasons = xbmcgui.getCurrentWindowId() == 10025
+            if numeric_seasons and reverse:
+                # A skin that did not update yet cannot keep the strip RTL.
+                numeric_seasons = _season_strip_ready()
         if reverse:
             items.reverse()
             # the shrunk picture for the 200 items nearest the row's start (now its
@@ -345,6 +364,8 @@ def _wrap(xbmcplugin, state):
             for index, (_url, listitem, _folder) in enumerate(items):
                 try:
                     listitem.setProperty('povil_rtl', '1')
+                    if numeric_seasons:
+                        listitem.setProperty('povil_season_order', '1')
                     # the item's place in the add-on's own order (the first is 1): Onyx writes it
                     # beside the picture in a row that ranks its titles
                     listitem.setProperty('povil_rank', str(len(items) - index))
@@ -358,14 +379,10 @@ def _wrap(xbmcplugin, state):
             # Only the list's own (reversed) order: a sort saved for this list
             # (Kodi keeps the one a user picked) then has nothing to re-apply.
             sorts = [(unsorted, (), {})] if unsorted is not None else []
-        elif (succeeded and items and state['addon'] == 'pov' and state['content'] == 'seasons'
-              and not state['flagged'] and episode_sort is not None and len(sorts) == 1
-              and first in own_order and re.search(r'(?:^|[?&])mode=build_season_list(?:&|$)', state['query'])):
-            # POV supplies each season number in the video tag. Keep the items,
-            # art, specials and links intact and let Kodi save direction by folder.
-            import xbmcgui
-            if xbmcgui.getCurrentWindowId() == 10025:
-                sorts = [(episode_sort, (), {})]
+        if numeric_seasons:
+            # The viewer may switch views without another request. Offer a
+            # numeric sort even when POV opened the folder in a horizontal view.
+            sorts = [(episode_sort, (), {})]
         for method, args, kwargs in sorts:
             original['addSortMethod'](handle, method, *args, **kwargs)
         idan_view = reverse and not state['flagged'] and state['addon'] == 'idanplus'

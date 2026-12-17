@@ -592,7 +592,7 @@ class _Item:
 class RtlPatchTests(unittest.TestCase):
     def _run(self, query, skin='skin.povil.onyx', window=10000, view='51', pov=True, umbrella=False, umbrella_db='',
              sort=None, plugin=None, content='movies', keep_module=False, home=None, labels=('', '', ''),
-             pinned=None, argv0='plugin://plugin.video.pov/', builtins=None, thumbs=None):
+             pinned=None, argv0='plugin://plugin.video.pov/', builtins=None, thumbs=None, skin_version=''):
         if plugin is None:
             plugin, calls = _plugin_stub()
         else:
@@ -603,6 +603,7 @@ class RtlPatchTests(unittest.TestCase):
             setProperty=home.__setitem__)
         fake = {'xbmcplugin': plugin,
                 'xbmc': types.SimpleNamespace(getSkinDir=lambda: skin,
+                                              getInfoLabel=lambda label: skin_version,
                                               executebuiltin=(builtins if builtins is not None else []).append),
                 'xbmcgui': types.SimpleNamespace(getCurrentWindowId=lambda: window,
                                                  Window=lambda _id: home_window),
@@ -784,6 +785,23 @@ class RtlPatchTests(unittest.TestCase):
                 self.assertEqual([c for c in calls if c[0] == 'sort'], [('sort', 24)])
                 self.assertIn(('many', ['a', 'b', 'c']), calls)
                 self.assertFalse(any(i.props for i in items))
+
+    def test_switch_from_saved_strip_to_list_keeps_numeric_season_sort(self):
+        for view in ('51', '55'):
+            for version in ('2.0.2', '2.0.3', '2.0.10'):
+                calls, items = self._run('?mode=build_season_list&tmdb_id=456',
+                    content='seasons', window=10025, view=view, sort=40, skin_version=version)
+                enabled = version != '2.0.2'
+                self.assertEqual([v[1] for v in calls if v[0] == 'sort'], [24 if enabled else 40])
+                self.assertIn(('many', ['c', 'b', 'a']), calls)
+                for item in items:
+                    self.assertEqual(item.getProperty('povil_season_order'), '1' if enabled else '')
+            timer = next(t for t in ET.parse(XML / 'Timers.xml').iter('timer')
+                         if t.findtext('name') == 'povil_season_order_' + view)
+            for condition in ('Container.Content(seasons)', 'Container.SortDirection(Ascending)',
+                              'Control.IsVisible(' + view + ')', 'Property(povil_season_order)'):
+                self.assertIn(condition, timer.findtext('start'))
+            self.assertEqual(timer.findtext('onstart'), 'Container.SetSortDirection')
 
     def test_season_sort_keeps_widget_rtl_provider_sorts_and_other_skins(self):
         for opts, expected, reversed_list in (

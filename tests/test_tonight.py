@@ -55,6 +55,31 @@ class Kodi(object):
                           make_item=lambda label, second, picture: (label, second, picture), rng=random.Random(seed))
 
 
+class HomePreview(unittest.TestCase):
+    def test_only_the_owned_home_trailer_allows_entry_during_video(self):
+        import ast
+        from unittest.mock import Mock
+        script = ROOT / 'skin.povil.onyx/scripts/tonight23.py'
+        module = ast.parse(script.read_text(encoding='utf-8-sig'))
+        module.body = [n for n in module.body if isinstance(n, ast.FunctionDef) and n.name == 'can_open']
+        scope = {'xbmc': Mock()}
+        exec(compile(module, str(script), 'exec'), scope)
+        check = scope['can_open']
+        u = Mock()
+        u.vis.return_value = False
+        self.assertTrue(check(u))
+        u.vis.return_value = True
+        player = scope['xbmc'].Player.return_value
+        player.getPlayingFile.return_value = 'movie'
+        u.p.return_value = 'preview'
+        self.assertFalse(check(u))
+        player.getPlayingFile.return_value = 'preview'
+        self.assertTrue(check(u))
+        player.getPlayingFile.side_effect = RuntimeError()
+        self.assertFalse(check(u))
+        player.stop.assert_not_called()
+
+
 class Tonight(unittest.TestCase):
     def setUp(self):
         self.t = load()

@@ -2205,6 +2205,20 @@ PATCH_CONFIG.extend([
      'marker': '# WIZARD_POV_CONTINUE_SHOW_ACTIONS_v1',
      'anchor': '\t\t\tcm.sort(key=lambda k: k[0])', 'action': 'prepend_before',
      'hook': _continue_import + 'pov_continue_watching.append_show_actions(locals(), build_url, run_plugin)\n'},
+    {'id': 'pov_continuation_show_progress', 'name': 'Include resume-only series and local favorites before pagination',
+     'addon_id': 'plugin.video.pov', 'enabled': True,
+     'target_file': 'resources/lib/caches/watched_cache.py',
+     'marker': '# WIZARD_POV_CONTINUE_SHOW_PROGRESS_v1',
+     'anchor': "\telse: original_list = sorted(data, key=itemgetter('last_played'), reverse=True)", 'action': 'append_after',
+     'hook': (_continue_import +
+              "try:\n"
+              "\tmerged = pov_continue_watching.complete_show_list(original_list, watched_info, dropped_info, watched_indicators, get_bookmarks)\n"
+              "\tif merged is not original_list:\n"
+              "\t\tif settings.lists_sort_order('progress') == 0:\n"
+              "\t\t\toriginal_list = sort_for_article(merged, 'title', settings.ignore_articles())\n"
+              "\t\telse: original_list = sorted(merged, key=itemgetter('last_played'), reverse=True)\n"
+              "except Exception:\n"
+              "\tpass  # Keep native history on older providers.\n")},
     {'id': 'pov_continuation_show_sources', 'name': 'Apply explicit exclusions to in-progress show directories',
      'addon_id': 'plugin.video.pov', 'enabled': True,
      'target_file': 'resources/lib/menus/tvshows.py',
