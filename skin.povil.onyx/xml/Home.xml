@@ -48,14 +48,14 @@
 	<onload>ClearProperty(povil.rtl.5054,home)</onload>
 	<onload>ClearProperty(povil.rtl.5055,home)</onload>
 	<onload>ClearProperty(povil.rtl.5056,home)</onload>
-	<onload>ClearProperty(povil.rtl.5061,home)</onload>
-	<onload>ClearProperty(povil.rtl.5062,home)</onload>
-	<onload>ClearProperty(povil.rtl.5063,home)</onload>
-	<onload>ClearProperty(povil.rtl.5064,home)</onload>
-	<onload>ClearProperty(povil.rtl.5065,home)</onload>
-	<onload>ClearProperty(povil.rtl.5066,home)</onload>
-	<onload>ClearProperty(povil.rtl.5067,home)</onload>
-	<onload>ClearProperty(povil.rtl.5068,home)</onload>
+	<onload condition="!Integer.IsGreater(Container(5061).NumItems,0)">ClearProperty(povil.rtl.5061,home)</onload>
+	<onload condition="!Integer.IsGreater(Container(5062).NumItems,0)">ClearProperty(povil.rtl.5062,home)</onload>
+	<onload condition="!Integer.IsGreater(Container(5063).NumItems,0)">ClearProperty(povil.rtl.5063,home)</onload>
+	<onload condition="!Integer.IsGreater(Container(5064).NumItems,0)">ClearProperty(povil.rtl.5064,home)</onload>
+	<onload condition="!Integer.IsGreater(Container(5065).NumItems,0)">ClearProperty(povil.rtl.5065,home)</onload>
+	<onload condition="!Integer.IsGreater(Container(5066).NumItems,0)">ClearProperty(povil.rtl.5066,home)</onload>
+	<onload condition="!Integer.IsGreater(Container(5067).NumItems,0)">ClearProperty(povil.rtl.5067,home)</onload>
+	<onload condition="!Integer.IsGreater(Container(5068).NumItems,0)">ClearProperty(povil.rtl.5068,home)</onload>
 	<onload>ClearProperty(povil.rtl.5071,home)</onload>
 	<onload>ClearProperty(povil.rtl.5072,home)</onload>
 	<onload>ClearProperty(povil.rtl.5081,home)</onload>

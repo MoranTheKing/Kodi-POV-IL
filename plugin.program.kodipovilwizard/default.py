@@ -30,6 +30,9 @@ if __name__ == '__main__':
     if _query.get('mode') == 'favourites_row':
         from resources.libs import favourites_row
         favourites_row.row(_handle)
+    elif _query.get('mode') == 'favourite_series':
+        from resources.libs import favourites_row
+        favourites_row.add_series(_query)
     elif _query.get('mode') == 'favourite_run':
         from resources.libs import favourites_row
         favourites_row.run(_handle, _query)

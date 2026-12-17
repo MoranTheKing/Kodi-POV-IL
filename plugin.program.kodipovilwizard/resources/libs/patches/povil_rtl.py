@@ -173,6 +173,40 @@ def _name_key(listitem, ignore_the=False):
     return [(0, int(part), '') if part.isdecimal() else (1, 0, part) for part in re.split(r'(\d+)', name) if part]
 
 
+def _home_links(items):
+    """Offer the parent folders on POV episodes, including the Next Episode row."""
+    for url, item, _ in items:
+        if not isinstance(url, str) or not url.startswith('plugin://plugin.video.pov/?'):
+            continue
+        ident = re.search(r'[?&]tmdb_id=([1-9][0-9]{0,8})(?:&|$)', url)
+        season = re.search(r'[?&]season=(0|[1-9][0-9]{0,3})(?:&|$)', url)
+        episode = re.search(r'[?&]mode=play_media(?:&|$)', url)
+        if not ident or not season:
+            continue
+        if episode:
+            if not re.search(r'[?&]mediatype=episode(?:&|$)', url):
+                continue
+        elif not re.search(r'[?&]mode=build_episode_list(?:&|$)', url):
+            continue
+        prefix = 'RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=favourite_series&tmdb_id=' + ident[1]
+        links = []
+        if episode:
+            title = 'עונה ' + season[1] if season[1] != '0' else 'פרקים מיוחדים'
+            links.append(('הוספת ' + title + ' למסך הבית', prefix + '&season=' + season[1] + ')'))
+        links.append(('הוספת הסדרה כולה למסך הבית', prefix + ')'))
+        try:
+            # Kodi numbers menu properties from zero for each call. A second
+            # addContextMenuItems would replace POV's options and extras.
+            for slot in range(48):
+                if not item.getProperty('contextmenulabel(%d)' % slot):
+                    for index, (label, command) in enumerate(links, slot):
+                        item.setProperty('contextmenulabel(%d)' % index, label)
+                        item.setProperty('contextmenuaction(%d)' % index, command)
+                    break
+        except (AttributeError, RuntimeError, TypeError):
+            pass
+
+
 def _favourite_folder(items, kind, by_name):
     """Run after snapshot replay, before horizontal RTL. Pinned entries keep their ends."""
     import pov_favorites_order
@@ -456,6 +490,8 @@ def _wrap(xbmcplugin, state):
                              if 'new_page=' not in str(entry[0]) and 'Page&url=' not in str(entry[0])][:int(top.group(1))]
             except Exception:
                 pass                 # never lose a row over its length: the whole list
+        if succeeded and items and state['addon'] == 'pov' and kind in ('episodes', 'seasons'):
+            _home_links(items)
         numeric_seasons = (succeeded and items and state['addon'] == 'pov' and state['content'] == 'seasons'
                            and not state['flagged'] and episode_sort is not None and len(sorts) == 1
                            and first in own_order and re.search(r'(?:^|[?&])mode=build_season_list(?:&|$)', state['query']))
