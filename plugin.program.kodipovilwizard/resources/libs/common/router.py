@@ -102,6 +102,9 @@ class Router:
             # the player's 'subtitles up / down' buttons (Onyx)
             from resources.libs import player_styles
             player_styles.subtitles_position(self.params.get('step'))
+        elif mode == 'pov_favorites_reverse':
+            from resources.libs.patches import pov_favorites_order
+            pov_favorites_order.reverse_folder()
         elif mode == 'pov_favorites_order':
             # POV's own favourites: newest first, or by name (the settings' line, Onyx's favourites tab)
             from resources.libs.patches import pov_favorites_order

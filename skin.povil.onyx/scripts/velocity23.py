@@ -57,3 +57,44 @@ class Governor:
   if self.slow>=3:self.light=True
   if self.fast>=6:self.light=False
   return self.light
+
+
+class LookAhead:
+ """One cached backdrop ahead. Keep disk and image work off the scrolling path."""
+ def __init__(self):
+  self.last=None
+  self.direction=0
+  self.warm=''
+  self.settled=False
+ def step(self,tab,index):
+  old=self.last
+  if old==(tab,index):return
+  self.last=(tab,index)
+  self.direction=index-old[1] if old and old[0]==tab and old[1] and index else 0
+  self.settled=False
+ def candidate(self,low,age):
+  if low or age<.38 or self.settled or self.direction not in (1,-1):return
+  self.settled=True
+  tab,index=self.last
+  future=index+self.direction
+  if 1<=future<=10:return (5011 if tab=='movies' else 5021),10-future
+ def prefetch(self,u,candidate,session):
+  # A hit here means Kodi already has the file, never resolve an external URL.
+  if not candidate or u.p('studio.eco') or not u.vis('Skin.HasSetting(StudioPreview)'):return
+  n,j=candidate
+  if u.count(n)!=10 or not u.vis('Control.HasFocus(%d)'%n):return
+  label=u.prefix(n,j)
+  if u.get(label+'Property(povil_rank)')!=str(10-j):return
+  uri=tmdb_art(u.get(label+'Art(fanart)'))
+  if not uri or uri==self.warm:return
+  import sqlite3
+  try:
+   db=next((u.root/'Database').glob('Textures*.db'))
+   conn=sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=0)
+   try:hit=conn.execute('SELECT cachedurl FROM texture WHERE url=? LIMIT 1',(uri,)).fetchone()
+   finally:conn.close()
+   path=u.thumb(hit[0]) if hit else None
+  except (sqlite3.Error,OSError,StopIteration,ValueError):return
+  if path and u.p('studio.session')==session and not u.p('studio.eco') and u.allowed() and not u.vis('Player.HasVideo') and u.vis('Control.HasFocus(%d)'%n):
+   self.warm=uri
+   u.setp('studio.ahead',path)

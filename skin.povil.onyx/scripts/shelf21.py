@@ -1,7 +1,7 @@
 """Explicitly opened, local-only personal continuation view. No startup hooks or provider requests."""
-import math,re
+import math,re,datetime,json
 import xbmc,xbmcgui
-from studio_core21 import digest,load,rows,seconds,finish,stamp
+from studio_core21 import fit33,width33,digest,load,rows,seconds,finish,stamp
 def pin_key(d):
  # A single pin follows a series between episodes, independent of any account.
  return digest(('series' if d['kind']=='episode' else 'film',d['num']))
@@ -35,6 +35,76 @@ def clear(u):
  if not pins(u):u.note('אין כותרים מוצמדים בפרופיל הזה');return
  if xbmcgui.Dialog().yesno('הסרת הצמדות','להסיר את כל ההצמדות בפרופיל הזה? היסטוריית הצפייה תישמר.'):
   if u.allowed():u.note('ההצמדות הוסרו' if write_pins(u,[])else 'לא ניתן להסיר את ההצמדות')
+def hidden(u):
+ if not u.allowed():return []
+ obj=load(u.store/'hidden32.json',5000)
+ keys=obj.get('keys') if obj.get('version')==1 else []
+ return [k for k in keys if isinstance(k,str) and re.fullmatch('[a-f0-9]{24}',k)][:100] if isinstance(keys,list) else []
+
+def conceal(u,keys):
+ f=u.store/'hidden32.json'
+ if not u.allowed() or f.is_symlink() or f.with_suffix('.tmp').is_symlink() or len(keys)>100:return False
+ return bool(u.save(f,{'version':1,'keys':keys}) and hidden(u)==keys)
+
+def calendar(info,seen,today):
+ """Days, not hours. The provider does not supply an exact local broadcast time."""
+ def date(value):
+  try:return datetime.date.fromisoformat(value)
+  except (ValueError,TypeError):return None
+ def when(day):
+  n=(day-today).days
+  return 'היום' if n==0 else 'מחר' if n==1 else 'בעוד יומיים' if n==2 else 'בעוד %d ימים'%n if 2<n<=14 else 'ב־'+day.strftime('%d.%m.%y')
+ extra=info.get('extra_info') or {}
+ if not isinstance(extra,dict):return {}
+ seasons=info.get('season_data') or []
+ if not isinstance(seasons,list):return {}
+ count=seconds(info.get('total_aired_eps'))
+ prior=max([s for s,e in seen]+[0])
+ result={}
+ if count and 0<len(seen)<=count:
+  result['advance']=('נצפה פרק אחד מתוך %d'%count if len(seen)==1 else 'נצפו %d מתוך %d פרקים ששודרו'%(len(seen),count))
+ events=[]
+ for key in ('next_episode_to_air','last_episode_to_air'):
+  item=extra.get(key)
+  if not isinstance(item,dict):continue
+  s,e=seconds(item.get('season_number')),seconds(item.get('episode_number'))
+  day=date(item.get('air_date'))
+  if not s or not e or not day or (s,e)in seen:continue
+  offset=(day-today).days
+  label='עונה %d'%s if e==1 and s>1 else 'פרק חדש'
+  if key=='next_episode_to_air' and 0<=offset<=365:
+   events.append((day,label+' '+when(day)))
+   result['calendar']='עונה %d   ·   פרק %d   ·   '%(s,e)+day.strftime('%d.%m.%y')
+  if -6<=offset<0 and key=='last_episode_to_air':
+   result['recent']='עלה פרק חדש   ·   '+day.strftime('%d.%m')
+ for season in seasons[:160]:
+  if not isinstance(season,dict):continue
+  day=date(season.get('air_date'));s=seconds(season.get('season_number'))
+  if not day or s<=1 or s<=prior or not seen:continue
+  if 0<=(today-day).days<31:result['recent']='עונה %d עלתה החודש'%s
+  elif 0<(day-today).days<=180:events.append((day,'עונה %d '%s+when(day)))
+ if events:result['next']=min(events)[1]
+ return result
+
+def schedules(base,ids):
+ ids=list(dict.fromkeys(str(v) for v in ids if re.fullmatch('[1-9][0-9]{0,8}',str(v))))[:40]
+ if not ids:return {}
+ placeholders=','.join('?' for v in ids)
+ seen={};output={}
+ for db in ('watched.db','traktcache.db'):
+  query="SELECT media_id,season,episode FROM watched_status WHERE db_type IN ('episode','tvshow') AND season>0 AND episode>0 AND media_id IN ("+placeholders+") LIMIT 16000"
+  for ident,s,e in rows(base/db,query,ids):
+   if seconds(s) and seconds(e):seen.setdefault(str(ident),set()).add((seconds(s),seconds(e)))
+ query="SELECT tmdb_id,meta FROM metadata WHERE db_type='tvshow' AND length(meta)<490000 AND tmdb_id IN ("+placeholders+")"
+ today=datetime.date.today()
+ for num,raw in rows(base/'metacache.db',query,ids):
+  try:info=json.loads(raw)
+  except (TypeError,ValueError,RecursionError,UnicodeError):continue
+  if not isinstance(info,dict)or str(info.get('tmdb_id'))!=str(num)or info.get('adult'):continue
+  from studio_core21 import tmdb_art
+  output[str(num)]=dict(calendar(info,seen.get(str(num),set()),today),art=tmdb_art(info.get('poster')))
+ return output
+
 def progress(db):
  # Query only the active profile. Never save its history, names or playback locations.
  raw=rows(db,"SELECT db_type,media_id,season,episode,curr_time FROM progress WHERE db_type IN ('movie','episode','tvshow') ORDER BY last_played DESC LIMIT 150")
@@ -79,16 +149,32 @@ def tagline(d):
  if d['kind']=='movie':return 'סרט'+('   ·   '+d['year'] if d.get('year')else '')
  return 'עונה %d   ·   פרק %d'%(d['season'],d['episode'])
 class Shelf(xbmcgui.WindowXMLDialog):
- kinds=(('all','הכול'),('ongoing','באמצע צפייה'),('next','הפרק הבא'),('movie','סרטים'),('episode','פרקים'),('pinned','מוצמדים'))
+ kinds=(('all','הכול'),('ongoing','באמצע צפייה'),('next','הפרק הבא'),('movie','סרטים'),('episode','פרקים'),('pinned','מוצמדים'),('hidden','מוסתרים'))
  def setup(self,u,pool):
   self.u=u;self.pool=pool;self.limit=0;self.mode=0;self.pos=0;self.btn=0;self.choice=None
   self.privacy=u.vis('Skin.HasSetting(StudioPrivacy)')
-  self.keys=pins(u);self.refresh()
+  self.keys=pins(u);self.hidden=hidden(u)
+  self.dates={} if self.privacy else schedules(u.pov,[d['num'] for d in pool if d['kind']=='episode'])
+  self.refresh()
  def valid(self):
   u=self.u
   return u.same()and not u.child()and u.vis('Skin.HasSetting(StudioPrivacy)')==self.privacy
+ def filtered(self,kind,limit):
+  visible=[d for d in self.pool if (d['pin']in self.hidden)==(kind=='hidden')]
+  return ranked(visible,self.keys,'all' if kind=='hidden' else kind,limit)
+ def toggle(self):
+  if not self.items or not self.valid() or not self.u.allowed():return
+  cur=self.items[self.pos];key=cur['pin'];old=self.pos
+  keys=[k for k in self.hidden if k!=key] if key in self.hidden else [key]+self.hidden
+  if len(keys)>100:self.u.note('אפשר להסתיר עד 100 כותרים');return
+  if not conceal(self.u,keys):self.u.note('השינוי לא נשמר');return
+  self.hidden=keys
+  self.btn=0;self.refresh()
+  if not self.items and self.mode==len(self.kinds)-1:self.mode=0;self.refresh()
+  if self.items:self.btn=0;self.pos=min(old,len(self.items)-1)
+  self.paint()
  def refresh(self,keep=None):
-  self.items=ranked(self.pool,self.keys,self.kinds[self.mode][0],self.limit)
+  self.items=self.filtered(self.kinds[self.mode][0],self.limit)
   self.pos=next((j for j,d in enumerate(self.items)if media(d)==keep),0)
   if not self.items:self.btn=2 if not self.limit else 3
  def onInit(self):
@@ -98,12 +184,22 @@ class Shelf(xbmcgui.WindowXMLDialog):
   setv=self.setProperty;items=self.items;total=len(items)
   d=items[self.pos]if total else None
   self.base=min(max(0,self.pos-1),max(0,total-4))
+  status=self.dates.get(d['num'],{}) if not self.privacy and d and d['kind']=='episode' and d['pin']not in self.hidden else {}
+  setv('next',status.get('next')or status.get('recent',''))
+  setv('advance',status.get('advance',''))
+  setv('recent',status.get('recent','') if status.get('next')else '')
+  setv('calendar',status.get('calendar','')if not self.privacy else '')
+  setv('hide',('החזרה לרשימה' if d['pin'] in self.hidden else 'הסתרה מכאן') if d else '')
   setv('counter','%02d   /   %02d'%(self.pos+1,total)if d else '')
-  setv('title',title(d)if d else 'אין כותרים בסינון הזה')
+  name=title(d)if d else 'אין כותרים בסינון הזה'
+  compact=d and d['poster'] and not d.get('bg') and d['poster']!='povil/ambient.jpg'
+  long=width33(name)>(995 if compact else 1480)
+  setv('title',name);setv('wide','1' if long else '')
+  setv('headline',fit33(name,1950 if compact else 2930,2) if long else name)
   setv('poster',d['poster']if d and not d.get('bg') and d['poster']!='povil/ambient.jpg' else '')
   setv('bg',d.get('bg','') if d else '')
   setv('meta',tagline(d)if d else 'אפשר לשנות את הסינון או לבחור זמן אחר')
-  setv('detail',d['title']if d and d.get('series')and d['title']!=tagline(d)and not self.privacy else '')
+  setv('detail',fit33(d['title'],2640)if d and d.get('series')and d['title']!=tagline(d)and not self.privacy else '')
   setv('tag','מוצמד'if d and d['pin']in self.keys else '')
   setv('private','פרטי הפרק מוסתרים'if d and self.privacy and d['kind']=='episode'and not d.get('played')else '')
   setv('badge',('הפרק הבא' if d['fresh']else 'באמצע צפייה')if d else 'המשך צפייה')
@@ -113,7 +209,9 @@ class Shelf(xbmcgui.WindowXMLDialog):
   setv('elapsed',('נצפו '+str(d['pct'])+'%') if d and d['pct']else 'טרם התחלתם'if d and d['fresh']else '')
   setv('elapsedclock',stamp(d['spent']) if d and d['spent'] else '')
   setv('duration',stamp(d['duration']) if d and d['duration'] else '')
-  setv('tip','למעלה ולמטה לבחירה    ·    לצדדים לפעולות'if d else 'אישור לשינוי הבחירה')
+  tip='למעלה ולמטה לבחירה   ·   לחיצה ארוכה להסתרה'
+  if self.mode==len(self.kinds)-1:tip='לחיצה ארוכה להחזרה לרשימה'
+  setv('tip',tip if d else 'לשחזור כותר בחרו בסינון ואז במוסתרים')
   setv('summary',self.kinds[self.mode][1]+('    ·    עד %d דקות'%self.limit if self.limit else ''))
   for j in range(4):
    n=self.base+j
@@ -121,7 +219,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
    def put(k,v):setv(k+str(j),v if a else '')
    put('sel','1' if n==self.pos else '')
    if a:
-    put('name',title(a));put('pic',a['poster']);put('pinned','1'if a['pin']in self.keys else '')
+    put('name',fit33(title(a),1400));put('pic',(self.dates.get(a['num'],{}).get('art') if a['kind']=='episode' else '') or a['poster']);put('pinned','1'if a['pin']in self.keys else '')
     put('info',tagline(a)+('   ·   הפרק הבא' if a['fresh']else '   ·   %d%%'%a['pct']if a['pct']else ''))
     put('rest',minutes(a['remain'])+' לסיום' if a['remain']else 'משך לא ידוע')
    else:
@@ -146,12 +244,12 @@ class Shelf(xbmcgui.WindowXMLDialog):
    if not write_pins(u,keys):u.note('לא ניתן לשנות את ההצמדה');return
    self.keys=keys;self.btn=0;self.refresh(media(cur))
   if self.btn==2:
-   labels=[name+'    ·    '+str(len(ranked(self.pool,self.keys,k,self.limit))) for k,name in self.kinds]
+   labels=[name+'    ·    '+str(len(self.filtered(k,self.limit))) for k,name in self.kinds]
    at=xbmcgui.Dialog().select('המשך צפייה',labels,preselect=self.mode)
    if at<0 or at>=len(self.kinds):return
    self.mode=at;self.btn=0;self.refresh()
   elif self.btn==3:
-   pool=ranked(self.pool,self.keys,self.kinds[self.mode][0])
+   pool=self.filtered(self.kinds[self.mode][0],0)
    win=self.u.TimeBoard('OnyxDuration12.xml',u.tr('special://skin/'),'Default','1080i')
    win.setup([dict(a,title=title(a)) for a in pool],self.limit);win.doModal();choice=win.choice;del win
    if choice is None:return
@@ -160,6 +258,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
  def onAction(self,a):
   k=a.getId()
   if k in (9,10,92,216) or not self.valid():self.close();return
+  if k==117:self.toggle();return
   if k==7:self.select();return
   if k in (1,2):self.btn=max(0 if self.items else 2,min(3,self.btn+(1 if k==1 else -1)))
   elif k in (3,4,5,6)and self.items:
@@ -168,6 +267,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
   self.paint()
  def onClick(self,k):
   if not self.valid() or k==4701:self.close();return
+  if k==4710:self.toggle();return
   if 4500<=k<=4503 and (self.items or k>=4502):self.btn=k-4500;self.select()
   elif 4600<=k<=4603 and self.base+k-4600<len(self.items):
    self.pos=self.base+k-4600;self.btn=0;self.paint()

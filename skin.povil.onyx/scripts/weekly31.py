@@ -199,13 +199,35 @@ def show(u, kind, target):
         else:
             u.note('דירוג הבילד נטען, נסו שוב בעוד רגע')
         return
-    now = int(time.time())
-    top = load(u.root / 'addon_data/plugin.program.kodipovilwizard/community_top.json', 32000)
-    current = data.snapshot(top, source, load(u.store / 'charts.json', 2800), now)
-    items = listing(u, slot, kind, current) if current and not u.vis('Container(%d).IsUpdating' % slot) else []
-    if not items or (target and target not in current['ids']):
-        if valid():
-            u.note('דירוג הבילד מתעדכן, נסו שוב בעוד רגע')
+    # A context menu can return while POV refreshes the home container.
+    # Retry only a verified chart, without sending another network request.
+    deadline = time.monotonic() + 1.25
+    top_path = u.root / 'addon_data/plugin.program.kodipovilwizard/community_top.json'
+    history = load(u.store / 'charts.json', 2800)
+    previous_stamp = None
+    current = {}
+    while valid():
+        now = int(time.time())
+        busy = u.vis('Container(%d).IsUpdating' % slot)
+        if not busy:
+            try:
+                stat = top_path.stat()
+                stamp = stat.st_mtime_ns, stat.st_size
+            except OSError:
+                stamp = None
+            if stamp is None or stamp != previous_stamp:
+                current = data.snapshot(load(top_path, 32000), source, history, now) if stamp else {}
+                previous_stamp = stamp if current else None
+        if current and (not target or target in current['ids']) and not busy:
+            items = listing(u, slot, kind, current)
+            if items and not u.vis('Container(%d).IsUpdating' % slot):
+                break
+        if time.monotonic() >= deadline:
+            u.note('הדירוג השתנה, אפשר לפתוח אותו שוב מהכרזה')
+            return
+        if u.mon.waitForAbort(.085):
+            return
+    else:
         return
     session = u.p('povil.community.session') or str(now)
     path = u.store / ('weekly-' + source + '.json')

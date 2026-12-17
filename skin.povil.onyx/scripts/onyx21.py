@@ -238,7 +238,7 @@ def watch():
  if not same():return
  key=digest(str(who)+str(time.monotonic()))
  setp('studio.session',key)
- for k in ('preview','remain','eta','rank','tint','hint','due','next','color'):
+ for k in ('air32','ahead','preview','remain','eta','rank','tint','hint','due','next','color'):
   home.clearProperty('studio.'+k)
  weak=auto()and not vis('Skin.HasSetting(StudioForceFull)')
  fixed=weak or vis('Skin.HasSetting(Onyx2LowMotion)')
@@ -262,8 +262,12 @@ def watch():
  if p('povil.tab')in ('','movies'):restore(low,key)
  helper=context23()
  preview23=vis('Skin.HasSetting(StudioPreview)') and p('povil.tab')in ('','movies','tv')
+ restored=set()
+ ahead=velocity23.LookAhead()
  if preview23:
-  for tab23 in ('movies','tv'):velocity23.restore(helper,tab23,key)
+  first_tab=p('povil.tab') or 'movies'
+  velocity23.restore(helper,first_tab,key)
+  restored.add(first_tab)
  attempts={};tick23=0;next23=0
  last='';prev='';cache={};begin=time.monotonic();stable=begin
  pending=vis('Skin.HasSetting(StudioPreview)');nexttry=begin+1.2;tries=0
@@ -274,6 +278,9 @@ def watch():
   if not vis('Window.IsActive(home) + !Player.HasVideo') or child():break
   now=time.monotonic()
   if now-begin>30:break
+  if vis('System.HasActiveModalDialog'):
+   if key==p('studio.session'):home.clearProperty('studio.ahead')
+   break
   if now-ping>.76:
    if not same():break
    if p('studio.ping'):
@@ -290,7 +297,9 @@ def watch():
     setp('studio.eco','1' if low else '')
     setp('studio.throttle','1' if low else '')
     if low:
-     home.clearProperty('studio.color');setp('studio.tint',gold)
+     home.clearProperty('studio.ahead');home.clearProperty('studio.color');setp('studio.tint',gold)
+  if preview23 and tab in velocity23.ROWS and tab not in restored:
+   velocity23.restore(helper,tab,key);restored.add(tab)
   if preview23 and tab in velocity23.ROWS and now>=next23 and now-stable>.73 and attempts.get(tab,0)<2:
    next23=now+.62
    if count(velocity23.ROWS[tab])>4:
@@ -313,10 +322,15 @@ def watch():
   token=(tab,label,get(label+'FolderPath') if tab=='continue' else marker or get(label+'Label'))
   if token!=prev:
    stable=now;prev=token;last=''
+   if preview23 and not low and tab in ('movies','tv'):
+    ahead.step(tab,seconds(get(label+'Property(povil_rank)')))
+   if p('studio.ahead'):home.clearProperty('studio.ahead')
    if dirty:
-    for k in ('remain','eta','color'):home.clearProperty('studio.'+k)
+    for k in ('air32','remain','eta','color'):home.clearProperty('studio.'+k)
     setp('studio.tint',gold);dirty=False
    continue
+  if preview23 and not low and tab in ('movies','tv') and not pending and now-stable>.38 and not vis('System.HasActiveModalDialog'):
+   ahead.prefetch(helper,ahead.candidate(low,now-stable),key)
   if token==last:
    if now-stable>1.86 and not p('studio.preview')and not pending:break
    continue
@@ -337,6 +351,17 @@ def watch():
   remaining=d['duration']
   if tab=='continue':
    apply_catalog([d],pov/'metacache.db');duration=remaining=d['duration']
+   if d['kind']=='episode' and not vis('Skin.HasSetting(StudioPrivacy)'):
+    import shelf21
+    if 'dates'not in cache:
+     ids=[d['num']]
+     for cid in (5101,5102):
+      for j in range(min(12,count(cid))):
+       ids.append(get(prefix(cid,j)+'UniqueID(tmdb)'))
+     cache['dates']=shelf21.schedules(pov,ids)
+    entry=cache['dates'].get(d['num'],{})
+    event=entry.get('recent')or entry.get('next')
+    if event and shelf21.pin_key(d)not in shelf21.hidden(helper) and active()==label and get(label+'FolderPath')==token[2] and allowed():setp('studio.air32',event)
    if d['kind']=='movie':
     r=rows(pov/'watched.db',"SELECT curr_time FROM progress WHERE db_type='movie' AND media_id=? LIMIT 1",(d['num'],))
     if r and seconds(r[0][0]):remaining-=seconds(r[0][0])
@@ -355,7 +380,7 @@ def watch():
     setp('studio.tint',cache[uri]);setp('studio.color','1')
  if not mon.abortRequested() and key==p('studio.session'):
   if observed:setp('studio.asked',observed);setp('studio.tab',seen_tab)
-  for k in ('ping','preview','backdrop','logo','weekly','session'):home.clearProperty('studio.'+k)
+  for k in ('ahead','ping','preview','backdrop','logo','weekly','session'):home.clearProperty('studio.'+k)
   for j in range(5):home.clearProperty('studio.last'+str(j))
 
 
@@ -1063,6 +1088,9 @@ def main(args):
   season23.perform(context23(),action=='continue23')
  elif action=='cast':run_cast()
  elif action=='evening':evening()
+ elif action=='align32' and allowed():
+  import sync32
+  sync32.open_panel(context23())
  elif action=='replay':rewind()
  elif action in ('movie','tvshow','continue'):
   run_desk(action,'continue'if action=='continue'else ('related' if 'related'in args else 'taste'))

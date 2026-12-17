@@ -7301,7 +7301,7 @@
 				<onleft condition="Player.SeekEnabled">7002</onleft>
 				<onleft>7012</onleft>
 				<onright>noop</onright>
-				<onup>noop</onup><ondown condition="Player.SeekEnabled">7001</ondown><ondown>noop</ondown>
+				<onup condition="Control.HasFocus(7023) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)">RunScript(special://skin/scripts/onyx21.py,align32)</onup><onup>noop</onup><ondown condition="Player.SeekEnabled">7001</ondown><ondown>noop</ondown>
 				<control type="image" id="7094"><width>10</width><height>124</height><texture/></control>
 				<control type="button" id="7024">
 					<width>84</width><height>84</height><top>20</top>
@@ -7414,7 +7414,7 @@
 				<onright condition="Control.IsVisible(7126)">7126</onright>
 				<onright condition="Control.IsVisible(7120)">7120</onright>
 				<onright>7121</onright>
-				<onup>noop</onup><ondown>noop</ondown>
+				<onup condition="Control.HasFocus(7111) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)">RunScript(special://skin/scripts/onyx21.py,align32)</onup><onup>noop</onup><ondown>noop</ondown>
 				<control type="image" id="7130"><width>10</width><height>100</height><texture/></control>
 				<control type="button" id="7110">
 					<width>84</width><height>84</height><top>8</top>
@@ -7580,7 +7580,7 @@
 			<control type="grouplist" id="7141"><left>70</left><top>940</top><width>1060</width><height>80</height><orientation>horizontal</orientation><align>left</align><itemgap>10</itemgap><usecontrolcoords>true</usecontrolcoords>
 				<onleft>noop</onleft>
 				<onright>noop</onright>
-				<onup>noop</onup><ondown>noop</ondown>
+				<onup condition="Control.HasFocus(7158) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)">RunScript(special://skin/scripts/onyx21.py,align32)</onup><onup>noop</onup><ondown>noop</ondown>
 				<control type="image" id="7170"><width>10</width><height>80</height><texture/></control>
 				<control type="button" id="7150">
 					<width>64</width><height>64</height><top>8</top>
@@ -7820,7 +7820,7 @@
 				<onright condition="Control.IsVisible(7210)">7210</onright>
 				<onright condition="Control.IsVisible(7211)">7211</onright>
 				<onright>7212</onright>
-				<onup>noop</onup><ondown>noop</ondown>
+				<onup condition="Control.HasFocus(7197) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)">RunScript(special://skin/scripts/onyx21.py,align32)</onup><onup>noop</onup><ondown>noop</ondown>
 				<control type="image" id="7230"><width>10</width><height>84</height><texture/></control>
 				<control type="button" id="7190">
 					<width>68</width><height>68</height><top>8</top>
@@ -8029,7 +8029,7 @@
 			<control type="image"><left>62</left><top>856</top><width>1796</width><height>126</height><texture border="29,29,29,29">povil/studio/glass.png</texture></control><control type="grouplist" id="7241"><left>90</left><top>870</top><width>1740</width><height>96</height><orientation>horizontal</orientation><align>center</align><itemgap>20</itemgap><usecontrolcoords>true</usecontrolcoords>
 				<onleft>noop</onleft>
 				<onright>noop</onright>
-				<onup>noop</onup><ondown>noop</ondown>
+				<onup condition="Control.HasFocus(7254) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)">RunScript(special://skin/scripts/onyx21.py,align32)</onup><onup>noop</onup><ondown>noop</ondown>
 				<control type="button" id="7250"><width>auto</width><height>80</height><top>8</top><font>povil_meta_bold</font>
 					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>34</textoffsetx>
 					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
