@@ -288,6 +288,9 @@ class Shelf(xbmcgui.WindowXMLDialog):
   else:return
   self.paint()
  def onClick(self,k):
+  if getattr(self,'_drag44',None) and self._drag44.active:return
+  if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+      if __import__('time').monotonic()<self._guard44:return
   if not self.valid() or k==4701:self.close();return
   if k==4710:self.toggle();return
   if 4500<=k<=4504 and (self.items or k>=4502):self.btn=k-4500;self.select()

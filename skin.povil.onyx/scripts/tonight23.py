@@ -174,7 +174,9 @@ class Feed:
    for d in merged:d['own']=own.get(key(d))
    if not failed:self.current=(source,merged,more)
   if self.profile is None:self.profile=history(u.pov)
-  if self.subcache is None:self.subcache=load(u.subs/'he_avail_cache.json',10000000)
+  if self.subcache is None or hebrew:
+   import evidence43
+   self.subcache=evidence43.info(u)
   if not valid():raise InterruptedError
   results=list(merged)
   # The strict Hebrew filter may also use known candidates from the profile
@@ -183,6 +185,7 @@ class Feed:
    if self.pool is None:self.pool=read(u.pov/'metacache.db')
    results.extend(self.pool)
   if page>1 and failed:more=False
+  if hebrew:self.subcache=evidence43.mapped(u,results)
   ranked=rank(results,kind,mode,limit,minimum,hebrew,self.subcache,self.profile,prefs(u)if personal else {},personal)
   from badges23 import select
   candidates=select(u,ranked,self.memo,minimum,combined,valid)
@@ -246,7 +249,9 @@ class Tonight(Discover):
     self.setProperty(name,value)
     self.painted[name]=value
   cur=self.items[self.idx]if self.items else {}
-  self.start=min(max(0,self.idx-2),max(0,len(self.items)-5))
+  anchor=getattr(self,'_anchor44',None)
+  if anchor and self.idx!=anchor[0]:self._anchor44=anchor=None
+  self.start=min(max(0,anchor[1] if anchor else self.idx-2),max(0,len(self.items)-5))
   series=self.kind=='tvshow'
   caps=[MOODS[self.mode][0]if self.mode else 'מצב הרוח',minutes_label(LENGTHS[self.limit],series),grade_label(FILTERS[self.grade]),'רק עם עברית'if self.hebrew else 'כתוביות','לפי הטעם שלי'if self.personal else 'התאמה אישית','אפשרויות']
   for j,cap in enumerate(caps):
@@ -413,14 +418,21 @@ class Tonight(Discover):
     self.liked={}
    self.personal=v==1;self.u.call('Skin.SetBool(StudioTaste)'if self.personal else'Skin.Reset(StudioTaste)')
   else:
-   options=([t for t,_ in MOODS],['ללא מגבלה']+[minutes_label(x,self.kind=='tvshow')for x in LENGTHS[1:]],[grade_label(x)for x in FILTERS],['כל הכותרים','נמצאה עברית לפרק הראשון'if self.kind=='tvshow'else'נמצאו כתוביות או עברית מובנית'])
-   labels=['מה מתחשק לראות?','כמה זמן יש לצפייה?','דירוג מינימלי  ·  ממוצע או TMDB','לפי מידע שמור על כתוביות']
+   options=([t for t,_ in MOODS],['ללא מגבלה']+[minutes_label(x,self.kind=='tvshow')for x in LENGTHS[1:]],[grade_label(x)for x in FILTERS],['כל הכותרים','נמצאה עברית לפרק הראשון'if self.kind=='tvshow'else'נמצאו כתוביות או עברית מובנית','בדיקת עברית לכותרים נוספים'])
+   labels=['מה מתחשק לראות?','כמה זמן יש לצפייה?','דירוג מינימלי  ·  ממוצע או TMDB','זמינות עברית']
    v=xbmcgui.Dialog().select(labels[n],options[n],preselect=(self.mode,self.limit,self.grade,int(self.hebrew))[n])
    if not 0<=v<len(options[n])or not self.valid():return
    if n==0:self.mode=v
    elif n==1:self.limit=v
    elif n==2:self.grade=v
-   else:self.hebrew=bool(v)
+   else:
+    if v==2:
+     import board43
+     page_items=self.feed.current[1] if self.feed.current else []
+     visible=self.items[self.idx:]+self.items[:self.idx]
+     board43.show(self.u,0,'',[0],visible+list(page_items))
+     if not self.valid():return
+    self.hebrew=bool(v)
   self.page=1;self.nav='top';self.reload(0 if n==2 else .12)
  def choose(self):
   if not self.items or self.pending or not self.u.allowed():return
@@ -476,6 +488,9 @@ class Tonight(Discover):
     self.idx=max(0,min(len(self.items)-1,self.idx+{1:1,2:-1,5:-5,6:5}[k]))
    self.paint()
  def onClick(self,k):
+  if getattr(self,'_drag44',None) and self._drag44.active:return
+  if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+      if __import__('time').monotonic()<self._guard44:return
   with self.lock:
    if not self.valid()or k==4701:self.leave();return
    if self.compare:

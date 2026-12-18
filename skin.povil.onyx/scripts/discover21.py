@@ -100,7 +100,9 @@ class Discover(xbmcgui.WindowXMLDialog):
   if not self.valid():return
   s=self.setProperty
   cur=self.items[self.idx]if self.items else None
-  self.start=min(max(0,self.idx-2),max(0,len(self.items)-5))
+  anchor=getattr(self,'_anchor44',None)
+  if anchor and self.idx!=anchor[0]:self._anchor44=anchor=None
+  self.start=min(max(0,anchor[1] if anchor else self.idx-2),max(0,len(self.items)-5))
   s('heading','עוד בסגנון של '+self.origin['title'] if self.origin else 'מה מתחשק לראות?')
   s('count','%02d   /   %02d'%(self.idx+1,len(self.items)) if cur else '')
   s('type',(KINDS[self.kind][0] if self.kind else 'סינון')+'   ·   '+(str(self.year) if self.year else 'כל השנים'))
@@ -213,6 +215,9 @@ class Discover(xbmcgui.WindowXMLDialog):
     self.idx=max(0,min(len(self.items)-1,self.idx+{1:1,2:-1,5:-5,6:5}[k]))
    self.paint()
  def onClick(self,k):
+  if getattr(self,'_drag44',None) and self._drag44.active:return
+  if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+      if __import__('time').monotonic()<self._guard44:return
   with self.lock:
    if not self.valid()or k==4701:self.leave();return
    if k==4702:self.picker();return

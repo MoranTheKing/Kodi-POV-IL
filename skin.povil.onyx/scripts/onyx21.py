@@ -115,7 +115,8 @@ def active():
 def catalog(kind):
  result=[];seen=set()
  ids={'movie':(5011,5012,5013,5014,5015,5016,5017,5018),'tvshow':(5021,5022,5023,5024,5025,5026),'continue':(5102,5103,5101)}[kind]
- he=load(subs/'he_avail_cache.json',10000000) if kind!='tvshow' else {}
+ import evidence43
+ he=evidence43.info(context23())
  for n in ids:
   if not same() or child():return []
   for j in reversed(range(count(n))):
@@ -127,7 +128,7 @@ def catalog(kind):
     d['title']='עונה %d  ·  פרק %d'%(d['season'],d['episode']);d['bg']='';d['poster']=get(prefix(n,j)+'Art(tvshow.poster)') or 'povil/ambient.jpg'
    key=d['kind'],d['num'],d['season'],d['episode']
    seen.add(key)
-   d['he']=availability(he,d['num'],d['season'],d['episode']) if d['kind']!='tvshow' else ''
+   d['he']=availability(he,d['num'],d['season'],d['episode']) if d['kind']!='tvshow' else evidence43.tv_label(he,d['num'])
    d['nextup']=n==5101 and d['kind']=='episode'
    d['elapsed']=d['duration']*min(100,d['pct'])//100
    result.append(d)
@@ -136,6 +137,10 @@ def catalog(kind):
 def open_item(d):
  if not allowed():return
  if not re.fullmatch('[0-9]{1,10}',d['num']):return
+ if d['kind'] in ('movie','tvshow') and vis('System.AddonIsEnabled(plugin.video.umbrella)'):
+  import engine43
+  u=context23()
+  if engine43.preferred(u)=='Umbrella':return engine43.launch(u,d,'Umbrella')
  base='plugin://plugin.video.pov/?mode='
  if d['kind']=='tvshow':
   call('ActivateWindow(Videos,"'+base+'build_season_list&tmdb_id='+d['num']+'",return)')
@@ -485,6 +490,9 @@ class TimeBoard(xbmcgui.WindowXMLDialog):
    self.index=(self.index+{1:1,2:-1,3:-1,4:1,5:-3,6:3}[k])%len(SLOTS)
    self.paint()
  def onClick(self,k):
+  if getattr(self,'_drag44',None) and self._drag44.active:return
+  if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+      if __import__('time').monotonic()<self._guard44:return
   if k==4550:self.close()
   elif 4500<=k<=4507:self.index=k-4500;self.pick()
 
@@ -553,7 +561,7 @@ class Desk(xbmcgui.WindowXMLDialog):
   setv('why',why)
   setv('he',current.get('he','')if mode!='he'else '')
   opts=[('taste','בשבילי'),('time','עד %d דק׳'%self.limit if self.limit else 'זמן פנוי'),('pair','ערב זוגי'),('he','עברית'),('channel','הערוץ שלי')]
-  if self.kind=='tvshow':opts=[('taste','בשבילי'),('genre',self.bygenre or 'סוגה'),('pair','ערב זוגי')]
+  if self.kind=='tvshow':opts=[('taste','בשבילי'),('genre',self.bygenre or 'סוגה'),('pair','ערב זוגי'),('he','עברית')]
   if self.kind=='continue':opts=[('time','עד %d דק׳'%self.limit if self.limit else 'זמן פנוי'),('genre',self.bygenre or 'סוגה')]
   if mode=='channel':action='תכנון הערב';opts[0]=('taste','בשבילי');opts[1]=('genre',self.bygenre or 'סוגה')
   if mode=='pair':
@@ -582,6 +590,15 @@ class Desk(xbmcgui.WindowXMLDialog):
    setv('img%d'%j,it.get('poster',''));setv('cap%d'%j,it.get('title',''))
    setv('check%d'%j,'1'if it and it['num'] in self.pair else '')
  def choose(self,kind):
+  if kind=='he':
+   import board43,evidence43
+   u=context23()
+   board43.show(u,0,'',[0])
+   if not allowed():self.close();return
+   info=evidence43.mapped(u,self.source)
+   for item in self.source:item['he']=evidence43.inspect(info,item)
+   self.paint()
+   return
   if kind=='time':
    pool=picks(self.source,self.profile,0,self.mode,self.seed if self.mode=='related'else None)
    if self.bygenre:pool=[d for d in pool if self.bygenre in d['genres']]
@@ -657,6 +674,9 @@ class Desk(xbmcgui.WindowXMLDialog):
   else:return
   self.paint()
  def onClick(self,k):
+  if getattr(self,'_drag44',None) and self._drag44.active:return
+  if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+      if __import__('time').monotonic()<self._guard44:return
   if child() or not same():self.close();return
   if self.gate:
    if k==4702:self.select()
@@ -764,6 +784,9 @@ class Program(xbmcgui.WindowXMLDialog):
   else:return
   self.paint()
  def onClick(self,k):
+  if getattr(self,'_drag44',None) and self._drag44.active:return
+  if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+      if __import__('time').monotonic()<self._guard44:return
   if k==4550 or child()or not same():self.close();return
   if 4500<=k<=4503:self.focus=k-4500;self.select()
   elif 4600<=k<4600+len(self.items):
@@ -890,6 +913,9 @@ class Transcript(xbmcgui.WindowXMLDialog):
   else:return
   self.paint()
  def onClick(self,k):
+  if getattr(self,'_drag44',None) and self._drag44.active:return
+  if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+      if __import__('time').monotonic()<self._guard44:return
   if k==4550:self.close()
   elif 4500<=k<=4505 and self.base+k-4500<len(self.choices):
    self.selected=self.base+k-4500;self.close()
@@ -983,6 +1009,9 @@ class Recap(xbmcgui.WindowXMLDialog):
   else:return
   self.paint()
  def onClick(self,k):
+  if getattr(self,'_drag44',None) and self._drag44.active:return
+  if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+      if __import__('time').monotonic()<self._guard44:return
   if k==4550:self.close()
   elif k==4551:self.drop()
   elif 4500<=k<4500+len(self.entries):self.pos=k-4500;self.erase=False;self.paint()
@@ -1109,6 +1138,9 @@ class Credits(xbmcgui.WindowXMLDialog):
   else:return
   self.paint()
  def onClick(self,k):
+  if getattr(self,'_drag44',None) and self._drag44.active:return
+  if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+      if __import__('time').monotonic()<self._guard44:return
   if not same() or child() or k==4550:self.close();return
   if k==4551:self.result=self.people[self.i]['name'];self.close();return
   if 4500<=k<4500+min(5,len(self.people)):
@@ -1147,6 +1179,12 @@ def main(args):
  if not same() or not args:return
  action=args[0]
  if action=='watch':watch()
+ elif action=='sample43' and allowed():
+  import engine43
+  engine43.sample(context23())
+ elif action=='board43' and allowed():
+  import board43
+  board43.show(context23(),{'binge':1,'wait':2}.get(args[1],0) if len(args)>1 else 0)
  elif action=='forget' and allowed():
   if not notebook():note('אין תזכורות שמורות בפרופיל הזה');return
   if xbmcgui.Dialog().yesno('מחיקת תזכורות','למחוק את כל תזכורות הפרקים בפרופיל הזה?')and allowed():

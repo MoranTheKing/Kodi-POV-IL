@@ -1582,6 +1582,8 @@ def watch(data=None, stay=None):
     SCREEN = 'Window.IsActive(home) | Window.IsActive(videos)'
 
     def wanted_now(key):
+        if home.getProperty('studio.zap43')==key and home.getProperty(ASK)==key:
+            return enabled() and xbmc.getCondVisibility('Window.IsActive(home) + System.HasActiveModalDialog') and not xbmc.getCondVisibility('Skin.HasSetting(POVILChild)')
         # (Kodi's busy dialog may still be closing: what is read of the home under it is not the home's)
         for _ in range(10):
             if not xbmc.getCondVisibility(BUSY) or listener.waitForAbort(0.1):
