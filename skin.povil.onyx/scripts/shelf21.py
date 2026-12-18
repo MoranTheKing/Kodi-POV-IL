@@ -1,4 +1,5 @@
 """Explicitly opened, local-only personal continuation view. No startup hooks or provider requests."""
+from studio_core21 import nav_key, vertical_key
 import math,re,datetime,json
 import xbmc,xbmcgui
 from studio_core21 import fit33,width33,digest,load,rows,seconds,finish,stamp
@@ -256,7 +257,9 @@ class Shelf(xbmcgui.WindowXMLDialog):
    self.limit=choice;self.btn=0;self.refresh()
   self.paint()
  def onAction(self,a):
-  k=a.getId()
+  k,touch=nav_key(self,a)
+  if not k:return
+  if touch is not None and 200<=touch<=850:k=vertical_key(k,touch)
   if k in (9,10,92,216) or not self.valid():self.close();return
   if k==117:self.toggle();return
   if k==7:self.select();return

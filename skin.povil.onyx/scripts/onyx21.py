@@ -427,7 +427,9 @@ class TimeBoard(xbmcgui.WindowXMLDialog):
    self.paint();return
   self.choice=t;self.close()
  def onAction(self,a):
-  k=a.getId()
+  k,touch=nav_key(self,a)
+  if not k:return
+  k=vertical_key(k,touch)
   if k in (9,10,92,216) or not same()or child():self.close();return
   if k==7:self.pick();return
   if k in (1,2,3,4,5,6):
@@ -579,7 +581,11 @@ class Desk(xbmcgui.WindowXMLDialog):
    self.paint();return
   self.result=self.items[self.slot:]+self.items[:self.slot]if self.mode=='channel'else [d];self.close()
  def onAction(self,a):
-  key=a.getId()
+  key,touch=nav_key(self,a)
+  if not key:return
+  if touch is not None and key in (1,2):
+   if 150<=touch<290 and not self.focus and not self.winner:self.focus=1
+   elif touch>=550 or self.winner:self.focus=0
   if key in (9,10,92,216) or not same()or child():self.close();return
   if key==7:self.select();return
   if self.gate:return
@@ -670,7 +676,13 @@ class Program(xbmcgui.WindowXMLDialog):
   else:self.pool=list(self.orig);self.limit=0;self.filter=0
   self.refresh();self.paint()
  def onAction(self,a):
-  k=a.getId()
+  k,touch=nav_key(self,a)
+  if not k:return
+  if touch is not None and k in (1,2):
+   if 130<=touch<255 and self.focus<0:self.focus=0
+   elif self.focus<0 or (touch>=255 and self.items):
+    if self.focus>=0:self.focus=-1
+    k=vertical_key(k,touch)
   if k in (9,10,92,216)or child()or not same():self.close();return
   if k==7:self.select();return
   if self.focus>=0:
@@ -803,7 +815,9 @@ class Transcript(xbmcgui.WindowXMLDialog):
   self.setProperty('current',stamp(self.choices[self.index][0])if self.choices[self.index][0]!=None else 'ONYX')
   self.setProperty('foot',self.footer)
  def onAction(self,a):
-  k=a.getId()
+  k,touch=nav_key(self,a)
+  if not k:return
+  k=vertical_key(k,touch)
   if k in (9,10,92,216)or not same()or child():self.close();return
   if k==7:self.selected=self.index;self.close();return
   if k in (3,4,5,6):self.index=(self.index+{3:-1,4:1,5:-5,6:5}[k])%len(self.choices)
@@ -890,7 +904,9 @@ class Recap(xbmcgui.WindowXMLDialog):
   if not forget(record):note('לא ניתן למחוק את התזכורת');return
   self.entries=journal(self.key);self.erase=False;self.paint()
  def onAction(self,a):
-  k=a.getId()
+  k,touch=nav_key(self,a)
+  if not k:return
+  k=vertical_key(k,touch)
   if k in (9,10,92,216) or not same()or child():self.close();return
   if k==7:
    if self.erase:self.drop()
@@ -1005,7 +1021,11 @@ class Credits(xbmcgui.WindowXMLDialog):
    put('initial'+str(n),b['name'][0] if b else '')
    put('work'+str(n),clean(d['title'])if d else '');put('art'+str(n),d['poster']if d else '')
  def onAction(self,a):
-  k=a.getId()
+  k,touch=nav_key(self,a)
+  if not k:return
+  if touch is not None and k in (1,2):
+   if 195<=touch<580:self.focus='actors'
+   elif touch>=660 and self.works:self.focus='works'
   if k in (9,10,92,216) or not same() or child():self.close();return
   if k in (1,2,5,6):
    step={1:1,2:-1,5:-5,6:5}[k]

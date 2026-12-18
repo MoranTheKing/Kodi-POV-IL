@@ -1,4 +1,5 @@
 """Weekly charts for Onyx. Use the existing home row and profile, with no provider requests."""
+from studio_core21 import nav_key
 import re
 import time
 
@@ -147,7 +148,14 @@ class Weekly(xbmcgui.WindowXMLDialog):
             self.close()
 
     def onAction(self, a):
-        key = a.getId()
+        key, touch = nav_key(self, a)
+        if not key:
+            return
+        if touch is not None and key in (1, 2):
+            if 115 <= touch <= 250 and self.button is None:
+                self.button = self.page
+            elif touch >= 590 and self.items:
+                self.button = None
         if key in (9, 10, 92, 216, 247) or not self.u.allowed():
             self.close()
         elif key == 7:

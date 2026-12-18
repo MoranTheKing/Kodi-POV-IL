@@ -1,4 +1,5 @@
 """Catalog browser, loaded only on a user action. Reuses the local screen and player."""
+from studio_core21 import nav_key
 import threading,time,re
 import xbmc,xbmcgui
 from catalog22 import Catalog,provider,merge,arrange,today,text,key
@@ -172,7 +173,7 @@ class Discover(xbmcgui.WindowXMLDialog):
    if self.valid()and self.u.allowed():self.result=item
    self.leave()
  def onAction(self,a):
-  k=a.getId()
+  k,touch=nav_key(self,a)
   if k not in (1,2,3,4,5,6,7,9,10,92,216):return
   with self.lock:
    if not self.valid():self.leave();return
@@ -184,6 +185,11 @@ class Discover(xbmcgui.WindowXMLDialog):
     if self.nav=='top':self.picker()
     else:self.choose()
     return
+   if touch is not None:
+    if k==4 and self.nav=='row':return
+    if k in (1,2):
+     if 80<=touch<220:self.nav='top'
+     elif touch>=500 and self.items:self.nav='row'
    if k==3:self.nav='top'
    elif k==4:
     if self.pending:self.nav='row';self.paint();return

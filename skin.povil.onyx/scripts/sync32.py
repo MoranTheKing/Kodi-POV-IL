@@ -1,4 +1,5 @@
 """Guided alignment for a single verified Hebrew track. Only explicit saves change local suggestions."""
+from studio_core21 import nav_key, vertical_key
 import hashlib
 import json
 import math
@@ -209,7 +210,14 @@ class Align(xbmcgui.WindowXMLDialog):
             return
         self.busy=True
         try:
-            k=a.getId()
+            k,touch=nav_key(self,a)
+            if touch is not None:
+                if self.phase=='browse':
+                    k=vertical_key(k,touch)
+                elif self.phase=='check' and k in (1,2):
+                    k=3-k
+                else:
+                    return
             if k in (9,10,92,216,247):
                 self.finish()
             elif k in (1,2,3,4,7):
