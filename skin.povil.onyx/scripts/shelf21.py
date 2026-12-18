@@ -200,7 +200,13 @@ class Shelf(xbmcgui.WindowXMLDialog):
   setv('poster',d['poster']if d and not d.get('bg') and d['poster']!='povil/ambient.jpg' else '')
   setv('bg',d.get('bg','') if d else '')
   setv('meta',tagline(d)if d else 'אפשר לשנות את הסינון או לבחור זמן אחר')
-  setv('detail',fit33(d['title'],2640)if d and d.get('series')and d['title']!=tagline(d)and not self.privacy else '')
+  detail=''
+  if d and d.get('series')and not self.privacy:
+   detail=re.sub(r'^\s*\d{1,2}[-./]\d{1,2}[-./]\d{4}\s*[-:·]*\s*','',d['title'])
+   if detail.startswith(d['series']):detail=detail[len(d['series']):].lstrip(' ·-–:')
+   detail=re.sub(r'^\s*\d{1,3}x\d{1,4}\s*[-:·]*\s*','',detail,flags=re.I)
+   if detail==tagline(d):detail=''
+  setv('detail',fit33(detail,2640))
   setv('tag','מוצמד'if d and d['pin']in self.keys else '')
   setv('private','פרטי הפרק מוסתרים'if d and self.privacy and d['kind']=='episode'and not d.get('played')else '')
   setv('badge',('הפרק הבא' if d['fresh']else 'באמצע צפייה')if d else 'המשך צפייה')
@@ -225,7 +231,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
     put('rest',minutes(a['remain'])+' לסיום' if a['remain']else 'משך לא ידוע')
    else:
     for key in ('name','pic','info','rest','pinned'):put(key,'')
-  names=['ניגון' if d and d['fresh']else 'המשך צפייה','הסרת הצמדה'if d and d['pin']in self.keys else 'הצמדה','סינון','זמן פנוי']
+  names=['ניגון' if d and d['fresh']else 'המשך צפייה','הסרת הצמדה'if d and d['pin']in self.keys else 'הצמדה','סינון','זמן פנוי','השבוע שלי']
   for n,name in enumerate(names):
    setv('btn'+str(n),name if d or n>=2 else '')
    setv('on'+str(n),'1'if self.btn==n else '')
@@ -236,6 +242,12 @@ class Shelf(xbmcgui.WindowXMLDialog):
   u=self.u
   if not self.valid()or not u.allowed():self.close();return
   cur=self.items[self.pos]if self.items else None
+  if self.btn==4:
+   import plan40
+   self.choice=plan40.show(u,nested=True)
+   if self.choice or not self.valid():self.close()
+   else:self.paint()
+   return
   if self.btn==0 and cur:self.choice=cur;self.close();return
   if self.btn==1 and cur:
    keys=list(self.keys);key=cur['pin']
@@ -263,7 +275,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
   if k in (9,10,92,216) or not self.valid():self.close();return
   if k==117:self.toggle();return
   if k==7:self.select();return
-  if k in (1,2):self.btn=max(0 if self.items else 2,min(3,self.btn+(1 if k==1 else -1)))
+  if k in (1,2):self.btn=max(0 if self.items else 2,min(4,self.btn+(1 if k==1 else -1)))
   elif k in (3,4,5,6)and self.items:
    self.pos=max(0,min(len(self.items)-1,self.pos+{3:-1,4:1,5:-4,6:4}[k]));self.btn=0
   else:return
@@ -271,7 +283,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
  def onClick(self,k):
   if not self.valid() or k==4701:self.close();return
   if k==4710:self.toggle();return
-  if 4500<=k<=4503 and (self.items or k>=4502):self.btn=k-4500;self.select()
+  if 4500<=k<=4504 and (self.items or k>=4502):self.btn=k-4500;self.select()
   elif 4600<=k<=4603 and self.base+k-4600<len(self.items):
    self.pos=self.base+k-4600;self.btn=0;self.paint()
 def show(u):

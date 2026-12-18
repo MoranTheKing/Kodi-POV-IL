@@ -2663,6 +2663,20 @@
 					<ondown>5101</ondown>
 					<visible>String.IsEqual(Window(home).Property(povil.tab),continue) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</visible>
 				</control>
+				<control type="button" id="8863" description="Studio personal calendar">
+					<width>auto</width><height>48</height><textoffsetx>28</textoffsetx>
+					<font>povil_chip_home</font><align>center</align><aligny>center</aligny>
+					<textcolor>povil_white</textcolor><focusedcolor>povil_ink</focusedcolor>
+					<texturenofocus border="32,20,32,20">povil/studio/halo.png</texturenofocus>
+					<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
+					<label>השבוע שלי</label>
+					<onclick>RunScript(special://skin/scripts/onyx21.py,plan)</onclick>
+					<onfocus>SetProperty(povil.tab,continue,home)</onfocus>
+					<onfocus>SetProperty(povil.focus,8863,home)</onfocus>
+					<onup>SetFocus($VAR[POVIL_TabButton_continue])</onup>
+					<ondown>5101</ondown>
+					<visible>String.IsEqual(Window(home).Property(povil.tab),continue) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</visible>
+				</control>
 				<control type="button" id="8862" description="Studio personal viewing">
 					<width>auto</width><height>48</height><textoffsetx>28</textoffsetx>
 					<font>povil_chip_home</font><align>center</align><aligny>center</aligny>
