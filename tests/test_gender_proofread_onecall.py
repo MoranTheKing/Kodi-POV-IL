@@ -36,6 +36,7 @@ def _gemini():
 def _load():
     stubs = dict((n, mock.MagicMock(name=n)) for n in
                  ('xbmc', 'xbmcaddon', 'xbmcgui', 'xbmcvfs', 'xbmcplugin'))
+    stubs['xbmcaddon'].Addon.return_value.getSetting.return_value = ''
     with mock.patch.dict(sys.modules, stubs):
         sys.path.insert(0, str(ADDON))
         try:
@@ -380,7 +381,7 @@ class Markers(unittest.TestCase):
 
     def test_the_fresh_path_holds_it_as_an_opened_one_does(self):
         src = (LIB / 'translate.py').read_text(encoding='utf-8').replace('\r\n', '\n')
-        run = src[src.index("    if (progressive_cb is not None\n"
+        run = src[src.index("    if (progressive_cb is not None and not _gp_skip\n"
                         "            and kodi_utils.get_bool('gender_proofread', True)):\n"):]
         run = run[:run.index('    _emit(True)\n')]
         mark = run.index('            _gp_try_mark(_slot, True)')
@@ -393,7 +394,7 @@ class Markers(unittest.TestCase):
         self.assertIn('_gp_settle((marker,), report, stopped)', opened)
 
 
-F, H = 'gemini-3.8-flash', 'gemini-4-hydrogen'
+F, H = 'gemini-3.8-flash', 'gemini-helium'
 
 
 class OneModel(unittest.TestCase):
@@ -415,7 +416,7 @@ class OneModel(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
-    def test_the_shipped_chain_is_3_8_then_hydrogen_and_no_other_flash_model(self):
+    def test_the_shipped_chain_is_3_8_then_helium_and_no_other_flash_model(self):
         self.assertEqual(MODS['resources.lib.gender_proofread'].MODELS, (F, H))
 
     def test_3_8_answers_and_nothing_else_is_asked(self):
@@ -432,7 +433,7 @@ class OneModel(unittest.TestCase):
         asked, report = self.run_it([busy, busy, '1|את באה?'])
         self.assertEqual((asked, report['model']), ([F, F, H], H))
 
-    def test_a_spent_day_on_3_8_goes_straight_to_hydrogen(self):
+    def test_a_spent_day_on_3_8_goes_straight_to_helium(self):
         asked, report = self.run_it([translate.gemini.QuotaExceeded('day'), '1|את באה?'])
         self.assertEqual((asked, report['model']), ([F, H], H))
 
@@ -442,23 +443,53 @@ class OneModel(unittest.TestCase):
         self.assertEqual(asked, [F, H, H, F, H])
         self.assertEqual((report['rounds'], report['why']), (4, 'busy'))
 
-    def test_a_viewer_translating_with_3_8_gets_hydrogen_first(self):
+    def test_a_viewer_translating_with_3_8_protects_the_translation_quota(self):
         # a free key: about 20 requests a day a model, and the translations
         # need 3.8's; a stored 3.7 is 3.8 (the picker moved it, Google too)
         for model in ('gemini-3.8-flash', 'Gemini-3.7-Flash'):
             self.mine(model)
-            self.assertEqual(translate._gp_models(), (H, F), model)
+            self.assertEqual(translate._gp_models(), (H,), model)
             asked, report = self.run_it(['1|את באה?'])
             self.assertEqual((asked, report['model']), ([H], H), model)
             # a Hebrew-reference translation: hydrogen alone either way
-            self.assertEqual(translate._gp_models(True), (H,))
+            self.assertEqual(translate._gp_models(True), ('gemini-4-hydrogen',))
 
-    def test_a_3_8_translator_in_the_background_asks_3_8_the_fewer_times(self):
-        # every model busy: the rounds keep the translator's model last too
+    def test_a_3_8_translator_never_uses_3_8_in_background_retries(self):
+        # Helium busy: do not spend a translation request
         self.mine('gemini-3.8-flash')
         asked, report = self.run_it([], background=True, step=1)
-        self.assertEqual(asked, [H, F, H, F, H])
+        self.assertEqual(asked, [H, H, H, H])
         self.assertEqual((report['rounds'], report['why']), (4, 'busy'))
+
+    def test_change_from_another_settings_handle_is_seen_before_request(self):
+        k = translate.kodi_utils
+        new = mock.Mock()
+        values = {'gender_proofread': 'true', 'model': 'gemini-3.5-flash-lite',
+                  'proofread_priority': 'fast'}
+        new.getSetting.side_effect = lambda key: values.get(key, '')
+        with mock.patch.object(k, '_ADDON', mock.Mock()), \
+             mock.patch.object(k, 'KODI_AVAILABLE', True), \
+             mock.patch.object(k, 'xbmcaddon') as api:
+            api.Addon.return_value = new
+            asked, report = self.run_it(['1|את באה?'])
+            self.assertEqual((asked, report['model']), ([H], H))
+            values['gender_proofread'] = 'false'
+            asked, report = self.run_it([])
+            self.assertEqual(asked, [])
+            self.assertFalse(report['asked'])
+
+    def test_speed_setting_and_hebrew_exception(self):
+        values = {'model': 'gemini-3.5-flash-lite', 'proofread_priority': 'fast'}
+        with mock.patch.object(translate.kodi_utils, 'get_setting', values.get):
+            self.assertEqual(translate._gp_models(), (H, F))
+            self.assertEqual(translate._gp_models(True), ('gemini-4-hydrogen',))
+            asked, report = self.run_it([translate.gemini.QuotaExceeded('day'), '1|את באה?'])
+            self.assertEqual((asked, report['model']), ([H, F], F))
+            values['model'] = F
+            self.assertEqual(translate._gp_models(), (H,))
+            values['model'] = 'gemini-3.5-flash-lite'
+            values['proofread_priority'] = 'unknown'
+            self.assertEqual(translate._gp_models(), (F, H))
 
     def test_the_light_translators_keep_3_8_first(self):
         for model in ('gemini-3.5-flash-lite', 'gemini-4-hydrogen', '', 'gemini-2.5-flash'):

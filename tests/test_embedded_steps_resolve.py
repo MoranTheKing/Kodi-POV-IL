@@ -181,8 +181,15 @@ class Job(object):
         bools = {'gender_ref_arabic': False, 'gender_proofread': True, 'pool_share': False, 'pool_use': False,
                  'ai_paid_mode': False}
 
+        settings.update(getattr(self, 'qa_settings', {}))
+        bools.update(getattr(self, 'qa_bools', {}))
+
         def generate(**kw):
             prompt = kw['prompt']
+            if prompt.startswith('You proofread') and hasattr(self, 'qa_proof'):
+                self.sent.append((kw['model'], 'proofread'))
+                self.prompts.append(('proofread', prompt))
+                return self.qa_proof(**kw)
             mark = 'in this order:'
             is_chunk = 'SRT to translate' in prompt and mark in prompt
             blocks = t.srt.parse_blocks(prompt[prompt.rfind(mark) + len(mark):]) if is_chunk else []

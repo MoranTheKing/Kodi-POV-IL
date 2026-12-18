@@ -146,9 +146,15 @@ migrations = set()
 for node in ast.walk(tree):
     if not isinstance(node, ast.FunctionDef):
         continue
-    if not node.name.startswith('_maybe_bump_gemini_model'):
+    # Retiring 3.1 also writes the translator and owns a migration marker.
+    if not node.name.startswith(('_maybe_bump_gemini_model', '_maybe_retire_gemini_')):
         continue
     migrations.add(node.name)
+    own = [call.args[0].value for call in ast.walk(node)
+           if isinstance(call, ast.Call) and getattr(call.func, 'attr', '') == 'set_setting'
+           and call.args and isinstance(call.args[0], ast.Constant)
+           and str(call.args[0].value).startswith('_gemini_model_bump_v')]
+    check('%s writes one migration marker' % node.name, len(set(own)) == 1, repr(own))
     for call in ast.walk(node):
         if not isinstance(call, ast.Call):
             continue

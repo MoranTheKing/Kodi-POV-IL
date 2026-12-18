@@ -136,9 +136,9 @@ def save_json(path, data):
 #   .google        srt.is_google_translated -- this file is machine
 #                  translation and must never reach the community pool.
 #   .release       the source release name, used to tag a pool upload.
-#   .gpref         the language of its gender reference: no gender proofread
-#                  after a Hebrew one (translate._gp_ref_mark).
-_SIDECARS = ('.emb2.shared', '.shared', '.google', '.release', '.gpref')
+#   .gpref         the language of the gender reference.
+#   .gpk1          local proofread routing or pending Arabic context.
+_SIDECARS = ('.emb2.shared', '.shared', '.google', '.release', '.gpref', '.gpk1')
 
 
 def _sidecar_parent(path):

@@ -151,8 +151,8 @@ msgid "Model Top-P"
 msgstr "Model Top-P"
 
 msgctxt "#32408"
-msgid "Controls nucleus sampling. Higher values are more varied; lower values are more focused. Only affects Gemini 2.5 and 3.1. Google deprecated this parameter from Gemini 3.5 on, so it is hidden and not sent for newer models."
-msgstr "Controls nucleus sampling. Higher values are more varied; lower values are more focused. Only affects Gemini 2.5 and 3.1. Google deprecated this parameter from Gemini 3.5 on, so it is hidden and not sent for newer models."
+msgid "Controls nucleus sampling. Higher values are more varied; lower values are more focused. Only available for the Gemini 2.5 models in this list. This parameter is hidden and omitted for newer models."
+msgstr "Controls nucleus sampling. Higher values are more varied; lower values are more focused. Only available for the Gemini 2.5 models in this list. This parameter is hidden and omitted for newer models."
 
 msgctxt "#32409"
 msgid "Thinking"
@@ -295,8 +295,8 @@ msgid "Optional. If you have DarkSubs installed, you do not need Wyzie at all --
 msgstr "Optional. If you have DarkSubs installed, you do not need Wyzie at all -- clicking any non-Hebrew subtitle in DarkSubs will trigger AI translation automatically. Wyzie is only useful if you have NO other subtitle addon and want a one-click online source from inside this addon. 1000 requests/day on the free tier at store.wyzie.io/redeem."
 
 msgctxt "#32230"
-msgid "3.5 Flash Lite (recommended, 500/day)"
-msgstr "3.5 Flash Lite (recommended, 500/day)"
+msgid "3.5 Flash Lite (recommended for free keys, ~500/day)"
+msgstr "3.5 Flash Lite (recommended for free keys, ~500/day)"
 
 msgctxt "#32231"
 msgid "3.1 Flash (premium, 20/day free)"
@@ -311,12 +311,12 @@ msgid "2.5 Flash (fallback)"
 msgstr "2.5 Flash (fallback)"
 
 msgctxt "#32234"
-msgid "3.8 Flash (newest, 20/day free)"
-msgstr "3.8 Flash (newest, 20/day free)"
+msgid "3.8 Flash (limited free quota, ~20/day)"
+msgstr "3.8 Flash (limited free quota, ~20/day)"
 
 msgctxt "#32235"
-msgid "Only affects Gemini 2.5 and 3.1. Google deprecated this parameter from Gemini 3.5 on, so it is hidden and not sent for newer models."
-msgstr "Only affects Gemini 2.5 and 3.1. Google deprecated this parameter from Gemini 3.5 on, so it is hidden and not sent for newer models."
+msgid "Only available for the Gemini 2.5 models in this list. This parameter is hidden and omitted for newer models."
+msgstr "Only available for the Gemini 2.5 models in this list. This parameter is hidden and omitted for newer models."
 
 msgctxt "#32254"
 msgid "Test Wyzie connection"
@@ -531,8 +531,8 @@ msgid "By default only MoranSubs runs while the engine is on. Turn this on to ke
 msgstr "By default only MoranSubs runs while the engine is on. Turn this on to keep DarkSubs/All Subs enabled too -- it stays on across restarts and updates."
 
 msgctxt "#32546"
-msgid "Improve gender accuracy using a reference subtitle (experimental)"
-msgstr "Improve gender accuracy using a reference subtitle (experimental)"
+msgid "Use a reference subtitle for gender and number"
+msgstr "Use a reference subtitle for gender and number"
 
 msgctxt "#32548"
 msgid "Addons without automatic subtitle search"
@@ -543,8 +543,8 @@ msgid "Comma-separated addon IDs (e.g. plugin.video.idanplus). Playback started 
 msgstr ""
 
 msgctxt "#32547"
-msgid "When ON, AI translations fetch a human subtitle of the same title in a gender-marking language and use it ONLY to pin down per-line Hebrew gender (he/she, verb/adjective agreement). Tries an out-of-sync Hebrew sub first, then Arabic (marks gender almost 1:1 with Hebrew), then Spanish/French/Russian and more. Falls back silently when nothing aligns. Works for any source language."
-msgstr "When ON, AI translations fetch a human subtitle of the same title in a gender-marking language and use it ONLY to pin down per-line Hebrew gender (he/she, verb/adjective agreement). Tries an out-of-sync Hebrew sub first, then Arabic (marks gender almost 1:1 with Hebrew), then Spanish/French/Russian and more. Falls back silently when nothing aligns. Works for any source language."
+msgid "Looks for a matching reference, first in Hebrew, then Arabic and other languages. Translation continues without a match. Aligned Arabic lines can also help the background check without another search."
+msgstr "Looks for a matching reference, first in Hebrew, then Arabic and other languages. Translation continues without a match. Aligned Arabic lines can also help the background check without another search."
 
 msgctxt "#32550"
 msgid "Fast mode (paid Gemini API tier)"
@@ -571,12 +571,12 @@ msgid "OFF (default, safe): POV gets a fresh Python interpreter for every menu p
 msgstr "OFF (default, safe): POV gets a fresh Python interpreter for every menu press, so it reloads its own code each time -- measured at about 1.75 seconds of spinner on every category, on every press, and a repeat visit is no faster. ON: POV keeps one interpreter, so it loads its code once per Kodi session instead of once per press -- the first press after a start still pays it, and the presses after that should be much faster, though exactly how much has not been measured yet. But if several POV requests ever run at the same moment (home widgets refreshing together, or you pressing again before the previous list finished) they share that interpreter, and that is a native crash that closes Kodi completely. This add-on turned it OFF on 14 Aug 2026 after exactly such a crash. Turn ON only if you would rather have the speed and accept that risk. Takes effect after ONE Kodi restart. On that restart POV notices the change and asks to reload your profile -- say OK and it is active immediately; say Cancel and it is active at the next start instead. It only asks once."
 
 msgctxt "#32556"
-msgid "AI translation: gender proofread by a stronger model"
-msgstr ""
+msgid "Check gender and number in the background"
+msgstr "Check gender and number in the background"
 
 msgctxt "#32557"
-msgid "When an AI translation finishes (a subtitle picked from the list, or the automatic translation on play), one request to a stronger Gemini model (3.7 Flash, then 3.8, then 3.6 -- about 20 requests a day each on a free key) reads the whole title and corrects the masculine/feminine and singular/plural forms the translator got wrong (who speaks to whom). Only gendered forms change (word endings, את/אתה, הוא/היא...); a correction that touches anything else is dropped. The subtitles show as usual; the corrected file replaces them a few minutes later. When these models are busy or out of quota, the translation stays as it is. A translation made before -- from the cache or the community pool -- is proofread once, the first time it is opened (a pooled one when the subtitle it was translated from is in the list), and the corrected file goes to the pool for everyone. With a paid key this is one more request per title. Measured, of the lines it changed: 3.7 on two films fixed 56 and broke none, 3.8 on one film fixed 34 and broke 1."
-msgstr ""
+msgid "Subtitles appear before the check finishes. When 3.8 translates using Arabic, the check is skipped. Otherwise a 3.8 translator uses Helium for checks. Hebrew references always use Hydrogen. Checks use Gemini quota and may incur charges on paid plans."
+msgstr "Subtitles appear before the check finishes. When 3.8 translates using Arabic, the check is skipped. Otherwise a 3.8 translator uses Helium for checks. Hebrew references always use Hydrogen. Checks use Gemini quota and may incur charges on paid plans."
 
 msgctxt "#33009"
 msgid "AI translation when there is no Hebrew"
@@ -597,3 +597,19 @@ msgstr "Ask each time"
 msgctxt "#33013"
 msgid "Only when I pick it from the list"
 msgstr "Only when I pick it from the list"
+
+msgctxt "#32558"
+msgid "Preferred proofreader"
+msgstr "Preferred proofreader"
+
+msgctxt "#32559"
+msgid "3.8 Flash is recommended for accuracy. Helium usually responds faster. If the first model is busy or out of quota, the other can take over. This does not change your translator. Hebrew references still use Hydrogen."
+msgstr "3.8 Flash is recommended for accuracy. Helium usually responds faster. If the first model is busy or out of quota, the other can take over. This does not change your translator. Hebrew references still use Hydrogen."
+
+msgctxt "#32560"
+msgid "3.8 Flash first (recommended)"
+msgstr "3.8 Flash first (recommended)"
+
+msgctxt "#32561"
+msgid "Helium first (faster)"
+msgstr "Helium first (faster)"
