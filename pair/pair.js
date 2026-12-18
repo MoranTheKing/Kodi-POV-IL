@@ -9,7 +9,7 @@
 // key (pairingCode, as pair_relay.pairing_code); the code of a link someone else made is on no screen of theirs.
 'use strict';
 
-var RELAY = 'https://ntfy.sh/';
+var RELAY = 'https://onyx-link-62c4.pages.dev/link';
 var INFO = 'povil-pair-v1';
 var MAX_KEY_BYTES = 512;
 var SERVICES = {
@@ -42,7 +42,8 @@ function sanitize(raw) {
   return raw.normalize('NFKC').replace(DASH, '-').replace(/[^A-Za-z0-9_.-]/g, '');
 }
 function fingerprint(k) {
-  var h = k.length >= 8 ? k.slice(0, 8) : k;
+  if (k.length <= 16) return k.length + ' תווים';
+  var h = k.slice(0, 8);
   var t = k.length >= 16 ? k.slice(-8) : '';
   return h + (t ? '…' + t : '') + '   (' + k.length + ' chars)';
 }
@@ -137,18 +138,38 @@ function digits(raw) { return (raw || '').normalize('NFKC').replace(/[^0-9]/g, '
 function readLink(hash) {
   var q = new URLSearchParams((hash || '').replace(/^#/, ''));
   var s = q.get('s'), t = q.get('t'), p = q.get('p');
-  if (!SERVICES[s] || !/^povil-pair-[A-Za-z0-9_-]{16,40}$/.test(t || '')) return null;
+  if (!Object.prototype.hasOwnProperty.call(SERVICES, s) || !/^povil-pair-[A-Za-z0-9_-]{16,40}$/.test(t || '')) return null;
   var pub;
   try { pub = unb64u(p); } catch (e) { return null; }
   if (pub.length !== 65 || pub[0] !== 4) return null;
   return {service: s, topic: t, pub: pub};
 }
 
+// Only the one-use suffix and an opaque envelope go to the relay. The QR fragment,
+// key, code and device public key stay out of request URLs and diagnostics.
 function send(link, key) {
-  return seal(link.pub, key).then(function (message) {
-    return fetch(RELAY + link.topic, {method: 'POST', body: message, cache: 'no-store', referrerPolicy: 'no-referrer',
-                                      credentials: 'omit', headers: {'X-Firebase': 'no'}});
-  }).then(function (r) { if (!r.ok) throw new Error('relay ' + r.status); return true; });
+  if (!/^povil-pair-[A-Za-z0-9_-]{20}$/.test(link.topic)) return Promise.reject(new Error('link'));
+  return seal(link.pub, key).catch(function () { throw new Error('seal'); }).then(function (message) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer;
+    var timeout = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        reject(new Error('timeout'));
+        if (ctrl) ctrl.abort();
+      }, 12000);
+    });
+    var opts = {method: 'POST', body: link.topic.slice('povil-pair-'.length) + '\n' + message,
+                cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error'};
+    if (ctrl) opts.signal = ctrl.signal;
+    return Promise.race([fetch(RELAY, opts), timeout]).then(function (r) {
+      clearTimeout(timer);
+      if (r.status !== 204) throw new Error('relay ' + r.status);
+      return true;
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  });
 }
 
 // The key checked against its service FROM THE PHONE, by status: 400/401/403 = a bad key (false); anything else
@@ -201,7 +222,7 @@ if (typeof document !== 'undefined') {
     var a = document.createElement('a');
     a.href = svc.site; a.textContent = svc.siteText; a.target = '_blank'; a.rel = 'noopener noreferrer';
     el('intro').appendChild(a);
-    el('intro').appendChild(document.createTextNode('. נוודא מול ' + svc.check + ' שהמפתח תקין, ורק אז נשלח אותו ל-Kodi.'));
+    el('intro').appendChild(document.createTextNode('. ננסה לאמת מול ' + svc.check + ' שהמפתח תקין. אם אין תשובה, Kodi יבדוק אותו לאחר ההעברה המוצפנת.'));
     el('tip').textContent = svc.tip;
     elKey.placeholder = svc.placeholder;
     // the raw clipboard on paste, before iOS/WebKit can mangle it in the field
@@ -214,15 +235,19 @@ if (typeof document !== 'undefined') {
     elKey.addEventListener('input', function () {
       elFp.textContent = elKey.value ? fingerprint(sanitize(elKey.value)) : '';
     });
+    var sending = false;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (sending) return;
       var key = sanitize(elKey.value || '');
       elKey.value = key;
       elFp.textContent = key ? fingerprint(key) : '';
       var typed = digits(elCode.value);
       if (typed.length !== 6) { msg('הקלידו את 6 הספרות של קוד האימות שמופיע על המסך של ה-Kodi, ליד ה-QR.', 'err'); return; }
       if (!key) { msg('הזינו API key.', 'err'); return; }
-      function unlock() { btn.disabled = false; elKey.readOnly = false; elCode.readOnly = false; }
+      if (key.length > MAX_KEY_BYTES) { msg('המפתח ארוך מדי. הדביקו רק את מפתח השירות.', 'err'); return; }
+      sending = true;
+      function unlock() { sending = false; btn.disabled = false; elKey.readOnly = false; elCode.readOnly = false; }
       btn.disabled = true;
       elKey.readOnly = true;
       elCode.readOnly = true;
@@ -245,12 +270,27 @@ if (typeof document !== 'undefined') {
               + 'שולח ל-Kodi מוצפן…', 'info');
           return send(link, key).then(function () {
             elKey.value = '';
-            msg('המפתח נשלח ל-Kodi: ' + fingerprint(key) + '. בטלוויזיה יופיעו אותן אותיות. אשרו שם, ואפשר לסגור את הדף.', 'ok');
+            elCode.value = '';
+            elFp.textContent = '';
+            form.hidden = true;
+            msg('ההודעה המוצפנת נשלחה. חזרו ל־Kodi ואשרו שם את המפתח ' + fingerprint(key) +
+                '. החיבור הושלם רק אחרי האישור בטלוויזיה. אם מסך החיבור נסגר, פתחו אותו וסרקו קוד חדש.', 'ok');
           });
         });
-      }).catch(function () {
+      }).catch(function (err) {
         unlock();
-        msg('השליחה לא הצליחה (אין חיבור לאינטרנט?). נסו שוב, או בחרו ב-Kodi "הזנה ידנית".', 'err');
+        var code = err && err.message;
+        if (code === 'link' || code === 'seal') {
+          msg('לא ניתן להצפין עבור הקישור הזה. פתחו את מסך החיבור מחדש וסרקו QR חדש בדפדפן מעודכן.', 'err');
+        } else if (code === 'relay 429') {
+          msg('היו יותר מדי ניסיונות חיבור. המתינו דקה ואז סרקו QR חדש ב־Kodi.', 'err');
+        } else if (code === 'timeout' || code === 'AbortError') {
+          msg('לא התקבל אישור שליחה בזמן. בדקו אם הופיעה בקשת אישור ב־Kodi לפני שתנסו שוב.', 'err');
+        } else if (code === 'relay 502' || code === 'relay 503') {
+          msg('אין אישור משירות ההעברה. בדקו אם הופיעה בקשה ב־Kodi. אם לא, נסו שוב או בחרו ״הזנה ידנית״.', 'err');
+        } else {
+          msg('לא התקבל אישור שליחה. בדקו ב־Kodi אם הופיעה בקשה, נסו דפדפן אחר או בחרו ״הזנה ידנית״.', 'err');
+        }
       });
     });
   })();
