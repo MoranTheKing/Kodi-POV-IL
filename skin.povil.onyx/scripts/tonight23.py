@@ -1,5 +1,5 @@
 """Tonight, an on-demand catalog with private, profile-scoped ranking."""
-from studio_core21 import nav_key
+from studio_core21 import media_key
 import time,math,re,random,threading
 from collections import Counter
 import xbmc,xbmcgui
@@ -347,15 +347,22 @@ class Tonight(Discover):
   if self.page>1:ops.append(('back','לעמוד הקודם'))
   if self.items:
    d=self.items[self.idx]
+   ops.append(('favorites','מועדפי POV'))
+   if d.get('plot'):ops.append(('info','תקציר'))
    if local_ids(d):ops.append(('like','הסרה מהטעם שלי' if token(d)in self.liked else 'עוד כאלה בשבילי'))
    if len(self.items)>=3:ops.append(('compare','השוואת הכותר הזה לשני כותרים נוספים'))
    ops.append(('mix','ערבוב ההצעות'))
   if self.failed:ops.append(('retry','ניסיון נוסף'))
   ops.extend([('reset','איפוס מסננים'),('classic','הגרלת שלושה כותרים כמו בגרסה הקודמת')])
   if self.liked:ops.append(('clear','מחיקת סימוני הטעם שלי'))
-  n=xbmcgui.Dialog().select('אפשרויות לערב',[line for k,line in ops])
+  n=xbmcgui.Dialog().select(('אפשרויות לערב   ·   '+fit33(d['title'],1880)) if self.items else 'אפשרויות לערב',[line for k,line in ops])
   if not 0<=n<len(ops)or not self.valid()or not self.u.allowed():return
   k=ops[n][0]
+  if k=='favorites':
+   from studio_core21 import favorite_action
+   favorite_action(self.u,d);return
+  if k=='info':
+   xbmcgui.Dialog().textviewer(d['title'],summary(d.get('plot','')));return
   if k in ('next','back'):self.turn(1 if k=='next'else -1);return
   if k=='classic':self.classic=True;self.leave();return
   if k=='compare':
@@ -421,9 +428,21 @@ class Tonight(Discover):
   ask='לפתוח את העונות של 'if self.kind=='tvshow'else'לנגן את '
   if xbmcgui.Dialog().yesno('מה רואים הערב?',ask+'״'+d['title']+'״?')and self.valid()and self.u.allowed():
    self.result=d;self.leave()
+ def hold(self,a):
+  from studio_core21 import held_slot, media_menu
+  with self.lock:
+   if not self.valid() or self.pending:return
+   if a.getId()==117 and not self.compare:
+    self.options();return
+   if not self.items:return
+   n=held_slot(self,a,4760 if self.compare else 4600,3 if self.compare else 5,self.idx-self.start if self.nav=='row' else -1)
+   if not 0<=n<len(self.items)-self.start:return
+   self.idx=self.start+n;self.nav='row';self.paint()
+   if self.compare:media_menu(self.u,self.items[self.idx],self.choose)
+   else:self.options()
  def onAction(self,a):
-  k,touch=nav_key(self,a)
-  if k not in (1,2,3,4,5,6,7,9,10,92,117,216):return
+  k,touch=media_key(self,a)
+  if k not in (1,2,3,4,5,6,7,9,10,92,216):return
   with self.lock:
    if not self.valid():self.leave();return
    if k in (9,10,92,216):
@@ -436,7 +455,6 @@ class Tonight(Discover):
     if k in (1,2):self.idx=max(0,min(len(self.items)-1,self.idx+(1 if k==1 else -1)));self.paint()
     elif k==7:self.choose()
     return
-   if k==117:self.options();return
    if k==7:
     if self.nav=='top':self.change()
     else:self.choose()

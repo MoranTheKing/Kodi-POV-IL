@@ -15,6 +15,11 @@ def rows(db,sql,args=()):
   try:return conn.execute(sql,args).fetchall()
   finally:conn.close()
  except (sqlite3.Error,OSError,ValueError):return []
+ except Exception as exc:
+  # Kodi runs multiple Python interpreters. After another add-on loads
+  # SQLite, its exception classes may differ from this module's sqlite3.Error.
+  if type(exc).__name__ in ('OperationalError','DatabaseError','InterfaceError'):return []
+  raise
 
 def obj(txt):
  try:
@@ -409,6 +414,16 @@ def _touch_height():
     return 1080
 
 
+def media_key(window, action):
+    # RightClick is Kodi's default touchscreen long press. ContextMenu comes
+    # from the remote. Consume the event once, without also selecting a tile.
+    key = action.getId()
+    if key in (101, 411, 117) and hasattr(window, 'hold'):
+        window.hold(action)
+        return 0, None
+    return nav_key(window, action)
+
+
 def nav_key(window, action):
     """Return the existing navigation key and touch start Y (None for remote).
     -1 means a directional swipe without coordinates. Use current focus then.
@@ -463,3 +478,61 @@ def vertical_key(key, touch):
     if touch is not None and key in (1, 2):
         return 4 if key == 1 else 3
     return key
+
+
+def held_slot(window, action, first, size, focused):
+    """Resolve the actual held tile, independent of the previous selection."""
+    if action.getId() == 117:  # remote / keyboard
+        return focused
+    pt = _touch_point(action)
+    if not pt:
+        return -1
+    try:
+        import xbmcgui
+        x = pt[0]*1920 / max(1, xbmcgui.getScreenWidth())
+        y = pt[1]*1080 / _touch_height()
+        for n in range(size):
+            c = window.getControl(first+n)
+            left, top = c.getPosition()
+            if left <= x < left+c.getWidth() and top <= y < top+c.getHeight():
+                return n
+    except (RuntimeError, AttributeError, ValueError, TypeError):
+        pass
+    return -1
+
+
+def favorite_action(u, item):
+    """POV owns the add/remove prompt. Never modify its database here."""
+    from urllib.parse import urlencode
+    ident = str(item.get('num', ''))
+    kind = item.get('kind')
+    name = u.clean(item.get('series') or item.get('title', ''))
+    if kind == 'episode':
+        kind = 'tvshow'
+        if not item.get('series'):
+            return
+    if kind not in ('tvshow', 'movie') or not name or not re.fullmatch('[1-9][0-9]{0,8}', ident):
+        return
+    if u.allowed():
+        query = urlencode(dict(mode='favorites_choice', mediatype=kind, tmdb_id=ident, title=name))
+        u.call('RunPlugin("plugin://plugin.video.pov/?'+query+'")')
+
+
+def media_menu(u, item, choose, extra=None):
+    import xbmcgui
+    if not u.allowed():
+        return
+    title = u.clean(item.get('series') or item.get('title', ''))
+    opts = []
+    if item.get('kind') in ('movie', 'tvshow') or item.get('series'):
+        opts.append(('מועדפי POV', lambda: favorite_action(u, item)))
+    if choose:
+        label = 'לעונות הסדרה' if item.get('kind') == 'tvshow' else 'בחירה'
+        opts.append((label, choose))
+    if extra:
+        opts.append(extra)
+    if not opts:
+        return
+    i = xbmcgui.Dialog().select(title, [entry[0] for entry in opts])
+    if 0 <= i < len(opts) and u.allowed():
+        opts[i][1]()

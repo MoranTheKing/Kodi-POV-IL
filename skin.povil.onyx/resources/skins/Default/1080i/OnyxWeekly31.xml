@@ -2,6 +2,9 @@
 <window>
   <defaultcontrol always="true">4411</defaultcontrol>
   <controls>
+    <!-- Kodi maps a held touch to RightClick. Let a static list consume it behind the tap targets. -->
+    <control type="list" id="4439"><left>0</left><top>0</top><width>1920</width><height>1080</height><onleft>4411</onleft><onright>4411</onright><onup>4411</onup><ondown>4411</ondown><itemlayout width="1920" height="1080"><control type="image"><width>1</width><height>1</height><texture>-</texture></control></itemlayout><focusedlayout width="1920" height="1080"><control type="image"><width>1</width><height>1</height><texture>-</texture></control></focusedlayout><content><item><label>Onyx</label><onclick>noop</onclick></item></content></control>
+
     <control type="button" id="4411">
       <left>-40</left>
       <top>-40</top>

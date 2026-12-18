@@ -112,7 +112,7 @@ def kodi_shows(profile):
             yield ids[0], node.get('name')
 
 
-def build(base, subtitle_dir, services=(), hidden=(), today=None, now=None):
+def build(base, subtitle_dir, services=(), hidden=(), today=None, now=None, cache=None):
     today = today or dt.date.today()
     now = time.time() if now is None else now
     base = Path(base)
@@ -253,9 +253,11 @@ def build(base, subtitle_dir, services=(), hidden=(), today=None, now=None):
                 if not isinstance(rec,dict) or number(rec.get('season'))!=season:
                     continue
                 episode(ident,season,rec.get('episode'),as_date(rec.get('premiered')),4 if isinstance(expires,(float,int)) and expires>=now else 1)
+    result['tracked'] = [str(n) for n,v in shows.items() if not v['blocked']]
     valid = {n:v for n,v in shows.items() if not v['blocked'] and v['title']}
     result['shows'] = sorted(valid.values(),key=lambda d:(('fav' not in d['origin']),d['title'].casefold()))
-    cache = load(Path(subtitle_dir)/'he_avail_cache.json',10000000) if events else {}
+    if cache is None:
+        cache = load(Path(subtitle_dir)/'he_avail_cache.json',10000000) if events else {}
     for key,record in events.items():
         ident,s,e=key
         if key in seen or ident not in valid:

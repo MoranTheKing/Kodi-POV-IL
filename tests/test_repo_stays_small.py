@@ -49,6 +49,11 @@ ONYX_CALENDAR_FILES = {
     'skin.povil.onyx/scripts/lineup40.py',
     'skin.povil.onyx/scripts/plan40.py',
 }
+ONYX_ARRIVAL_FILES = {
+    'skin.povil.onyx/resources/skins/Default/1080i/OnyxArrivals41.xml',
+    'skin.povil.onyx/scripts/arrivals41.py',
+    'skin.povil.onyx/scripts/fresh42.py',
+}
 ONYX_MAX_FILES = 425
 ONYX_MAX_MB = 13
 MAX_TOTAL_MB = 450
@@ -109,9 +114,10 @@ class RepositoryStaysSmallTests(unittest.TestCase):
         sizes = {f: (ROOT / f).stat().st_size for f in self.files if (ROOT / f).is_file()}
         total = sum(sizes.values()) / 1048576.0
         onyx = [f for f in self.files if f.startswith('skin.povil.onyx/')]
-        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES), ONYX_MAX_FILES, 'Onyx source files')
+        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES), ONYX_MAX_FILES, 'Onyx source files')
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_WEEKLY_FILES), 72 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_CALENDAR_FILES), 80 * 1024)
+        self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_ARRIVAL_FILES), 48 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in onyx), ONYX_MAX_MB * 1048576)
         self.assertLessEqual(len(self.files), MAX_FILES)
         self.assertLessEqual(total, MAX_TOTAL_MB, 'tracked megabytes: was 420.6 after the clean-up')

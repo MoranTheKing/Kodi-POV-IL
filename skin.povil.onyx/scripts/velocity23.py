@@ -47,15 +47,24 @@ def remember(u,tab,session):
  if old.get('key')==key and old.get('images')==pics and isinstance(old.get('ts'),(int,float)) and 0<=time.time()-old['ts']<900:return True
  return u.save(path,dict(images=pics,key=key,ts=int(time.time())))
 class Governor:
+ """Observe the existing Home loop only. Occasional missed deadlines are normal."""
  def __init__(self,light=False):
-  self.light=light;self.slow=self.fast=0
- def sample(self,value):
+  self.light=self.busy=light
+  self.slow=self.fast=self.strain=self.quiet=0
+ def sample(self,value,overrun=0):
   try:fps=float(str(value).replace(',','.'))
   except (TypeError,ValueError):fps=0
-  self.slow=self.slow+1 if 1<=fps<21 else 0
-  self.fast=self.fast+1 if 33<=fps<400 else 0
+  valid=1<=fps<400
+  # A long suspension is not a sustained drop in rendering speed.
+  late=.085<=overrun<1.5
+  self.slow=self.slow+1 if (valid and fps<21) or .17<=overrun<1.5 else 0
+  self.fast=self.fast+1 if valid and fps>=33 and not late else 0
+  self.strain=self.strain+1 if late or (valid and fps<29) else 0
+  self.quiet=self.quiet+1 if not late and (not valid or fps>=31) else 0
   if self.slow>=3:self.light=True
   if self.fast>=6:self.light=False
+  if self.strain>=2 or self.light:self.busy=True
+  elif self.quiet>=4:self.busy=False
   return self.light
 
 
