@@ -4,7 +4,7 @@ import xbmcgui
 
 import lineup40 as calendar
 import shelf21
-from studio_core21 import fit33, nav_key
+from studio_core21 import fit33, media_key
 
 DAYS = ('שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון')
 MODES = ('שבעת הימים הבאים', 'שבעת הימים שעברו', 'כל הסדרות')
@@ -154,8 +154,18 @@ class Planner(xbmcgui.WindowXMLDialog):
             self.choice = dict(kind='tvshow', num=self.items[self.pos]['num'])
             self.close()
 
+    def hold(self, a):
+        from studio_core21 import held_slot, media_menu
+        if not self.valid() or not self.items:
+            return
+        n = held_slot(self, a, 4520, PAGE, self.pos-self.base if self.focus == 'list' else -1)
+        if 0 <= n < len(self.items)-self.base:
+            self.pos, self.focus = self.base+n, 'list'
+            self.paint()
+            media_menu(self.u, dict(self.items[self.pos], kind='tvshow'), self.choose)
+
     def onAction(self, action):
-        k, y = nav_key(self, action)
+        k, y = media_key(self, action)
         if k in (9, 10, 92, 216):
             self.close()
             return

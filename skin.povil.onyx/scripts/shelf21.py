@@ -1,5 +1,5 @@
 """Explicitly opened, local-only personal continuation view. No startup hooks or provider requests."""
-from studio_core21 import nav_key, vertical_key
+from studio_core21 import media_key, vertical_key
 import math,re,datetime,json
 import xbmc,xbmcgui
 from studio_core21 import fit33,width33,digest,load,rows,seconds,finish,stamp
@@ -268,12 +268,19 @@ class Shelf(xbmcgui.WindowXMLDialog):
    if choice is None:return
    self.limit=choice;self.btn=0;self.refresh()
   self.paint()
+ def hold(self,a):
+  from studio_core21 import held_slot, media_menu
+  if not self.valid() or not self.items:return
+  n=held_slot(self,a,4600,4,self.pos-self.base if not self.btn else -1)
+  if not 0<=n<len(self.items)-self.base:return
+  self.pos=self.base+n;self.btn=0;self.paint()
+  item=self.items[self.pos]
+  media_menu(self.u,item,self.select,('החזרה לרשימה' if item['pin'] in self.hidden else 'הסתרה מכאן',self.toggle))
  def onAction(self,a):
-  k,touch=nav_key(self,a)
+  k,touch=media_key(self,a)
   if not k:return
   if touch is not None and 200<=touch<=850:k=vertical_key(k,touch)
   if k in (9,10,92,216) or not self.valid():self.close();return
-  if k==117:self.toggle();return
   if k==7:self.select();return
   if k in (1,2):self.btn=max(0 if self.items else 2,min(4,self.btn+(1 if k==1 else -1)))
   elif k in (3,4,5,6)and self.items:

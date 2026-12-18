@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import sys
 import tempfile
+import time
 import threading
 from types import SimpleNamespace as NS
 import unittest
@@ -23,6 +24,7 @@ with patch.object(sys, 'dont_write_bytecode', True), patch.object(sys, 'path', [
         sys.modules.pop(f.stem, None)
     import lineup40 as schedule
     import plan40
+    import arrivals41, velocity23, season23, fresh42
     import studio_core21 as core
     import tonight23
     import onyx21
@@ -74,6 +76,174 @@ class Calendar(unittest.TestCase):
 
     def build(self, services=(), **kw):
         return schedule.build(self.base, self.subs, services, today=TODAY, now=NOW, **kw)
+
+    def refresh(self, reader, enqueue, wait=lambda _sec:True, active=lambda:True, hidden=()):
+        ctx = {}
+        def save(path, data):
+            path.write_text(json.dumps(data))
+        u = NS(store=self.profile, root=self.profile, pov=self.base, subs=self.subs, save=save)
+        arrivals41.collect(self.base, self.subs, hidden=hidden, ctx=ctx)
+        ctx['suggestions'] = fresh42.recommendations(u, ctx)
+        result = []
+        fresh42.refresh(u, ctx, active, wait, lambda *args:result.append(args), reader, enqueue)
+        return result[-1][0] if result else []
+
+    def test_missing_series_date_fetched_once_and_rechecked_against_watched(self):
+        today = dt.date.today().isoformat()
+        raw = dict(id=12, name='סדרה', last_episode_to_air=dict(show_id=12,season_number=3,episode_number=1,air_date=today))
+        reader = Mock(side_effect=lambda url:raw if '/tv/' in url else dict(id=8,title='סרט'))
+        queue = Mock(return_value=True)
+        first = self.refresh(reader,queue)
+        self.assertEqual([(d['num'],d['tag']) for d in first],[('12','עונה חדשה')])
+        self.assertEqual(self.refresh(reader,queue),first)
+        self.assertEqual(reader.call_count,2)
+        queue.assert_called_once()
+        self.local.execute("INSERT INTO watched_status VALUES('episode','12',3,1,?)",(today,))
+        self.assertNotIn('12', [d['num'] for d in self.refresh(reader,queue)])
+
+    def test_no_metadata_no_sub_cache_reloads_a_completed_job_without_reopening(self):
+        self.local.execute("DELETE FROM favorites WHERE db_type='tvshow'")
+        reader = Mock(side_effect=lambda path:dict(id=8,title='סרט') if '/movie/8?' in path else dict(results=[]))
+        queue = Mock(return_value=True)
+        def complete(delay):
+            (self.subs/'he_avail_cache.json').write_text(json.dumps({'8:movie:0:0:he':dict(ts=time.time(),names=['release'])}))
+            return False
+        result = self.refresh(reader,queue,complete)
+        self.assertEqual([(i['num'],i['he']) for i in result],[('8','נמצאו כתוביות בעברית')])
+        self.assertEqual(self.refresh(reader,queue),result)
+        queue.assert_called_once()
+
+    def test_no_profile_history_offline_and_cached_discovery_have_honest_labels(self):
+        self.local.execute("DELETE FROM favorites")
+        reader = Mock(return_value=dict(results=[dict(id=89,title='סרט',adult=True),
+                                                  dict(id=90,title='כותר',adult=False)]))
+        queue = Mock()
+        result = self.refresh(reader,queue)
+        self.assertEqual([(i['source'],i['num']) for i in result],[('catalog','90')])
+        self.assertEqual(self.refresh(reader,queue),result)
+        self.assertEqual(reader.call_count,2)
+        queue.assert_not_called()
+        (self.profile/fresh42.CACHE).unlink()
+        offline = self.refresh(Mock(side_effect=OSError),queue,hidden=[core.digest(('film','771'))])
+        self.assertTrue(offline)
+        self.assertTrue(all(i['source']=='starter' and not i['he'] and 'day' not in i and i['num']!='771' for i in offline))
+
+    def test_abort_stops_network_and_refresh_queue_is_bounded(self):
+        reader, queue = Mock(),Mock(return_value=True)
+        self.assertEqual(self.refresh(reader,queue,active=lambda:False),[])
+        reader.assert_not_called()
+        queue.assert_not_called()
+        for n in range(21,41):
+            self.local.execute("INSERT INTO favorites VALUES('movie',?,?)",(str(n),'סרט'))
+            self.meta.execute("INSERT INTO metadata VALUES('movie',?,?,?)",(str(n),json.dumps(dict(tmdb_id=n,title='סרט')),0))
+        reader.return_value = dict(results=[])
+        for _ in range(3):
+            self.refresh(reader,queue)
+        self.assertEqual(queue.call_count,2)
+        self.assertLessEqual(reader.call_count,8)
+
+    def test_bootstrap_and_observer_are_mutually_exclusive_with_the_legacy_path(self):
+        home = ET.parse(SKIN/'xml/Home.xml')
+        actions = {n.text:n.get('condition') for n in home.findall('onload')}
+        normal = actions['RunScript(special://home/addons/plugin.program.kodipovilwizard/profile_bootstrap.py)']
+        combined = actions['RunScript(special://skin/scripts/onyx21.py,boot42)']
+        self.assertEqual(normal, '!['+combined+']')
+        self.assertIn('!Skin.HasSetting(POVILChild)',combined)
+        self.assertIn('!Player.HasVideo',combined)
+
+    def test_arrivals_separate_a_movie_from_a_series_and_never_infer_a_match(self):
+        now = dt.datetime.combine(TODAY, dt.time(12)).timestamp()
+        self.setup_show(offset=-1)
+        self.meta.execute("INSERT INTO metadata VALUES('movie','8',?,?)", (json.dumps(dict(tmdb_id=8, title='כותר')), now))
+        def listing(**kwargs):
+            return arrivals41.collect(self.base, self.subs, today=TODAY, now=now, **kwargs)
+        self.assertEqual([r['tag'] for r in listing()], ['עונה חדשה'])
+        def save(**event):
+            (self.subs/'he_avail_cache.json').write_text(json.dumps({'8:movie:0:0:he': event}))
+        for args in [dict(ts=now+1, names=['x']), dict(ts=now-604801, names=['x']),
+                     dict(ts=now, names=[]), dict(ts=now-601, ttl=600, names=['x'])]:
+            save(**args)
+            self.assertEqual(len(listing()), 1)
+        save(ts=now, names=['x'])
+        self.assertEqual([r['kind'] for r in listing()], ['movie', 'tvshow'])
+        self.assertEqual(len(listing(hidden=[core.digest(('film','8'))])), 1)
+        self.local.execute("INSERT INTO watched_status VALUES('movie','8',0,0,?)", (day(0),))
+        self.assertEqual([r['num'] for r in listing()], ['12'])
+        self.local.execute("INSERT INTO watched_status VALUES('episode','12',2,1,?)", (day(0),))
+        self.assertEqual(listing(), [])
+
+    def test_arrivals_batch_premiere_no_future_and_child_gate(self):
+        self.setup_show(offset=0)
+        batch = [dict(season=2, episode=e, premiered=day(offset)) for e, offset in [(1,0),(2,0),(3,2)]]
+        self.meta.execute("INSERT INTO season_metadata VALUES('12_2',?,?)", (json.dumps(batch), NOW+1))
+        items = arrivals41.collect(self.base, self.subs, today=TODAY, now=NOW)
+        self.assertEqual([(d['season'],d['episode']) for d in items], [(2,1)])
+        with patch.object(arrivals41, 'collect') as collect:
+            arrivals41.show(NS(allowed=lambda:False))
+            collect.assert_not_called()
+
+    def test_timeline_partial_rewatch_future_special_and_wrong_id(self):
+        self.setup_show(episode=5, offset=2, duration=1800, season_data=[
+            dict(season_number=2, air_date=day(-16), episode_count=6),
+            dict(season_number=0, air_date=day(-20), episode_count=4)])
+        self.local.executescript("""
+            ALTER TABLE progress ADD COLUMN season;
+            ALTER TABLE progress ADD COLUMN episode;
+            ALTER TABLE progress ADD COLUMN curr_time;
+            INSERT INTO progress VALUES('episode','12','x',2,3,900);
+            INSERT INTO watched_status VALUES('episode','12',2,1,'x'),('episode','12',2,1,'y'),
+                ('episode','12',2,2,'z'),('episode','12',0,1,'z');
+        """)
+        r = season23.timeline(self.base,'12',TODAY)
+        self.assertEqual((r['marks'],r['left'],r['minutes']), ([(2,2,4)],2,45))
+        self.assertIn('50%', r['summary'])
+        self.assertIn('01.01.27', r['next'])
+        self.assertFalse(season23.timeline(self.base,'11',TODAY))
+        batch = [dict(season=2,episode=4,duration=2700,premiered=day(0))]
+        self.meta.execute("INSERT INTO season_metadata VALUES('12_2',?,?)", (json.dumps(batch), NOW))
+        self.assertEqual(season23.timeline(self.base,'12',TODAY)['minutes'],60)
+
+    def test_adaptive_late_frames_then_recovery(self):
+        g = velocity23.Governor()
+        for delay in (2.4, .096, .10):
+            g.sample('50',delay)
+        self.assertEqual((g.busy,g.light),(True,False))
+        for _ in range(3):
+            g.sample('39,0',.18)
+        self.assertTrue(g.light)
+        for _ in range(5):
+            g.sample(60)
+        self.assertTrue(g.light)
+        self.assertFalse(g.sample(60))
+        self.assertFalse(g.busy)
+        for _ in range(8):
+            g.sample(50,3)
+        self.assertFalse(g.busy)
+
+    def test_right_click_hold_context_and_back_are_distinct(self):
+        tile = NS(getPosition=lambda:(900,600), getWidth=lambda:250, getHeight=lambda:210)
+        w = NS(hold=Mock(),getControl=lambda n:tile)
+        gui = NS(getScreenWidth=lambda:1280,getScreenHeight=lambda:720)
+        with patch.dict(sys.modules,dict(xbmcgui=gui)):
+            for key in (101,411,117):
+                a = NS(getId=lambda:key,getAmount1=lambda:640,getAmount2=lambda:455)
+                self.assertEqual(core.media_key(w,a), (0,None))
+                self.assertEqual(core.held_slot(w,a,4600,3,2),2 if key==117 else 0)
+            self.assertEqual(core.held_slot(w,action(101),4600,3,2),-1)
+            self.assertEqual(core.media_key(w,action(92)), (92,None))
+            self.assertEqual(w.hold.call_count,3)
+        for f in (SKIN/'resources/skins/Default/1080i').glob('Onyx*.xml'):
+            root = ET.parse(f)
+            self.assertEqual(len(root.findall(".//control[@id='4439']")),1,f.name)
+
+    def test_favorites_never_run_untrusted_provider_commands(self):
+        u = NS(clean=lambda x:x,allowed=lambda:True,call=Mock())
+        core.favorite_action(u, dict(num='88)',kind='movie',title='name'))
+        u.call.assert_not_called()
+        core.favorite_action(u, dict(num='88',kind='episode',series='series"),Quit()',title='episode'))
+        link = u.call.call_args[0][0]
+        self.assertIn('mediatype=tvshow&tmdb_id=88',link)
+        self.assertNotIn('Quit()',link)
 
     def test_dedupe_per_episode_and_only_current_subtitle_evidence(self):
         self.setup_show()

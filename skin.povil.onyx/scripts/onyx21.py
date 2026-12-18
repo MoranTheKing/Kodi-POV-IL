@@ -1,5 +1,42 @@
 """Onyx Studio. A local, profile-scoped helper for the sibling skin only."""
-import sys,os,time,re,json,math
+import sys,os,time
+# During cold Home startup only, run the standard profile bootstrap and
+# the observer in one interpreter. Other requests keep their normal scope.
+if __name__=='__main__' and sys.argv[1:2]==['boot42']:
+ import xbmc,xbmcvfs
+ wiz=xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/')
+ if os.path.isfile(os.path.join(wiz,'profile_bootstrap.py')):
+  sys.path.insert(0,wiz)
+  try:
+   import profile_bootstrap
+   profile_bootstrap.resume()
+  except Exception as error:
+   xbmc.log('[Profiles] bootstrap deferred: '+type(error).__name__,xbmc.LOGWARNING)
+  finally:
+   sys.path.remove(wiz)
+ # Publish only a readiness flag. POV still owns ordering, cache checks,
+ # item actions and playback. The Wizard refreshes the chart as usual.
+ try:
+  import json,xbmcgui
+  home42=xbmcgui.Window(10000)
+  if (not home42.getProperty('povil.community.session')
+      and xbmc.getCondVisibility('System.AddonIsEnabled(plugin.program.kodipovilwizard) + !Skin.HasSetting(POVILChild)')
+      and home42.getProperty('POVIL.ChildProfile')!='true'):
+   active42=xbmcvfs.translatePath('special://profile/')
+   chart42=os.path.join(active42,'addon_data','plugin.program.kodipovilwizard','community_top.json')
+   if not os.path.exists(os.path.join(active42,'povil.child-profile')) and os.path.isfile(chart42):
+    with open(chart42,'rb') as fp42:
+     saved42=json.loads(fp42.read(32000))
+    for kind42 in ('movie','tv'):
+     ids42=saved42.get(kind42)
+     if (isinstance(ids42,list) and len({i for i in ids42 if type(i) is int and 0<i<100000000})>=5
+         and not home42.getProperty('povil.community.session')
+         and active42==xbmcvfs.translatePath('special://profile/')):
+      home42.setProperty('povil.community.'+kind42,'1')
+ except (OSError,ValueError,TypeError,AttributeError,RuntimeError,RecursionError):
+  pass
+ sys.argv[1]='watch'
+import re,json,math
 from pathlib import Path
 from urllib.parse import urlsplit,parse_qs,quote,unquote
 import xbmc,xbmcgui,xbmcvfs
@@ -249,6 +286,8 @@ def watch():
  import velocity23
  boost=velocity23.Governor(adaptive and bool(p('studio.throttle')))
  low=fixed or boost.light
+ pressure=fixed or boost.busy
+ setp('studio.busy41','1' if pressure else '')
  setp('studio.eco','1'if low else '')
  setp('studio.tint',gold)
  if not allowed():
@@ -276,10 +315,13 @@ def watch():
  pending=vis('Skin.HasSetting(StudioPreview)');nexttry=begin+1.2;tries=0
  ping=begin;home.clearProperty('studio.ping')
  dirty=False;observed='';seen_tab='';deadline=.165 if not low else .24
+ sampled=begin;lag=0
  while not mon.waitForAbort(deadline):
   if mon.abortRequested() or p('studio.session')!=key:break
   if not vis('Window.IsActive(home) + !Player.HasVideo') or child():break
   now=time.monotonic()
+  lag=max(lag,now-sampled-deadline)
+  sampled=now
   if now-begin>30:break
   if vis('System.HasActiveModalDialog'):
    if key==p('studio.session'):home.clearProperty('studio.ahead')
@@ -294,7 +336,11 @@ def watch():
   tab=p('povil.tab')
   if adaptive and now-begin>0.75 and now>=tick23 and not vis('System.HasActiveModalDialog'):
    tick23=now+.31
-   measured=boost.sample(get('System.FPS'))
+   measured=boost.sample(get('System.FPS'),lag);lag=0
+   if pressure!=boost.busy:
+    pressure=boost.busy
+    setp('studio.busy41','1' if pressure else '')
+    if pressure:home.clearProperty('studio.ahead')
    if measured!=low:
     low=measured;deadline=.24 if low else .165
     setp('studio.eco','1' if low else '')
@@ -303,14 +349,14 @@ def watch():
      home.clearProperty('studio.ahead');home.clearProperty('studio.color');setp('studio.tint',gold)
   if preview23 and tab in velocity23.ROWS and tab not in restored:
    velocity23.restore(helper,tab,key);restored.add(tab)
-  if preview23 and tab in velocity23.ROWS and now>=next23 and now-stable>.73 and attempts.get(tab,0)<2:
+  if preview23 and tab in velocity23.ROWS and now>=next23 and now-stable>(1.45 if pressure else .73) and attempts.get(tab,0)<2:
    next23=now+.62
    if count(velocity23.ROWS[tab])>4:
     attempts[tab]=2 if velocity23.remember(helper,tab,key)else attempts.get(tab,0)+1
   if pending:
    if tab!='movies' or now-begin>5.8:
     pending=False
-   elif now>=nexttry and now-stable>.55:
+   elif now>=nexttry and now-stable>(1.12 if pressure else .55):
     # The first visit can fill the artwork database after the first two attempts.
     # Only inspect the active profile and only while its home screen is idle.
     tries+=1
@@ -325,17 +371,17 @@ def watch():
   token=(tab,label,get(label+'FolderPath') if tab=='continue' else marker or get(label+'Label'))
   if token!=prev:
    stable=now;prev=token;last=''
-   if preview23 and not low and tab in ('movies','tv'):
+   if preview23 and not pressure and not low and tab in ('movies','tv'):
     ahead.step(tab,seconds(get(label+'Property(povil_rank)')))
    if p('studio.ahead'):home.clearProperty('studio.ahead')
    if dirty:
     for k in ('air32','remain','eta','color'):home.clearProperty('studio.'+k)
     setp('studio.tint',gold);dirty=False
    continue
-  if preview23 and not low and tab in ('movies','tv') and not pending and now-stable>.38 and not vis('System.HasActiveModalDialog'):
+  if preview23 and not pressure and not low and tab in ('movies','tv') and not pending and now-stable>.38 and not vis('System.HasActiveModalDialog'):
    ahead.prefetch(helper,ahead.candidate(low,now-stable),key)
   if token==last:
-   if now-stable>1.86 and not p('studio.preview')and not pending:break
+   if now-stable>(3.9 if pressure and adaptive else 1.86) and not p('studio.preview')and not pending:break
    continue
   if now-stable<(.16 if tab=='continue' else .325):continue
   # Leave row creation, focus and scrolling ahead of optional tint and chart work.
@@ -373,7 +419,7 @@ def watch():
    if 0<remaining<duration:
     setp('studio.remain','נותרו כ־%d דקות'%math.ceil(remaining/60))
     setp('studio.eta','סיום משוער  '+time.strftime('%H:%M',time.localtime(time.time()+remaining)))
-  if not low and not vis('Skin.HasSetting(StudioNoTint)'):
+  if not pressure and not low and not vis('Skin.HasSetting(StudioNoTint)'):
    from poster21 import cached
    uri=imageurl(d['poster'])
    if uri and uri not in cache:
@@ -430,7 +476,7 @@ class TimeBoard(xbmcgui.WindowXMLDialog):
    self.paint();return
   self.choice=t;self.close()
  def onAction(self,a):
-  k,touch=nav_key(self,a)
+  k,touch=media_key(self,a)
   if not k:return
   k=vertical_key(k,touch)
   if k in (9,10,92,216) or not same()or child():self.close();return
@@ -583,8 +629,17 @@ class Desk(xbmcgui.WindowXMLDialog):
    else:self.pair.append(d['num'])
    self.paint();return
   self.result=self.items[self.slot:]+self.items[:self.slot]if self.mode=='channel'else [d];self.close()
+ def hold(self,a):
+  if self.gate or not self.items or not allowed():return
+  base=self.matchbase if self.winner else self.slot
+  n=held_slot(self,a,4760 if self.winner else 4600,5 if self.winner else 6,self.slot-base if not self.focus else -1)
+  if not 0<=n<len(self.items)-base:return
+  self.slot=base+n;self.focus=0
+  if self.winner:self.winner=self.items[self.slot]
+  self.paint()
+  media_menu(context23(),self.items[self.slot],self.select)
  def onAction(self,a):
-  key,touch=nav_key(self,a)
+  key,touch=media_key(self,a)
   if not key:return
   if touch is not None and key in (1,2):
    if 150<=touch<290 and not self.focus and not self.winner:self.focus=1
@@ -678,8 +733,14 @@ class Program(xbmcgui.WindowXMLDialog):
     random.shuffle(self.pool)
   else:self.pool=list(self.orig);self.limit=0;self.filter=0
   self.refresh();self.paint()
+ def hold(self,a):
+  if not self.items or not allowed():return
+  n=held_slot(self,a,4600,min(5,len(self.items)),self.sel if self.focus<0 else -1)
+  if not 0<=n<len(self.items):return
+  self.sel=n;self.focus=-1;self.paint()
+  media_menu(context23(),self.items[n],None)
  def onAction(self,a):
-  k,touch=nav_key(self,a)
+  k,touch=media_key(self,a)
   if not k:return
   if touch is not None and k in (1,2):
    if 130<=touch<255 and self.focus<0:self.focus=0
@@ -818,7 +879,7 @@ class Transcript(xbmcgui.WindowXMLDialog):
   self.setProperty('current',stamp(self.choices[self.index][0])if self.choices[self.index][0]!=None else 'ONYX')
   self.setProperty('foot',self.footer)
  def onAction(self,a):
-  k,touch=nav_key(self,a)
+  k,touch=media_key(self,a)
   if not k:return
   k=vertical_key(k,touch)
   if k in (9,10,92,216)or not same()or child():self.close();return
@@ -907,7 +968,7 @@ class Recap(xbmcgui.WindowXMLDialog):
   if not forget(record):note('לא ניתן למחוק את התזכורת');return
   self.entries=journal(self.key);self.erase=False;self.paint()
  def onAction(self,a):
-  k,touch=nav_key(self,a)
+  k,touch=media_key(self,a)
   if not k:return
   k=vertical_key(k,touch)
   if k in (9,10,92,216) or not same()or child():self.close();return
@@ -1023,8 +1084,12 @@ class Credits(xbmcgui.WindowXMLDialog):
    put('face'+str(n),b['face']if b else '');put('actor'+str(n),b['name']if b else '')
    put('initial'+str(n),b['name'][0] if b else '')
    put('work'+str(n),clean(d['title'])if d else '');put('art'+str(n),d['poster']if d else '')
+ def hold(self,a):
+  if not self.works or not allowed():return
+  n=held_slot(self,a,4600,min(5,len(self.works)),0 if self.focus=='works' else -1)
+  if n>=0:media_menu(context23(),self.works[(self.j+n)%len(self.works)],None)
  def onAction(self,a):
-  k,touch=nav_key(self,a)
+  k,touch=media_key(self,a)
   if not k:return
   if touch is not None and k in (1,2):
    if 195<=touch<580:self.focus='actors'
@@ -1100,6 +1165,9 @@ def main(args):
   u=SimpleNamespace(**globals())
   if action=='jump':discover21.jump(u)
   else:discover21.discover(u,action=='similar')
+ elif action=='arrivals' and allowed():
+  import arrivals41
+  arrivals41.show(context23())
  elif action=='plan' and allowed():
   import plan40
   plan40.show(context23())
@@ -1125,4 +1193,3 @@ if __name__=='__main__':
  except Exception as exc:
   xbmc.log('[Onyx Studio] '+type(exc).__name__+' in '+str(sys.argv[1:2])[:22],xbmc.LOGWARNING)
   if sys.argv[1:2]!=['watch']:note('האפשרות אינה זמינה כרגע')
-

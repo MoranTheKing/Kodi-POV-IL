@@ -1,4 +1,7 @@
 <window><defaultcontrol always="true">4411</defaultcontrol><controls>
+    <!-- Kodi maps a held touch to RightClick. Let a static list consume it behind the tap targets. -->
+    <control type="list" id="4439"><left>0</left><top>0</top><width>1920</width><height>1080</height><onleft>4411</onleft><onright>4411</onright><onup>4411</onup><ondown>4411</ondown><itemlayout width="1920" height="1080"><control type="image"><width>1</width><height>1</height><texture>-</texture></control></itemlayout><focusedlayout width="1920" height="1080"><control type="image"><width>1</width><height>1</height><texture>-</texture></control></focusedlayout><content><item><label>Onyx</label><onclick>noop</onclick></item></content></control>
+
 <control type="button" id="4411"><left>-40</left><top>-40</top><width>1</width><height>1</height><texturefocus/><texturenofocus/><label/></control>
 <control type="group"><top>115</top><control type="image"><left>291</left><top>56</top><width>1338</width><height>575</height><texture border="22" colordiffuse="FB0B121E">povil/pill48.png</texture><visible>!String.IsEmpty(Window.Property(browse)) + String.IsEmpty(Window.Property(offer))</visible></control>
 <control type="image"><left>291</left><top>56</top><width>1338</width><height>656</height><texture border="22" colordiffuse="FB0B121E">povil/pill48.png</texture><visible>!String.IsEmpty(Window.Property(browse)) + !String.IsEmpty(Window.Property(offer))</visible></control>
