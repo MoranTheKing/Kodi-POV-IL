@@ -57,13 +57,22 @@ def addon():
     # a periodic background loop calls into one of them roughly once a
     # minute for the life of the Kodi session, so a fresh Addon() per call
     # meant a full settings.xml reparse every single time, indefinitely.
-    # The Addon() handle itself doesn't go stale -- getSetting/setSetting
-    # always read/write the live store -- so one cached instance is safe to
-    # reuse for the life of the process, across threads.
+    # A second handle (e.g. the settings window) can save changes which
+    # an existing instance still does not see. Refresh at job boundaries.
     global _ADDON
     if _ADDON is None:
         _ADDON = xbmcaddon.Addon(ADDON_ID)
     return _ADDON
+
+
+def refresh_settings():
+    """Refresh a long-lived Kodi worker's settings, never per subtitle cue."""
+    global _ADDON
+    if KODI_AVAILABLE:
+        try:
+            _ADDON = xbmcaddon.Addon(ADDON_ID)
+        except Exception:
+            pass  # keep the working handle during shutdown
 
 
 def get_setting(key, default=''):

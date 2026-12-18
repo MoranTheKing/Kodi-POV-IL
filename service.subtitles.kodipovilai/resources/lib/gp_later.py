@@ -4,7 +4,9 @@
 Since 0.3.75 the proofread asks gemini-3.7-flash only (gender_proofread.MODELS);
 since 0.3.79 gemini-4-hydrogen first and 3.7 after it, one request each a turn;
 since 0.3.126 gemini-3.8-flash (which answers for 3.7) first, hydrogen after it.
-3.7 is busy much of the day -- the field's answers came mostly 20:00-23:00
+Since 0.3.128 the default pair is 3.8 then Helium. The translation model is
+excluded, and a Hebrew reference still uses its separate Hydrogen route.
+3.7 was busy much of the day -- the field's answers came mostly 20:00-23:00
 Israel time -- and a translation made on play is seldom opened again, so a
 proofread that found it busy used to be lost. Such a translation waits here
 instead; the service (translate.gp_later_tick) asks 3.7 again for one of them

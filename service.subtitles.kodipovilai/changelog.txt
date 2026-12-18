@@ -1,3 +1,7 @@
+0.3.128
+- Gender and number proofreading reuses aligned Arabic cues when available (K1+ar2). No extra subtitle search. After 3.8 Flash actually uses Arabic, skip the extra check, including on later opens.
+- Keep 3.5 Flash Lite as the default translator. For Lite, check with 3.8 Flash first, then Helium on refusal. Prefer Helium for speed in Translation settings. Reserve the selected 3.8 translator's quota for translations. Hebrew-reference checks still use Hydrogen.
+
 0.3.127
 - The SDH label describes the source instead of promising correct gender. Busy notices explain automatic retries. Temporary subtitle timing previews are excluded from delay learning.
 

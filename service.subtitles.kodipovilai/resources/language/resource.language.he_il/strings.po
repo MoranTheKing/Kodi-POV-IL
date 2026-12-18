@@ -147,8 +147,8 @@ msgid "Model Top-P"
 msgstr "Top-P של המודל"
 
 msgctxt "#32408"
-msgid "Controls nucleus sampling. Higher values are more varied; lower values are more focused. Only affects Gemini 2.5 and 3.1. Google deprecated this parameter from Gemini 3.5 on, so it is hidden and not sent for newer models."
-msgstr "שולט בדגימת התוצאה: ערך גבוה יותר מגוון, ערך נמוך יותר ממוקד. משפיע רק על Gemini 2.5 ו-3.1. גוגל ביטלה את הפרמטר הזה מ-Gemini 3.5 והלאה, ולכן במודלים חדשים יותר הוא מוסתר ולא נשלח."
+msgid "Controls nucleus sampling. Higher values are more varied; lower values are more focused. Only available for the Gemini 2.5 models in this list. This parameter is hidden and omitted for newer models."
+msgstr "שולט בדגימת התוצאה: ערך גבוה יותר מגוון, ערך נמוך יותר ממוקד. זמין רק לדגמי Gemini 2.5 שברשימה. בדגמים החדשים יותר הפרמטר מוסתר ואינו נשלח."
 
 msgctxt "#32409"
 msgid "Thinking"
@@ -283,8 +283,8 @@ msgid "Optional. If you have DarkSubs installed, you do not need Wyzie at all --
 msgstr "אופציונלי - לא חובה. אם יש לך תוסף DarkSubs מותקן, אתה לא צריך את Wyzie בכלל. לחיצה על כל כתובית שאינה עברית מ-DarkSubs תפעיל אוטומטית את התרגום AI שלי. Wyzie נחוץ רק אם אין לך תוסף כתוביות אחר ואתה רוצה מקור אונליין בלחיצה אחת מתוך התוסף הזה. 1000 בקשות ליום חינמיות ב-store.wyzie.io/redeem."
 
 msgctxt "#32230"
-msgid "3.5 Flash Lite (recommended, 500/day)"
-msgstr "3.5 Flash Lite (מומלץ, 500 ביום)"
+msgid "3.5 Flash Lite (recommended for free keys, ~500/day)"
+msgstr "3.5 Flash Lite (מומלץ בחינם, כ־500 ביום)"
 
 msgctxt "#32231"
 msgid "3.1 Flash (premium, 20/day free)"
@@ -299,12 +299,12 @@ msgid "2.5 Flash (fallback)"
 msgstr "2.5 Flash (fallback)"
 
 msgctxt "#32234"
-msgid "3.8 Flash (newest, 20/day free)"
-msgstr "3.8 Flash (החדש ביותר, 20 ביום בחינם)"
+msgid "3.8 Flash (limited free quota, ~20/day)"
+msgstr "3.8 Flash (מכסה חינמית קטנה, כ־20 ביום)"
 
 msgctxt "#32235"
-msgid "Only affects Gemini 2.5 and 3.1. Google deprecated this parameter from Gemini 3.5 on, so it is hidden and not sent for newer models."
-msgstr "משפיע רק על Gemini 2.5 ו-3.1. גוגל ביטלה את הפרמטר הזה מ-Gemini 3.5 והלאה, ולכן במודלים חדשים יותר הוא מוסתר ולא נשלח."
+msgid "Only available for the Gemini 2.5 models in this list. This parameter is hidden and omitted for newer models."
+msgstr "זמין רק לדגמי Gemini 2.5 שברשימה. בדגמים החדשים יותר הפרמטר מוסתר ואינו נשלח."
 
 msgctxt "#32254"
 msgid "Test Wyzie connection"
@@ -519,8 +519,8 @@ msgid "Keep DarkSubs enabled help"
 msgstr "כברירת מחדל רק MoranSubs פעיל כשהמנוע דולק. הפעל כדי להשאיר גם את DarkSubs/All Subs מופעל — הוא יישאר דלוק גם אחרי אתחול ועדכון."
 
 msgctxt "#32546"
-msgid "שיפור דיוק מגדר בעזרת כתובית ייחוס (ניסיוני)"
-msgstr "שיפור דיוק מגדר בעזרת כתובית ייחוס (ניסיוני)"
+msgid "Use a reference subtitle for gender and number"
+msgstr "זיהוי מגדר ומספר בעזרת כתובית ייחוס"
 
 msgctxt "#32548"
 msgid "Addons without automatic subtitle search"
@@ -531,8 +531,8 @@ msgid "Comma-separated addon IDs (e.g. plugin.video.idanplus). Playback started 
 msgstr "מזהי תוספים מופרדים בפסיק (למשל plugin.video.idanplus). ניגון שהתחיל מהתוספים האלה לא יפעיל חיפוש כתוביות אוטומטי. שידורים חיים (ערוצי PVR / זרמים ללא משך) מדולגים תמיד אוטומטית."
 
 msgctxt "#32547"
-msgid "כשמופעל, תרגומי ה-AI מורידים כתובית אנושית של אותו כותר בשפה שמסמנת מגדר ומשתמשים בה רק כדי לקבוע מגדר נכון בעברית בכל שורה (הוא/היא, התאמת פועל/תואר). מנסה קודם כתובית עברית לא מסונכרנת, אחר כך ערבית (מסמנת מגדר כמעט זהה לעברית), ואז ספרדית/צרפתית/רוסית ועוד. אם שום כתובית לא מתיישרת, חוזר אוטומטית לתרגום הרגיל. עובד מכל שפת מקור."
-msgstr "כשמופעל, תרגומי ה-AI מורידים כתובית אנושית של אותו כותר בשפה שמסמנת מגדר ומשתמשים בה רק כדי לקבוע מגדר נכון בעברית בכל שורה (הוא/היא, התאמת פועל/תואר). מנסה קודם כתובית עברית לא מסונכרנת, אחר כך ערבית (מסמנת מגדר כמעט זהה לעברית), ואז ספרדית/צרפתית/רוסית ועוד. אם שום כתובית לא מתיישרת, חוזר אוטומטית לתרגום הרגיל. עובד מכל שפת מקור."
+msgid "Looks for a matching reference, first in Hebrew, then Arabic and other languages. Translation continues without a match. Aligned Arabic lines can also help the background check without another search."
+msgstr "התוסף מחפש כתובית ייחוס בעברית, אחר כך בערבית ובשפות נוספות. אם אין התאמה, התרגום ממשיך כרגיל. שורות מתאימות בערבית יכולות לסייע גם בהגהה בלי חיפוש נוסף."
 
 msgctxt "#32550"
 msgid "Fast mode (paid Gemini API tier)"
@@ -559,12 +559,12 @@ msgid "OFF (default, safe): POV gets a fresh Python interpreter for every menu p
 msgstr "כבוי (ברירת מחדל, בטוח): POV מקבל מפרש פייתון חדש בכל לחיצה בתפריט, ולכן טוען מחדש את הקוד שלו בכל פעם — נמדד כ-1.75 שניות של גלגל מסתובב בכל קטגוריה, בכל לחיצה, וגם ביקור חוזר אינו מהיר יותר. מופעל: POV שומר מפרש אחד, ולכן טוען את הקוד שלו פעם אחת בכל הפעלת Kodi במקום בכל לחיצה — הלחיצה הראשונה אחרי ההפעלה עדיין משלמת את זה, והלחיצות שאחריה אמורות להיות מהירות בהרבה, אם כי עדיין לא נמדד בכמה בדיוק. אבל אם כמה בקשות של POV רצות באותו רגע (אריחי מסך הבית מתרעננים יחד, או לחיצה נוספת לפני שהרשימה הקודמת הסתיימה) הן חולקות את אותו מפרש, וזו קריסה שסוגרת את Kodi לגמרי. התוסף הזה כיבה את האפשרות ב-14 באוגוסט 2026 בעקבות קריסה כזו בדיוק. הפעילו רק אם אתם מעדיפים את המהירות ומקבלים את הסיכון. נכנס לתוקף אחרי הפעלה מחדש אחת של Kodi. באותה הפעלה POV שם לב לשינוי ושואל אם לטעון מחדש את הפרופיל — אשרו ב-OK וזה פעיל מיד; תבחרו ביטול וזה יהיה פעיל בהפעלה הבאה. הוא שואל פעם אחת בלבד."
 
 msgctxt "#32556"
-msgid "AI translation: gender proofread by a stronger model"
-msgstr "תרגום AI: בדיקת זכר/נקבה במודל חזק"
+msgid "Check gender and number in the background"
+msgstr "הגהת זכר ונקבה ויחיד ורבים ברקע"
 
 msgctxt "#32557"
-msgid "When an AI translation finishes (a subtitle picked from the list, or the automatic translation on play), one request to a stronger Gemini model (3.7 Flash, then 3.8, then 3.6 -- about 20 requests a day each on a free key) reads the whole title and corrects the masculine/feminine and singular/plural forms the translator got wrong (who speaks to whom). Only gendered forms change (word endings, את/אתה, הוא/היא...); a correction that touches anything else is dropped. The subtitles show as usual; the corrected file replaces them a few minutes later. When these models are busy or out of quota, the translation stays as it is. A translation made before -- from the cache or the community pool -- is proofread once, the first time it is opened (a pooled one when the subtitle it was translated from is in the list), and the corrected file goes to the pool for everyone. With a paid key this is one more request per title. Measured, of the lines it changed: 3.7 on two films fixed 56 and broke none, 3.8 on one film fixed 34 and broke 1."
-msgstr "כשתרגום AI מסתיים (כתובית שנבחרה מהרשימה, או התרגום האוטומטי בהפעלה), בקשה אחת למודל Gemini חזק יותר (Flash 3.7, אחריו 3.8 ואחריו 3.6 -- כ-20 בקשות ביום לכל אחד במפתח חינמי) קוראת את כל הכותר ומתקנת צורות זכר/נקבה ויחיד/רבים שהתרגום טעה בהן (מי מדבר אל מי). רק צורות המגדר משתנות (סיומות, את/אתה, הוא/היא...); תיקון שנוגע בכל דבר אחר נזרק. הכתוביות מוצגות כרגיל, והקובץ המתוקן מחליף אותן כעבור כמה דקות. כשהמודלים האלה עמוסים או שנגמרה להם המכסה, התרגום נשאר כמו שהוא. תרגום קודם -- מהמטמון או מהמאגר הקהילתי -- נבדק פעם אחת, כשהוא נפתח לראשונה (תרגום מהמאגר -- כשהכתובית שממנה תורגם נמצאת ברשימה), והקובץ המתוקן עובר למאגר לטובת כולם. במפתח בתשלום זו בקשה אחת נוספת לכל כותר. נמדד, מהשורות ששונו: 3.7 על שני סרטים תיקן 56 ולא שבר אף אחת, 3.8 על סרט אחד תיקן 34 ושבר אחת."
+msgid "Subtitles appear before the check finishes. When 3.8 translates using Arabic, the check is skipped. Otherwise a 3.8 translator uses Helium for checks. Hebrew references always use Hydrogen. Checks use Gemini quota and may incur charges on paid plans."
+msgstr "הכתוביות מוצגות לפני סיום ההגהה. כשתרגום ב־3.8 נעזר בערבית, מדלגים על ההגהה. במקרים אחרים עם 3.8 ההגהה נעשית ב־Helium. אחרי ייחוס בעברית ההגהה תמיד ב־Hydrogen. ההגהה צורכת מכסת Gemini ועשויה לעלות כסף במסלול בתשלום."
 
 msgctxt "#33009"
 msgid "AI translation when there is no Hebrew"
@@ -585,3 +585,19 @@ msgstr "לשאול בכל פעם"
 msgctxt "#33013"
 msgid "Only when I pick it from the list"
 msgstr "רק כשאני בוחר מהרשימה"
+
+msgctxt "#32558"
+msgid "Preferred proofreader"
+msgstr "מודל מועדף להגהה"
+
+msgctxt "#32559"
+msgid "3.8 Flash is recommended for accuracy. Helium usually responds faster. If the first model is busy or out of quota, the other can take over. This does not change your translator. Hebrew references still use Hydrogen."
+msgstr "לדיוק מומלץ להתחיל עם 3.8 Flash. לתשובה מהירה יותר אפשר להעדיף את Helium. בעומס או בסיום המכסה המודל השני יכול לגבות אותו. הבחירה אינה משנה את מודל התרגום. אחרי ייחוס בעברית ההגהה נשארת ב־Hydrogen."
+
+msgctxt "#32560"
+msgid "3.8 Flash first (recommended)"
+msgstr "3.8 Flash קודם (מומלץ)"
+
+msgctxt "#32561"
+msgid "Helium first (faster)"
+msgstr "Helium קודם (מהיר יותר)"

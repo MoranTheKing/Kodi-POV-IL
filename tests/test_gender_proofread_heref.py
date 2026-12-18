@@ -95,7 +95,7 @@ class HebrewReference(unittest.TestCase):
 
     def test_the_models_for_it(self):
         self.assertEqual(translate._gp_models(True), ('gemini-4-hydrogen',))
-        self.assertEqual(translate._gp_models(False), ('gemini-3.8-flash', 'gemini-4-hydrogen'))
+        self.assertEqual(translate._gp_models(False), ('gemini-3.8-flash', 'gemini-helium'))
         self.assertEqual(translate._gp_models(), translate._gp_models(False))
 
     def test_made_here_with_another_reference_or_none_is_due(self):
@@ -172,7 +172,9 @@ class FreshTranslation(unittest.TestCase):
 
     def test_the_reference_is_recorded_beside_both_slots(self):
         save = TRANSLATE_SRC.index('    cache.save_text(translated, final)\n')
-        after = TRANSLATE_SRC[save:save + 1400]
+        after = TRANSLATE_SRC[save:TRANSLATE_SRC.index('    # Gender and number, proofread', save)]
+        self.assertIn('gp_context.save(translated, final, src_text, _gp_skip, _gp_arabic)', after)
+        self.assertIn('gp_context.save(_content_slot, final, src_text, _gp_skip, _gp_arabic)', after)
         self.assertIn("_gp_ref = _ref_lang if (_ar_on and _used_ar) else ''", after)
         self.assertIn('_gp_ref_mark(translated, _gp_ref)', after)
         self.assertIn('_gp_ref_mark(_content_slot, _gp_ref)', after)
@@ -180,7 +182,7 @@ class FreshTranslation(unittest.TestCase):
     def test_the_live_proofread_runs_after_a_hebrew_reference_and_says_so(self):
         src = TRANSLATE_SRC.replace('\r\n', '\n')
         self.assertNotIn("_gp_ref != 'he'", src)
-        self.assertIn("    if (progressive_cb is not None\n"
+        self.assertIn("    if (progressive_cb is not None and not _gp_skip\n"
                       "            and kodi_utils.get_bool('gender_proofread', True)):", src)
         fn = src[src.index('    def _proofread_gender(blocks):'):]
         self.assertIn("hebrew_ref=(_gp_ref == 'he'))", fn[:600])

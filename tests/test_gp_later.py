@@ -404,7 +404,7 @@ class Tick(Base):
         self.assertEqual(self.calls, [])
 
     def test_nothing_asked_without_quota_the_setting_or_a_key(self):
-        self.models_left = False
+        self.models_left = self.hydrogen_left = False
         self.assertEqual(self.tick({'model': 'gemini-3.7-flash'}), '')
         self.models_left = True
         self.bools['gender_proofread'] = False
@@ -554,6 +554,11 @@ class Tick(Base):
         translate._gp_ref_mark(self.path, 'ar')
         self.tick({'model': 'gemini-3.7-flash', 'applied': 1, 'asked': True})
         self.assertEqual(self.hebrew, [False])
+
+    def test_exhausted_default_chain_still_allows_hebrew_reference(self):
+        self.models_left = False
+        translate._gp_ref_mark(self.path, 'he')
+        self.assertEqual(self.tick({'model': 'gemini-4-hydrogen', 'asked': True}), 'answered')
 
     def test_gemini_4_out_of_quota_the_hebrew_one_waits_and_holds_nothing_up(self):
         translate._gp_ref_mark(self.path, 'he')

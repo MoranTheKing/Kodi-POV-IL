@@ -204,6 +204,27 @@
           <default>true</default>
           <control type="toggle"/>
         </setting>
+        <setting id="proofread_priority" type="string" label="32558" help="32559">
+          <level>0</level>
+          <default>auto</default>
+          <constraints>
+            <options>
+              <option label="32560">auto</option>
+              <option label="32561">fast</option>
+            </options>
+          </constraints>
+          <dependencies>
+            <dependency type="visible">
+              <and>
+                <condition setting="gender_proofread" operator="is">true</condition>
+                <condition setting="model" operator="!is">gemini-3.8-flash</condition>
+              </and>
+            </dependency>
+          </dependencies>
+          <control type="list" format="string">
+            <heading>32558</heading>
+          </control>
+        </setting>
         <setting id="subs_notifications" type="boolean" label="32542" help="32543"> <!-- Show subtitle/translation notifications -->
           <level>0</level>
           <default>true</default>
@@ -1268,7 +1289,6 @@
           <dependencies>
             <dependency type="visible">
               <or>
-                <condition setting="model" operator="is">gemini-3.1-flash</condition>
                 <condition setting="model" operator="is">gemini-2.5-flash-lite</condition>
                 <condition setting="model" operator="is">gemini-2.5-flash</condition>
               </or>
@@ -1301,7 +1321,6 @@
           <dependencies>
             <dependency type="visible">
               <or>
-                <condition setting="model" operator="is">gemini-3.1-flash</condition>
                 <condition setting="model" operator="is">gemini-2.5-flash-lite</condition>
                 <condition setting="model" operator="is">gemini-2.5-flash</condition>
               </or>

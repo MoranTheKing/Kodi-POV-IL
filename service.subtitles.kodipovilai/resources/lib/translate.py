@@ -32,6 +32,7 @@ import urllib.parse
 from . import cache
 from . import gemini
 from . import gender_guard
+from . import gp_context
 from . import srt_wire
 
 # Numbered entries WITHOUT timecodes (srt_wire, NG's index/text request):
@@ -5261,6 +5262,7 @@ def _gp_mark(path, report=None):
     try:
         with open(_gp_marker(path), 'w', encoding='utf-8') as f:
             f.write(json.dumps(stats) if stats else '1')
+        gp_context.clear(path)
     except OSError:
         pass
 
@@ -5313,6 +5315,7 @@ def _gp_ref_mark(path, lang):
     it had none, '?' when it had one of a language not known); None when
     nothing is known (the marker goes)."""
     try:
+        gp_context.clear(path)
         if lang is None:
             os.remove(_gp_ref_marker(path))
             return
@@ -5423,24 +5426,23 @@ def _gp_own_model():
     unknown): a stored 3.7 is 3.8 (gender_proofread.SAME_MODEL)."""
     try:
         from . import gender_proofread
-        mine = (kodi_utils.get_setting('model', '') or '').strip().lower()
+        mine = (kodi_utils.get_setting('model', '') or '').strip().lower().split('/')[-1]
         return gender_proofread.SAME_MODEL.get(mine, mine)
     except Exception:
         return ''
 
 
 def _gp_models(hebrew_ref=False):
-    """The proofread's models for a translation: gemini-4-hydrogen alone for
-    one made with a Hebrew gender reference. The viewer's own translation
-    model goes last (0.3.126): with 3.8 picked as the translator,
-    gemini-4-hydrogen first, so the proofread does not spend the requests the
-    translations need (about 20 a day a model on a free key)."""
+    """Protect the selected translation model's quota even across later retries."""
     from . import gender_proofread
-    models = (gender_proofread.HEBREW_REF_MODELS if hebrew_ref
-              else gender_proofread.MODELS)
+    if hebrew_ref:
+        return gender_proofread.HEBREW_REF_MODELS
+    models = gender_proofread.MODELS
     mine = _gp_own_model()
-    if len(models) > 1 and mine in models[:-1]:
-        models = tuple(m for m in models if m != mine) + (mine,)
+    if mine in models:
+        return tuple(m for m in models if m != mine)
+    if kodi_utils.get_setting('proofread_priority', 'auto') == 'fast':
+        return tuple(reversed(models))
     return models
 
 
@@ -5456,6 +5458,16 @@ def _gp_models_left(hebrew_ref=False):
                    for m in _gp_models(hebrew_ref))
     except Exception:
         return False
+
+
+def _gp_cached_inputs(path, source_text, hebrew_ref):
+    """Only the exact pending translation and source may restore Arabic."""
+    if hebrew_ref or not kodi_utils.get_bool('gender_ref_arabic', False):
+        return {}
+    _, hints = gp_context.load(path, source_text)
+    if not hints:
+        return {}
+    return {'arabic': gp_context.safe_hints(hints, _AR_EXPLICIT_MARKERS)}
 
 
 def _proofread_due(path, source_text, progressive_cb, marker=None,
@@ -5478,6 +5490,8 @@ def _proofread_due(path, source_text, progressive_cb, marker=None,
                 and (source_text is None
                      or (source_text
                          and not _is_mostly_hebrew(source_text, min_ratio=0.60)))):
+            return False
+        if gp_context.load(path)[0]:
             return False
         if _gp_hebrew_ref(path, info):
             return bool(_gp_models_left(True))
@@ -5549,7 +5563,7 @@ _GP_JOB_BUDGET = 1800
 
 
 def _run_gender_proofread(blocks, src_text, api_key, model, cast, stopped,
-                          background=False, rounds=True, hebrew_ref=False):
+                          background=False, rounds=True, hebrew_ref=False, arabic=None):
     """(blocks with gender_proofread's corrections applied, report). The
     blocks come back as they are when no model answers. `src_text` is the
     prepared source the blocks were translated from; `model` the translator's
@@ -5560,6 +5574,10 @@ def _run_gender_proofread(blocks, src_text, api_key, model, cast, stopped,
     report = {}
     try:
         from . import gender_proofread
+        # A viewer can change preferences while translation is running.
+        kodi_utils.refresh_settings()
+        if not kodi_utils.get_bool('gender_proofread', True):
+            return blocks, {'why': 'stopped', 'asked': False}
         _models = _gp_models(hebrew_ref)
         # no new model after this: a viewer waits for the swap (a background
         # proofread has longer)
@@ -5632,7 +5650,10 @@ def _run_gender_proofread(blocks, src_text, api_key, model, cast, stopped,
             _fails.append('busy')
             raise gender_proofread.Skip(proof_model)
 
-        sources = srt.aligned_source_texts(srt.parse_blocks(src_text), blocks)
+        src_blocks = srt.parse_blocks(src_text)
+        sources = srt.aligned_source_texts(src_blocks, blocks)
+        hints = (gp_context.aligned(src_blocks, blocks, arabic)
+                 if arabic and not hebrew_ref else {})
         texts = [srt.block_text_only(b) or '' for b in blocks]
         people = [(c.get('character') or c.get('name'), c.get('gender'))
                   for c in (cast or []) if isinstance(c, dict)
@@ -5640,14 +5661,10 @@ def _run_gender_proofread(blocks, src_text, api_key, model, cast, stopped,
                   and c.get('gender') in ('female', 'male')]
         new_texts, report = gender_proofread.proofread(
             sources, texts, _request, models=_models,
-            cast=people, cancelled=stopped)
+            cast=people, cancelled=stopped, arabic=hints)
         _wait, _rounds = _GP_BUSY_WAIT, 1
-        # the rounds start from the last model asked; the viewer's own
-        # translation model stays last here too (_gp_models), so it is asked
-        # the fewer times
-        _mine = _gp_own_model()
-        _turn = ([m for m in reversed(_models) if m != _mine]
-                 + [m for m in reversed(_models) if m == _mine])
+        # Start busy retries at the end of the same quota-safe chain.
+        _turn = list(reversed(_models))
         while (background and rounds and _rounds <= _GP_BUSY_ROUNDS
                and not report.get('model') and not report.get('spent')
                and not set(_fails) - {'busy', 'quota', 'error'}
@@ -5671,7 +5688,7 @@ def _run_gender_proofread(blocks, src_text, api_key, model, cast, stopped,
             _rounds += 1
             new_texts, report = gender_proofread.proofread(
                 sources, texts, _request, models=(_model,), cast=people,
-                cancelled=stopped)
+                cancelled=stopped, arabic=hints)
             _wait = min(_wait * 2, _GP_BUSY_WAIT_MAX)
         report['rounds'] = _rounds
         report['asked'] = _asked[0]
@@ -5785,8 +5802,8 @@ def _proofread_opened(path, source_text, source_id, release, progressive_cb,
     next to `path`. `later`: where the pool keeps it (gp_later's 'share'), for
     a proofread no model answered and the service asks again. Returns the
     delivered path; None when nothing changed on a file shown already."""
-    if not source_text:
-        # no source: the model could not tell who speaks to whom
+    if not source_text or gp_context.load(path)[0]:
+        # no source, or already translated by 3.8 with Arabic
         return None if shown_already else deliver(path)
     # on screen already: read for the id only, nothing delivered twice
     delivered = path if shown_already else deliver(path)
@@ -5824,7 +5841,8 @@ def _proofread_opened(path, source_text, source_id, release, progressive_cb,
         proofed, report = _run_gender_proofread(
             blocks, source_text, kodi_utils.get_setting('api_key', '') or '',
             model, cast, stopped, background=shown_already,
-            hebrew_ref=hebrew_ref)
+            hebrew_ref=hebrew_ref,
+            **_gp_cached_inputs(path, source_text, hebrew_ref))
         final = None
         if proofed != blocks:
             final = srt.stitch_blocks(proofed)
@@ -5934,6 +5952,7 @@ def _gp_later_alive(entry):
     marks = _gp_later_markers(entry)
     return (os.path.isfile(entry.get('path') or '') and os.path.isfile(entry.get('src') or '')
             and not any(_gp_done(m) for m in marks)
+            and not any(gp_context.load(m)[0] for m in marks)
             and min(_gp_try_age(m) for m in marks) >= -_GP_LATER_SPENT_AHEAD)
 
 
@@ -5947,7 +5966,8 @@ def _gp_later_add(report, path, source_text, info, share=None, marker=None,
     raises."""
     try:
         report = report or {}
-        if report.get('model') or report.get('spent') or not _gp_later_retry(report):
+        if (report.get('model') or report.get('spent') or not _gp_later_retry(report)
+                or gp_context.load(path)[0]):
             return
         marker = marker or path
         if not (source_text and path and os.path.isfile(path)) or _gp_done(marker):
@@ -5995,10 +6015,11 @@ def gp_later_tick(should_cancel=None):
         queue = _gp_later_file()
         if not os.path.isfile(queue):
             return ''
+        kodi_utils.refresh_settings()
         today = _gp_later_today()
         api_key = (kodi_utils.get_setting('api_key', '') or '').strip()
         ready = bool(kodi_utils.get_bool('gender_proofread', True) and api_key
-                     and _gp_models_left())
+                     and (_gp_models_left() or _gp_models_left(True)))
         now = time.time()
         dropped = []
 
@@ -6029,12 +6050,12 @@ def gp_later_tick(should_cancel=None):
             _gp_hebrew_ref(path, info if _gp_ref_tier(path, entry.get('ref_hash')) else None)
             or any(_gp_hebrew_ref(c) for c in entry.get('copies') or []
                    if c and os.path.isfile(c)))
-        if (share and pool is not None and pool.use_enabled()
+        wait = not _gp_models_left(hebrew)
+        if (not wait and share and pool is not None and pool.use_enabled()
                 and _pool_variant_proofread(info, share['hash'])):
             drop = 'pooled'     # the next open from the list takes theirs
         # its one model out of today's quota while another has some: it
         # waits its turn again and the queue's other entries are not held up
-        wait = hebrew and not drop and not _gp_models_left(True)
 
         # 3. under the lock: dropped, or claimed -- the request counts now
         def settle(state):
@@ -6076,7 +6097,8 @@ def gp_later_tick(should_cancel=None):
                 _gp_try_mark(m, True)
             proofed, report = _run_gender_proofread(
                 blocks, source_text, api_key, model, cast, stopped,
-                background=True, rounds=False, hebrew_ref=hebrew)
+                background=True, rounds=False, hebrew_ref=hebrew,
+                **_gp_cached_inputs(path, source_text, hebrew))
             _gp_settle(markers, report, stopped)
             if report.get('model'):
                 final = srt.stitch_blocks(proofed) if proofed != blocks else None
@@ -6152,9 +6174,10 @@ def proofread_later(link, selection):
             return
         if kind == 'pool' and (payload.get('pool_kind') or 'ai') == 'ktuvit':
             return
+        kodi_utils.refresh_settings()
         if not (kodi_utils.get_bool('gender_proofread', True)
                 and (kodi_utils.get_setting('api_key', '') or '').strip()
-                and _gp_models_left()):
+                and (_gp_models_left() or _gp_models_left(True))):
             return
         source_id = ''
         if kind == 'pool':
@@ -7197,7 +7220,8 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
             selection=_timing_selection, fallback_link=fallback_link,
             fallback_links=fallback_links)
 
-    # Arabic-gender-reference (opt-in, default OFF). When ON we operate in a
+    kodi_utils.refresh_settings()
+    # With a gender reference (default ON), we operate in a
     # separate 'ar' quality tier: cache + pool live under their own key, so an
     # existing plain translation does NOT short-circuit (we re-translate to
     # upgrade it), while a finished ai_ar IS reused (no duplicate, no re-spend).
@@ -7263,6 +7287,9 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     # the saved translation's gender reference ('' none): no proofread after a
     # Hebrew one (_gp_ref_mark)
     _gp_ref = ''
+    _gp_skip = False
+    _gp_used_ar = threading.Event()
+    _gp_arabic = {}
     # Reference STACK of gender oracles. [0] = primary; higher tiers are
     # ALTERNATE chain languages pulled LAZILY -- only when a chunk is prompt-
     # blocked -- so a job that never blocks downloads exactly one reference. A
@@ -8044,7 +8071,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
         try:
             if not ok or note or _gp_report.get('model'):
                 return ''
-            if not kodi_utils.get_bool('gender_proofread', True):
+            if _gp_skip or not kodi_utils.get_bool('gender_proofread', True):
                 return 'off'
             if progressive_cb is None:
                 # the job proofread_later starts asks only a model with quota
@@ -8890,6 +8917,11 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                         level='WARNING')
                     raise _IntegrityRejected(
                         'generated-output integrity violation')
+                # Ref found is not enough. The prompt must have contained
+                # Arabic and Gemini must have returned a usable translation.
+                if (ar_block and ref_lang == 'ar' and ar_block in full_prompt
+                        and parsed_response and ref_level == 0):
+                    _gp_used_ar.set()
                 return response
             except gemini.RateLimited as e:
                 # TEMPORARY per-minute limit (not the daily quota): back off and
@@ -9829,7 +9861,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
         proofed, report = _run_gender_proofread(
             blocks, src_text, api_key, model, cast,
             _proofread_stopper(_progressive_source_id, _translation_cancelled),
-            hebrew_ref=(_gp_ref == 'he'))
+            arabic=_gp_arabic, hebrew_ref=(_gp_ref == 'he'))
         _gp_report.update(report or {})
         return proofed
 
@@ -9998,7 +10030,14 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     _clear_google_marker(translated)
     # its gender reference, for the proofread here and at a later open
     _gp_ref = _ref_lang if (_ar_on and _used_ar) else ''
+    # Use the effective translation model, including a switch to Lite.
+    # A selected but missing reference never suppresses the plain proofread.
+    _gp_skip = _gp_used_ar.is_set() and gp_context.skip(model, _gp_ref)
+    if (_gp_ref == 'ar' and not _gp_skip
+            and kodi_utils.get_bool('gender_proofread', True)):
+        _gp_arabic = gp_context.safe_hints(_ar_map, _AR_EXPLICIT_MARKERS)
     _gp_ref_mark(translated, _gp_ref)
+    gp_context.save(translated, final, src_text, _gp_skip, _gp_arabic)
     # Also save under the content-hash slot when it differs from
     # the early-source-id slot. That way the same translation
     # answers a future lookup whether the user comes back via the
@@ -10013,6 +10052,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
             cache.save_text(_content_slot, final)
             _clear_google_marker(_content_slot)
             _gp_ref_mark(_content_slot, _gp_ref)
+            gp_context.save(_content_slot, final, src_text, _gp_skip, _gp_arabic)
         except Exception as e:
             kodi_utils.log(
                 'content-hash duplicate save failed: {0}'.format(e),
@@ -10024,7 +10064,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     # runs on the file already saved, so a stop or a crash in those minutes
     # keeps this translation; what it corrects is saved over it and goes out
     # with 'done' below, and to the pool.
-    if (progressive_cb is not None
+    if (progressive_cb is not None and not _gp_skip
             and kodi_utils.get_bool('gender_proofread', True)):
         try:
             progressive_cb('chunk_ready', {
