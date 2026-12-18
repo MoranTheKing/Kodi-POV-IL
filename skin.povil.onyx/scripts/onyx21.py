@@ -32,7 +32,10 @@ def allowed():
   return profile_age_guard.active_policy() is None
  except Exception:return False
 def note(t):xbmcgui.Dialog().notification('Onyx',t,time=2700,sound=False)
-def clean(s):return re.sub(r'[\[\]\r\n$]',' ',str(s)).strip()[:200]
+def clean(s):
+ # Strip provider markup before removing the reserved brackets.
+ s=re.sub(r'\[/?(?:COLOR(?:\s*[^]]*)?|B|I|LIGHT|UPPERCASE|LOWERCASE|CAPITALIZE|CR)\]', ' ',str(s),flags=re.I)
+ return ' '.join(re.sub(r'[\[\]$]',' ',s).split())[:200]
 imageurl=tmdb_art
 def save(f,data):
  if not allowed():return
@@ -1097,6 +1100,9 @@ def main(args):
   u=SimpleNamespace(**globals())
   if action=='jump':discover21.jump(u)
   else:discover21.discover(u,action=='similar')
+ elif action=='plan' and allowed():
+  import plan40
+  plan40.show(context23())
  elif action=='weekly' and len(args) in (2,3) and allowed():
   import weekly31
   weekly31.show(context23(),args[1],args[2] if len(args)==3 else '')

@@ -254,6 +254,7 @@ class Tonight(Discover):
    put('used'+str(j),'1'if (self.mode,self.limit,self.grade,self.hebrew,self.personal,False)[j] else '')
   if self.failed and not self.items and not self.pending:put('cap5','ניסיון נוסף')
   put('compare','1'if self.compare else '')
+  put('canCompare','1' if len(self.items)>=3 and not self.compare else '')
   put('category','סדרות'if series else 'סרטים')
   put('loading','1'if self.pending else '')
   put('count','%02d   /   %02d'%(self.idx+1,len(self.items))if cur else '')
@@ -302,12 +303,20 @@ class Tonight(Discover):
    i=self.start+n;d=self.items[i]if i<len(self.items)else {}
    suffix=str(n)
    put('item'+suffix,'1'if d else '');put('title'+suffix,d.get('title',''))
-   put('pick'+suffix,d.get('selection',''))
+   if not self.compare:put('pick'+suffix,d.get('selection',''))
    if n<3:
     mins=seconds(d.get('duration'))
     avg=score((d.get('rt')or {}).get('avg'))
-    put('facts'+suffix, '   ·   '.join(x for x in (('%d דק׳'%math.ceil(mins/60))if mins else '',('דירוג %.1f'%avg)if avg else '','עברית'if d.get('known')else '') if x))
-    put('stop'+suffix,('סיום משוער  '+finish(mins))if mins else '')
+    tmdb=score(d.get('grade')) or score(d.get('rating'))
+    put('average'+suffix,('%.1f'%avg) if avg else '')
+    put('facts'+suffix,'' if avg else ('TMDB   %.1f'%tmdb if tmdb else 'אין דירוג'))
+    if self.compare:
+     pick=d.get('selection') or '   ·   '.join(filter(None,[d.get('year','')]+d.get('gs',[])[:1]))
+     if n==self.compare_focus:pick='הבחירה שלך'
+     put('pick'+suffix,fit33(pick,1170))
+    put('stop'+suffix,(('%d דק׳   ·   סיום משוער  '%math.ceil(mins/60))+finish(mins))if mins else 'משך לא ידוע')
+    put('language'+suffix,('עברית לפרק הראשון' if series else 'נמצאה עברית') if d.get('known') else 'אין עדיין מידע על עברית')
+    put('translated'+suffix,'1' if d.get('known') else '')
    name=d.get('title','')
    put('caption'+suffix,fit33(name,1350,2))
    fallback='\n'.join(filter(None,(d.get('year',''),fit33((d.get('gs') or [''])[0],690,2))))
@@ -339,7 +348,7 @@ class Tonight(Discover):
   if self.items:
    d=self.items[self.idx]
    if local_ids(d):ops.append(('like','הסרה מהטעם שלי' if token(d)in self.liked else 'עוד כאלה בשבילי'))
-   if len(self.items)>=3:ops.append(('compare','השוואה בין שלוש הבחירות'))
+   if len(self.items)>=3:ops.append(('compare','השוואת הכותר הזה לשני כותרים נוספים'))
    ops.append(('mix','ערבוב ההצעות'))
   if self.failed:ops.append(('retry','ניסיון נוסף'))
   ops.extend([('reset','איפוס מסננים'),('classic','הגרלת שלושה כותרים כמו בגרסה הקודמת')])
@@ -350,13 +359,7 @@ class Tonight(Discover):
   if k in ('next','back'):self.turn(1 if k=='next'else -1);return
   if k=='classic':self.classic=True;self.leave();return
   if k=='compare':
-   self.nav='row'
-   self.compare=not self.compare
-   if self.compare:
-    self.before_compare=self.items
-    self.items=self.items[:3]
-   elif self.before_compare:self.items=self.before_compare
-   self.idx=0;self.paint();return
+   self.toggle_compare();return
   if k=='mix':
    random.shuffle(self.items);self.idx=0;self.nav='row';self.paint();return
   if k=='reset':self.mode=self.limit=self.grade=0;self.hebrew=False
@@ -375,6 +378,17 @@ class Tonight(Discover):
    self.liked={};self.personal=False;self.u.call('Skin.Reset(StudioTaste)')
   if k!='retry':self.page=1
   self.nav='row';self.reload()
+ def toggle_compare(self):
+  # Keep the focused title even at the end of a long page.
+  if self.compare:
+   self.items,self.idx=self.before_compare,self.compare_idx
+   self.before_compare=None;self.compare=False
+  elif len(self.items)>=3:
+   start=min(self.idx,len(self.items)-3)
+   self.before_compare,self.compare_idx=self.items,self.idx
+   self.items=self.items[start:start+3];self.idx-=start;self.compare_focus=self.idx;self.compare=True
+  else:return
+  self.nav='row';self.paint()
  def change(self):
   n=self.slot
   if n==5:
@@ -414,7 +428,7 @@ class Tonight(Discover):
    if not self.valid():self.leave();return
    if k in (9,10,92,216):
     if self.compare:
-     self.items=self.before_compare;self.compare=False;self.nav='row';self.paint();return
+     self.toggle_compare();return
     if self.nav=='row' and self.page>1 and k!=10:self.turn(-1)
     else:self.leave()
     return
@@ -448,11 +462,12 @@ class Tonight(Discover):
    if not self.valid()or k==4701:self.leave();return
    if self.compare:
     if k==4770:
-     self.items=self.before_compare;self.compare=False;self.nav='row';self.paint()
+     self.toggle_compare()
     elif 4760<=k<4760+len(self.items):
      if self.idx==k-4760:self.choose()
      else:self.idx=k-4760;self.paint()
     return
+   if k==4771:self.toggle_compare();return
    if 4500<=k<4506:self.nav='top';self.slot=k-4500;self.change();return
    if k in (4703,4704):self.turn(1 if k==4703 else -1);return
    if 4600<=k<4605 and self.start+k-4600<len(self.items):
