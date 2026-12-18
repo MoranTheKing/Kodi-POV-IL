@@ -10,7 +10,7 @@ from studio_core21 import availability, digest, load, rows, tmdb_art
 DAY = dt.timedelta(days=1)
 MAX_SHOWS = 240
 MAX_EPISODES = 600
-NAMES = {'fav': 'מועדפים', 'progress': 'המשך צפייה', 'trakt': 'Trakt', 'mdbl': 'MDBList'}
+NAMES = {'onyx': 'חדר ההמתנה', 'fav': 'מועדפים', 'progress': 'המשך צפייה', 'trakt': 'Trakt', 'mdbl': 'MDBList'}
 
 
 def number(value, limit=999999999):
@@ -112,6 +112,21 @@ def kodi_shows(profile):
             yield ids[0], node.get('name')
 
 
+def requests_from_board(base):
+    folder=Path(base).parent/'skin.povil.onyx'
+    pending=load(folder/'screen43.json',96000).get('wait')
+    if not isinstance(pending,dict) or not pending:return {}
+    data=load(folder/'choices46.json',2400000)
+    return {k:data[k] for k in list(pending)[:50] if re.fullmatch(r'(movie|tvshow):[1-9][0-9]{0,8}',k)
+            and isinstance(pending[k],dict) and isinstance(data.get(k),dict) and text(data[k].get('title'))}
+
+def movie_sources(base):
+    board={k.split(':')[1]:v for k,v in requests_from_board(base).items() if k.startswith('movie:')}
+    names=list(rows(base/'watched.db', "SELECT tmdb_id,title FROM favorites WHERE db_type='movie' ORDER BY rowid DESC LIMIT 180"))
+    existing={str(n) for n,_ in names}
+    names.extend((n,v['title']) for n,v in board.items() if n not in existing)
+    return board,names,existing
+
 def build(base, subtitle_dir, services=(), hidden=(), today=None, now=None, cache=None):
     today = today or dt.date.today()
     now = time.time() if now is None else now
@@ -178,6 +193,14 @@ def build(base, subtitle_dir, services=(), hidden=(), today=None, now=None, cach
     for db,source in histories:
         for n, in rows(db,"SELECT media_id FROM watched_status WHERE db_type IN ('episode','tvshow') GROUP BY media_id ORDER BY MAX(last_played) DESC LIMIT 120"):
             add(n,'',source)
+    for k,d in requests_from_board(base).items():
+        if not k.startswith('tvshow:'):continue
+        n=add(k.split(':')[1],d['title'],'onyx')
+        if not n:continue
+        shows[n].update(poster=tmdb_art(d.get('poster')),bg=tmdb_art(d.get('bg')))
+        for item in d.get('dates',[])[:2] if isinstance(d.get('dates'),list) else []:
+            if isinstance(item,list) and len(item)==3:
+                episode(n,item[0],item[1],as_date(item[2]),1)
     if not shows:
         return result
     ids = [str(n) for n in shows]
@@ -210,8 +233,8 @@ def build(base, subtitle_dir, services=(), hidden=(), today=None, now=None, cach
                 show['blocked'] = True
                 continue
             show['title'] = text(info.get('tvshowtitle')) or text(info.get('title')) or show['title']
-            show['poster'] = tmdb_art(info.get('poster'))
-            show['bg'] = tmdb_art(info.get('fanart'))
+            show['poster'] = tmdb_art(info.get('poster')) or show['poster']
+            show['bg'] = tmdb_art(info.get('fanart')) or show['bg']
             extra = info.get('extra_info')
             priority = 2 if isinstance(expires,(float,int)) and expires>=now else 1
             if isinstance(extra,dict):

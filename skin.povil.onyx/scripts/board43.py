@@ -20,8 +20,12 @@ class Board(xbmcgui.WindowXMLDialog):
         self.mode=mode
         self.tab=mode
         self.zone=2
-        self.pos=self.base=self.cmd=0
+        self.reveal=''
+        self.pos=self.base=0
+        self.cmd=4
         self.last={}
+        self.positions={}
+        self.undo_saved=None
         self.initial=initial
         self.cards,self.cache=room.snapshot(u)
         self.priority=room.priorities(candidates or [])
@@ -59,12 +63,14 @@ class Board(xbmcgui.WindowXMLDialog):
 
     def start(self):
         self.index={key(d):d for d in self.cards}
-        self.mix=[k for k in self.mix or self.state['mix'] if isinstance(k,str) and k in self.index][:2]
+        self.mix=[k for k in self.mix or ([] if getattr(self,'reset_mix',False) else self.state['mix']) if isinstance(k,str) and k in self.index][:2]
         for k,d in self.index.items():
             d['quality']=engine43.quality(self.u,d) if k in self.watch else 0
             w=self.watch.get(k,{})
             if w.get('rule') in (2,3) and w.get('s'):room.update(d,self.cache,w['s'])
         self.group(self.initial)
+        if expand43.links(self.state) and self.active() and self.u.allowed():
+            expand43.remember(self.u,self.state,self.index)
         if not self.temporary and self.state.get('lens'):self.sync_lens()
 
     def sync_lens(self):
@@ -78,12 +84,24 @@ class Board(xbmcgui.WindowXMLDialog):
     def onInit(self):
         self.setFocusId(4411)
         self.paint()
+        todo=getattr(self,'entry',None)
+        if todo:
+            self.entry=None
+            self.zone=1
+            self.cmd=4
+            if todo=='find':
+                todo=expand43.find(self)
+                if not todo:self.close();return
+            self.locate(todo)
+            self.paint()
 
     def active(self):
         return not self.stop.is_set() and not self.u.mon.abortRequested() and self.u.same() and not self.u.child()
 
     def persist(self):
-        return self.active() and self.u.allowed() and self.u.save(self.u.store/STORE,self.state)
+        if not self.active() or not self.u.allowed():return False
+        if not expand43.remember(self.u,self.state,self.index):return False
+        return self.u.save(self.u.store/STORE,self.state)
 
     def home_summary(self):
         if self.stop.is_set() or not self.u.allowed():return
@@ -93,7 +111,7 @@ class Board(xbmcgui.WindowXMLDialog):
         if self.watch:
             value='%d מתוך %d מוכנות'%(ready,len(self.watch))
             if len(self.watch)==1:value='בקשה אחת מוכנה' if ready else 'בקשה אחת בהמתנה'
-        else:value='התחילו מעקב בלחיצה ארוכה'
+        else:value='חפשו כותר ובחרו למה לחכות'
         self.u.setp('studio.44.wait',value)
         self.u.setp('studio.44.binge',('עונה אחת הושלמה' if finished==1 else '%d עונות הושלמו'%finished) if finished else 'מצאו עונה שהסתיימה')
 
@@ -117,6 +135,7 @@ class Board(xbmcgui.WindowXMLDialog):
 
     def group(self,keep=''):
         m=self.mode
+        self.suggesting=False
         a=list(self.cards)
         if m==0 and self.priority:
             a=[d for d in a if key(d) in self.priority]
@@ -132,7 +151,14 @@ class Board(xbmcgui.WindowXMLDialog):
             a.sort(key=lambda d:(not d['binge'],not d['complete'],-d['matched']))
         elif m==2:
             a=[d for d in a if key(d) in self.watch and (not self.readyonly or self.met(d))]
+            for d in a:
+                w=self.watch[key(d)]
+                if w.get('rule') in (2,3) and w.get('s'):room.update(d,self.cache,w['s'])
             a.sort(key=lambda d:not self.met(d))
+            if not self.watch:
+                self.readyonly=False
+                self.suggesting=True
+                a=list(self.cards[:12])
         elif m==3:
             selected=[self.index[k] for k in self.saved if k in self.index]
             a=[d for d in selected if self.saved_filter==0 or
@@ -148,10 +174,15 @@ class Board(xbmcgui.WindowXMLDialog):
             a=[d for d in a if d['trailer'] and (self.channel==0 or self.channel==1 and d['kind']=='movie' or self.channel==2 and d['kind']=='tvshow' or self.channel==3 and d['rank'])]
         elif m==6:
             a.sort(key=lambda d:not d['he'])
+        if m in (0,1) and self.reveal in self.index:
+            found=self.index[self.reveal]
+            a=[found]+[d for d in a if key(d)!=self.reveal]
         self.items=a
         self.pos=next((i for i,d in enumerate(a) if key(d)==keep),0)
         self.base=max(0,self.pos-5)
-        if not self.items and self.zone==2:self.zone=1
+        if (not self.items or self.suggesting) and self.zone==2:
+            self.zone=1
+            self.cmd=1 if m==2 and self.readyonly else 4
 
     def put(self,k,v):
         v=str(v) if v else ''
@@ -160,12 +191,12 @@ class Board(xbmcgui.WindowXMLDialog):
             self.setProperty(k,v)
 
     def actions(self):
-        if self.mode==0:return ('סינון הבית','בדיקת עברית','כל הכותרים' if self.favonly else 'שמרתי לאחר כך','לכל הכותרים' if self.priority else 'עוד מהקטלוג')
+        if self.mode==0:return ('סינון הבית','בדיקת עברית','כל הכותרים' if self.favonly else 'השמורים שלי','לכל הכותרים' if self.priority else 'עוד מהקטלוג')
         if self.mode==1:return ('חלוקה לערבים' if not self.nights else 'תכנון וסינון','בדיקת העונה','בחירת עונה','עוד סדרות')
         if self.mode==2:return ('הוספת בקשה','כל הבקשות' if self.readyonly else 'רק מה שמוכן','בדיקה עכשיו','הסרת בקשה')
         if self.mode==3:return ('כל השמורים','סרטים','סדרות','עם עברית')
         if self.mode==4:return ('בחירה מחדש','העדפה בסגנון','סינון השילוב','שמירת השילוב')
-        if self.mode==5:return ('להתחיל לזפזפ','בחירת ערוץ','בלי שמות' if not self.blind else 'עם שמות','שמרתי לאחר כך')
+        if self.mode==5:return ('להתחיל לזפזפ','בחירת ערוץ','בלי שמות' if not self.blind else 'עם שמות','השמורים שלי')
         return ('ניגון דרך '+self.engine,'החלפת תוסף','התאמה למכשיר','איפוס הלמידה')
 
     def paint(self):
@@ -177,7 +208,9 @@ class Board(xbmcgui.WindowXMLDialog):
             p('tab'+str(i),label)
             p('active'+str(i),int(m==i))
             p('hot'+str(i),int(self.zone==0 and self.tab==i))
-        for i,label in enumerate(self.actions()):
+        controls=self.controls()
+        if not controls[self.cmd]:self.cmd=4
+        for i,label in enumerate(controls):
             p('act'+str(i),label)
             p('cmd'+str(i),int(self.zone==1 and self.cmd==i))
         p('pos','%02d   /   %02d'%(self.pos+1,len(self.items)) if d else '')
@@ -190,17 +223,36 @@ class Board(xbmcgui.WindowXMLDialog):
              ['נשמרו לאחר כך','סרטים ששמרתם','סדרות ששמרתם','נמצאה עברית'][self.saved_filter],
              ['בחרו כותר ראשון','בחרו כותר שני','נבחרו לפי שתי הבחירות'][len(self.mix)],
              ['כל הטריילרים','סרטים','סדרות','נצפים בבילד'][self.channel],'בחירת כותר'][m]
+        if self.suggesting:row='הצעות למעקב   ·   בחרו כרזה להוספה' if d else 'הבקשה הראשונה שלכם'
+        if m in (0,1) and self.reveal:row='הכותר שחיפשתם' if len(self.items)==1 else 'תוצאת החיפוש והצעות נוספות'
         p('row',row)
         note='לחיצה ארוכה לאפשרויות'
         if m==0 and self.filters:note='   ·   '.join(FILTERS[k]for k in self.filters)
         if m==0 and self.priority:note='המסך הקודם   ·   בדיקת עברית לעוד כותרים'
         if m==3:note='השמירה במכשיר הזה   ·   לחיצה ארוכה לאפשרויות'
-        p('small',fit33(self.job or self.status or note,2200))
-        p('empty','' if d else ['אין כרגע התאמה','אין עונה שמתאימה לסינון','הבקשות שלכם יופיעו כאן','אין כאן כותרים שמורים','נסו צמד אחר','אין טריילרים בערוץ','אין פרטי כותר'][m])
-        p('empty2','' if d else 'לחצו לחיצה ארוכה על כרזה ובחרו שמירה לאחר כך' if m==3 else 'לחצו למעלה לבחירת פעולה אחרת')
+        if m==1:note='בדיקת עברית לכל העונה'
+        if m==2:note='המעקב יתחיל אחרי בחירה' if self.suggesting else 'לעריכה בחרו ניהול בקשות'
+        if m==4:note='חפשו או בחרו כרזה' if len(self.mix)<2 else 'שמירת השילוב במכשיר הזה'
+        if m==5:note='לחיצה על כרזה להפעלת טריילר'
+        if m==6:note='אישור לפתיחה דרך '+self.engine
+        if not d:note=''
+        if m in (2,3):
+            gap=sum(k not in self.index for k in (self.watch if m==2 else self.saved))
+            if gap:note='חסרים פרטים   ·   '+('ניהול בקשות לשחזור' if m==2 else 'כל השמורים לשחזור')
+        if d and not self.suggesting and m in (0,3):note='למטה או לחיצה ארוכה'
+        if m==3 and self.undo_saved and not self.items and not self.job:
+            note='לחצו למטה כדי להחזיר'
+        p('more47','ביטול הסרה' if self.undo_saved and m==3 else 'אפשרויות' if d else '')
+        p('small',fit33(self.job or self.status or note,1500 if d else 1930))
+        hints=('','') if d else self.hints()
+        p('empty',hints[0])
+        p('empty2',hints[1])
         tag=MODES[m];meta=desc=metric=extra=''
         fraction=0
-        heading='מה בא לכם לראות?'
+        heading=MODES[m]
+        if not d:
+            tag='התחילו בחיפוש לפי שם'
+            desc=['בחרו סרט או סדרה','בדקו כמה פרקים שודרו וכמה מהם זמינים בעברית','חפשו סרט או סדרה ובחרו למה לחכות','שמרו סרט או סדרה כדי לחזור אליהם בקלות','בחרו שני כותרים כדי לקבל המלצות דומות','בחרו טריילר ועברו בין הכותרים','בחרו כותר ואז את התוסף שיפתח אותו'][m]
         if d:
             k=key(d)
             heading=fit33(d['title'],1830)
@@ -225,18 +277,24 @@ class Board(xbmcgui.WindowXMLDialog):
                 missed=[j for j in range(1,d['count']+1) if (d['s'],j) not in self.cache['_episodes'].get(d['num'],set())]
                 extra='נמצאה עברית לכל הפרקים' if d['binge'] else ('טרם אומתו פרקים  '+', '.join(map(str,missed)) if 0<len(missed)<=4 else 'בדיקה לפי פרק   ·   ייתכן שחסר מידע')
                 fraction=d['matched']/d['count']
-            if m==2:
+            if m==2 and self.suggesting:
+                tag='חדר ההמתנה   /   הוספת בקשה ראשונה'
+                heading='למה אתם מחכים?' if self.zone!=2 else heading
+                if self.zone!=2:meta='בחרו סרט או סדרה ואז תנאי למעקב'
+                desc='למשל, כתוביות בעברית לסרט או עונה שלמה שתורגמה'
+                metric=extra=''
+            elif m==2:
                 tag='הבקשה מוכנה' if self.met(d) else 'עדיין בהמתנה'
                 desc=RULES[self.watch[k]['rule']]
                 total=sum(self.met(t)for t in self.items)
-                metric='בקשה אחת מוכנה' if total==1 else '%d בקשות מוכנות'%total if total else 'עדיין בבדיקה'
+                metric='בקשה אחת מוכנה' if total==1 else '%d בקשות מוכנות'%total if total else 'טרם התקיים התנאי'
                 if self.watch[k]['rule']==2 and d['count']:
                     metric='%d מתוך %d בעברית'%(d['matched'],d['count']) if d['matched'] else 'עברית טרם אומתה'
                     fraction=d['matched']/d['count']
                 request=self.watch[k]
                 if request['rule'] in (2,3) and request.get('s'):desc+='    ·    עונה %d'%request['s']
                 if request['rule'] in (0,1) and d['kind']=='tvshow':desc+='    ·    פרק ראשון'
-                extra='לפי המקור האחרון שנבחר' if request['rule'] in (5,6) else 'עודכן ממידע זמין בפרופיל'
+                extra='לפי המקור האחרון שנבחר' if request['rule'] in (5,6) else 'לפי הבדיקה האחרונה במכשיר'
                 if self.watch[k]['rule']!=2:fraction=total/len(self.items)
             if m==3:
                 metric='כותר אחד' if len(self.items)==1 else '%d כותרים'%len(self.items)
@@ -260,7 +318,10 @@ class Board(xbmcgui.WindowXMLDialog):
                 metric='למידה מקומית' if self.state.get('learn') else 'למידה כבויה'
                 extra='%d דגימות במכשיר הזה'%count if count else 'אין עדיין מדידות ניגון'
                 fraction=min(1,count/12)
-        p('goldavg','ממוצע   %.1f'%d['avg'] if d and d['avg'] else '')
+        if not d and m==2 and self.readyonly:
+            tag='סינון פעיל   /   רק מה שמוכן'
+            desc='יש לכם בקשות שעדיין ממתינות'
+        p('goldavg','ממוצע   %.1f'%d['avg'] if d and d['avg'] and not self.suggesting else '')
         rows=[]
         if m==1 and self.nights and d:
             import evenings44
@@ -300,6 +361,7 @@ class Board(xbmcgui.WindowXMLDialog):
             poster=z.get('poster','') if z else ''
             if z and m==1:
                 poster=next((v['poster'] for v in z['seasons'] if v['s']==z['s'] and v['poster']),poster)
+            p('under'+s,z.get('poster','') if z and poster!=z.get('poster') else '')
             p('poster'+s,poster)
             p('place'+s,'')
             p('count'+s,('%d עם עברית'%z['matched'] if z['matched'] else 'טרם אומת') if z and m==1 else '')
@@ -315,6 +377,7 @@ class Board(xbmcgui.WindowXMLDialog):
                 if z['he']:badge='עברית לפרק 1' if z['kind']=='tvshow' else 'יש עברית'
                 elif z.get('partial'):badge='עברית חלקית'
                 if m==1:badge='עונה %d  ·  %d/%d'%(z['s'],z['aired'],z['count'])
+                elif m==2 and self.suggesting:badge='סדרה' if z['kind']=='tvshow' else 'סרט'
                 elif m==2:badge='מוכן' if self.met(z) else 'ממתין'
                 elif key(z) in self.saved:badge='שמרתי'
             p('badge'+s,badge)
@@ -341,7 +404,7 @@ class Board(xbmcgui.WindowXMLDialog):
         tasks=[]
         missing=[]
         if what=='he':
-            if mode==1 or (mode==2 and self.watch[key(d)]['rule']==2):
+            if mode==1 or (mode==2 and not self.suggesting and self.watch[key(d)]['rule']==2):
                 for i in range(1,d['count']+1):
                     if not availability(self.cache,d['num'],d['s'],i):tasks.append((d['num'],d['imdb'],d['s'],i))
             else:
@@ -379,7 +442,7 @@ class Board(xbmcgui.WindowXMLDialog):
                     status='נבדק המידע השמור במכשיר'
                 else:
                     source=[d] if what=='refresh' else []
-                    updated=expand43.expand(self.u,source,valid,'tvshow' if mode==1 or what!='movie' else 'movie',self.page)
+                    updated=expand43.expand(self.u,source,valid,d['kind'] if source else what,self.page,force=bool(source))
                     if valid() and not source and updated:self.page=self.page%20+1
                     status='אין מידע חדש' if not updated or (source and key(d) not in updated) else 'הקטלוג נבדק'
                 if not valid():return
@@ -400,48 +463,211 @@ class Board(xbmcgui.WindowXMLDialog):
         threading.Thread(target=work,daemon=True).start()
 
     def switch(self,i):
+        current=self.item()
+        if current and not self.suggesting:self.positions[self.mode]=key(current)
         if i==6:self.measurements=None
         self.mode=self.tab=i
+        self.reveal=''
+        if i==2:self.readyonly=False
         self.zone=2
         self.status=''
-        self.cmd=0
+        self.cmd=4
         if i==3:self.saved_filter=0
-        self.group()
+        self.group(self.positions.get(i,''))
         self.paint()
 
     def dialog(self,title,options):
-        j=xbmcgui.Dialog().select(title,options)
-        if not self.active() or not self.u.allowed() or not 0<=j<len(options):return -1
+        if not options:return -1
+        j=xbmcgui.Dialog().select(title,options,useDetails=not isinstance(options[0],str))
+        if not self.active() or not self.u.allowed():return -1
         self.setFocusId(4411)
+        if not 0<=j<len(options):return -1
         return j
 
     def pin(self,d):
         k=key(d)
-        if k in self.saved:self.saved.remove(k);self.status='הוסר מהשמורים'
-        elif len(self.saved)<50:self.saved.insert(0,k);self.status='נשמר לאחר כך'
+        if k in self.saved:self.saved.remove(k);self.status='לחצו למטה כדי להחזיר' if self.mode==3 else 'הוסר מהשמורים';self.undo_saved=d
+        elif len(self.saved)<50:self.saved.insert(0,k);self.status='נשמר לאחר כך';self.undo_saved=None
         else:self.status='יש מקום ל־50 כותרים'
-        self.persist()
+        if not self.persist():
+            self.undo_saved=None
+            if k in self.saved:self.saved.remove(k)
+            else:self.saved.insert(0,k)
+            self.status='השמירה לא הצליחה'
+
+
+    def options47(self):
+        if self.undo_saved and self.mode==3:
+            d=self.undo_saved
+            k=key(d)
+            if k not in self.saved:self.pin(d)
+            if k in self.saved:
+                self.undo_saved=None
+                self.saved_filter=0
+                self.zone=2
+                self.group(k)
+            self.paint()
+        elif self.item():
+            self.zone=2
+            self.paint()
+            self.item_options()
+
+    def controls(self):
+        labels=list(self.actions())
+        m=self.mode
+        d=self.item()
+        if m==2:
+            missing=any(k not in self.index for k in self.watch)
+            labels=['בחירה מהרשימה' if self.cards else '',
+                    ('כל הבקשות' if self.readyonly else 'רק מה שמוכן') if self.watch else '',
+                    'בדיקה עכשיו' if d and not self.suggesting else '',
+                    'ניהול בקשות' if missing or self.watch else '']
+        if m==3 and not self.saved:labels=['']*4
+        if m==0 and self.reveal and d and self.reveal==key(d):labels[1]='בדיקת הכותר'
+        if m==2 and not labels[2] and labels[3]:
+            labels[2],labels[3]='ניהול בקשות',''
+        if m==4 and len(self.mix)<2:labels=['בחירה מחדש' if self.mix else '','','','']
+        if not d:
+            if m==0:labels[1]=''
+            if m==1:labels[1]=labels[2]=''
+            if m==5:labels[0]=labels[2]=''
+            if m==6:labels[0]=''
+        labels.append(('חיפוש כותר','חיפוש סדרה','חיפוש למעקב','חיפוש ושמירה','חיפוש לשילוב','חיפוש טריילר','חיפוש לניגון')[m])
+        return labels
+
+    def hints(self):
+        m=self.mode
+        if m==2:
+            if self.readyonly:return ('אין כרגע בקשה מוכנה','בחרו ״כל הבקשות״ כדי לראות גם את מה שבדרך')
+            if self.watch:return ('חסרים פרטים על הבקשות','בחרו ״ניהול בקשות״ כדי לשחזר את הכותרים מהקטלוג')
+            return ('כאן יופיעו הבקשות שלכם','בחרו ״חיפוש למעקב״ ואז בחרו למה לחכות')
+        if m==3:
+            if self.saved_filter:return ('אין שמורים בסינון הזה','בחרו ״כל השמורים״ או חפשו כותר חדש')
+            if self.saved:return ('חסרים פרטי כותרים','בחרו ״כל השמורים״ כדי לשחזר כותרים מהקטלוג')
+            return ('עדיין לא שמרתם כותרים','בחרו ״חיפוש ושמירה״ או לחצו ארוכות על כרזה במסך אחר')
+        return {0:('אין כותרים מתאימים','חפשו לפי שם או שנו את סינון הבית'),
+                1:('אין עונה שמתאימה כרגע','חפשו סדרה לפי שם או בחרו ״עוד סדרות״'),
+                4:('אין התאמה לשילוב הזה' if len(self.mix)==2 else 'מה תרצו לשלב?','חפשו כותר נוסף כדי ליצור שילוב חדש'),
+                5:('אין טריילרים בערוץ','חפשו שם של סרט או סדרה או החליפו ערוץ'),
+                6:('מה תרצו להפעיל?','חפשו לפי שם ובחרו את תוסף הניגון')}[m]
+
+    def locate(self,row):
+        if not row or not self.active():return
+        d=expand43.resolve(self,row)
+        if not d:return
+        m,k=self.mode,key(d)
+        if m==2:
+            self.wait_for(d)
+            return
+        if m==1:
+            if not d['s']:self.status='לא נמצאו עונות ששודרו';return
+            if len(d['seasons'])>1 and not self.season(d):return
+        if m==3:
+            if k not in self.saved:self.pin(d)
+            else:self.status='כבר שמור אצלכם'
+            if k not in self.saved:return
+            self.saved_filter=0
+        if m==4:
+            if not d['genres']:self.status='חסר מידע על הסוגה';return
+            if len(self.mix)==2:
+                j=self.dialog('איזה כותר להחליף?',[self.index[n]['title'] for n in self.mix]+['התחלה מחדש'])
+                if j<0:return
+                if j==2:self.mix=[k]
+                elif self.mix[1-j]==k:self.status='בחרו שני כותרים שונים';return
+                else:self.mix[j]=k
+            elif k in self.mix:self.status='בחרו כותר שני שונה';return
+            else:self.mix.append(k)
+            self.status='בחרו כותר שני' if len(self.mix)==1 else 'השילוב עודכן'
+        if m==5:
+            if not d['trailer']:self.status='אין טריילר לכותר הזה';return
+            self.channel=0
+        if m in (0,1):self.reveal=k
+        self.zone=2
+        self.group(k)
+        if m==4 and len(self.mix)==1:self.zone=1;self.cmd=4
+
+    def season(self,d):
+        choices=list(reversed(d['seasons']))
+        j=self.dialog('בחירת עונה   ·   '+d['title'],['עונה %d   ·   %d פרקים'%(s['s'],s['n']) for s in choices])
+        if j<0:return False
+        room.update(d,self.cache,choices[j]['s'])
+        return True
+
+    def repair(self,keys):
+        todo=[dict(zip(('kind','num'),k.split(':'))) for k in keys if k not in self.index and k in expand43.links(self.state)][:6]
+        if not todo:self.status='כל הכותרים זמינים';return
+        def recover(valid):
+            for kind in ('movie','tvshow'):
+                items=[d for d in todo if d['kind']==kind]
+                if items and valid():expand43.expand(self.u,items,valid,kind)
+            return True
+        if expand43.fetch(self,'משחזרים פרטים מהקטלוג',recover):
+            self.cards,self.cache=room.snapshot(self.u)
+            self.initial=''
+            self.start()
+            restored=sum(key(d) in self.index for d in todo)
+            self.status='הכותר שוחזר' if restored==len(todo)==1 else 'שוחזרו %d מתוך %d כותרים'%(restored,len(todo))
+
+    def manage(self):
+        d=self.item()
+        missing=[k for k in self.watch if k not in self.index]
+        ops=['שחזור כותרים חסרים מהקטלוג'] if missing else []
+        if d:ops+=['שינוי תנאי המעקב','הסרה מחדר ההמתנה']
+        if self.readyonly and not d:ops+=['הצגת כל הבקשות']
+        j=self.dialog(d['title'] if d else 'ניהול בקשות',ops)
+        if j<0:return
+        if missing and j==0:self.repair(missing);return
+        if not d:self.readyonly=False;self.group();return
+        if j==len(ops)-2:self.wait_for(d);return
+        if xbmcgui.Dialog().yesno('חדר ההמתנה','להסיר את הבקשה עבור '+d['title']+'?'):
+            k=key(d)
+            old=self.watch.pop(k)
+            if not self.persist():self.watch[k]=old;self.status='השמירה לא הצליחה';return
+            self.readyonly=False
+            self.status='הבקשה הוסרה'
+            self.group()
 
     def wait_for(self,d):
         k=key(d)
+        if len(self.watch)>=50 and k not in self.watch:self.status='יש מקום ל־50 בקשות';return
+        d=dict(d)
         d['quality']=engine43.quality(self.u,d)
         ids=([0,1,2,3,4] if d['s'] else [0,1,4]) if d['kind']=='tvshow' else [0,1,5,7]+([6] if d['quality'] else [])
-        j=self.dialog('מתי להציג את '+d['title']+'?',[RULES[i]+('   ·   עונה %d'%d['s'] if i in (2,3) else '   ·   פרק ראשון' if i in (0,1) and d['kind']=='tvshow' else '') for i in ids])
+        j=self.dialog('למה לחכות?   ·   '+d['title'],[RULES[i]+('   ·   בחירת עונה' if i in (2,3) and len(d['seasons'])>1 else '   ·   פרק ראשון' if i in (0,1) and d['kind']=='tvshow' else '') for i in ids])
         if j<0:return
-        if len(self.watch)>=50 and k not in self.watch:self.status='יש מקום ל־50 בקשות';return
+        if ids[j] in (2,3) and len(d['seasons'])>1 and not self.season(d):return
+        old=self.watch.get(k)
         self.watch[k]=room.rule(d,ids[j])
-        self.status='הבקשה נשמרה' if self.persist() else 'השמירה לא הצליחה'
+        if not self.persist():
+            if old:self.watch[k]=old
+            else:self.watch.pop(k,None)
+            self.status='השמירה לא הצליחה'
+            return
+        self.status='הבקשה עודכנה' if old else 'נוסף לחדר ההמתנה'
+        if self.mode==2:
+            self.index[k].update(d)
+            self.readyonly=False
+            self.zone=2
+            self.group(k)
+
 
     def hold(self,action):
-        if self.zapping or not self.items:return
+        if self.zapping:return
+        if action.getId()==117 and self.mode==3 and self.undo_saved and not self.items:self.options47();return
+        if not self.items:return
         j=held_slot(self,action,4600,PAGESIZE,self.pos-self.base if self.zone==2 else -1)
         if not 0<=j<min(PAGESIZE,len(self.items)-self.base):return
         self.pos=self.base+j
         self.zone=2
         self.paint()
+        self.item_options()
+
+    def item_options(self):
         d=self.item()
+        if not d:return
         k=key(d)
-        labels=['מעקב בחדר ההמתנה','הסרה מהשמורים' if k in self.saved else 'שמירה לאחר כך','שילוב עם כותר נוסף','בדיקת עברית']+['פתיחה דרך '+x for x in self.options]
+        labels=['שינוי תנאי המעקב' if k in self.watch else 'מעקב בחדר ההמתנה','הסרה מהשמורים' if k in self.saved else 'שמירה לאחר כך','שילוב עם כותר נוסף','בדיקת עברית']+['פתיחה דרך '+x for x in self.options]
+        if 'POV' in self.options:labels.append('מועדפי POV')
         j=self.dialog(d['title'],labels)
         if j==0:self.wait_for(d)
         if j==1:
@@ -456,7 +682,10 @@ class Board(xbmcgui.WindowXMLDialog):
             self.sub=1
             self.switch(4);return
         if j==3:self.job_start('he',single=True)
-        if j>=4:self.engine=self.options[j-4];self.pick(d);return
+        if j==4+len(self.options):
+            from studio_core21 import favorite_action
+            favorite_action(self.u,d)
+        elif j>=4:self.engine=self.options[j-4];self.pick(d);return
         self.paint()
 
     def pick(self,d):
@@ -468,6 +697,13 @@ class Board(xbmcgui.WindowXMLDialog):
         d=self.item()
         m=self.mode
         self.status=''
+        if i==4:
+            if self.job:self.status='ממתינים לסיום הבדיקה';self.paint();return
+            try:self.locate(expand43.find(self))
+            finally:
+                if self.active():self.setFocusId(4411);self.paint()
+            return
+        if (m==0 and i in (2,3)):self.reveal=''
         if i==0 and m==1:
             opts=[2,3,4,5]
             selected=self.dialog('תכנון בינג׳',['חלוקה ל־%d ערבים'%n for n in opts]+['תצוגת עברית לפי פרק','סינון עונות'])
@@ -479,6 +715,7 @@ class Board(xbmcgui.WindowXMLDialog):
         if i==0 and m in (0,1) or m==4 and i==2:
             r=xbmcgui.Dialog().multiselect('הסינון שלי   ·   שמירה במכשיר',list(FILTERS),preselect=list(self.filters))
             if r is None or not self.active():return
+            self.reveal=''
             self.filters=sorted(set(r))
             self.state['filters']=self.filters
             if self.filters:
@@ -487,7 +724,7 @@ class Board(xbmcgui.WindowXMLDialog):
             self.persist()
             self.sync_lens()
         elif m==0:
-            if i==1:self.job_start('he');return
+            if i==1:self.job_start('he',single=bool(self.reveal and d and self.reveal==key(d)));return
             if i==2:self.favonly=not self.favonly
             if i==3:
                 if self.priority:
@@ -508,19 +745,23 @@ class Board(xbmcgui.WindowXMLDialog):
             if i==3:self.job_start('tvshow');return
         elif m==2:
             if i==0:
-                j=self.dialog('בחירת כותר למעקב',[x['title'] for x in self.cards])
+                j=self.dialog('בחירת כותר למעקב',[expand43.label(x) for x in self.cards])
                 if j>=0:self.wait_for(self.cards[j])
+                self.paint();return
             if i==1:self.readyonly=not self.readyonly
-            if i==2 and d:
+            if i==2 and d and not self.suggesting:
                 rule=self.watch[key(d)]['rule']
                 self.job_start('refresh' if rule in (3,4) else 'stored' if rule in (1,5,6,7) else 'he',single=True);return
-            if i==3 and d and xbmcgui.Dialog().yesno('חדר ההמתנה','להסיר את הבקשה עבור '+d['title']+'?'):
-                self.watch.pop(key(d),None)
-                self.persist()
+            if i==3 or (i==2 and not d):self.manage();self.paint();return
         elif m==3:
             self.saved_filter=i
+            if i==0 and any(k not in self.index for k in self.saved):
+                if xbmcgui.Dialog().yesno('שמורים','לשחזר פרטי כותרים חסרים מהקטלוג?'):self.repair(self.saved)
         elif m==4:
-            if i==0:self.mix=[];self.sub=1
+            if i==0:
+                self.mix=[];self.sub=1
+                self.status='בחרו שני כותרים לשילוב חדש'
+                self.reset_mix=True
             if i==1:
                 q=self.dialog('מה יוביל את השילוב?',['יותר מהכותר השני','איזון בין שניהם','יותר מהכותר הראשון'])
                 if q>=0:self.sub=q
@@ -535,7 +776,7 @@ class Board(xbmcgui.WindowXMLDialog):
                 j=self.dialog('בחירת ערוץ',['הכול','סרטים','סדרות','נצפים בבילד'])
                 if j>=0:self.channel=j
             if i==2:self.blind=not self.blind;self.paint();return
-            if i==3:self.favonly=True;self.switch(0);return
+            if i==3:self.switch(3);return
         elif m==6:
             if i==0 and d:self.pick(d);return
             if i==1:
@@ -558,6 +799,7 @@ class Board(xbmcgui.WindowXMLDialog):
         if self.zone==1:self.command(self.cmd);return
         d=self.item()
         if not d:return
+        if self.suggesting:self.wait_for(d);self.paint();return
         if self.mode==4 and len(self.mix)<2:
             self.mix.append(key(d));self.group();self.paint();return
         if self.mode==5:self.start_zap();return
@@ -647,13 +889,19 @@ class Board(xbmcgui.WindowXMLDialog):
                 elif k==7:self.zap_pick()
                 return
             if k in (9,10,92,216):self.close();return
+            if k==11:self.options47();return
             if k==7:self.enter();return
+            if k==4 and y is None and (self.zone==2 or (
+                    self.zone==1 and self.mode==3 and self.undo_saved and not self.items)):
+                self.options47();return
             if k in (3,4):self.zone=min(2 if self.items else 1,max(0,self.zone+(1 if k==4 else -1)))
             elif k in (1,2,5,6):
                 if y is not None and y>=0:self.zone=0 if y<135 else 1 if y<560 else 2 if self.items else 1
                 v={1:1,2:-1,5:-6,6:6}[k]
                 if self.zone==0:self.tab=(self.tab+v)%len(MODES)
-                elif self.zone==1:self.cmd=(self.cmd+v)%4
+                elif self.zone==1:
+                    order=[i for i in (4,0,1,2,3) if self.controls()[i]]
+                    self.cmd=order[(order.index(self.cmd)+v)%len(order)] if self.cmd in order else 4
                 elif self.items:self.pos=max(0,min(len(self.items)-1,self.pos+v))
             else:return
             self.paint()
@@ -673,17 +921,37 @@ class Board(xbmcgui.WindowXMLDialog):
                 if k==4681:self.end_zap();self.paint()
                 elif k==4680:self.zap_pick()
                 return
+            if k==4978:
+                self.options47()
+                if self.active():self.setFocusId(4411)
+                return
             if k==4550:self.close();return
             if 4500<=k<=4506:self.switch(k-4500)
-            elif 4520<=k<4524:self.cmd=k-4520;self.command(self.cmd)
+            elif 4520<=k<4525 and self.controls()[k-4520]:self.zone=1;self.cmd=k-4520;self.command(self.cmd)
             elif 4600<=k<4606 and self.base+k-4600<len(self.items):
                 self.pos=self.base+k-4600;self.zone=2;self.enter()
             if self.active():self.setFocusId(4411)
 
-def show(u,mode=0,initial='',filters=None,candidates=None):
+def shortcut(u,item=None):
+    if not u.allowed():return
+    titles=['הצגה בבית שלי','בחירת עונה לבינג׳','חדר ההמתנה   ·   מעקב ולוח סדרות','הוספה לשמורים','שילוב עם כותר נוסף','חיפוש טריילר','פתיחה בניגון חכם']
+    if item:
+        kind='tvshow' if item.get('series') else item.get('kind')
+        row=dict(kind=kind,num=str(item.get('num','')))
+        if not room.priorities([row]):return
+        choices=[2,3,4]+([1] if kind=='tvshow' else [])+[5,6]
+        heading=item.get('series') or item.get('title') or 'הוספה'
+    else:
+        choices=[2,3,1,4,5,6,0]
+        heading='חיפוש לפי שם   ·   לאן להוסיף?'
+    j=xbmcgui.Dialog().select(heading,[titles[i] for i in choices])
+    if 0<=j<len(choices) and u.allowed():show(u,choices[j],entry=row if item else 'find')
+
+def show(u,mode=0,initial='',filters=None,candidates=None,entry=None):
     if not u.allowed():return
     win=Board('OnyxBoard43.xml',u.tr('special://skin/'),'Default','1080i')
     win.setup(u,mode,initial,filters,candidates)
+    win.entry=entry
     win.doModal()
     act=win.choice
     del win

@@ -181,7 +181,7 @@ def provider(u):
  finally:kodi_utils.addon=original
  if tmdb_api.base_url!='https://api.themoviedb.org':raise RuntimeError
  def read(path):
-  if not u.allowed() or not path.startswith(('/3/discover/','/3/movie/','/3/tv/')):raise InterruptedError
+  if not u.allowed() or not path.startswith(('/3/discover/','/3/movie/','/3/tv/','/3/search/multi?','/3/search/tv?')):raise InterruptedError
   timeout=tmdb_api.timeout
   try:
    tmdb_api.timeout=(2.1,3.2)

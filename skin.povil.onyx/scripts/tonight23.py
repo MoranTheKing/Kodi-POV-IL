@@ -253,7 +253,7 @@ class Tonight(Discover):
   if anchor and self.idx!=anchor[0]:self._anchor44=anchor=None
   self.start=min(max(0,anchor[1] if anchor else self.idx-2),max(0,len(self.items)-5))
   series=self.kind=='tvshow'
-  caps=[MOODS[self.mode][0]if self.mode else 'מצב הרוח',minutes_label(LENGTHS[self.limit],series),grade_label(FILTERS[self.grade]),'רק עם עברית'if self.hebrew else 'כתוביות','לפי הטעם שלי'if self.personal else 'התאמה אישית','אפשרויות']
+  caps=[MOODS[self.mode][0]if self.mode else 'מצב הרוח',minutes_label(LENGTHS[self.limit],series),grade_label(FILTERS[self.grade]),'רק עם עברית'if self.hebrew else 'כתוביות','לפי הטעם שלי'if self.personal else 'התאמה אישית','חיפוש ועוד']
   for j,cap in enumerate(caps):
    put('cap'+str(j),cap);put('selected'+str(j),'1'if self.nav=='top'and self.slot==j else '')
    put('used'+str(j),'1'if (self.mode,self.limit,self.grade,self.hebrew,self.personal,False)[j] else '')
@@ -292,6 +292,9 @@ class Tonight(Discover):
    sub=cur.get('known','')
   # No imports on the GUI thread, and no rating writes for empty loading frames.
   rt=cur.get('rt',{})
+  sites=('tmdb','imdb','trakt','meta','tomato','popcorn','letterboxd')
+  put('scores46','1' if any(rt.get(q) for q in sites) else '')
+  if sum(bool(rt.get(q)) for q in sites)<2:rt={k:v for k,v in rt.items() if k!='avg'}
   for name in self.previous.keys()-rt.keys():put('rt.'+name,'')
   for name,value in rt.items():put('rt.'+name,value)
   self.previous=rt
@@ -311,7 +314,8 @@ class Tonight(Discover):
    if not self.compare:put('pick'+suffix,d.get('selection',''))
    if n<3:
     mins=seconds(d.get('duration'))
-    avg=score((d.get('rt')or {}).get('avg'))
+    ratings=d.get('rt') or {}
+    avg=score(ratings.get('avg')) if sum(bool(ratings.get(q)) for q in sites)>1 else 0
     tmdb=score(d.get('grade')) or score(d.get('rating'))
     put('average'+suffix,('%.1f'%avg) if avg else '')
     put('facts'+suffix,'' if avg else ('TMDB   %.1f'%tmdb if tmdb else 'אין דירוג'))
@@ -347,11 +351,12 @@ class Tonight(Discover):
    self.positions[self.query()]=key(self.items[self.idx])
   self.page+=step;self.nav='row';self.reload()
  def options(self):
-  ops=[]
+  ops=[('lookup','חיפוש והוספה לפי שם')]
   if self.more:ops.append(('next','לעמוד הבא'))
   if self.page>1:ops.append(('back','לעמוד הקודם'))
   if self.items:
    d=self.items[self.idx]
+   ops.append(('board','הוספה לשמורים, למעקב או לשילוב'))
    ops.append(('favorites','מועדפי POV'))
    if d.get('plot'):ops.append(('info','תקציר'))
    if local_ids(d):ops.append(('like','הסרה מהטעם שלי' if token(d)in self.liked else 'עוד כאלה בשבילי'))
@@ -363,6 +368,9 @@ class Tonight(Discover):
   n=xbmcgui.Dialog().select(('אפשרויות לערב   ·   '+fit33(d['title'],1880)) if self.items else 'אפשרויות לערב',[line for k,line in ops])
   if not 0<=n<len(ops)or not self.valid()or not self.u.allowed():return
   k=ops[n][0]
+  if k in ('lookup','board'):
+   import board43
+   board43.shortcut(self.u,d if k=='board' else None);return
   if k=='favorites':
    from studio_core21 import favorite_action
    favorite_action(self.u,d);return
