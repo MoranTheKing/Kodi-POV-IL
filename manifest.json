@@ -3,16 +3,16 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-18T12:11:23Z",
+  "generated": "2026-12-18T14:36:47Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
-    "version": "6.12.08",
-    "filename": "plugin.video.pov-6.12.08.zip",
-    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.12.08.zip",
-    "size": 799610,
-    "sha256": "b56306a8b720847d14ec746c41e2a25aed63483b452767b45bfee3a17d48f347",
-    "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.12.08.zip"
+    "version": "6.12.10",
+    "filename": "plugin.video.pov-6.12.10.zip",
+    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.12.10.zip",
+    "size": 799719,
+    "sha256": "5801e8c2a0114d2827e51ac0c4af1602b2237ad740cd5541ecff8fe40664cf5f",
+    "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.12.10.zip"
   },
   "umbrella_pin": {
     "id": "plugin.video.umbrella",
@@ -47,13 +47,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.92",
+      "version": "0.5.93",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.92.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.92.zip",
-      "size": 2820793,
-      "sha256": "eab8e76713bc8e8104ec5e63a54c5eddaa4a16b4bf29610da27a7e1ba0972a39",
-      "updated": "2026-12-17T17:01:53Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.93.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.93.zip",
+      "size": 2821814,
+      "sha256": "bb989b218c99b7b5c597ee966f02307b49bb770603026f4602cb64b154c61dec",
+      "updated": "2026-12-18T14:36:47Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
@@ -201,13 +201,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Onyx",
-      "version": "2.0.10",
+      "version": "2.1.0",
       "type": "skin",
-      "filename": "skin.povil.onyx-2.0.10.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-2.0.10.zip",
-      "size": 5157884,
-      "sha256": "e05d0d80f8afeafd693af7003f5a0e0301e97992225e7b4c0b2109cf78764de6",
-      "updated": "2026-12-18T12:11:23Z"
+      "filename": "skin.povil.onyx-2.1.0.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-2.1.0.zip",
+      "size": 5192542,
+      "sha256": "3a4a39bae523f1975137c0250e730a7f099e1ac4c30b0c71a15298e7e54192f3",
+      "updated": "2026-12-18T14:36:47Z"
     }
   }
 }
