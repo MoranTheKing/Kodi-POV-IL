@@ -54,6 +54,17 @@ ONYX_ARRIVAL_FILES = {
     'skin.povil.onyx/scripts/arrivals41.py',
     'skin.povil.onyx/scripts/fresh42.py',
 }
+ONYX_HOME_FILES = {
+    'skin.povil.onyx/resources/skins/Default/1080i/OnyxBoard43.xml',
+    'skin.povil.onyx/scripts/board43.py',
+    'skin.povil.onyx/scripts/engine43.py',
+    'skin.povil.onyx/scripts/evenings44.py',
+    'skin.povil.onyx/scripts/evidence43.py',
+    'skin.povil.onyx/scripts/expand43.py',
+    'skin.povil.onyx/scripts/lens43.py',
+    'skin.povil.onyx/scripts/motion44.py',
+    'skin.povil.onyx/scripts/rooms43.py',
+}
 ONYX_MAX_FILES = 425
 ONYX_MAX_MB = 13
 MAX_TOTAL_MB = 450
@@ -114,7 +125,8 @@ class RepositoryStaysSmallTests(unittest.TestCase):
         sizes = {f: (ROOT / f).stat().st_size for f in self.files if (ROOT / f).is_file()}
         total = sum(sizes.values()) / 1048576.0
         onyx = [f for f in self.files if f.startswith('skin.povil.onyx/')]
-        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES), ONYX_MAX_FILES, 'Onyx source files')
+        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES - ONYX_HOME_FILES), ONYX_MAX_FILES, 'Onyx source files')
+        self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_HOME_FILES), 168 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_WEEKLY_FILES), 72 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_CALENDAR_FILES), 80 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_ARRIVAL_FILES), 48 * 1024)

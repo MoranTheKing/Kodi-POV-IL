@@ -221,6 +221,9 @@ class Arrivals(plan40.Planner):
         self.paint()
 
     def onClick(self, k):
+        if getattr(self,'_drag44',None) and self._drag44.active:return
+        if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+            if __import__('time').monotonic()<self._guard44:return
         with self.lock:
             self.moved = True
             self._onClick(k)

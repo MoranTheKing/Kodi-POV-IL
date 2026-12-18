@@ -2464,3 +2464,147 @@ for _entry in PATCH_CONFIG:
             and _entry['anchor'].startswith('def ')):
         _entry['hook'] = '# Preserve the native function body below.\n' + ''.join(
             '\t' + line + '\n' for line in _entry['hook'].splitlines())
+
+# Onyx optional source selection and Home filtering
+PATCH_CONFIG.extend([{'id': 'onyx44_pov_fit',
+  'name': 'Onyx · pov_fit',
+  'addon_id': 'plugin.video.pov',
+  'enabled': True,
+  'optional': True,
+  'target_file': 'resources/lib/modules/sources.py',
+  'marker': '# ONYX44_pov_fit_v1',
+  'action': 'prepend_before',
+  'anchor': 'chosen_item = open_window(',
+  'hook': 'try:\n'
+          '\timport xbmc as _xb44\n'
+          "\tif _xb44.getCondVisibility('Skin.HasSetting(StudioLearn43)') and _xb44.getSkinDir()=='skin.povil.onyx':\n"
+          '\t\timport importlib.util as _il44, xbmcvfs as _vf44\n'
+          '\t\t'
+          "_s44=_il44.spec_from_file_location('format_qa44',_vf44.translatePath('special://skin/scripts/engine43.py'))\n"
+          '\t\t_f44=_il44.module_from_spec(_s44)\n'
+          '\t\t_s44.loader.exec_module(_f44)\n'
+          "\t\t_f44.hook(results,'recommend','POV')\n"
+          'except Exception:pass'},
+ {'id': 'onyx44_pov_local',
+  'name': 'Onyx · pov_local',
+  'addon_id': 'plugin.video.pov',
+  'enabled': True,
+  'optional': True,
+  'target_file': 'resources/lib/modules/sources.py',
+  'marker': '# ONYX44_pov_local_v1',
+  'action': 'prepend_before',
+  'anchor': 'return self.play_file(results, chosen_item)',
+  'hook': 'try:\n'
+          '\timport xbmc as _xb44\n'
+          "\tif _xb44.getCondVisibility('Skin.HasSetting(StudioLearn43)') and _xb44.getSkinDir()=='skin.povil.onyx':\n"
+          '\t\timport importlib.util as _il44, xbmcvfs as _vf44\n'
+          '\t\t'
+          "_s44=_il44.spec_from_file_location('format_qa44',_vf44.translatePath('special://skin/scripts/engine43.py'))\n"
+          '\t\t_f44=_il44.module_from_spec(_s44)\n'
+          '\t\t_s44.loader.exec_module(_f44)\n'
+          "\t\t_f44.hook(chosen_item,'observe','POV')\n"
+          'except Exception:pass'},
+ {'id': 'onyx44_pov_label',
+  'name': 'Onyx · pov_label',
+  'addon_id': 'plugin.video.pov',
+  'enabled': True,
+  'optional': True,
+  'target_file': 'resources/lib/windows/sources.py',
+  'marker': '# ONYX44_pov_label_v1',
+  'action': 'append_after',
+  'anchor': "set_property('tikiskins.name', name)",
+  'hook': "if item.get('onyx43_fit'):\n\tset_property('tikiskins.name','[COLOR FFFFD591]מומלץ למכשיר[/COLOR]   '+name)"},
+ {'id': 'onyx44_um_fit',
+  'name': 'Onyx · um_fit',
+  'addon_id': 'plugin.video.umbrella',
+  'enabled': True,
+  'optional': True,
+  'target_file': 'resources/lib/modules/sources.py',
+  'marker': '# ONYX44_um_fit_v1',
+  'action': 'prepend_before',
+  'anchor': 'return self.sourceSelect(title, items, uncached_items, self.meta)',
+  'hook': 'try:\n'
+          '\timport xbmc as _xb44\n'
+          "\tif _xb44.getCondVisibility('Skin.HasSetting(StudioLearn43)') and _xb44.getSkinDir()=='skin.povil.onyx':\n"
+          '\t\timport importlib.util as _il44, xbmcvfs as _vf44\n'
+          '\t\t'
+          "_s44=_il44.spec_from_file_location('format_qa44',_vf44.translatePath('special://skin/scripts/engine43.py'))\n"
+          '\t\t_f44=_il44.module_from_spec(_s44)\n'
+          '\t\t_s44.loader.exec_module(_f44)\n'
+          "\t\t_f44.hook(items,'recommend','Umbrella')\n"
+          'except Exception:pass'},
+ {'id': 'onyx44_um_local',
+  'name': 'Onyx · um_local',
+  'addon_id': 'plugin.video.umbrella',
+  'enabled': True,
+  'optional': True,
+  'target_file': 'resources/lib/modules/sources.py',
+  'marker': '# ONYX44_um_local_v1',
+  'action': 'append_after',
+  'anchor': 'source_index = items.index(chosen_source[0])',
+  'hook': 'try:\n'
+          '\timport xbmc as _xb44\n'
+          "\tif _xb44.getCondVisibility('Skin.HasSetting(StudioLearn43)') and _xb44.getSkinDir()=='skin.povil.onyx':\n"
+          '\t\timport importlib.util as _il44, xbmcvfs as _vf44\n'
+          '\t\t'
+          "_s44=_il44.spec_from_file_location('format_qa44',_vf44.translatePath('special://skin/scripts/engine43.py'))\n"
+          '\t\t_f44=_il44.module_from_spec(_s44)\n'
+          '\t\t_s44.loader.exec_module(_f44)\n'
+          "\t\t_f44.hook(chosen_source[0],'observe','Umbrella')\n"
+          'except Exception:pass'},
+ {'id': 'onyx44_um_label',
+  'name': 'Onyx · um_label',
+  'addon_id': 'plugin.video.umbrella',
+  'enabled': True,
+  'optional': True,
+  'target_file': 'resources/lib/windows/source_results.py',
+  'marker': '# ONYX44_um_label_v1',
+  'action': 'append_after',
+  'anchor': "listitem.setProperty('umbrella.provider', item.get('provider').upper())",
+  'hook': "if item.get('onyx43_fit'):\n"
+          "\tlistitem.setProperty('umbrella.provider','[COLOR FFFFD591]מומלץ למכשיר[/COLOR]   "
+          "'+item.get('provider').upper())"},
+ {'id': 'onyx44_pov_home',
+  'name': 'Onyx · pov_home',
+  'addon_id': 'plugin.video.pov',
+  'enabled': True,
+  'optional': True,
+  'target_file': 'resources/lib/modules/kodi_utils.py',
+  'marker': '# ONYX44_pov_home_v1',
+  'action': 'prepend_before',
+  'anchor': 'xbmcplugin.addDirectoryItems(handle, item_list)',
+  'hook': 'try:\n'
+          '\timport xbmc as _xb44\n'
+          "\tif _xb44.getCondVisibility('Skin.HasSetting(StudioLens43) + Window.IsActive(home) + "
+          "!Skin.HasSetting(POVILChild)') and _xb44.getSkinDir()=='skin.povil.onyx':\n"
+          '\t\timport importlib.util as _il44, xbmcvfs as _vf44\n'
+          "\t\t_s44=_il44.spec_from_file_location('home_qa44',_vf44.translatePath('special://skin/scripts/lens43.py'))\n"
+          '\t\t_l44=_il44.module_from_spec(_s44)\n'
+          '\t\t_s44.loader.exec_module(_l44)\n'
+          '\t\t_map44=_l44.active()\n'
+          '\t\titem_list=_l44.apply(item_list,_map44)\n'
+          'except Exception:pass'},
+ {'id': 'onyx44_um_home',
+  'name': 'Onyx · um_home',
+  'addon_id': 'plugin.video.umbrella',
+  'enabled': True,
+  'optional': True,
+  'target_file': 'resources/lib/modules/control.py',
+  'marker': '# ONYX44_um_home_v1',
+  'action': 'append_after',
+  'anchor': 'addItem = xbmcplugin.addDirectoryItem',
+  'hook': 'try:\n'
+          '\timport xbmc as _xb44\n'
+          "\tif _xb44.getCondVisibility('Skin.HasSetting(StudioLens43) + Window.IsActive(home) + "
+          "!Skin.HasSetting(POVILChild)') and _xb44.getSkinDir()=='skin.povil.onyx':\n"
+          '\t\timport importlib.util as _il44, xbmcvfs as _vf44\n'
+          "\t\t_s44=_il44.spec_from_file_location('home_qa44',_vf44.translatePath('special://skin/scripts/lens43.py'))\n"
+          '\t\t_l44=_il44.module_from_spec(_s44)\n'
+          '\t\t_s44.loader.exec_module(_l44)\n'
+          '\t\t_map44=_l44.active()\n'
+          '\t\tif _map44:\n'
+          '\t\t\tdef addItem(*args, **kw):\n'
+          "\t\t\t\tli=kw.get('listitem') if 'listitem' in kw else args[2] if len(args)>2 else None\n"
+          '\t\t\t\tif not _l44.keep(li,_map44):return True\n'
+          '\t\t\t\treturn xbmcplugin.addDirectoryItem(*args,**kw)\n'
+          'except Exception:pass'}])

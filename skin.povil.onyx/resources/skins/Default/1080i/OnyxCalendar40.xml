@@ -17,7 +17,7 @@
     <control type="image"><left>83</left><top>42</top><width>150</width><height>60</height><texture border="29">povil/studio/slate.png</texture></control>
     <control type="label"><left>83</left><top>42</top><width>150</width><height>60</height><font>povil_hero_meta_bold</font><label>חזרה</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
     <control type="button" id="4499"><left>76</left><top>30</top><width>174</width><height>88</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>1050</left><top>35</top><width>300</width><height>74</height><texture border="29">povil/studio/slate.png</texture></control>
+    <control type="group" id="4898"><left>0</left><top>0</top><control type="image"><left>1050</left><top>35</top><width>300</width><height>74</height><texture border="29">povil/studio/slate.png</texture></control>
     <control type="image"><left>1050</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(tab0))</visible><texture colordiffuse="56331501" border="24">povil/pill48.png</texture></control>
     <control type="image"><left>1050</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(high0))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
     <control type="image"><left>1144</left><top>106</top><width>112</width><height>4</height><visible>!String.IsEmpty(Window.Property(tab0))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
@@ -37,9 +37,9 @@
     <control type="image"><left>506</left><top>106</top><width>112</width><height>4</height><visible>!String.IsEmpty(Window.Property(tab2))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
     <control type="label"><left>412</left><top>35</top><width>300</width><height>74</height><visible>String.IsEmpty(Window.Property(high2))</visible><font>povil_hero_meta_bold</font><label>כל הסדרות</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
     <control type="label"><left>412</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(high2))</visible><font>povil_hero_meta_bold</font><label>כל הסדרות</label><align>center</align><aligny>center</aligny><textcolor>FF09121F</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="button" id="4502"><left>412</left><top>35</top><width>300</width><height>74</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
+    <control type="button" id="4502"><left>412</left><top>35</top><width>300</width><height>74</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control></control>
     <!-- Rolling seven-day strip in RTL order -->
-    <control type="group"><visible>String.IsEmpty(Window.Property(allShows))</visible>
+    <control type="group" id="4899"><left>0</left><top>0</top><control type="group"><visible>String.IsEmpty(Window.Property(allShows))</visible>
     <control type="image"><left>1631</left><top>150</top><width>204</width><height>120</height><texture border="29">povil/studio/slate.png</texture></control>
     <control type="image"><left>1631</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(active0))</visible><texture colordiffuse="644E351B" border="24">povil/pill48.png</texture></control>
     <control type="image"><left>1631</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(focus0))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
@@ -119,7 +119,7 @@
     <control type="label"><left>84</left><top>202</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus7))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day7)]</label><align>center</align><aligny>center</aligny><textcolor>FF09121F</textcolor><shadowcolor>00000000</shadowcolor></control>
     <control type="image"><left>168</left><top>252</top><width>36</width><height>4</height><visible>!String.IsEmpty(Window.Property(dots7)) + String.IsEmpty(Window.Property(focus7))</visible><texture colordiffuse="FF8CE8D5">povil/white.png</texture></control>
     <control type="button" id="4517"><left>84</left><top>150</top><width>204</width><height>120</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    </control>
+    </control></control>
     <control type="label"><left>280</left><top>156</top><width>1360</width><height>102</height><visible>!String.IsEmpty(Window.Property(allShows))</visible><font>povil_row_title</font><label>$INFO[Window.Property(source)]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>A0000000</shadowcolor></control>
     <!-- Episode list and focused show -->
     <control type="group"><visible>String.IsEmpty(Window.Property(empty))</visible>

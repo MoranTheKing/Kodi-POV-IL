@@ -280,6 +280,9 @@ class Align(xbmcgui.WindowXMLDialog):
                 self.paint()
 
     def onClick(self,k):
+        if getattr(self,'_drag44',None) and self._drag44.active:return
+        if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+            if __import__('time').monotonic()<self._guard44:return
         if k==4701:
             self.finish()
         elif k==4504 and self.offer and self.phase=='browse' and not self.busy and not self.closed:

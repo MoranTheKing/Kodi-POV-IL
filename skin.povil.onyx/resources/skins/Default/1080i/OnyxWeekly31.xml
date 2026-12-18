@@ -116,7 +116,7 @@
       <texturefocus>-</texturefocus>
       <texturenofocus>-</texturenofocus>
     </control>
-    <control type="image">
+    <control type="group" id="4898"><left>0</left><top>0</top><control type="image">
       <left>1552</left>
       <top>150</top>
       <width>288</width>
@@ -376,7 +376,7 @@
       <height>70</height>
       <texturefocus>-</texturefocus>
       <texturenofocus>-</texturenofocus>
-    </control>
+    </control></control>
     <control type="image">
       <left>82</left>
       <top>271</top>
@@ -860,7 +860,7 @@
       <height>1</height>
       <texture colordiffuse="50CBB590">povil/white.png</texture>
     </control>
-    <control type="image">
+    <control type="group" id="4899"><left>0</left><top>0</top><control type="image">
       <left>1528</left>
       <top>655</top>
       <width>322</width>
@@ -1479,7 +1479,7 @@
       <visible>!String.IsEmpty(Window.Property(tile4.title))</visible>
       <texturefocus>-</texturefocus>
       <texturenofocus>-</texturenofocus>
-    </control>
+    </control></control>
     <control type="label">
       <left>110</left>
       <top>1018</top>

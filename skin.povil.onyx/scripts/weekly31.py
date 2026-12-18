@@ -79,7 +79,9 @@ class Weekly(xbmcgui.WindowXMLDialog):
             return
         self.items = self.pool()
         self.index = min(max(0, self.index), max(len(self.items)-1, 0))
-        self.start = (self.index // 5) * 5
+        anchor=getattr(self,'_anchor44',None)
+        if anchor and self.index!=anchor[0]:self._anchor44=anchor=None
+        self.start = min(anchor[1],max(0,len(self.items)-5)) if anchor else (self.index // 5) * 5
         if not self.items and self.button is None:
             self.button = self.page
         self.put('active', self.page + 1)
@@ -183,6 +185,9 @@ class Weekly(xbmcgui.WindowXMLDialog):
             self.draw()
 
     def onClick(self, k):
+        if getattr(self,'_drag44',None) and self._drag44.active:return
+        if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
+            if __import__('time').monotonic()<self._guard44:return
         if k == 4701 or not self.u.allowed():
             self.close()
         elif 4500 <= k <= 4503:

@@ -57,7 +57,9 @@ def availability(cache,num,season=0,episode=0,now=None):
   if not 0<=age<=min(ttl,604800):return ''
  except (ValueError,TypeError,OverflowError):return ''
  if isinstance(entry.get('names'),list)and any(isinstance(v,str)and v.strip()for v in entry['names']):return 'נמצאו כתוביות בעברית'
- if entry.get('embedded') is True:return 'דווח על עברית מובנית'
+ if isinstance(entry.get('sync_rel'),list) and any(isinstance(v,str)and v.strip()for v in entry['sync_rel']):return 'נמצאה גרסה עם סנכרון מאומת'
+ embedded=entry.get('embedded')
+ if embedded is True or (isinstance(embedded,list) and any(isinstance(v,str)and v.strip()for v in embedded)):return 'דווח על עברית מובנית'
  return ''
 
 def history(base):
@@ -419,6 +421,8 @@ def media_key(window, action):
     # from the remote. Consume the event once, without also selecting a tile.
     key = action.getId()
     if key in (101, 411, 117) and hasattr(window, 'hold'):
+        if getattr(window,'_drag44',None) and window._drag44.active:return 0,None
+        if getattr(window,'_guard44',0)>time.monotonic() and key!=117:return 0,None
         window.hold(action)
         return 0, None
     return nav_key(window, action)
@@ -430,7 +434,16 @@ def nav_key(window, action):
     """
     key = action.getId()
     if not 500 <= key <= 599:
+        if getattr(window,'_drag44',None) and key in (1,2,3,4,5,6,7,9,10,92,216):
+            import motion44
+            motion44.clean(window)
         return key, None
+    try:
+        import motion44
+        handled=motion44.gesture(window,key,_touch_point(action),_touch_height() if key==501 else getattr(window,'_touch_height',None) or _touch_height())
+        if handled is not None:return handled
+    except (ImportError,AttributeError,TypeError,ValueError,RuntimeError,SystemError,IndexError):
+        window._drag44=None
     if key == 501:
         window._touch_start = _touch_point(action)
         window._touch_used = False
