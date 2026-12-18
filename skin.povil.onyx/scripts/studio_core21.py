@@ -416,10 +416,65 @@ def _touch_height():
     return 1080
 
 
+def search_board(window):
+    import board43
+    u=getattr(window,'u',None)
+    if u is None:
+        import onyx21
+        u=onyx21.context23()
+    if u.allowed():board43.shortcut(u)
+
+def _search_focus(w,active):
+    w._top47=active
+    w.setProperty('search47','1' if active else '')
+
+
+
+def _header_key(w,key):
+    """Make search reachable with just arrows and OK. Back restores the current selection."""
+    name=type(w).__name__
+    if getattr(w,'_top47',False):
+        if key in (1,2,3,104):return True
+        if key in (4,7,9,10,11,92,105,117,216,247,501,100,101,411):
+            _search_focus(w,False)
+            for prop,value in getattr(w,'_previous47',()):
+                w.setProperty(prop,value)
+            w._previous47=[]
+            if key in (7,11,117):
+                search_board(w)
+                if name=='Planner':w.reload_requests()
+            return key not in (501,100,101,411)
+        return False
+    if key!=3:return False
+    if name=='Planner':top=w.focus=='mode'
+    elif name=='Weekly':top=w.button is not None
+    elif name=='Arrivals':top=w.focus=='mode'
+    elif name=='Discover':top=w.nav=='top'
+    elif name=='Shelf':top=w.pos==0
+    elif name=='TimeBoard':top=w.index==0
+    elif name=='Desk':top=w.focus>0 and not w.gate and not w.winner
+    elif name=='Program':top=w.focus>=0
+    elif name=='Credits':top=w.focus=='actors'
+    else:return False
+    if top:
+        if hasattr(w,'getProperty'):
+            fields={'Planner':'high','Arrivals':'hot','Discover':'top','Weekly':'tab'}
+            field=fields.get(name,'on')
+            names=[field] if field in ('top','tab') else [field+str(i) for i in range(8)]
+            w._previous47=[(n,w.getProperty(n)) for n in names if w.getProperty(n)]
+            for prop,_ in w._previous47:w.clearProperty(prop)
+        _search_focus(w,True)
+    return top
+
 def media_key(window, action):
     # RightClick is Kodi's default touchscreen long press. ContextMenu comes
     # from the remote. Consume the event once, without also selecting a tile.
     key = action.getId()
+    if _header_key(window,key):return 0,None
+    if key==11 and type(window).__name__ in ('Desk','Program','Credits','TimeBoard','Arrivals','Planner','Discover','Shelf','Weekly','Tonight'):
+        search_board(window)
+        if type(window).__name__=='Planner':window.reload_requests()
+        return 0,None
     if key in (101, 411, 117) and hasattr(window, 'hold'):
         if getattr(window,'_drag44',None) and window._drag44.active:return 0,None
         if getattr(window,'_guard44',0)>time.monotonic() and key!=117:return 0,None
@@ -546,6 +601,12 @@ def media_menu(u, item, choose, extra=None):
         opts.append(extra)
     if not opts:
         return
+    def add(row=None):
+        import board43
+        board43.shortcut(u,row)
+    if re.fullmatch('[1-9][0-9]{0,8}',str(item.get('num',''))) and (item.get('kind') in ('movie','tvshow') or item.get('series')):
+        opts.append(('הוספה לשמורים, למעקב או לשילוב', lambda:add(item)))
+    opts.append(('חיפוש והוספה לפי שם',add))
     i = xbmcgui.Dialog().select(title, [entry[0] for entry in opts])
     if 0 <= i < len(opts) and u.allowed():
         opts[i][1]()

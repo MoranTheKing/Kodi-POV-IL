@@ -192,14 +192,14 @@ class Shelf(xbmcgui.WindowXMLDialog):
   setv('calendar',status.get('calendar','')if not self.privacy else '')
   setv('hide',('החזרה לרשימה' if d['pin'] in self.hidden else 'הסתרה מכאן') if d else '')
   setv('counter','%02d   /   %02d'%(self.pos+1,total)if d else '')
-  name=title(d)if d else 'אין כותרים בסינון הזה'
+  name=title(d)if d else 'אין כותרים בסינון הזה' if self.pool else 'כאן יופיעו כותרים שהתחלתם'
   compact=d and d['poster'] and not d.get('bg') and d['poster']!='povil/ambient.jpg'
   long=width33(name)>(995 if compact else 1480)
   setv('title',name);setv('wide','1' if long else '')
   setv('headline',fit33(name,1950 if compact else 2930,2) if long else name)
   setv('poster',d['poster']if d and not d.get('bg') and d['poster']!='povil/ambient.jpg' else '')
   setv('bg',d.get('bg','') if d else '')
-  setv('meta',tagline(d)if d else 'אפשר לשנות את הסינון או לבחור זמן אחר')
+  setv('meta',tagline(d)if d else 'אפשר לשנות את הסינון או לבחור זמן אחר' if self.pool else 'השתמשו בחיפוש כדי למצוא סרט או סדרה')
   detail=''
   if d and d.get('series')and not self.privacy:
    detail=re.sub(r'^\s*\d{1,2}[-./]\d{1,2}[-./]\d{4}\s*[-:·]*\s*','',d['title'])
@@ -218,7 +218,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
   setv('duration',stamp(d['duration']) if d and d['duration'] else '')
   tip='למעלה ולמטה לבחירה   ·   לחיצה ארוכה להסתרה'
   if self.mode==len(self.kinds)-1:tip='לחיצה ארוכה להחזרה לרשימה'
-  setv('tip',tip if d else 'לשחזור כותר בחרו בסינון ואז במוסתרים')
+  setv('tip',tip if d else 'לשחזור כותר בחרו בסינון ואז במוסתרים' if self.pool else 'אפשר גם לפתוח את לוח הסדרות')
   setv('summary',self.kinds[self.mode][1]+('    ·    עד %d דקות'%self.limit if self.limit else ''))
   for j in range(4):
    n=self.base+j
@@ -291,6 +291,9 @@ class Shelf(xbmcgui.WindowXMLDialog):
   if getattr(self,'_drag44',None) and self._drag44.active:return
   if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
       if __import__('time').monotonic()<self._guard44:return
+  if k==4979:
+   import studio_core21
+   studio_core21.search_board(self);return
   if not self.valid() or k==4701:self.close();return
   if k==4710:self.toggle();return
   if 4500<=k<=4504 and (self.items or k>=4502):self.btn=k-4500;self.select()
@@ -305,7 +308,6 @@ def show(u):
   if u.mon.waitForAbort(.075):return
  if not u.allowed()or u.p('povil.tab')!='continue':return
  pool=prepare(u.catalog('continue'),progress(u.pov/'watched.db'))
- if not pool:u.note('אין עדיין כותרים להמשך צפייה. נסו שוב אחרי שהשורות ייטענו.');return
  if not u.allowed():return
  win=Shelf('OnyxShelf20.xml',u.tr('special://skin/'),'Default','1080i')
  win.setup(u,pool);win.doModal();selection=win.choice;del win

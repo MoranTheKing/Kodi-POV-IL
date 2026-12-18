@@ -8,7 +8,7 @@ from pathlib import Path
 import lineup40 as cal
 import plan40
 import shelf21
-from studio_core21 import availability, digest, fit33, held_slot, load, media_menu, media_key, rows, tmdb_art
+from studio_core21 import availability, digest, fit33, held_slot, load, media_menu, media_key, rows, tmdb_art, search_board
 
 PAGE = 5
 
@@ -25,8 +25,7 @@ def collect(base, subs, services=(), hidden=(), today=None, now=None, ctx=None):
         ctx.update(movies=[], hidden=set(hidden))
     cache = load(Path(subs)/'he_avail_cache.json', 10000000)
     data = cal.build(base, subs, services, hidden, today, now, cache)
-    # A batch release gets one card per series. Prefer the first unwatched
-    # episode of the newest day, including a season premiere on that day.
+    # Show the first unwatched episode on the newest day per show.
     chosen = {}
     for rec in sorted(data['events'], key=lambda r: r['day'], reverse=True):
         if not 0 <= (today-rec['day']).days < 7:
@@ -35,11 +34,12 @@ def collect(base, subs, services=(), hidden=(), today=None, now=None, ctx=None):
         chosen.setdefault(rec['num'], dict(rec, kind='tvshow', tag='עונה חדשה' if premiere else 'פרק חדש'))
     items = list(chosen.values())
     titles = {}
-    for n, name in rows(base/'watched.db', "SELECT tmdb_id,title FROM favorites WHERE db_type='movie' ORDER BY rowid DESC LIMIT 180"):
+    board,names,existing=cal.movie_sources(base)
+    for n,name in names:
         key = str(cal.number(n))
         if key == '0' or digest(('film', key)) in hidden:
             continue
-        if ctx is not None:
+        if ctx is not None and key in existing:
             ctx['movies'].append(key)
         he = availability(cache, key, now=now)
         if not he:
@@ -64,12 +64,16 @@ def collect(base, subs, services=(), hidden=(), today=None, now=None, ctx=None):
             for n, raw in rows(base/'metacache.db', sql, batch):
                 item = titles.get(str(n))
                 info = cal.decode(raw)
+                if isinstance(info,dict) and info.get('adult'):titles.pop(str(n),None)
                 if not item or not isinstance(info, dict) or str(info.get('tmdb_id')) != str(n) or info.get('adult'):
                     continue
                 title = cal.text(info.get('title')) or item['title']
                 if title:
                     items.append(dict(item, title=title, poster=tmdb_art(info.get('poster')), bg=tmdb_art(info.get('fanart'))))
                     titles.pop(str(n))
+    for n,item in titles.items():
+        if n in board:
+            items.append(dict(item,poster=tmdb_art(board[n].get('poster')),bg=tmdb_art(board[n].get('bg'))))
     if ctx is not None:
         ctx.update(items=items, data=data, cache=cache)
     return sorted(items, key=lambda r: r['day'], reverse=True)
@@ -144,12 +148,12 @@ class Arrivals(plan40.Planner):
         source = cur.get('source')
         put('bg', 'povil/studio/cinema15.png' if source=='starter' else '' if self.eco else cur.get('bg', ''))
         put('section', 'בודק עדכונים אישיים…' if self.busy else 'הצעות להתחלה' if source=='starter' else 'הצעות מהבילד' if source=='build' else
-            'הצעות מהקטלוג' if source else 'שבעת הימים האחרונים   /   המועדפים והמשך הצפייה שלי')
+            'הצעות מהקטלוג' if source else 'השבוע   /   מעקב ומועדפים')
         put('title', fit33(cur['title'], 1140, 2) if total else 'אין עדכונים בסינון הזה' if self.data else
             'בודק מה התחדש…' if self.busy else 'אין חיבור למקור המידע' if self.offline else 'אין עדכונים השבוע')
         if source:
             put('fact', ('הצעה להתחלה' if source=='starter' else 'מומלצי הבילד' if source=='build' else 'פופולרי בקטלוג')+'    /    '+('סרט' if cur['kind']=='movie' else 'סדרה'))
-            put('note', 'אין כרגע מידע עדכני. לצפייה נדרש חיבור לרשת.' if source=='starter' else cur['he'] or 'הוסיפו למועדפי POV בלחיצה ארוכה כדי לקבל עדכונים אישיים')
+            put('note', 'אין כרגע מידע עדכני. לצפייה נדרש חיבור לרשת.' if source=='starter' else cur['he'] or 'לחצו על חיפוש והוסיפו כותר למעקב')
         elif cur:
             details = cur['tag']
             if cur['kind'] == 'tvshow' and not self.private:
@@ -158,7 +162,7 @@ class Arrivals(plan40.Planner):
             put('note', cur['he'] or 'תאריך השידור עשוי להשתנות')
         else:
             put('fact', '')
-            put('note', 'אפשר לבחור סינון אחר' if self.data else 'כאן יופיעו פרקים חדשים וסרטים מהמועדפים שנמצאה להם עברית.')
+            put('note', 'אפשר לבחור סינון אחר' if self.data else 'כאן יופיעו פרקים חדשים וסרטים שתורגמו.')
         put('hint', 'אישור לפתיחת העונות' if cur.get('kind') == 'tvshow' else 'אישור לניגון' if cur else '')
         for i in range(4):
             put('mode'+str(i), '1' if i == self.mode else '')
@@ -224,6 +228,8 @@ class Arrivals(plan40.Planner):
         if getattr(self,'_drag44',None) and self._drag44.active:return
         if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
             if __import__('time').monotonic()<self._guard44:return
+        if k==4979:
+            search_board(self);return
         with self.lock:
             self.moved = True
             self._onClick(k)

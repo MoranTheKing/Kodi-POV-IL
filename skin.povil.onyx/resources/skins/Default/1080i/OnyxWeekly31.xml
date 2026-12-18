@@ -1492,5 +1492,5 @@
       <aligny>center</aligny>
       <label>למעלה לסינון     ·     ימינה ושמאלה למעבר     ·     אישור לבחירה</label>
     </control>
-  </controls>
+  <control type="button"><left>252</left><top>53</top><width>206</width><height>61</height><enable>false</enable><texturenofocus colordiffuse="FF143D42" border="20">povil/pill48.png</texturenofocus><font>povil_hero_meta_bold</font><disabledcolor>FF9AF5DD</disabledcolor><align>center</align><label>חיפוש</label></control><control type="button"><left>252</left><top>53</top><width>206</width><height>61</height><enable>false</enable><animation effect="fade" start="0" end="100" time="65" condition="!String.IsEmpty(Window.Property(search47))">Conditional</animation><texturenofocus colordiffuse="FFFFD591" border="20">povil/pill48.png</texturenofocus><font>povil_hero_meta_bold</font><disabledcolor>FF101720</disabledcolor><align>center</align><label>חיפוש</label></control><control type="button" id="4979"><left>252</left><top>42</top><width>206</width><height>84</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control></controls>
 </window>

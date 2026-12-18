@@ -493,6 +493,9 @@ class TimeBoard(xbmcgui.WindowXMLDialog):
   if getattr(self,'_drag44',None) and self._drag44.active:return
   if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
       if __import__('time').monotonic()<self._guard44:return
+  if k==4979:
+   import studio_core21
+   studio_core21.search_board(self);return
   if k==4550:self.close()
   elif 4500<=k<=4507:self.index=k-4500;self.pick()
 
@@ -677,6 +680,9 @@ class Desk(xbmcgui.WindowXMLDialog):
   if getattr(self,'_drag44',None) and self._drag44.active:return
   if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
       if __import__('time').monotonic()<self._guard44:return
+  if k==4979:
+   import studio_core21
+   studio_core21.search_board(self);return
   if child() or not same():self.close();return
   if self.gate:
    if k==4702:self.select()
@@ -787,6 +793,9 @@ class Program(xbmcgui.WindowXMLDialog):
   if getattr(self,'_drag44',None) and self._drag44.active:return
   if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
       if __import__('time').monotonic()<self._guard44:return
+  if k==4979:
+   import studio_core21
+   studio_core21.search_board(self);return
   if k==4550 or child()or not same():self.close();return
   if 4500<=k<=4503:self.focus=k-4500;self.select()
   elif 4600<=k<4600+len(self.items):
@@ -1141,6 +1150,9 @@ class Credits(xbmcgui.WindowXMLDialog):
   if getattr(self,'_drag44',None) and self._drag44.active:return
   if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
       if __import__('time').monotonic()<self._guard44:return
+  if k==4979:
+   import studio_core21
+   studio_core21.search_board(self);return
   if not same() or child() or k==4550:self.close();return
   if k==4551:self.result=self.people[self.i]['name'];self.close();return
   if 4500<=k<4500+min(5,len(self.people)):

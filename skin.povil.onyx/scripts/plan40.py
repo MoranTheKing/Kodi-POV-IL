@@ -95,7 +95,7 @@ class Planner(xbmcgui.WindowXMLDialog):
         total = len(self.items)
         put('position', '%d   /   %d' % (self.pos+1, total) if total else '')
         put('section', 'הסדרות שלי' if all_series else ('פרקים מהשבוע האחרון' if self.mode else 'פרקים קרובים'))
-        put('source', 'המועדפים והיסטוריית הצפייה שלי' if all_series else '')
+        put('source', 'חדר ההמתנה, מועדפים והמשך צפייה' if all_series else '')
         put('foot', 'מוצגים חלק מהנתונים השמורים במכשיר' if self.data['limited'] else
             'לפי מידע שמור במכשיר   ·   מועדי השידור עשויים להשתנות')
         self.base = max(0, min(self.pos-1, total-PAGE))
@@ -122,7 +122,7 @@ class Planner(xbmcgui.WindowXMLDialog):
             empty = not self.data['shows']
             put('headline', 'כאן יופיעו הסדרות שלך' if empty else
                 'אין פרקים שמורים ליום הזה' if self.day else 'אין מועדים שמורים לשבוע הזה')
-            put('advice', 'הוסיפו סדרה למועדפי POV ופתחו את העונות שלה כדי לעדכן את המידע.' if empty else
+            put('advice', 'לחצו על חיפוש ובחרו מעקב בחדר ההמתנה כדי להוסיף סדרה.' if empty else
                 'בחרו יום אחר או לחצו אישור כדי לחזור לכל השבוע.' if self.day else
                 'בכל הסדרות אפשר לראות גם סדרות בלי מועד קרוב. פתיחת עונות ב־POV עשויה לעדכן את התאריכים.')
         else:
@@ -153,6 +153,16 @@ class Planner(xbmcgui.WindowXMLDialog):
         if self.items and self.u.allowed():
             self.choice = dict(kind='tvshow', num=self.items[self.pos]['num'])
             self.close()
+
+    def reload_requests(self):
+        if not self.valid() or not self.u.allowed():return
+        old={d['num'] for d in self.data['shows'] if 'onyx' in d['origin']}
+        self.data=calendar.build(self.u.pov,self.u.subs,connected(),shelf21.hidden(self.u))
+        added=[d['num'] for d in self.data['shows'] if 'onyx' in d['origin'] and d['num'] not in old]
+        if added:self.mode=2;self.day=0;self.focus='list'
+        self.group()
+        if added:self.pos=next((i for i,d in enumerate(self.items) if d['num']==added[0]),0)
+        self.paint()
 
     def hold(self, a):
         from studio_core21 import held_slot, media_menu
@@ -210,6 +220,11 @@ class Planner(xbmcgui.WindowXMLDialog):
         if getattr(self,'_drag44',None) and self._drag44.active:return
         if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
             if __import__('time').monotonic()<self._guard44:return
+        if k==4979:
+         import studio_core21
+         studio_core21.search_board(self)
+         self.reload_requests()
+         return
         if not self.valid():
             return
         if k == 4499:

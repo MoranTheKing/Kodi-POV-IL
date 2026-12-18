@@ -119,17 +119,17 @@ class Drag:
         offset=self.display
         if not abort and self.row and self.active and self.live(w):
             stride=self.row[0]
-            boost=0 if self.low or time.monotonic()-self.t>.09 or self.speed*self.dx<0 else limit(self.speed*.104,-stride,stride)
+            boost=0 if self.low or time.monotonic()-self.t>.09 or self.speed*self.dx<0 else limit(self.speed*.135,-stride*1.35,stride*1.35)
             movement=self.dx+boost
             steps=int(math.floor(abs(movement)/stride+.5))
-            if abs(self.dx)>=74:steps=max(1,steps)
+            if abs(self.dx)>=62:steps=max(1,steps)
             steps=int(math.copysign(min(steps,6),movement))
             previous=getattr(w,self.row[3])
             if self.current!=steps:
                 self.choose(w,steps)
                 offset-=(getattr(w,self.row[3])-previous)*stride
         if self.active:animate(self.c,offset,abort or self.low)
-        if not abort and self.active and not self.row and abs(self.dx)>=74:
+        if not abort and self.active and not self.row and abs(self.dx)>=62:
             return (1 if self.dx>0 else 2),self.y
         return 0,None
 
@@ -178,7 +178,7 @@ def gesture(w,k,point,height):
         dx,dy=x-d.x,y-d.y
         if not d.active:
             if getattr(w,'_touch_used',False):return 0,None
-            if max(abs(dx),abs(dy))<15:return 0,None
+            if max(abs(dx),abs(dy))<13:return 0,None
             if abs(dy)>abs(dx)*1.35:
                 clean(w)
                 return

@@ -66,8 +66,15 @@ def card(raw,kind,n,today,source):
     except (TypeError,ValueError):rating=0
     dur=seconds(raw.get('duration'))
     if not dur and raw.get('runtime'):dur=seconds(raw.get('runtime'))*60
-    return dict(kind=kind,num=n,title=title,imdb=im if he.valid_id(im) else '',
-       original=clean(raw.get('original_title') or raw.get('originaltitle') or title),
+    dates=[]
+    details=raw.get('extra_info') if isinstance(raw.get('extra_info'),dict) else raw
+    if tv:
+        for field in ('last_episode_to_air','next_episode_to_air'):
+            e=details.get(field)
+            if isinstance(e,dict) and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}',str(e.get('air_date',''))):
+                dates.append([seconds(e.get('season_number')),seconds(e.get('episode_number')),e['air_date']])
+    return dict(kind=kind,num=n,title=title,dates=dates,imdb=im if he.valid_id(im) else '',
+       original=clean(raw.get('original_title') or raw.get('original_name') or raw.get('originaltitle') or title),
        tvdb=str(seconds(raw.get('tvdb_id') or raw.get('tvdb'))),year=year(raw.get('year') or premiered),
        premiered=premiered,genres=genres(raw.get('genre') or raw.get('genres')),duration=dur,
        poster=art(raw.get('poster')),bg=art(raw.get('fanart') or raw.get('bg')),logo=art(raw.get('clearlogo')),
@@ -127,6 +134,7 @@ def snapshot(u):
             if not v.get('duration'):v['duration']=old['duration']
             v['logo']=old.get('logo','')
         grid[k]=v
+    for k,d in expand43.restored(u,expand43.links(state)-grid.keys()).items():grid[k]=d
     hidden=shelf21.hidden(u)
     seen,weights,resume,fav=history(u.pov)
     if on:
