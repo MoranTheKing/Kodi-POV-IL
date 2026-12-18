@@ -1,4 +1,5 @@
 """Optional Kodi dialogs. Listing and ranking run only on demand, against the active POV cache."""
+from studio_core21 import nav_key
 import re,time
 import xbmc,xbmcgui
 from studio_core21 import rows,obj,tmdb_art,seconds,genres,stamp,finish,credit_key
@@ -92,7 +93,9 @@ class Jump(xbmcgui.WindowXMLDialog):
   try:self.getControl(4420).setPercent(100.*self.target/self.total)
   except (AttributeError,RuntimeError):pass
  def onAction(self,a):
-  k=a.getId()
+  k,touch=nav_key(self,a)
+  if not k:return
+  if touch is not None and k in (1,2):k=3-k
   if k in (9,10,92,216)or not self.valid():self.close();return
   if k==7:self.choice=self.target;self.close();return
   if k in (3,4):self.step=max(0,min(len(STEPS)-1,self.step+(1 if k==3 else -1)))

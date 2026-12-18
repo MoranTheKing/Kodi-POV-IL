@@ -1,4 +1,5 @@
 """Tonight, an on-demand catalog with private, profile-scoped ranking."""
+from studio_core21 import nav_key
 import time,math,re,random,threading
 from collections import Counter
 import xbmc,xbmcgui
@@ -407,7 +408,7 @@ class Tonight(Discover):
   if xbmcgui.Dialog().yesno('מה רואים הערב?',ask+'״'+d['title']+'״?')and self.valid()and self.u.allowed():
    self.result=d;self.leave()
  def onAction(self,a):
-  k=a.getId()
+  k,touch=nav_key(self,a)
   if k not in (1,2,3,4,5,6,7,9,10,92,117,216):return
   with self.lock:
    if not self.valid():self.leave();return
@@ -426,6 +427,11 @@ class Tonight(Discover):
     if self.nav=='top':self.change()
     else:self.choose()
     return
+   if touch is not None:
+    if k==4 and self.nav=='row':return
+    if k in (1,2):
+     if 480<=touch<604:self.nav='top'
+     elif touch>=604 and self.items:self.nav='row'
    if k==3:self.nav='top'
    elif k==4:
     if self.nav=='row':self.options();return

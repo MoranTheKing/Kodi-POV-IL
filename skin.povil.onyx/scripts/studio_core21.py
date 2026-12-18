@@ -381,3 +381,85 @@ def fit33(text,limit,lines=1):
   s=s[cut:].lstrip(' ·־-')
   if not s:break
  return '\n'.join(result)
+
+
+# Kodi sends a fast stroke as Swipe, sometimes preceded by Begin and Pan.
+# A slower drag may only have Begin/Pan/End. Commit one move per stroke.
+_SWIPE_KEYS = {511: 2, 521: 1, 531: 4, 541: 3}
+
+
+def _touch_point(action):
+    try:
+        x, y = action.getAmount1(), action.getAmount2()
+        if math.isfinite(x) and math.isfinite(y) and x >= 0 and y >= 0 and (x > 1 or y > 1):
+            return x, y
+    except (AttributeError, TypeError, ValueError, RuntimeError):
+        pass
+
+
+def _touch_height():
+    # Kodi delivers display pixels, while these dialogs use 1080 design units.
+    try:
+        import xbmcgui
+        height = xbmcgui.getScreenHeight()
+        if isinstance(height, (int, float)) and height > 0:
+            return height
+    except (ImportError, AttributeError, RuntimeError):
+        pass
+    return 1080
+
+
+def nav_key(window, action):
+    """Return the existing navigation key and touch start Y (None for remote).
+    -1 means a directional swipe without coordinates. Use current focus then.
+    """
+    key = action.getId()
+    if not 500 <= key <= 599:
+        return key, None
+    if key == 501:
+        window._touch_start = _touch_point(action)
+        window._touch_used = False
+        window._touch_height = _touch_height()
+        return 0, None
+    if key in (505, 599):
+        window._touch_start = None
+        window._touch_used = False
+        return 0, None
+    if key in (502, 503):
+        window._touch_used = True
+        return 0, None
+    if getattr(window, '_touch_used', False):
+        return 0, None
+    point = getattr(window, '_touch_start', None)
+    if key == 504:
+        if not point:
+            return 0, None
+        current = _touch_point(action)
+        if not current:
+            return 0, None
+        dx, dy = current[0] - point[0], current[1] - point[1]
+        if max(abs(dx), abs(dy)) < max(24, window._touch_height * .075):
+            return 0, None
+        if abs(dx) > 1.5 * abs(dy):
+            key = 1 if dx > 0 else 2
+        elif abs(dy) > 1.5 * abs(dx):
+            key = 3 if dy > 0 else 4
+        else:
+            return 0, None
+    elif key in _SWIPE_KEYS:
+        key = _SWIPE_KEYS[key]
+    else:
+        return 0, None
+    if point:
+        window._touch_used = True
+        return key, point[1] * 1080 / window._touch_height
+    point = _touch_point(action)
+    return key, point[1] * 1080 / _touch_height() if point else -1
+
+
+def vertical_key(key, touch):
+    # Horizontal swipes step through a column too. Never borrow Left/Right
+    # shortcuts that edit a queue, arm deletion, or jump to the far end.
+    if touch is not None and key in (1, 2):
+        return 4 if key == 1 else 3
+    return key
