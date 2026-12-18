@@ -5,7 +5,7 @@ the same Wi-Fi, and it does not let them open the link; it used to work" -- and:
 course, at the highest level there is". The local pair server needs the phone to reach this device (a VPN, a router
 that keeps wired from wireless, a firewall break it). Now the QR leads to pair/ on GitHub Pages, which seals the key to
 this device's one-time P-256 public key (ECDH + HKDF-SHA256 + HMAC-SHA256 counter-mode stream + HMAC-SHA256 tag) and
-posts it to a relay (ntfy.sh); only this device's private key opens it. The received key is shown by its letters and
+posts it through the build’s restricted sender to ntfy.sh; only this device's private key opens it. The received key is shown by its letters and
 saved only on a yes.
 """
 import importlib.util
@@ -158,12 +158,12 @@ class ThePage(unittest.TestCase):
         html = (PAGE / 'index.html').read_text(encoding='utf-8')
         csp = re.search(r'Content-Security-Policy"\s+content="([^"]+)"', html).group(1)
         for rule in ("default-src 'none'", "script-src 'self'", "style-src 'self'", "base-uri 'none'",
-                     "form-action 'none'", 'connect-src https://ntfy.sh https://generativelanguage.googleapis.com '
+                     "form-action 'none'", 'connect-src https://onyx-link-62c4.pages.dev https://generativelanguage.googleapis.com '
                                            'https://api.mdblist.com'):
             self.assertIn(rule, csp)
         self.assertNotIn('unsafe', csp)
         self.assertIn('<meta name="referrer" content="no-referrer">', html)
-        self.assertEqual(re.findall(r'<script[^>]*>', html), ['<script src="pair.js">'])
+        self.assertEqual(re.findall(r'<script[^>]*>', html), ['<script src="pair.js?v=2">'])
         self.assertNotIn('<style', html)
         self.assertNotRegex(html, r'\son[a-z]+=')                       # no inline handlers
         js = (PAGE / 'pair.js').read_text(encoding='utf-8')
@@ -172,6 +172,21 @@ class ThePage(unittest.TestCase):
         self.assertNotIn('innerHTML', js)
         self.assertNotIn('console.', js)
         self.assertIn("credentials: 'omit'", js)
+
+    def test_only_the_ciphertext_and_one_time_channel_go_to_the_sender(self):
+        js = (PAGE / 'pair.js').read_text(encoding='utf-8')
+        sender = js[js.index('function send('):js.index('function validate(')]
+        self.assertIn("var RELAY = 'https://onyx-link-62c4.pages.dev/link'", js)
+        self.assertNotIn('https://ntfy.sh', js)
+        self.assertIn('seal(link.pub, key)', sender)
+        self.assertIn("link.topic.slice('povil-pair-'.length)", sender)
+        self.assertIn(' + message,', sender)
+        self.assertIn('fetch(RELAY, opts)', sender)
+        self.assertIn("redirect: 'error'", sender)
+        self.assertIn('r.status !== 204', sender)
+        self.assertIn('if (sending) return;', js)
+        self.assertIn("elKey.value = '';", js)
+        self.assertIn("code === 'relay 429'", js)
 
     def test_nothing_leaves_the_page_before_the_code_from_the_screen_matches(self):
         # a link to the page with someone else's public key, posted in a group, would otherwise collect keys
