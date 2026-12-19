@@ -971,9 +971,14 @@ class SkinTests(unittest.TestCase):
             self.assertIn(part, inside, part)
         self.assertNotIn('trailer', inside, 'the picture itself stays')
         shades = [c for c in home.iter('control') if (c.get('description') or '').endswith('shade') or c.get('description') == 'vignette']
-        self.assertEqual(len(shades), 1)
+        self.assertCountEqual([c.get('description') for c in shades], ['hero shade', 'Onyx reading shade'])
         for shade in shades:
-            self.assertEqual(shade.find('animation').get('condition'), alone, shade.get('description'))
+            if shade.get('description') == 'Onyx reading shade':
+                # The contrast layer is inside the faded group and already hidden on the first video frame.
+                self.assertIn(shade, list(over.iter('control')))
+                self.assertEqual(shade.findtext('visible'), '!Player.HasVideo + !Skin.HasSetting(POVILChild)')
+            else:
+                self.assertEqual(shade.find('animation').get('condition'), alone, shade.get('description'))
         timers = {t.findtext('name'): t for t in ET.parse(XML / 'Timers.xml').getroot().findall('timer')}
         shown = timers['povil_trailer_shown']
         self.assertIn('Player.HasVideo', shown.findtext('start'))

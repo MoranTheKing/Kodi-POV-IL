@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.94" provider-name="MoranTheKing">
+<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.95" provider-name="MoranTheKing">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
         <import addon="script.module.requests" />
@@ -16,7 +16,7 @@
         <summary lang="en">[COLOR blue]Kodi POV IL Wizard[/COLOR]</summary>
         <description lang="en">Installs and updates the modular Kodi POV IL build. The new Onyx design is included in fresh installations and updates.</description>
         <platform>all</platform>
-        <news>Shared weekly chart history, Onyx Pulse and more resilient profile management.</news>
+        <news>Onyx cinema view, film and series journeys, cast discovery, and clearer home navigation.</news>
         <reuselanguageinvoker>false</reuselanguageinvoker>
         <source>https://www.github.com/a4k-openproject/plugin.program.openwizard/</source>
         <assets>

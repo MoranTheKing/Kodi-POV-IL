@@ -4,6 +4,7 @@ import time
 
 # Window class, width, visible slots, selection, first rendered item, row boundary.
 ROWS={
+    'Cinema':(292,6,'index','start',650),
     'Board':(295,6,'pos','base',560),
     'Tonight':(354,5,'idx','start',604),
     'Discover':(357,5,'idx','start',500),
@@ -78,7 +79,7 @@ class Drag:
             setattr(w,base,first)
             if name=='Board':w.zone=2
             elif name in ('Tonight','Discover'):w.nav='row'
-            elif name=='Weekly':w.button=None
+            elif name in ('Weekly','Cinema'):w.button=None
             elif name=='Arrivals':w.focus='list'
             elif name=='Desk':w.focus=0
             w._anchor44=(target,first)

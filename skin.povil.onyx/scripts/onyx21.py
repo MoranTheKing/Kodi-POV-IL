@@ -289,7 +289,7 @@ def watch():
  if not same():return
  key=digest(str(who)+str(time.monotonic()))
  setp('studio.session',key)
- for k in ('air32','ahead','preview','remain','eta','rank','tint','hint','due','next','color'):
+ for k in ('id51','finish51','air32','ahead','preview','remain','eta','rank','tint','hint','due','next','color'):
   home.clearProperty('studio.'+k)
  weak=auto()and not vis('Skin.HasSetting(StudioForceFull)')
  fixed=weak or vis('Skin.HasSetting(Onyx2LowMotion)')
@@ -386,7 +386,7 @@ def watch():
     ahead.step(tab,seconds(get(label+'Property(povil_rank)')))
    if p('studio.ahead'):home.clearProperty('studio.ahead')
    if dirty:
-    for k in ('air32','remain','eta','color'):home.clearProperty('studio.'+k)
+    for k in ('id51','finish51','air32','remain','eta','color'):home.clearProperty('studio.'+k)
     setp('studio.tint',gold);dirty=False
    continue
   if preview23 and not pressure and not low and tab in ('movies','tv') and not pending and now-stable>.38 and not vis('System.HasActiveModalDialog'):
@@ -409,6 +409,9 @@ def watch():
   if tab in ('movies','tv')and not cache.get('seen_'+tab):cache['seen_'+tab]=chart_update(key,tab)
   dirty=True
   remaining=d['duration']
+  if tab=='movies' and d['kind']=='movie' and 0<remaining<36000:
+   setp('studio.finish51',time.strftime('%H:%M',time.localtime(time.time()+remaining)))
+   setp('studio.id51',d['num'])
   if tab=='continue':
    apply_catalog([d],pov/'metacache.db');duration=remaining=d['duration']
    if d['kind']=='episode' and not vis('Skin.HasSetting(StudioPrivacy)'):
@@ -1239,6 +1242,9 @@ def main(args):
  elif action in ('series','continue23')and allowed():
   import season23
   season23.perform(context23(),action=='continue23')
+ elif action=='cinema51' and allowed():
+  import cinema51
+  cinema51.show(context23(),args[1] if len(args)>1 else 'movie')
  elif action=='cast':run_cast()
  elif action=='evening':evening()
  elif action=='align32' and allowed():
