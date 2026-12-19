@@ -10,9 +10,12 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 SKIN = Path(__file__).resolve().parents[1] / 'skin.povil.onyx'
-with patch.object(sys, 'path', [str(SKIN/'scripts')] + sys.path):
-    import memory51 as m
-    import engine43
+# The release suite inspects the source tree after discovery. Keep the skin clean
+# on standard Python invocations too, without affecting other tests' import settings.
+with patch.object(sys, 'dont_write_bytecode', True):
+    with patch.object(sys, 'path', [str(SKIN / 'scripts')] + sys.path):
+        import memory51 as m
+        import engine43
 
 
 class CinemaData(unittest.TestCase):

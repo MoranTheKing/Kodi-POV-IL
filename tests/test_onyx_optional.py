@@ -29,6 +29,13 @@ class OptionalOnyxTests(unittest.TestCase):
         self.assertEqual(ET.parse(ROOT / 'userdata/guisettings.xml').findtext(
             "setting[@id='lookandfeel.skin']"), ORIGINAL)
 
+    def test_cinema_ships_inside_the_unified_skin(self):
+        skin = ROOT / ORIGINAL
+        for name in ('scripts/cinema51.py', 'scripts/memory51.py', 'scripts/journeys51.json',
+                     'resources/skins/Default/1080i/OnyxCinema51.xml'):
+            self.assertTrue((skin / name).is_file(), name)
+        self.assertFalse(list((skin / 'scripts').rglob('*.pyc')))
+
     def test_preview_order(self):
         key = _load_function(UPDATER, '_version_tuple', {}, 'ModularUpdater')
         versions = ['1.0.60', '2.0.0~alpha24', '2.0.0~alpha25', '2.0.0', '2.0.1', '2.1.0', '2.2.0', '2.3.0', '2.4.0']
