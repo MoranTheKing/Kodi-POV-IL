@@ -31,7 +31,7 @@ class OptionalOnyxTests(unittest.TestCase):
 
     def test_preview_order(self):
         key = _load_function(UPDATER, '_version_tuple', {}, 'ModularUpdater')
-        versions = ['1.0.60', '2.0.0~alpha24', '2.0.0~alpha25', '2.0.0', '2.0.1', '2.1.0', '2.2.0', '2.3.0']
+        versions = ['1.0.60', '2.0.0~alpha24', '2.0.0~alpha25', '2.0.0', '2.0.1', '2.1.0', '2.2.0', '2.3.0', '2.4.0']
         for left, right in zip(versions, versions[1:]):
             self.assertLess(key(None, left), key(None, right))
 

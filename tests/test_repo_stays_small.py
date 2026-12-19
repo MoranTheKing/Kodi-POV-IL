@@ -65,6 +65,14 @@ ONYX_HOME_FILES = {
     'skin.povil.onyx/scripts/motion44.py',
     'skin.povil.onyx/scripts/rooms43.py',
 }
+# On-demand cinema UI and a compact catalog of IDs and localized metadata.
+# Keep the skin's aggregate limit unchanged and count only these new sources separately.
+ONYX_CINEMA_FILES = {
+    'skin.povil.onyx/scripts/cinema51.py',
+    'skin.povil.onyx/scripts/memory51.py',
+    'skin.povil.onyx/scripts/journeys51.json',
+    'skin.povil.onyx/resources/skins/Default/1080i/OnyxCinema51.xml',
+}
 ONYX_MAX_FILES = 425
 ONYX_MAX_MB = 13
 MAX_TOTAL_MB = 450
@@ -125,7 +133,8 @@ class RepositoryStaysSmallTests(unittest.TestCase):
         sizes = {f: (ROOT / f).stat().st_size for f in self.files if (ROOT / f).is_file()}
         total = sum(sizes.values()) / 1048576.0
         onyx = [f for f in self.files if f.startswith('skin.povil.onyx/')]
-        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES - ONYX_HOME_FILES), ONYX_MAX_FILES, 'Onyx source files')
+        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES - ONYX_HOME_FILES - ONYX_CINEMA_FILES), ONYX_MAX_FILES, 'Onyx source files')
+        self.assertLessEqual(sum((ROOT / f).stat().st_size for f in ONYX_CINEMA_FILES), 232 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_HOME_FILES), 168 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_WEEKLY_FILES), 72 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_CALENDAR_FILES), 80 * 1024)

@@ -293,7 +293,19 @@ class ChipRowTests(unittest.TestCase):
         home = (SKIN / 'xml/Home.xml').read_text(encoding='utf-8')
         row = home.split('<control type="grouplist" id="9100" description="chips">')[1]
         row = row[:row.index('<control type="group" description="rows movies">')]
-        self.assertIn('<left>0</left><top>538</top><width>1920</width>', row)
+        self.assertIn('<left>0</left><top>533</top><width>1920</width><height>62</height>', row)
+        # Keep every action in the strip as easy to hit as play, including custom menu items.
+        import xml.etree.ElementTree as ET
+        strip = ET.fromstring(home).find(".//control[@id='9100']")
+        buttons = strip.findall("control[@type='button']")
+        self.assertEqual({c.findtext('height') for c in buttons}, {'60'})
+        for number, label, mode in [('8901', 'המסע המלא', 'worlds'), ('8902', 'המסע המלא', 'worlds'),
+                                    ('8903', 'חיפוש מסע', 'find')]:
+            shortcut, = [c for c in buttons if c.get('id') == number]
+            self.assertEqual(shortcut.findtext('label'), label)
+            self.assertIn('!Skin.HasSetting(POVILChild)', shortcut.findtext('visible'))
+            self.assertIn('cinema51,' + mode, shortcut.findtext('onclick'))
+            self.assertEqual(shortcut.find('texturefocus').get('colordiffuse'), 'FFFFFFFF')
         edge = '<control type="label" description="edge"><width>%d</width>' % (H.MARGIN - H.CHIP_GAP)
         self.assertEqual(row.count(edge), 2)
         self.assertLess(row.index(edge), row.index('<control type="button"'), 'one before the first chip')
