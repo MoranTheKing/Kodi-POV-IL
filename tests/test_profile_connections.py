@@ -40,6 +40,19 @@ class AccountInheritanceTests(unittest.TestCase):
         path = self.dest / 'addon_data/plugin.video.pov/settings.xml'
         return {row.get('id'): row.text for row in ET.parse(path).getroot()}
 
+    def test_unreadable_optional_settings_do_not_block_or_leak(self):
+        for addon in ('script.module.acctmgr', 'plugin.video.umbrella'):
+            path = self.master / 'addon_data' / addon / 'settings.xml'
+            path.parent.mkdir(parents=True)
+            path.write_text('<settings><setting id="tb.token">PARTIAL&amp;')
+        self.assertIn('torbox', dict(self.module.available(str(self.master))))
+        self.assertEqual(self.copy(['torbox'])['tb.token'], 'QA_TORBOX')
+        self.assertFalse((self.dest / 'addon_data/script.module.acctmgr/settings.xml').exists())
+        (self.master / 'addon_data/plugin.video.pov/settings.xml').write_text('')
+        self.assertEqual(self.module.available(str(self.master)), [])
+        with patch.dict(sys.modules, {'xbmcgui': types.SimpleNamespace()}):
+            self.assertEqual(self.module.choose(str(self.master)), [])
+
     def test_debrid_copies_current_and_legacy_torbox_fields_without_tracking_or_preferences(self):
         values = self.copy(['torbox'])
         self.assertEqual(values['tb.token'], 'QA_TORBOX')

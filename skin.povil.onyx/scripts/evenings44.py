@@ -21,5 +21,5 @@ def lines(rows):
         span='פרק %d'%start if start==end else 'פרקים %d עד %d'%(start,end)
         mins='כ־%d דק׳'%minutes if minutes else ''
         size=end-start+1
-        label='עברית מלאה' if hits==size else '%d/%d בעברית'%(hits,size) if hits else 'טרם אומת'
+        label='עברית מלאה' if hits==size else '%d/%d בעברית'%(hits,size) if hits else 'אין עדיין מידע על עברית'
         yield '    ·    '.join(p for p in [span,mins,label] if p)

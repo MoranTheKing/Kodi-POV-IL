@@ -1,4 +1,4 @@
-"""On-demand, profile-local weekly charts. Missing calendar days are left blank."""
+"""On-demand, shared weekly charts with a profile-local fallback. Missing calendar days are left blank."""
 import datetime as dt
 from studio_core21 import chart, obj, roll_chart, rows, seconds, tmdb_art
 
@@ -13,7 +13,8 @@ def snapshot(top, kind, saved, now):
     if any(type(v) is not int or not 0 < v < 100000000 for v in ids) or len(set(ids)) != len(ids):
         return {}
     current = [str(v) for v in ids]
-    previous = top.get(kind + '_previous', saved.get(kind))
+    shared = top.get(kind + '_shared') is True
+    previous = top.get(kind + '_previous', {} if shared else saved.get(kind))
     pair = roll_chart(previous, current, at, now)
     history = top.get(kind + '_days', [])
     days = {}
@@ -26,20 +27,75 @@ def snapshot(top, kind, saved, now):
         stamp = entry.get('at')
         order = chart(entry.get('ids'))
         if order and type(stamp) is int and 0 < stamp <= at and 0 <= now - stamp < 8 * DAY:
-            key = dt.date.fromtimestamp(stamp)
+            key = _day(stamp, shared)
             if key not in days or stamp >= days[key][0]:
                 days[key] = stamp, order
-    return dict(ids=current, at=at, days=days, pair=pair or {})
+    baseline = _day(at, True) - dt.timedelta(days=1) if shared else None
+    return dict(ids=current, at=at, days=days, pair=pair or {}, shared=shared,
+                pulse=top.get(kind + '_pulse', {}) if shared else {},
+                baseline=baseline.strftime('%d.%m') if baseline in days else '')
+
+
+def _day(stamp, shared):
+    if shared:
+        return dt.datetime.fromtimestamp(stamp, dt.timezone.utc).date()
+    return dt.date.fromtimestamp(stamp)
 
 
 def series(data, ident, now):
-    today = dt.date.fromtimestamp(now)
+    today = _day(now, data.get('shared'))
     points = []
     for offset in reversed(range(7)):
         day = today - dt.timedelta(days=offset)
         ids = data.get('days', {}).get(day, (0, []))[1]
         points.append((day.strftime('%d.%m'), ids.index(ident) + 1 if ident in ids else 0))
     return points
+
+
+def pulse(current, items):
+    """Rank changes between public observations. Membership outside the sample is unknown."""
+    if not current.get('ids'):
+        return dict(at=None, rising=[], passes=[], returns=[], edge=[])
+    raw = current.get('pulse') if current.get('shared') else None
+    raw = raw if isinstance(raw, dict) else {}
+    sample = raw.get('before')
+    sample = sample if isinstance(sample, dict) else {}
+    stamp, order = sample.get('at'), sample.get('ids')
+    ids = current['ids']
+
+    def valid(nums, low, high):
+        return (isinstance(nums, list) and low <= len(nums) <= high and
+                all(type(v) is int and 0 < v < 100000000 for v in nums) and len(set(nums)) == len(nums))
+
+    if type(stamp) is not int or not 3600 <= current['at'] - stamp <= 7 * 3600 or not valid(order, 10, 13):
+        stamp, order = None, []
+    edge = raw.get('edge')
+    edge = [str(v) for v in edge] if valid(edge, 1, 3) and not set(map(str, edge)).intersection(ids) else []
+    earlier = [str(v) for v in order]
+    prior = {v: i + 1 for i, v in enumerate(earlier)}
+    today = _day(current['at'], True)
+    recent = [current['days'].get(today - dt.timedelta(days=i), (0, []))[1] for i in range(1, 7)]
+    heat, overtakes, returns = [], [], []
+    for d in items:
+        rank, num = d['rank'], d['num']
+        was = prior.get(num)
+        shift = was - rank if was else 0
+        delta = ('up' if shift > 0 else 'down') + str(abs(shift)) if shift else ''
+        reason = 'ממקום %d למקום %d' % (was, rank) if shift else 'ללא שינוי במקום' if was else (
+            'כניסה לעשירייה' if earlier else 'מיקום בעשירייה השבועית')
+        card = dict(d, change=delta if was else 'new' if earlier else '', reason=reason)
+        heat.append((shift, card))
+        if was:
+            passed = [other for other in items if other['rank'] > rank and prior.get(other['num'], 99) < was]
+            if passed:
+                overtakes.append(dict(card, reason='עקף את ' + passed[0]['title'][:28]))
+        if len(recent[0]) == 10 and num not in recent[0]:
+            last = next((i for i, chart in enumerate(recent[1:], 2) if num in chart), None)
+            if last:
+                day = (today - dt.timedelta(days=last)).strftime('%d.%m')
+                returns.append(dict(d, change='', reason='ביקור קודם בעשירייה ב־' + day))
+    heat.sort(key=lambda pair: -pair[0])
+    return dict(at=stamp, rising=[card for _, card in heat], passes=overtakes, returns=returns, edge=edge)
 
 
 def visit(old, session, kind, data, now):

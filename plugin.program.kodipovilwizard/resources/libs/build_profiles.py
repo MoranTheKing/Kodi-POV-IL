@@ -346,6 +346,18 @@ def choose_skin():
     wizard.build_switch_skin()
 
 
+def _manage_profiles():
+    """Use Kodi's native editor, including its lock checks and in-memory name updates."""
+    if not _require_master() or not _native_settings():
+        return
+    xbmc.executebuiltin('SetFocus(9000,1,absolute)')
+    if xbmc.Monitor().waitForAbort(0.2) or not is_master():
+        return
+    if xbmc.getCondVisibility('Window.IsActive(10034)'):
+        xbmc.executebuiltin('SetFocus(2)')
+        xbmcgui.Dialog().notification('שינוי שם', 'בחרו פרופיל ואז בחרו בשם שלו')
+
+
 def add_profile():
     if not _require_master():
         return
@@ -432,6 +444,9 @@ def add_profile():
 
 def load_profile(name):
     profiles = _rpc('Profiles.GetProfiles', dict(properties=['thumbnail', 'lockmode']))['profiles']
+    if sum(p['label'] == name for p in profiles) > 1:
+        xbmcgui.Dialog().ok('פרופילים', 'יש כמה פרופילים בשם הזה. שנו שם דרך ניהול הפרופילים במשתמש הראשי.')
+        return
     if name not in [p['label'] for p in profiles]:
         return
     if name == _rpc('Profiles.GetCurrentProfile')['label']:
@@ -556,8 +571,8 @@ def show():
             load_profile(name)
         elif action == 'add':
             add_profile()
-        elif action == 'native' and _require_master():
-            _native_settings()
+        elif action == 'native':
+            _manage_profiles()
         elif action == 'parental':
             from resources.libs import parental_profiles
             parental_profiles.setup()
@@ -573,7 +588,16 @@ def show():
             elif choice == 2:
                 xbmcaddon.Addon('service.subtitles.kodipovilai').openSettings()
     except Exception as exc:
-        xbmc.log('[Profiles] operation failed: {}'.format(type(exc).__name__), xbmc.LOGERROR)
-        xbmcgui.Dialog().ok('פרופילים', 'לא ניתן להשלים את הפעולה. אפשר לשלוח לוג דרך הוויזרד.')
+        import traceback
+        action = locals().get('action', 'open')
+        frames = traceback.extract_tb(exc.__traceback__)
+        # Log code locations only. Native RPC errors may contain profile names.
+        where = ' > '.join('{}:{}'.format(f.name, f.lineno) for f in frames[-6:])
+        xbmc.log('[Profiles] operation failed: {} {} {}'.format(type(exc).__name__, action, where), xbmc.LOGERROR)
+        message = {'add': 'הוספת הפרופיל נעצרה. בדקו בניהול הפרופילים אם הוא כבר נוצר.',
+                   'load': 'המעבר לפרופיל לא הושלם. נסו לעבור דרך מסך הכניסה של קודי.',
+                   'native': 'מסך הניהול של קודי לא נפתח. נסו שוב מהמשתמש הראשי.'}.get(
+                       action, 'מסך הפרופילים לא נטען. נסו לפתוח את הפרופילים דרך הגדרות קודי.')
+        xbmcgui.Dialog().ok('פרופילים', message + '\nאם התקלה חוזרת, אפשר לשלוח לוג דרך הוויזרד.')
     finally:
         home.clearProperty('POVIL.ProfilesBusy')

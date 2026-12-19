@@ -166,7 +166,13 @@ def provider(u):
  ad=Path(u.tr('special://home/addons/'))
  paths=[ad/'plugin.video.pov/resources/lib',ad/'plugin.program.kodipovilwizard/resources/libs/patches']
  paths+=[ad/('script.module.'+name)/'lib'for name in ('requests','urllib3','certifi','chardet','idna')]
- for p in paths:
+ # Umbrella exports packages named modules and indexers too. Prefer POV's
+ # explicit library in this skin RunScript, regardless of add-on load order.
+ povlib=str(paths[0])
+ if not paths[0].is_dir():raise RuntimeError
+ if povlib in sys.path:sys.path.remove(povlib)
+ sys.path.insert(0,povlib)
+ for p in paths[1:]:
   if p.is_dir()and str(p)not in sys.path:sys.path.append(str(p))
  import pov_addon_window as window
  wait=window.wait_for_window

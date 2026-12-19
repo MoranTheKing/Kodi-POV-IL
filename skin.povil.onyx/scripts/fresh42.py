@@ -5,6 +5,7 @@ import time
 
 import catalog22
 import lineup40 as cal
+import evidence43
 from studio_core21 import availability, digest, load, rows, tmdb_art
 
 CACHE = 'arrivals-42.json'
@@ -290,7 +291,7 @@ def refresh(u, ctx, valid, pause, send, reader=None, queue=subtitle_job):
         if stamp==last:
             continue
         last = stamp
-        cache = load(u.subs/'he_avail_cache.json',10000000)
+        cache = evidence43.profile_info(u.subs)
         for n in list(pending):
             match(n)
             entry = cache.get(n+':movie:0:0:he')
