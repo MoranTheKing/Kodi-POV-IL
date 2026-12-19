@@ -3,6 +3,7 @@ import datetime as dt
 import time
 import threading
 import fresh42
+import evidence43
 from pathlib import Path
 
 import lineup40 as cal
@@ -23,7 +24,7 @@ def collect(base, subs, services=(), hidden=(), today=None, now=None, ctx=None):
         except OSError:
             ctx['mtime'] = None
         ctx.update(movies=[], hidden=set(hidden))
-    cache = load(Path(subs)/'he_avail_cache.json', 10000000)
+    cache = evidence43.profile_info(subs,now)
     data = cal.build(base, subs, services, hidden, today, now, cache)
     # Show the first unwatched episode on the newest day per show.
     chosen = {}
@@ -35,6 +36,9 @@ def collect(base, subs, services=(), hidden=(), today=None, now=None, ctx=None):
     items = list(chosen.values())
     titles = {}
     board,names,existing=cal.movie_sources(base)
+    if any(k.startswith('tt') for k in cache):
+        from types import SimpleNamespace
+        evidence43.mapped(SimpleNamespace(pov=base),[dict(num=str(n),kind='movie') for n,_ in names],cache)
     for n,name in names:
         key = str(cal.number(n))
         if key == '0' or digest(('film', key)) in hidden:

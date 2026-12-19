@@ -43,6 +43,10 @@ class Weekly(xbmcgui.WindowXMLDialog):
         self.new_items = None
         self.choice = None
         self.page = 0
+        self.is_active = True
+        self.is_pulse = False
+        self.radar = data.pulse(current, items)
+        self.edge = None
         self.unseen = False
         self.index = next((i for i, d in enumerate(items) if d['num'] == target), 0)
         self.button = None
@@ -58,11 +62,57 @@ class Weekly(xbmcgui.WindowXMLDialog):
         self.setFocusId(4411)
         self.put('kind', 'סרטים' if self.kind == 'movie' else 'סדרות')
         self.put('asof', time.strftime('%d.%m  ·  %H:%M', time.localtime(self.current['at'])))
-        for i, (day, _) in enumerate(data.series({}, '', self.now)):
+        for i, (day, _) in enumerate(data.series(self.current, '', self.now)):
             self.put('day%d' % i, day)
         self.draw()
 
+    def active(self):
+        return self.u.allowed() and self.is_active
+
+    def contenders(self):
+        import expand43
+        nums = self.radar['edge']
+        self.edge = []
+        if not nums:
+            return
+        cards = expand43.stored(self.u)
+        missing = [dict(kind=self.kind, num=n) for n in nums if self.kind + ':' + n not in cards]
+        if missing:
+            more = expand43.fetch(self, 'על סף העשירייה', lambda valid:
+                                  expand43.expand(self.u, missing, valid, kind=self.kind))
+            if more is None:
+                if not cards:
+                    self.edge = None
+                    return
+            else:
+                cards.update(more)
+        seen, progress = data.collection(self.u.pov, self.kind, nums)
+        for i, num in enumerate(nums, 11):
+            row = cards.get(self.kind + ':' + num)
+            if row and row.get('title'):
+                self.edge.append(dict(row, rank=i, played=num in seen | progress, change='',
+                                      title=self.u.clean(row['title']), reason='על סף העשירייה'))
+        if not self.edge:
+            self.edge = None
+
+    def radar_labels(self):
+        earlier = self.radar['at']
+        if self.page == 3:
+            text = 'המקומות הבאים בדירוג השבועי של הבילד'
+            empty = 'אין עדיין כותרים מעל סף הצפיות' if not self.radar['edge'] else 'לטעינה חוזרת בחרו שוב ״על הסף״'
+        elif self.page == 2:
+            text = 'היו בעשירייה השבוע, יצאו ממנה וחזרו היום'
+            empty = 'עדיין אין חזרות לעשירייה השבוע'
+        else:
+            text = ('השינוי מאז ' + time.strftime('%H:%M  ·  %d.%m', time.localtime(earlier))
+                    if earlier else 'ההשוואה תתחיל אחרי הדירוג הבא של הבילד')
+            empty = 'אין עקיפות בין הכותרים בעשירייה' if earlier else text
+        self.put('hint', text)
+        self.put('empty', '' if self.items else empty)
+
     def pool(self):
+        if self.is_pulse:
+            return (self.radar['rising'], self.radar['passes'], self.radar['returns'], self.edge or [])[self.page]
         if self.page == 2 and self.new_items is None:
             new = data.releases(self.u.pov, self.kind, self.previous, self.now, [i['num'] for i in self.fresh])
             seen, progress = data.collection(self.u.pov, self.kind, [i['num'] for i in new])
@@ -84,11 +134,18 @@ class Weekly(xbmcgui.WindowXMLDialog):
         self.start = min(anchor[1],max(0,len(self.items)-5)) if anchor else (self.index // 5) * 5
         if not self.items and self.button is None:
             self.button = self.page
+        labels = (('בתנועה', 'מי עקף את מי', 'חזרו לעשירייה', 'על הסף', 'השבוע בבילד') if self.is_pulse else
+                  ('העשירייה', 'מזנקים בבילד', 'מאז הביקור האחרון', 'טרם ראיתי', 'הדופק של הבילד'))
+        self.put('heading', 'הדופק של הבילד' if self.is_pulse else 'השבוע בבילד')
+        self.put('pulse', '1' if self.is_pulse else '')
+        for i, label in enumerate(labels):
+            self.put('label%d' % i, label)
         self.put('active', self.page + 1)
         self.put('tab', self.button + 1 if self.button is not None else '')
         self.put('filter', '1' if self.unseen else '')
         self.put('num', '%d  /  %d' % (self.index + 1, len(self.items)) if self.items else '')
-        self.put('section', ('הדירוג השבועי', 'מזנקים בבילד', 'מאז הביקור בדירוג')[self.page])
+        self.put('section', ('השינוי בשעות האחרונות' if self.radar['at'] else 'העשירייה עכשיו',
+                            'עקיפות בעשירייה', 'חזרו לעשירייה', 'על סף העשירייה')[self.page] if self.is_pulse else ('הדירוג השבועי', 'מזנקים בבילד', 'מאז הביקור בדירוג')[self.page])
         self.put('cursor', self.index - self.start + 1 if self.items and self.button is None else '')
         for i in range(5):
             group = 'tile%d.' % i
@@ -96,9 +153,11 @@ class Weekly(xbmcgui.WindowXMLDialog):
             item = self.items[j] if j < len(self.items) else {}
             self.put(group + 'title', item.get('title'))
             self.put(group + 'art', item.get('poster'))
-            self.put(group + 'rank', item.get('rank') or '')
+            rank = item.get('rank') or 0
+            self.put(group + 'rank', rank if rank <= 10 else '')
+            self.put(group + 'edge', rank if rank > 10 else '')
             change = item.get('change', '')
-            self.put(group + 'new', 'חדש' if change == 'new' or item.get('reason') else '')
+            self.put(group + 'new', 'חדש' if change == 'new' or (not self.is_pulse and item.get('reason')) else '')
             self.put(group + 'up', change[2:] if change.startswith('up') else '')
             self.put(group + 'down', change[4:] if change.startswith('down') else '')
         d = self.items[self.index] if self.items else {}
@@ -118,30 +177,51 @@ class Weekly(xbmcgui.WindowXMLDialog):
             self.put('point%d' % i, rank)
         present = [rank for _, rank in values if rank]
         self.put('chart', '1' if present else '')
-        self.put('caption', ('שיא השבוע   ' + str(min(present))) if len(present) > 1 else 'תחילת המעקב' if present else 'אין מיקום בשבעת הימים האחרונים')
+        self.put('caption', ('שיא השבוע   ' + str(min(present))) if len(present) > 1 else 'יום אחד בעשירייה' if present else 'אין מיקום בעשירייה בימים שנמדדו')
+        if self.is_pulse:
+            self.radar_labels()
+            return
+        shared = self.current.get('shared')
+        baseline = self.current.get('baseline')
+        compare = 'לעומת דירוג הבילד בסוף ' + baseline if baseline else 'אין עדיין דירוג משותף להשוואה'
         if self.page == 2:
             last = self.previous.get('when')
             hint = ('מהביקור ב־' + time.strftime('%d.%m', time.localtime(last)) + '   ·   לפי המידע שנשמר במכשיר') if last else 'המעקב מתחיל בביקור הזה'
         elif self.page == 1:
-            hint = 'לפי מספר המקומות שעלו מהדירוג הקודם'
+            hint = compare if shared else 'לעומת הדירוג הקודם שנשמר במכשיר'
         else:
-            hint = 'המיקום המקורי בבילד נשמר גם בסינון' if self.unseen else 'לפי הצפיות של קהילת הבילד השבוע'
+            hint = 'הדירוג השבועי בבילד' if shared else 'דירוג הבילד   ·   השינויים לפי המכשיר'
+            if baseline:
+                hint += '   ·   השינוי מסוף ' + baseline
+            if self.unseen:
+                hint = 'המיקום המקורי בבילד נשמר גם בסינון'
         self.put('hint', hint)
         empty = 'אין כרגע עליות בדירוג'
         if self.unseen:
             empty = 'אין כאן עוד כותרים שטרם ראית'
         elif self.page == 1 and not self.current['pair'].get('before'):
-            empty = 'העליות יופיעו אחרי שינוי בדירוג'
+            if not shared:
+                empty = 'העליות יופיעו אחרי שינוי בדירוג'
+            elif not baseline:
+                empty = 'אין עדיין דירוג משותף להשוואה'
         elif self.page == 2:
             empty = 'אין שינויים מאז הביקור הקודם' if self.previous else 'מהביקור הבא נציג כאן את השינויים'
         self.put('empty', '' if d else empty)
 
     def choose(self):
         if self.button is not None:
-            if self.button == 3:
+            if self.button == 4:
+                self.is_pulse = not self.is_pulse
+                self.page, self.unseen = 0, False
+            elif self.is_pulse:
+                self.page = self.button
+                if self.page == 3 and self.edge is None:
+                    self.contenders()
+            elif self.button == 3:
                 self.unseen = not self.unseen
             else:
                 self.page = self.button
+            self._anchor44 = None
             self.index = 0
             self.button = None
             self.draw()
@@ -179,7 +259,7 @@ class Weekly(xbmcgui.WindowXMLDialog):
                 if self.items:
                     self.button = None
             elif self.button is not None:
-                self.button = (self.button + (1 if key in (1, 6, 105) else -1)) % 4
+                self.button = (self.button + (1 if key in (1, 6, 105) else -1)) % 5
             else:
                 self.index += {1: 1, 2: -1, 5: -5, 6: 5, 104: -1, 105: 1}[key]
             self.draw()
@@ -193,7 +273,7 @@ class Weekly(xbmcgui.WindowXMLDialog):
          studio_core21.search_board(self);return
         if k == 4701 or not self.u.allowed():
             self.close()
-        elif 4500 <= k <= 4503:
+        elif 4500 <= k <= 4504:
             self.button = k - 4500
             self.choose()
         elif 4600 <= k <= 4604:
@@ -206,7 +286,7 @@ class Weekly(xbmcgui.WindowXMLDialog):
                     self.draw()
 
 
-def show(u, kind, target):
+def show(u, kind, target, pulse=False):
     from tonight23 import can_open
     if kind not in ('movie', 'tvshow') or (target and not re.fullmatch('[1-9][0-9]{0,7}', target)):
         return
@@ -262,8 +342,12 @@ def show(u, kind, target):
         return
     dialog = Weekly('OnyxWeekly31.xml', u.tr('special://skin/'), 'Default', '1080i')
     dialog.setup(u, kind, source, current, items, record['previous'], target, now)
-    u.save(path, record)
+    dialog.is_pulse = pulse
+    # Opening Pulse must not move the "since last visit" date in the weekly view.
+    if not pulse:
+        u.save(path, record)
     dialog.doModal()
+    dialog.is_active = False
     selected = dialog.choice
     del dialog
     if selected and valid():

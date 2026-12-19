@@ -24,8 +24,9 @@ COPIES = ('trailers.py', 'trailer_subs.py', 'youtube_port.py', 'trailer_timing.p
 class TheCopy(unittest.TestCase):
     def test_the_skin_carries_the_wizard_s_own_trailer_desk_unchanged(self):
         for name in COPIES:
-            expected = (WIZARD / 'resources/libs' / name).read_bytes()
-            actual = (LIBS / name).read_bytes()
+            # Git may check out the generated skin with LF and the wizard with CRLF.
+            expected = (WIZARD / 'resources/libs' / name).read_bytes().replace(b'\r\n', b'\n')
+            actual = (LIBS / name).read_bytes().replace(b'\r\n', b'\n')
             if name == 'trailers.py' and actual != expected:
                 # Standalone 1.0.60 owns exactly one skin. The Wizard checks
                 # the active sibling's version. Permit only this exact delta.

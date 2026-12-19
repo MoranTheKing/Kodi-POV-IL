@@ -44,6 +44,40 @@ class WeeklyTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name)
 
+    def test_shared_utc_day_wins_over_two_disagreeing_devices(self):
+        stamp = NOW - 900
+        payload = dict(ok=True, k='movie', days=7, items=[dict(id=i) for i in IDS],
+                       at=stamp, closes=[dict(ids=IDS[::-1], at=stamp-data.DAY)])
+        answer = ct.fetch_top('https://qa.invalid','QA',lambda *a:(200,json.dumps(payload).encode()),kinds=('movie',))
+        results = []
+        for i in (2,4):
+            path = str(self.base / ('top-%d.json' % i))
+            ct.write_top(path, {'movie':IDS[i:]+IDS[:i]},NOW-300)
+            top = ct.write_top(path,answer,NOW+i)
+            self.assertEqual(top['movie_at'],stamp)
+            self.assertEqual(top['movie_previous']['ids'],IDS[::-1])
+            self.assertEqual(ct.next_query(top,'movie',NOW+i),NOW+i+ct.TOP_EVERY_S)
+            chart = data.snapshot(top,'movie',{},NOW+10)
+            self.assertEqual(ui.movement(chart['pair'],'1',1),'up9')
+            self.assertEqual([v for _,v in data.series(chart,'1',NOW+10)][-2:],[10,1])
+            results.append(chart)
+            old = ct.write_top(path,{'movie':IDS[3:]+IDS[:3]},NOW+20)
+            self.assertEqual(old['movie'],IDS)
+        self.assertEqual(*results)
+
+    def test_missing_yesterday_never_invents_a_jump_from_local_data(self):
+        path = str(self.base / 'shared.json')
+        current = dict(movie=IDS,movie_public=dict(at=NOW,closes=[
+            dict(ids=IDS[::-1],at=NOW-2*data.DAY),dict(ids=[1]*10,at=NOW-data.DAY)]))
+        stored = ct.write_top(path,current,NOW)
+        old = dict(movie=dict(ids=IDS[::-1],at=NOW-50))
+        chart = data.snapshot(stored,'movie',old,NOW)
+        self.assertNotIn('before',chart['pair'])
+        self.assertEqual([v for _, v in data.series(chart,'1',NOW)][-3:],[10,0,1])
+        self.assertEqual(stored['movie_previous'],{})
+        stale = dict(movie=IDS[::-1], movie_public=dict(at=NOW-500, closes=[]))
+        self.assertEqual(ct.write_top(path,stale,NOW+5)['movie'],IDS)
+
     def test_daily_points_and_gaps(self):
         path = str(self.base / 'community_top.json')
         for i in range(10, -1, -1):
@@ -68,6 +102,42 @@ class WeeklyTests(unittest.TestCase):
         again = data.visit(two, 's2', 'movie', chart, NOW+200)
         self.assertFalse(one['previous'])
         self.assertEqual(again['previous']['when'], NOW)
+
+    def test_public_pulse_only_uses_shared_positions(self):
+        old = [2, 3, 1] + IDS[3:] + [11, 12, 13]
+        response = dict(k='movie', ok=True, days=7, items=[dict(id=v) for v in IDS], at=NOW,
+                        pulse=dict(edge=[11, 12, 13], before=dict(at=NOW - 6 * 3600, ids=old)),
+                        closes=[dict(at=NOW - 86400, ids=IDS[1:] + [11]), dict(at=NOW - 2 * 86400, ids=IDS)])
+        result = ct.fetch_top('local', 'test', lambda *a: (200, json.dumps(response).encode()), kinds=('movie',))
+        stored = ct.write_top(str(self.base / 'chart.json'), result, NOW)
+        current = data.snapshot(stored, 'movie', {}, NOW)
+        cards = [dict(num=str(n), rank=n, title='film %d' % n) for n in IDS]
+        view = data.pulse(current, cards)
+        self.assertEqual(view['edge'], ['11', '12', '13'])
+        self.assertEqual(view['rising'][0]['change'], 'up2')
+        self.assertEqual(view['passes'][0]['reason'], 'עקף את film 2')
+        self.assertEqual([c['rank'] for c in view['returns']], [1])
+        self.assertNotIn('change', cards[0])
+        current.update(shared=False)
+        self.assertFalse(data.pulse(current, cards)['at'])
+        self.assertFalse(data.pulse(current, cards)['edge'])
+
+    def test_pulse_rejects_stale_and_ambiguous_samples(self):
+        for stamp, order in [(NOW, IDS), (NOW - 3600, IDS + [1]), (NOW - 28800, IDS),
+                             (NOW - 4000, IDS + ['11']), (NOW - 4000, IDS + [{}])]:
+            packet = dict(pulse=dict(before=dict(at=stamp, ids=order), edge=[10, 12]))
+            self.assertEqual(ct._pulse(packet, NOW, IDS), {})
+        for edge in ([False], [15, 15], [11, 12, 13, 14], ['13'], None):
+            self.assertEqual(ct._pulse(dict(pulse=dict(edge=edge)), NOW, IDS), {})
+
+    def test_pulse_home_controls(self):
+        home = ET.parse(SKIN / 'xml/Home.xml')
+        for num, kind in [(9586, 'movie'), (9587, 'tvshow')]:
+            button = home.find(".//control[@id='%d']" % num)
+            self.assertIn('POVILChild', button.findtext('visible'))
+            self.assertIn('pulse,' + kind, button.findtext('onclick'))
+        weekly = ET.parse(SKIN / 'resources/skins/Default/1080i/OnyxWeekly31.xml')
+        self.assertTrue(all(weekly.find(".//control[@id='%d']" % i) is not None for i in range(4500, 4505)))
 
     def test_filter_keeps_ranks_and_risers(self):
         items = [dict(num=str(i), rank=i, played=i == 1, change={1:'up1', 3:'up4', 4:'new'}.get(i, '')) for i in IDS]

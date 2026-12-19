@@ -168,7 +168,18 @@ def fetch_top(base, version, send=_request, stop=lambda: False, kinds=('movie', 
             continue
         items = data.get('items')
         if isinstance(items, list):
-            found[kind] = valid_ids([i.get('id') for i in items if isinstance(i, dict)])
+            ids = valid_ids([i.get('id') for i in items if isinstance(i, dict)])
+            if 'closes' in data:
+                # Treat the chart and its public history as one version.
+                if (type(data.get('at')) is not int or data.get('days') != 7
+                        or data.get('k') != kind or data.get('ok') is not True
+                        or not isinstance(data['closes'], list) or len(data['closes']) > 6
+                        or len(items) != len(ids)):
+                    continue
+                found[kind + '_public'] = {'at': data['at'], 'closes': data['closes']}
+                if 'pulse' in data:
+                    found[kind + '_public']['pulse'] = data['pulse']
+            found[kind] = ids
     return found
 
 
@@ -211,6 +222,53 @@ def _remember_days(data, kind, old, at, new, now):
         data.pop(key, None)
 
 
+def _pulse(version, stamp, current):
+    """An optional public sample. Discard malformed comparisons independently."""
+    sample = version.get('pulse')
+    if not isinstance(sample, dict) or len(current) != TOP_N:
+        return {}
+    edge, before = sample.get('edge'), sample.get('before')
+    out = {}
+    if isinstance(edge, list) and len(edge) <= 3 and edge == valid_ids(edge) and not set(edge).intersection(current):
+        out['edge'] = edge
+    if isinstance(before, dict):
+        then, order = before.get('at'), before.get('ids')
+        if (type(then) is int and 3600 <= stamp - then <= 7 * 3600 and isinstance(order, list)
+                and TOP_N <= len(order) <= TOP_N + 3 and order[:TOP_N] == valid_ids(order[:TOP_N])
+                and order[TOP_N:] == valid_ids(order[TOP_N:]) and len(set(order)) == len(order)):
+            out['before'] = {'at': then, 'ids': order}
+    return out
+
+
+def _public_chart(data, kind, new, version, now):
+    """Use yesterday's complete closing chart in UTC on every device. Never fill holes locally."""
+    stamp = version.get('at')
+    if type(stamp) is not int or not 0 < stamp <= now or now - stamp >= 7 * 86400:
+        return
+    old_stamp = data.get(kind + '_at')
+    if data.get(kind + '_shared') and type(old_stamp) is int and stamp < old_stamp:
+        return
+    day = day_of(stamp)
+    days = {}
+    for row in version.get('closes', []):
+        if not isinstance(row, dict):
+            continue
+        t, ids = row.get('at'), row.get('ids')
+        if (type(t) is int and t > 0 and day - 6 <= day_of(t) < day
+                and valid_ids(ids) == ids and len(ids) == TOP_N):
+            bucket = day_of(t)
+            if bucket not in days or t > days[bucket]['at']:
+                days[bucket] = {'ids': ids, 'at': t}
+    # An empty object explicitly prevents legacy arrow code using an unrelated local chart.
+    data[kind + '_previous'] = days.get(day - 1, {})
+    data[kind + '_days'] = [days[d] for d in sorted(days)]
+    data[kind + '_pulse'] = _pulse(version, stamp, new)
+    data[kind + '_shared'] = True
+    data[kind + '_at'] = stamp
+    data[kind + '_received'] = int(now)
+    data[kind] = new
+
+
 def write_top(path, found, now):
     data = read_top(path)
     # Keep the last two distinct full charts per kind. A missing TV answer
@@ -225,6 +283,18 @@ def write_top(path, found, now):
         if len(new) < FULL and len(old) >= FULL:
             continue
         at = data.get(kind + '_at', data.get('at'))
+        version = found.get(kind + '_public')
+        if isinstance(version, dict):
+            if len(new) >= FULL:
+                _public_chart(data, kind, new, version, now)
+            continue
+        if data.get(kind + '_shared'):
+            # An older cached server response cannot roll back a published revision.
+            if type(at) is int and 0 <= now - at < 86400:
+                continue
+            for suffix in ('_shared', '_days', '_previous', '_received', '_pulse'):
+                data.pop(kind + suffix, None)
+            old, at = [], None
         _remember_days(data, kind, old, at, new, now)
         if old != new:
             data.pop(kind + '_previous', None)
@@ -255,6 +325,8 @@ def changed_on_home(before, after):
     so the home rows must be asked again to show it. A list that turns on or off changes the address itself."""
     for kind in ('movie', 'tv'):
         old, new = before.get(kind), after.get(kind)
+        if after.get(kind + '_shared') and before.get(kind + '_previous') != after.get(kind + '_previous'):
+            return True
         if isinstance(old, list) and isinstance(new, list) and len(old) >= FULL and len(new) >= FULL and old != new:
             return True
     return False
@@ -268,7 +340,7 @@ def show_props(home, top):
 
 
 def next_query(top, kind, now):
-    stamp = top.get(kind + '_at', top.get('at'))
+    stamp = top.get(kind + '_received', top.get(kind + '_at', top.get('at')))
     if (len(valid_ids(top.get(kind))) >= FULL and type(stamp) in (int, float)
             and 0 <= now - stamp < TOP_EVERY_S):
         return stamp + TOP_EVERY_S

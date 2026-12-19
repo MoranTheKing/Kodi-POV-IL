@@ -17,15 +17,31 @@ GROUPS = (
 ADDONS = ('plugin.video.pov', 'plugin.video.umbrella', 'script.module.acctmgr')
 
 
-def fields(master, key):
-    prefixes = next(row[2] for row in GROUPS if row[0] == key)
-    result = {}
+def _sources(master):
+    """Read each optional source once. A broken host cannot disable the native editor."""
+    sources = {}
     for addon in ADDONS:
         path = os.path.join(master, 'addon_data', addon, 'settings.xml')
-        if not os.path.isfile(path):
+        try:
+            root = ET.parse(path).getroot()
+        except FileNotFoundError:
             continue
-        rows = [row for row in ET.parse(path).getroot().findall('setting')
-                if row.get('id', '').startswith(prefixes)]
+        except (ET.ParseError, OSError, LookupError, ValueError):
+            try:
+                import xbmc
+                xbmc.log('[Profiles] ignored unreadable connection settings for ' + addon, xbmc.LOGWARNING)
+            except ImportError:
+                pass
+            continue
+        sources[addon] = root.findall('setting')
+    return sources
+
+
+def fields(master, key, sources=None):
+    prefixes = next(row[2] for row in GROUPS if row[0] == key)
+    result = {}
+    for addon, settings in (_sources(master) if sources is None else sources).items():
+        rows = [row for row in settings if row.get('id', '').startswith(prefixes)]
         # Non-empty credentials prove a usable account, never an enable flag.
         connected = any((row.text or '').strip() not in ('', 'false', '0', 'true')
                         and any(word in row.get('id', '').lower()
@@ -37,7 +53,8 @@ def fields(master, key):
 
 
 def available(master):
-    return [(key, label) for key, label, _prefixes in GROUPS if fields(master, key)]
+    sources = _sources(master)
+    return [(key, label) for key, label, _prefixes in GROUPS if fields(master, key, sources)]
 
 
 def copy_selected(master, target, selected):
@@ -48,8 +65,9 @@ def copy_selected(master, target, selected):
     keys = {row[0] for row in GROUPS}
     if not set(selected).issubset(keys):
         raise ValueError('Unknown connection group')
+    sources = _sources(master) if selected else {}
     for key in selected:
-        for addon, rows in fields(master, key).items():
+        for addon, rows in fields(master, key, sources).items():
             path = os.path.join(dest, 'addon_data', addon, 'settings.xml')
             settings = ET.parse(path).getroot() if os.path.isfile(path) else ET.Element('settings', {'version': '2'})
             for row in rows:

@@ -1,5 +1,6 @@
 """Profile-local TV calendar. Read only on demand, no service calls or saved history."""
 import datetime as dt
+import evidence43
 import json
 import re
 import time
@@ -280,7 +281,10 @@ def build(base, subtitle_dir, services=(), hidden=(), today=None, now=None, cach
     valid = {n:v for n,v in shows.items() if not v['blocked'] and v['title']}
     result['shows'] = sorted(valid.values(),key=lambda d:(('fav' not in d['origin']),d['title'].casefold()))
     if cache is None:
-        cache = load(Path(subtitle_dir)/'he_avail_cache.json',10000000) if events else {}
+        cache = evidence43.profile_info(subtitle_dir,now) if events else {}
+    if events and any(k.startswith('tt') for k in cache):
+        from types import SimpleNamespace
+        evidence43.mapped(SimpleNamespace(pov=base),[dict(num=str(n),kind='tvshow') for n in valid],cache)
     for key,record in events.items():
         ident,s,e=key
         if key in seen or ident not in valid:

@@ -128,11 +128,13 @@ def catalog(kind):
     d['title']='עונה %d  ·  פרק %d'%(d['season'],d['episode']);d['bg']='';d['poster']=get(prefix(n,j)+'Art(tvshow.poster)') or 'povil/ambient.jpg'
    key=d['kind'],d['num'],d['season'],d['episode']
    seen.add(key)
-   d['he']=availability(he,d['num'],d['season'],d['episode']) if d['kind']!='tvshow' else evidence43.tv_label(he,d['num'])
+   d['he']=''
    d['nextup']=n==5101 and d['kind']=='episode'
    d['elapsed']=d['duration']*min(100,d['pct'])//100
    result.append(d)
   if len(result)>=44:break
+ he=evidence43.mapped(context23(),result,he)
+ for d in result:d['he']=evidence43.inspect(he,d)
  return apply_catalog(result,pov/'metacache.db')
 def open_item(d):
  if not allowed():return
@@ -251,7 +253,7 @@ def chart_update(key,tab):
  # Use the same complete public pair as the arrows even if this tab
  # wasn't visible during the previous refresh.
  previous=current.get(kind+'_previous')
- if not isinstance(previous,dict) or not chart(previous.get('ids')):previous=raw.get(kind)
+ if not isinstance(previous,dict) or not chart(previous.get('ids')):previous={} if current.get(kind+'_shared') else raw.get(kind)
  version=roll_chart(previous,entries,stamp,int(time.time()))
  if not version or not same() or child() or p('studio.session')!=key:return
  if version!=raw.get(kind):
@@ -265,10 +267,14 @@ def chart_update(key,tab):
  token='studio.chart.'+kind
  if p('studio.session')!=key or child()or not same():return
  # Precompute the visible ten once. Fast horizontal scrolling stays native.
- saved=digest((version,kind))
+ saved=digest((version,kind,current.get(kind+'_shared')))
  if p(token)==saved:return True
  home.clearProperty(token)
  if version.get('before'):
+  label='מהדירוג הקודם'
+  if current.get(kind+'_shared'):
+   label='מאז סוף '+time.strftime('%d.%m',time.gmtime(version['since']))
+  setp(token+'.date',label)
   for pos,ident in enumerate(entries,1):
    keyname=token+'.'+str(pos)
    delta=movement(version,ident,pos)
@@ -596,7 +602,7 @@ class Desk(xbmcgui.WindowXMLDialog):
   if kind=='he':
    import board43,evidence43
    u=context23()
-   board43.show(u,0,'',[0])
+   board43.show(u,0,'',[0],self.source)
    if not allowed():self.close();return
    info=evidence43.mapped(u,self.source)
    for item in self.source:item['he']=evidence43.inspect(info,item)
@@ -1221,6 +1227,9 @@ def main(args):
  elif action=='plan' and allowed():
   import plan40
   plan40.show(context23())
+ elif action=='pulse' and len(args)==2 and allowed():
+  import weekly31
+  weekly31.show(context23(),args[1],'',pulse=True)
  elif action=='weekly' and len(args) in (2,3) and allowed():
   import weekly31
   weekly31.show(context23(),args[1],args[2] if len(args)==3 else '')

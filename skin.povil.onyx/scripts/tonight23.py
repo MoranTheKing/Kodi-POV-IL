@@ -66,8 +66,11 @@ def rank(data,kind,mode,limit,minimum,hebrew,subcache,profile,likes,personal):
   if minimum>grade:continue
   first=int(kind=='tvshow')
   known=availability(subcache,item['num'],first,first)
-  if hebrew and not known:continue
   if first and known:known='פרק ראשון  ·  '+known
+  elif first and hebrew!='first':
+   from evidence43 import tv_label
+   known=tv_label(subcache,item['num'])
+  if hebrew and not known:continue
   added.add(k)
   strengths=sorted(((points.get(g,0),g)for g in ids if points.get(g,0)),reverse=True)
   marked=personal and token(item)in likes
@@ -174,8 +177,8 @@ class Feed:
    for d in merged:d['own']=own.get(key(d))
    if not failed:self.current=(source,merged,more)
   if self.profile is None:self.profile=history(u.pov)
+  import evidence43
   if self.subcache is None or hebrew:
-   import evidence43
    self.subcache=evidence43.info(u)
   if not valid():raise InterruptedError
   results=list(merged)
@@ -185,7 +188,7 @@ class Feed:
    if self.pool is None:self.pool=read(u.pov/'metacache.db')
    results.extend(self.pool)
   if page>1 and failed:more=False
-  if hebrew:self.subcache=evidence43.mapped(u,results)
+  self.subcache=evidence43.mapped(u,results,self.subcache)
   ranked=rank(results,kind,mode,limit,minimum,hebrew,self.subcache,self.profile,prefs(u)if personal else {},personal)
   from badges23 import select
   candidates=select(u,ranked,self.memo,minimum,combined,valid)
@@ -196,6 +199,7 @@ class Tonight(Discover):
   self.kind=kind;self.nav='row';self.slot=0;self.limit=self.grade=0;self.hebrew=False
   self.personal=u.vis('Skin.HasSetting(StudioTaste)');self.classic=False;self.liked=prefs(u)
   self.compare=False;self.before_compare=None
+  self.checking=False;self.scan=None;self.scan_note=''
   self.feed=Feed(u);self.painted={};self.attached=False;self.previous={}
  def start_request(self):
   # Begin the one requested lookup while Kodi creates the native dialog.
@@ -213,11 +217,12 @@ class Tonight(Discover):
  def query(self):
   minimum,combined=FILTERS[self.grade]
   return (self.kind,self.mode,LENGTHS[self.limit],minimum,self.hebrew,self.personal,self.page,combined)
- def reload(self,delay=0,keep=False):
+ def reload(self,delay=0,keep=False,scan=None):
   if not self.valid():return
   self.compare=False;self.before_compare=None
   self.pending=True;self.failed=False;self.more=False;self.idx=self.start=0;self.items=[]
   with self.cond:
+   self.scan=scan;self.checking=False;self.scan_note=''
    self.ticket+=1;self.request=(self.ticket,self.query(),time.monotonic()+delay);self.cond.notify()
   self.paint()
  def pump(self):
@@ -229,6 +234,7 @@ class Tonight(Discover):
      if self.u.mon.abortRequested():return
      continue
     ticket,q,due=self.request
+    scan=self.scan
     if due>time.monotonic():self.cond.wait(max(0,due-time.monotonic()));continue
     self.request=None
    def valid():return ticket==self.ticket and self.valid()and not self.u.mon.abortRequested()and self.u.allowed()
@@ -242,6 +248,54 @@ class Tonight(Discover):
     self.idx=next((i for i,d in enumerate(items)if key(d)==self.positions.get(q)),0)
     if not items:self.nav='top';self.slot=5 if failed else 3 if self.hebrew else 2 if self.grade else 0
     self.paint()
+   if scan and not failed and valid():
+    try:self.verify_page(ticket,q,valid,scan)
+    except Exception as exc:xbmc.log('Onyx Hebrew check '+type(exc).__name__,xbmc.LOGWARNING)
+ def verify_page(self,ticket,q,valid,targets):
+  # First paint uses local data. The explicit filter checks only this page.
+  import evidence43 as he
+  if not valid():return
+  records=targets if isinstance(targets,list) else (self.feed.current[1] if self.feed.current else [])
+  if not records:return
+  broad=q[4]!='first'
+  links=he.id_links(self.u,records)
+  tasks=[]
+  for d in records:
+   n=d['num'];j=int(d['kind']=='tvshow')
+   known=he.tv_label(self.feed.subcache,n) if j and broad else availability(self.feed.subcache,n,j,j)
+   if not known:
+    tasks.append((n,links[d['kind']].get(n,''),j,j))
+  if not tasks:return
+  def progress(k,ok,calls,hits,end):
+   if end or not valid():return
+   with self.lock:
+    if not valid():return
+    label='בודקים  ·  %d'%calls
+    self.painted['special']=label
+    self.setProperty('special',label)
+  with self.lock:
+   if not valid():return
+   self.checking=True;self.paint()
+  try:
+   outcome=he.verify(self.u,tasks,valid,progress,series=broad)
+   if not valid():return
+   self.scan_note=he.status(outcome)
+   if self.scan_note and (isinstance(targets,list) and len(targets)==1 or outcome in ('busy','limit','offline')):
+    self.u.note(self.scan_note)
+   self.feed.subcache=None
+   if not self.feed.current:return
+   items,more,failed=self.feed.page(q,valid)
+   with self.lock:
+    if not valid() or self.compare:return
+    selected=key(self.items[self.idx]) if self.items else None
+    self.items=items;self.more=more;self.failed=failed
+    self.idx=next((i for i,x in enumerate(items) if key(x)==selected),0)
+    if not items:self.nav='top';self.slot=3
+  finally:
+   with self.lock:
+    if valid():
+     self.checking=False
+     self.paint()
  def paint(self):
   if not self.attached or not self.valid():return
   def put(name,value):
@@ -253,7 +307,7 @@ class Tonight(Discover):
   if anchor and self.idx!=anchor[0]:self._anchor44=anchor=None
   self.start=min(max(0,anchor[1] if anchor else self.idx-2),max(0,len(self.items)-5))
   series=self.kind=='tvshow'
-  caps=[MOODS[self.mode][0]if self.mode else 'מצב הרוח',minutes_label(LENGTHS[self.limit],series),grade_label(FILTERS[self.grade]),'רק עם עברית'if self.hebrew else 'כתוביות','לפי הטעם שלי'if self.personal else 'התאמה אישית','חיפוש ועוד']
+  caps=[MOODS[self.mode][0]if self.mode else 'מצב הרוח',minutes_label(LENGTHS[self.limit],series),grade_label(FILTERS[self.grade]),'עברית בפרק 1' if self.hebrew=='first' else 'רק עם עברית'if self.hebrew else 'כתוביות','לפי הטעם שלי'if self.personal else 'התאמה אישית','חיפוש ועוד']
   for j,cap in enumerate(caps):
    put('cap'+str(j),cap);put('selected'+str(j),'1'if self.nav=='top'and self.slot==j else '')
    put('used'+str(j),'1'if (self.mode,self.limit,self.grade,self.hebrew,self.personal,False)[j] else '')
@@ -264,12 +318,13 @@ class Tonight(Discover):
   put('loading','1'if self.pending else '')
   put('count','%02d   /   %02d'%(self.idx+1,len(self.items))if cur else '')
   put('page',str(self.page));put('next','1'if self.more else '');put('prev','1'if self.page>1 else '')
-  put('special','עותק מקומי' if self.failed and cur else 'עמוד  '+str(self.page))
+  put('special','בודקים עברית…' if self.checking else 'עותק מקומי' if self.failed and cur else 'עמוד  '+str(self.page))
   bg=cur.get('bg','')
   if self.u.p('studio.eco'):bg=bg.replace('/w1280/','/w780/').replace('/original/','/w780/')
   title=cur.get('title')or ('בוחרים מה לראות…'if self.pending else 'אין כרגע התאמה')
   reason=cur.get('reason') or ('הבחירה לערב' if self.idx==0 else 'אפשרות נוספת')
   if not cur:reason='מחפשים בקטלוג'if self.pending else 'אפשר לשנות את הסינון'
+  if not cur and self.checking:title='בודקים כתוביות בעברית…';reason='אפשר להמשיך לגלוש'
   if self.failed and not cur:title='הקטלוג לא זמין כרגע';reason='חיבור לקטלוג'
   if cur and not cur['reason'] and self.idx==0:
    if self.mode:reason='מתחשק '+MOODS[self.mode][0]+'?' if self.mode in (1,3,4) else MOODS[self.mode][0]+'   ·   הבחירה לערב'
@@ -301,7 +356,7 @@ class Tonight(Discover):
   put('meta','    ·    '.join(x for x in fields if x));put('eta',eta);put('sub',sub)
   plot=summary(cur.get('plot',''))
   if not cur and not self.pending:
-   plot='אין מידע עדכני על כתוביות בעברית לפרק הראשון.' if self.hebrew and series else 'אין התאמה עם כתוביות עבריות מוכרות.' if self.hebrew else 'נסו לשנות את משך הצפייה או את הדירוג.'
+   plot='הבדיקה מתבצעת ברקע.' if self.checking else self.scan_note or ('אין מידע עדכני על כתוביות בעברית לפרק הראשון.' if self.hebrew=='first' and series else 'עדיין אין התאמות. אפשר לבדוק כותרים נוספים בתפריט כתוביות.' if self.hebrew else 'נסו לשנות את משך הצפייה או את הדירוג.')
    if self.grade and not self.hebrew:
     plot='אין בעמוד הזה כותרים שעומדים בדירוג שבחרתם.'
     if self.more:plot+=' לחצו למטה לעמוד הבא.'
@@ -324,7 +379,7 @@ class Tonight(Discover):
      if n==self.compare_focus:pick='הבחירה שלך'
      put('pick'+suffix,fit33(pick,1170))
     put('stop'+suffix,(('%d דק׳   ·   סיום משוער  '%math.ceil(mins/60))+finish(mins))if mins else 'משך לא ידוע')
-    put('language'+suffix,('עברית לפרק הראשון' if series else 'נמצאה עברית') if d.get('known') else 'אין עדיין מידע על עברית')
+    put('language'+suffix,('עברית לפרק הראשון' if series and d['known'].startswith('פרק ראשון') else 'יש פרקים בעברית' if series else 'נמצאה עברית') if d.get('known') else 'אפשר לבדוק עברית')
     put('translated'+suffix,'1' if d.get('known') else '')
    name=d.get('title','')
    put('caption'+suffix,fit33(name,1350,2))
@@ -349,7 +404,7 @@ class Tonight(Discover):
   if self.items:
    if len(self.positions)>20:self.positions.pop(next(iter(self.positions)))
    self.positions[self.query()]=key(self.items[self.idx])
-  self.page+=step;self.nav='row';self.reload()
+  self.page+=step;self.nav='row';self.reload(scan=bool(self.hebrew))
  def options(self):
   ops=[('lookup','חיפוש והוספה לפי שם')]
   if self.more:ops.append(('next','לעמוד הבא'))
@@ -357,6 +412,7 @@ class Tonight(Discover):
   if self.items:
    d=self.items[self.idx]
    ops.append(('board','הוספה לשמורים, למעקב או לשילוב'))
+   ops.append(('check_he','בדיקת עברית לסדרה' if self.kind=='tvshow' else 'בדיקת עברית לסרט'))
    ops.append(('favorites','מועדפי POV'))
    if d.get('plot'):ops.append(('info','תקציר'))
    if local_ids(d):ops.append(('like','הסרה מהטעם שלי' if token(d)in self.liked else 'עוד כאלה בשבילי'))
@@ -368,6 +424,9 @@ class Tonight(Discover):
   n=xbmcgui.Dialog().select(('אפשרויות לערב   ·   '+fit33(d['title'],1880)) if self.items else 'אפשרויות לערב',[line for k,line in ops])
   if not 0<=n<len(ops)or not self.valid()or not self.u.allowed():return
   k=ops[n][0]
+  if k=='check_he':
+   self.positions[self.query()]=key(d)
+   self.reload(scan=[d]);return
   if k in ('lookup','board'):
    import board43
    board43.shortcut(self.u,d if k=='board' else None);return
@@ -426,9 +485,9 @@ class Tonight(Discover):
     self.liked={}
    self.personal=v==1;self.u.call('Skin.SetBool(StudioTaste)'if self.personal else'Skin.Reset(StudioTaste)')
   else:
-   options=([t for t,_ in MOODS],['ללא מגבלה']+[minutes_label(x,self.kind=='tvshow')for x in LENGTHS[1:]],[grade_label(x)for x in FILTERS],['כל הכותרים','נמצאה עברית לפרק הראשון'if self.kind=='tvshow'else'נמצאו כתוביות או עברית מובנית','בדיקת עברית לכותרים נוספים'])
+   options=([t for t,_ in MOODS],['ללא מגבלה']+[minutes_label(x,self.kind=='tvshow')for x in LENGTHS[1:]],[grade_label(x)for x in FILTERS],['כל הכותרים','סדרות עם פרקים בעברית' if self.kind=='tvshow' else 'סרטים עם עברית','בדיקת עברית לכותרים נוספים']+(['חובה עברית בפרק הראשון'] if self.kind=='tvshow' else []))
    labels=['מה מתחשק לראות?','כמה זמן יש לצפייה?','דירוג מינימלי  ·  ממוצע או TMDB','זמינות עברית']
-   v=xbmcgui.Dialog().select(labels[n],options[n],preselect=(self.mode,self.limit,self.grade,int(self.hebrew))[n])
+   v=xbmcgui.Dialog().select(labels[n],options[n],preselect=(self.mode,self.limit,self.grade,3 if self.hebrew=='first' else int(self.hebrew))[n])
    if not 0<=v<len(options[n])or not self.valid():return
    if n==0:self.mode=v
    elif n==1:self.limit=v
@@ -440,8 +499,18 @@ class Tonight(Discover):
      visible=self.items[self.idx:]+self.items[:self.idx]
      board43.show(self.u,0,'',[0],visible+list(page_items))
      if not self.valid():return
-    self.hebrew=bool(v)
-  self.page=1;self.nav='top';self.reload(0 if n==2 else .12)
+    self.hebrew='first' if v==3 else bool(v)
+  if n!=3:self.page=1
+  scan=None
+  if n==3 and v in (1,3):
+   # Match the visible order, not the provider's unsorted list.
+   visible=self.items[self.idx:]+self.items[:self.idx]
+   page=self.feed.current[1] if self.feed.current else []
+   wanted={key(d) for d in page}
+   scan=[d for d in visible if key(d) in wanted]
+   shown={key(d) for d in scan}
+   scan.extend(d for d in page if key(d) not in shown)
+  self.nav='top';self.reload(0 if n==2 else .12,scan=scan)
  def choose(self):
   if not self.items or self.pending or not self.u.allowed():return
   d=self.items[self.idx]

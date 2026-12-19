@@ -12,6 +12,23 @@ with patch.object(sys,'dont_write_bytecode',True), patch.dict(sys.modules), patc
  sys.modules['xbmc']=types.SimpleNamespace()
  sys.modules['xbmcgui']=types.SimpleNamespace(WindowXMLDialog=object)
  import rooms43 as room, expand43 as expand, lineup40 as calendar, arrivals41, shelf21, studio_core21 as core
+class TestProviderOrder(unittest.TestCase):
+ def test_catalogue_prefers_pov_when_umbrella_is_also_installed(self):
+  with tempfile.TemporaryDirectory() as raw, patch.dict(sys.modules), patch.object(sys,'path',list(sys.path)):
+   root=Path(raw)
+   umbrella=root/'plugin.video.umbrella/resources/lib'
+   pov=root/'plugin.video.pov/resources/lib'
+   for path in (umbrella,pov):
+    path.mkdir(parents=True)
+   (umbrella/'modules.py').write_text('raise ImportError("wrong provider")')
+   (pov/'modules.py').write_text('import types\nkodi_utils=types.SimpleNamespace(addon=lambda:None)')
+   (pov/'indexers.py').write_text('import types\ntmdb_api=types.SimpleNamespace(base_url="https://api.themoviedb.org",timeout=1,get_tmdb=lambda p:42)')
+   sys.path[:0]=[str(umbrella),str(pov)]
+   for k in ('modules','indexers'):sys.modules.pop(k,None)
+   sys.modules['pov_addon_window']=types.SimpleNamespace(wait_for_window=None,safe_addon=None)
+   u=types.SimpleNamespace(allowed=lambda:True,vis=lambda k:True,tr=lambda path:str(root))
+   self.assertEqual(expand.catalog22.provider(u)('/3/movie/42'),42)
+
 class TestSearch(unittest.TestCase):
  def setUp(self):
   lab=tempfile.TemporaryDirectory()
