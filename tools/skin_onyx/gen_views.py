@@ -116,7 +116,7 @@ def view(x, vid, label, layout):
     # Folder name (top right) and clock (top left)
     x(3, '<control type="label"><left>%d</left><top>34</top><width>1100</width><height>56</height><font>povil_menu</font>'
          '<textcolor>povil_white</textcolor><align>right</align><aligny>center</aligny>'
-         '<label>$VAR[POVIL_V_Header]</label></control>' % (right - 1100))
+         '<label>$VAR[POVIL_V_Header][COLOR FFD9B77E]$INFO[Container.Property(povil.saved),   ·   ][/COLOR]</label></control>' % (right - 1100))
     x(3, '<control type="image"><left>%d</left><top>92</top><width>44</width><height>4</height>'
          '<texture colordiffuse="povil_gold">povil/underline.png</texture></control>' % (right - 44))
     x(3, '<control type="label"><left>%d</left><top>30</top><width>400</width><height>52</height><font>povil_clock</font>'

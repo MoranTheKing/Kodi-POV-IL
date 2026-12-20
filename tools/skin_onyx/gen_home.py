@@ -2941,7 +2941,9 @@ def slot_row(x, d, ti, k, ids, top):
     x(d + 1, '<control type="label">')
     x(d + 2, '<left>%d</left><top>0</top><width>%d</width><height>44</height>' % (MARGIN, 1920 - 2 * MARGIN))
     x(d + 2, '<font>povil_row_title</font><align>right</align><aligny>center</aligny>')
-    x(d + 2, '<textcolor>$VAR[POVIL_RowTitleColor_%d]</textcolor><label>$VAR[POVIL_SlotTitle_%d]</label>' % (rid, rid))
+    total = ('$INFO[Container(%d).ListItemAbsolute(0).Property(povil.saved),   ·   ]' % rid
+             if 5061 <= rid <= 5068 else '')
+    x(d + 2, '<textcolor>$VAR[POVIL_RowTitleColor_%d]</textcolor><label>$VAR[POVIL_SlotTitle_%d]%s</label>' % (rid, rid, total))
     # (an optional row's title shows with its items only; a row that is always there shows it from the start)
     x(d + 2, '<visible>%s</visible>' % ' | '.join(['Integer.IsGreater(Container(%d).NumItems,0)' % rid] +
                                                     [when for i, when in cands if not rows_[i][3]]))

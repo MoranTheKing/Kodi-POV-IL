@@ -397,6 +397,16 @@ def _wrap(xbmcplugin, state):
     by_name = {getattr(xbmcplugin, n, None) for n in ('SORT_METHOD_LABEL', 'SORT_METHOD_LABEL_IGNORE_THE')} - {None}
     ignore_the = getattr(xbmcplugin, 'SORT_METHOD_LABEL_IGNORE_THE', None)
 
+    if hasattr(xbmcplugin, 'setProperty'):
+        set_property = xbmcplugin.setProperty
+
+        def setProperty(handle, key, value):
+            if key == 'povil.saved':
+                state['saved'] = value
+            return set_property(handle, key, value)
+
+        xbmcplugin.setProperty = setProperty
+
     def _keep(url, listitem, is_folder):
         state['items'].append((url, listitem, bool(is_folder)))
 
@@ -561,6 +571,24 @@ def _wrap(xbmcplugin, state):
         if idan_view and all(folder for _url, _item, folder in items):
             content = 'tvshows'                             # programmes: posters, not 16:9
             original['setContent'](handle, content)
+        if succeeded and state['addon'] in ('pov', 'umbrella'):
+            query = state['query']
+            if any(token in query for token in (
+                    'navigator.favorites', 'navigator.my_content', 'navigator.trakt_', 'action=favorites_',
+                    'action=trakt_favorites', 'action=trakt_collection', 'action=trakt_watchlist',
+                    'action=mdblist_watchlist', 'action=mdblist_collection', 'getFavourites',
+                    'favouriteNavigator', 'movieNavigator', 'tvNavigator', 'mymovie', 'mytv',
+                    'traktwatchlist', 'traktcollection', 'mdbUser')):
+                try:
+                    import povil_saved_counts
+                    povil_saved_counts.decorate(xbmcplugin, handle, state['addon'], query, items)
+                except Exception:
+                    pass
+            if items and state['flagged'] and state.get('saved') is not None:
+                try:
+                    items[0][1].setProperty('povil.saved', state['saved'])
+                except Exception:
+                    pass
         if items:
             original['addDirectoryItems'](handle, items, len(items))
         done = original['endOfDirectory'](handle, succeeded, updateListing, cacheToDisc)
@@ -599,6 +627,7 @@ def install(pov=False, umbrella=False):
     flagged = FLAG in query
     onyx = xbmc.getSkinDir() in (SKIN, 'skin.povil.onyx2')
     state.update(items=[], sorts=[], content='', query=query, addon=addon, flagged=flagged,
+                 saved=None, verified_empty=set(),
                  active=flagged or bool(addon and onyx))
     if umbrella and onyx:
         try:

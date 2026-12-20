@@ -114,6 +114,15 @@ def _as_items(rows, kind, trakt=False):
 	return [{'id': item} for item in rows]
 
 
+def _show_total(sources, media_type, merged, complete):
+	if complete and sources and not sources[0][1].startswith('tmdb_'):
+		try:
+			import povil_saved_counts
+			povil_saved_counts.merged(media_type, sources, len(merged))
+		except Exception:
+			pass
+
+
 def _merge_recent(fns_and_labels, media_type, page_no, trakt=False):
 	"""Deduplicate the newest occurrence, then paginate the combined timeline.
 
@@ -123,8 +132,10 @@ def _merge_recent(fns_and_labels, media_type, page_no, trakt=False):
 	from modules import settings
 	from pov_mdblist_patch_logic import newest_personal_items
 	rows = []
+	complete = True
 	for fn, label in fns_and_labels:
 		data, _pages = _safe_fetch(fn, media_type, 'povil_merge_all', label)
+		complete = complete and _pages == 1
 		rows.extend(item for item in data if isinstance(item, dict))
 	seen, merged = set(), []
 	for item in newest_personal_items(rows):
@@ -133,6 +144,7 @@ def _merge_recent(fns_and_labels, media_type, page_no, trakt=False):
 		if key is not None and key not in seen:
 			seen.add(key)
 			merged.append(value)
+	_show_total(fns_and_labels, media_type, merged, complete)
 	if not settings.paginate():
 		return merged, 1 if merged else 0
 	limit = max(1, settings.page_limit())
@@ -146,24 +158,29 @@ def _merge_tmdb_or_mdblist(fns_and_labels, media_type, page_no):
 	if (all(label.startswith('mdblist_') for _fn, label in fns_and_labels)
 	        and _recent_merge_enabled(media_type, page_no)):
 		return _merge_recent(fns_and_labels, media_type, page_no)
+	complete = page_no == 1
 	seen, merged, total_pages = set(), [], 0
 	for fn, label in fns_and_labels:
 		data, pages = _safe_fetch(fn, media_type, page_no, label)
+		complete = complete and pages == 1
 		total_pages = max(total_pages, pages)
 		for item in data:
 			item_id = item.get('id') if isinstance(item, dict) else item
 			if item_id is not None and item_id not in seen:
 				seen.add(item_id)
 				merged.append(item_id)
+	_show_total(fns_and_labels, media_type, merged, complete)
 	return merged, total_pages
 
 
 def _merge_trakt(fns_and_labels, media_type, page_no):
 	if _recent_merge_enabled(media_type, page_no):
 		return _merge_recent(fns_and_labels, media_type, page_no, trakt=True)
+	complete = page_no == 1
 	seen, merged, total_pages = set(), [], 0
 	for fn, label in fns_and_labels:
 		data, pages = _safe_fetch(fn, media_type, page_no, label)
+		complete = complete and pages == 1
 		total_pages = max(total_pages, pages)
 		for item in data:
 			if isinstance(item, dict):
@@ -172,6 +189,7 @@ def _merge_trakt(fns_and_labels, media_type, page_no):
 				if key is not None and key not in seen:
 					seen.add(key)
 					merged.append(ids)
+	_show_total(fns_and_labels, media_type, merged, complete)
 	return merged, total_pages
 
 

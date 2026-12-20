@@ -97,8 +97,14 @@ def _cache_list_with_cursor(function, string, url, cur):
     if not valid(result):
         raise MDBListUnavailable('MDBList read failed')
     # A refresh during the request changes the token/epoch.
-    prepare(cur)
+    owner = prepare(cur)
     cur.execute(mdbl_cache.MC_BASE_SET, (string, json.dumps(result)))
+    if string in ('mdbl_collection', 'mdbl_watchlist'):
+        try:
+            import povil_saved_counts
+            povil_saved_counts.remember_mdbl(cur, string, result, owner)
+        except Exception:
+            pass
     return result
 
 

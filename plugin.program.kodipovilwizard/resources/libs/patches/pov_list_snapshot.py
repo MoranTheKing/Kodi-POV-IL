@@ -787,7 +787,7 @@ class Recorder(object):
     """Swaps POV's list-building entry points for recording ones."""
 
     PLUGIN_CALLS = ('addDirectoryItems', 'addDirectoryItem', 'setContent',
-                    'setPluginCategory', 'addSortMethod', 'endOfDirectory', 'setResolvedUrl')
+                    'setPluginCategory', 'setProperty', 'addSortMethod', 'endOfDirectory', 'setResolvedUrl')
     UTIL_CALLS = ('set_view_mode', 'focus_index')
 
     def __init__(self, kodi_utils, xbmcplugin, xbmcgui, handle, shadow=False, labels=None,
