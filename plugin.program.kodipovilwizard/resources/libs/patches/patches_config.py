@@ -75,6 +75,34 @@ PATCH_CONFIG = [
      'target_file': 'resources/lib/indexers/metadata.py', 'marker': '# WIZARD_POV_LOGO_LANGUAGE_v1',
      'anchor': "if not path: return ''", 'action': 'prepend_before',
      'hook': "if key_type == 'logo':\n\ttry:\n\t\timport sys, xbmcvfs\n\t\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\t\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\t\timport pov_logo_lang\n\t\tpath = pov_logo_lang.pick(self.data, self.lang, path)\n\texcept Exception:\n\t\tpass\n"},
+    # Extras -> Trailer is a manual picker. POV's safe_string drops every Hebrew letter.
+    # Use the videos already loaded by POV, including its fallback for titles with no cached videos.
+    {'id': 'pov_extras_trailers', 'name': 'Keep Hebrew names in the Extras trailer list',
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/modules/dialogs.py', 'marker': '# WIZARD_POV_EXTRAS_TRAILERS_v1',
+     'anchor': 'if not all_trailers: return trailer_url', 'action': 'prepend_before',
+     'hook': """if all_trailers:
+\ttry:
+\t\timport sys, xbmcvfs
+\t\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')
+\t\tif _povil_p not in sys.path: sys.path.append(_povil_p)
+\t\timport pov_extras_trailers
+\t\treturn pov_extras_trailers.choose(all_trailers, poster, settings.get_language(), ku.select_dialog, ls(32606))
+\texcept Exception:
+\t\tpass
+"""},
+    # MediaPlayer starts with False here, changes to True on AV start and None on error/stop.
+    # A rejected manual trailer should leave Extras open, without re-fetching it or retrying.
+    {'id': 'pov_extras_trailer_failed', 'name': 'Stay in Extras when a manual trailer fails to start',
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/windows/__init__.py', 'marker': '# WIZARD_POV_EXTRAS_TRAILER_FAILED_v1',
+     'anchor': 'if player.playback_event: break', 'action': 'append_after',
+     'hook': "if player.playback_event is None and str(url).startswith('plugin://plugin.video.youtube/') and not player.isPlayingVideo(): return\n"},
+    {'id': 'pov_extras_trailer_timeout', 'name': 'Keep Extras open on a manual trailer timeout',
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/windows/__init__.py', 'marker': '# WIZARD_POV_EXTRAS_TRAILER_TIMEOUT_v1',
+     'anchor': 'if callable(close_action): close_action()', 'action': 'prepend_before',
+     'hook': "if not player.playback_event and str(url).startswith('plugin://plugin.video.youtube/') and not player.isPlayingVideo(): return\n"},
     # The trailer POV names for a title (pov_trailer_pick.py): TMDb is asked for the build's language AND the
     # original videos in the one request it already makes; a Hebrew trailer first, and for a series its first
     # season's (Hebrew, else original) before a later season's; a season's item gets that season's trailer.
