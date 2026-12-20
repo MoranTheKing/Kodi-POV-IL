@@ -92,7 +92,7 @@ def schedules(base,ids):
  if not ids:return {}
  placeholders=','.join('?' for v in ids)
  seen={};output={}
- for db in ('watched.db','traktcache.db'):
+ for db in ('watched.db','traktcache.db','mdblcache.db'):
   query="SELECT media_id,season,episode FROM watched_status WHERE db_type IN ('episode','tvshow') AND season>0 AND episode>0 AND media_id IN ("+placeholders+") LIMIT 16000"
   for ident,s,e in rows(base/db,query,ids):
    if seconds(s) and seconds(e):seen.setdefault(str(ident),set()).add((seconds(s),seconds(e)))

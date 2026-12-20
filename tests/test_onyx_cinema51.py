@@ -67,6 +67,15 @@ class CinemaData(unittest.TestCase):
         self.assertEqual(self.lib.find({'kind':'movie','num':'11'}),0)
         self.assertIsNone(self.lib.find({'kind':'tvshow','num':'11'}))
 
+    def test_saved_order_is_used_for_the_cover_and_route(self):
+        library=self.lib
+        self.assertIn(3,library.options(4))
+        library.records['77959']['done']=True
+        self.assertEqual(library.covers()[4]['complete'],1)
+        self.assertEqual(library.covers({'4':3})[4]['complete'],0)
+        self.assertEqual(library.covers({'4':3})[4]['length'],len(library.path(4,3)))
+        self.assertEqual(library.order(4,{'4':'invalid'}),0)
+
     def test_episode_routes_keep_season_and_provider_metadata(self):
         crisis = self.lib.path(5)
         self.assertEqual([(d['season'], d['episode']) for d in crisis],[(5,9),(1,9),(6,9),(8,8),(5,1)])
@@ -171,3 +180,172 @@ class CinemaData(unittest.TestCase):
         self.assertEqual(self.lib.options(i),[0])
         self.assertNotIn('500432',self.lib.records)
         self.assertIsNone(m.online_seasons(lambda _:dict(sample,adult=True),'500432'))
+
+    def database(self, name, script, addon='pov'):
+        db = (self.u.root / 'addon_data' / ('plugin.video.'+addon) / name if addon else self.u.root/'Database'/name)
+        db.parent.mkdir(exist_ok=True,parents=True)
+        con = sqlite3.connect(str(db))
+        try:
+            con.executescript(script)
+            con.commit()
+        finally:
+            con.close()
+        return db
+
+    def test_real_overlay_mdb_and_large_trakt_history(self):
+        self.database('watched.db', """
+            CREATE TABLE watched(media_type TEXT,tmdb_id TEXT,imdb_id TEXT,season,episode,last_played,overlay INTEGER);
+            INSERT INTO watched VALUES ('movie','9799','',0,0,'2026-01-03',5),
+                ('movie','77959','',0,0,'2026-01-04',4),('episode','62688','',5,9,'2026-01-02',5),
+                ('episode','60735','',6,8,'2026-01-02',5),('movie','','tt0076759',0,0,'2026-02-02',5);
+            CREATE TABLE progress(media_type,tmdb_id,season,episode,last_played,curr_time);
+            INSERT INTO progress VALUES ('movie','77959',0,0,'2026-01-01','125'),
+                ('episode','60735',6,9,'2026-01-02','0');
+        """, 'umbrella')
+        schema = 'CREATE TABLE watched_status(db_type TEXT,media_id TEXT,season,episode,last_played);'
+        self.database('mdblcache.db',schema+"""
+            INSERT INTO watched_status VALUES ('movie','584',0,0,'2026-01-04'),('episode','1412',8,8,'2026-01-04');
+        """)
+        self.database('traktcache.db',schema+"""
+            INSERT INTO watched_status VALUES ('movie','9615',0,0,'2015-01-04'),('episode','89247',1,9,'2015-01-04');
+            WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<4100)
+                INSERT INTO watched_status SELECT 'episode','910000',1,i,'2026-01-01' FROM n;
+        """)
+        self.database('watched.db',schema+"""
+            INSERT INTO watched_status VALUES ('movie','9799',0,0,'2026-01-02'),('movie','13804',0,0,'2026-01-04');
+        """)
+        history = m.History(self.u)
+        lib = m.Collection(history)
+        self.assertNotIn(('tvshow','910000'), history.recent)
+        self.assertEqual([i['done'] for i in lib.path(5)], [True,True,False,True,False])
+        self.assertEqual(m.following(lib.path(5)),2)
+        self.assertEqual(sum(i['done'] for i in lib.path(4)),4)
+        self.assertEqual(lib.records['9799']['date'],'2026-01-03')
+        self.assertTrue(lib.records['11']['done'])
+        self.assertTrue(lib.records['77959']['seen'])
+        self.assertFalse(lib.records['77959']['done'])
+        self.assertFalse(lib.records['60735.6.9']['seen'])
+
+    def test_umbrella_trakt_ranges_and_aliases(self):
+        file = self.database('traktSync.db','CREATE TABLE watched(key TEXT, value TEXT, date INTEGER);','umbrella')
+        con = sqlite3.connect(str(file))
+        try:
+            con.executemany('INSERT INTO watched VALUES(?,?,0)',[
+                ('syncMovies'+'c'*32, repr(['tt0232500','tt0123456'])),
+                ('syncTVShows'+'1'*32, repr([({'tmdb':'62688'},100,{5:[(1,8),(10,15)]}),
+                                            ({'tmdb':'60735'},210,{6:[(5,9)]})])),
+                ('syncMoviesSomethingElse',repr(['tt0076759']))])
+            con.commit()
+        finally:
+            con.close()
+        self.database('metacache.db',"""
+            CREATE TABLE metadata(db_type TEXT,tmdb_id TEXT,imdb_id TEXT);
+            INSERT INTO metadata VALUES('movie','900001','tt0123456');
+        """)
+        h=m.History(self.u)
+        lib=m.Collection(h)
+        self.assertTrue(lib.records['9799']['done'])
+        self.assertFalse(lib.records['11']['done'])
+        self.assertFalse(lib.records['62688.5.9']['done'])
+        self.assertTrue(lib.records['60735.6.9']['done'])
+        self.assertEqual(h.mark(dict(kind='tvshow',num='62688',season=5,episodes=15))['next_ep'],9)
+        self.assertTrue(h.mark(dict(kind='movie',num='900001'))['done'])
+        self.assertFalse(h.mark(dict(kind='tvshow',num='900001'))['seen'])
+
+    def test_umbrella_mdb_explicit_season_and_untouched_profile(self):
+        self.database('mdbSync.db',"""
+            CREATE TABLE mdb_watched_movies(imdb,tmdb,last_watched_at);
+            INSERT INTO mdb_watched_movies VALUES('tt0232500','','2026-02-01');
+            CREATE TABLE mdb_watched_episodes(show_imdb,show_tmdb,season,episode,last_watched_at);
+            INSERT INTO mdb_watched_episodes VALUES('','62688',5,9,'2026-02-01');
+        """,'umbrella')
+        self.database('watched.db',"""
+            CREATE TABLE watched(media_type,tmdb_id,season,episode,last_played,overlay);
+            INSERT INTO watched VALUES('season','83867',1,0,'2026-02-02',5);
+        """,'umbrella')
+        lib=m.Collection(m.History(self.u))
+        for token in ('9799','62688.5.9','83867.1'):
+            self.assertTrue(lib.records[token]['done'])
+        self.assertFalse(lib.records['83867.2']['done'])
+        self.assertNotIn('next_ep', lib.records['83867.1'])
+        self.u.root = self.u.root/'profiles/other'
+        self.u.pov = self.u.root/'addon_data/plugin.video.pov'
+        self.assertFalse(m.Collection(m.History(self.u)).records['9799']['seen'])
+
+    def test_kodi_library_uses_parent_show_not_episode_id_and_distinguishes_resume(self):
+        self.database('MyVideos131.db',"""
+            CREATE TABLE movie(idMovie,idFile);
+            CREATE TABLE episode(idEpisode,idShow,idFile,c12,c13);
+            CREATE TABLE uniqueid(media_id,media_type,type,value TEXT);
+            CREATE TABLE files(idFile,playCount,lastPlayed,idPath,strFilename);
+            CREATE TABLE path(idPath,strPath);
+            CREATE TABLE bookmark(idFile,type,timeInSeconds);
+            INSERT INTO uniqueid VALUES (1,'movie','tmdb','9799'),(2,'tvshow','tmdb','62688'),
+                (3,'episode','tmdb','89247'),(4,'movie','imdb','tt0076759');
+            INSERT INTO movie VALUES (1,1),(4,4);
+            INSERT INTO episode VALUES (3,2,2,5,9);
+            INSERT INTO files VALUES (1,1,'2025-01-01',0,''),(2,1,'2025-02-01',0,''),(4,NULL,'2025-03-01',0,''),
+                (5,1,'2025-01-02',1,'?mode=play_media&mediatype=movie&tmdb_id=584'),
+                (6,1,'2025-01-03',2,'?action=play_Item&season=8&episode=8&tmdb=1412'),
+                (7,1,'2025-01-03',2,'?action=seasons&tmdb=13804');
+            INSERT INTO bookmark VALUES(4,1,60);
+            INSERT INTO path VALUES (1,'plugin://plugin.video.pov/'),(2,'plugin://plugin.video.umbrella/');
+        """,None)
+        self.database('MyVideos132.db','CREATE TABLE incomplete(id);',None)
+        lib=m.Collection(m.History(self.u))
+        for token in ('9799','62688.5.9','584','1412.8.8'):
+            self.assertTrue(lib.records[token]['done'],token)
+        for token in ('11','89247.1.9','13804'):
+            self.assertFalse(lib.records[token]['done'],token)
+        self.assertTrue(lib.records['11']['seen'])
+
+    def test_cast_card_does_not_assume_same_order_or_resolve_ambiguous_names(self):
+        from urllib.parse import quote
+        import xml.etree.ElementTree as ET
+        base='https://image.tmdb.org/t/p/w185/'
+        actors=[dict(title='A',poster=base+'aa.jpg'),dict(title='B',poster=base+'bb.jpg')]
+        self.assertEqual(m.actor_index(actors,'שם אחר','image://'+quote(base+'bb.jpg',safe='')+'/'),1)
+        self.assertEqual(m.actor_index(actors,'a',''),0)
+        self.assertIsNone(m.actor_index(actors+[actors[0]],'A',''))
+        xml=ET.parse(SKIN/'xml/DialogVideoInfo.xml')
+        control=lambda key:xml.find(".//control[@id='%d']"%key)
+        self.assertIn('![',control(5).findtext('visible'))
+        self.assertIn('cinema51,info',control(7881).findtext('onclick'))
+        for n in range(3):
+            self.assertIn('cinema51,face%d'%n,control(7890+n).findtext('onclick'))
+
+    def test_no_history_lookup_or_playcount_in_private_mode(self):
+        self.u.vis=lambda _:True
+        with patch.object(m,'rows',side_effect=AssertionError):
+            h=m.History(self.u)
+            h.prime([dict(kind='movie',num='9799',played=1)])
+            self.assertFalse(m.Collection(h).records['9799']['done'])
+            self.assertTrue(h.private)
+
+    def test_profile_changes_and_privacy_during_async_fetch_stop_database_access(self):
+        history=m.History(self.u)
+        with patch.object(m,'rows',side_effect=AssertionError):
+            self.u.allowed=lambda:False
+            history.prime([dict(kind='movie',num='11',played=1)])
+            self.u.allowed=lambda:True
+            self.u.vis=lambda key: 'StudioPrivacy' in key
+            history.prime([dict(kind='movie',num='11',played=1)])
+        self.assertFalse(history.recent)
+
+    def test_same_id_different_media_season_and_partial_rewatch(self):
+        self.database('watched.db', """
+            CREATE TABLE watched_status(db_type,media_id,season,episode,last_played);
+            CREATE TABLE progress(db_type,media_id,season,episode,last_played,curr_time);
+            INSERT INTO watched_status VALUES ('episode','11',1,1,'2026-02-01'),
+                ('movie','9799',0,0,'2025-04-01');
+            INSERT INTO progress VALUES ('movie','9799',0,0,'2026-03-01',125),
+                ('episode','11',2,1,'2026-02-02',450);
+        """)
+        h=m.History(self.u)
+        self.assertFalse(h.mark(dict(kind='movie',num='11'))['seen'])
+        self.assertTrue(h.mark(dict(kind='movie',num='9799'))['done'])
+        self.assertTrue(h.mark(dict(kind='tvshow',num='11',season=1,episode=1))['done'])
+        part=h.mark(dict(kind='tvshow',num='11',season=2,episode=1))
+        self.assertTrue(part['seen'])
+        self.assertFalse(part['done'])
+        self.assertFalse(h.mark(dict(kind='tvshow',num='11',season=2,episode=2))['seen'])

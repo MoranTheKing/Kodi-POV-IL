@@ -65,7 +65,7 @@ def availability(cache,num,season=0,episode=0,now=None):
 def history(base):
  # Always profile-local. Keep at most one vote per title so a binge does not dominate.
  seen=set();favorite=set();resume={};weights=Counter();p=Path(base)
- for db in ('watched.db','traktcache.db'):
+ for db in ('watched.db','traktcache.db','mdblcache.db'):
   for kind,num in rows(p/db,'SELECT db_type,media_id FROM watched_status ORDER BY last_played DESC LIMIT 120'):
    if str(num).isdigit():seen.add(('movie' if kind=='movie'else'tvshow',str(num)))
  for kind,num in rows(p/'watched.db','SELECT db_type,tmdb_id FROM favorites LIMIT 120'):

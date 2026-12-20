@@ -116,7 +116,7 @@ def collection(base, kind, ids):
     args = tuple(ids)
     query = ' WHERE media_id IN (%s)' % ','.join('?' for _ in args)
     clause = " AND db_type='movie'" if kind == 'movie' else " AND db_type IN ('episode','tvshow')"
-    for db in ('watched.db', 'traktcache.db'):
+    for db in ('watched.db', 'traktcache.db', 'mdblcache.db'):
         for (value,) in rows(base / db, 'SELECT DISTINCT media_id FROM watched_status' + query + clause, args):
             watched.add(str(value))
         if kind == 'tvshow':
@@ -164,7 +164,7 @@ def releases(base, kind, previous, now, exclude):
     db = base / 'metacache.db'
     ids = []
     if kind == 'tvshow':
-        for fname in ('watched.db', 'traktcache.db'):
+        for fname in ('watched.db', 'traktcache.db', 'mdblcache.db'):
             for table in ('watched_status', 'progress'):
                 ids += [str(v) for v, in rows(base / fname, 'SELECT media_id FROM ' + table +
                         " WHERE db_type IN ('tvshow','episode') GROUP BY media_id ORDER BY MAX(last_played) DESC LIMIT 36")]

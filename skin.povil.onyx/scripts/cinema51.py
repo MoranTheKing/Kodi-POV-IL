@@ -44,9 +44,19 @@ def source(u, playing=False):
     get = lambda k:u.get(prefix+k)
     series = get('TVShowTitle')
     title = series or get('Title')
-    kind = 'tvshow' if series or get('DBType') == 'tvshow' else 'movie'
-    num = get('UniqueID(tmdb)')
-    if playing and (series or not mem.ID.fullmatch(num)):
+    episode = get('DBType') in ('episode','season')
+    kind = 'tvshow' if episode or series or get('DBType') == 'tvshow' else 'movie'
+    num = '' if episode else get('UniqueID(tmdb)')
+    if not playing and not mem.ID.fullmatch(num):
+        from urllib.parse import urlsplit, parse_qs
+        try:
+            uri = urlsplit(get('FolderPath'))
+            field = {'plugin.video.pov':'tmdb_id', 'plugin.video.umbrella':'tmdb'}.get(uri.netloc)
+            if field and uri.scheme == 'plugin':
+                num = parse_qs(uri.query).get(field,[''])[0]
+        except ValueError:
+            pass
+    if (playing and series) or (not mem.ID.fullmatch(num) and (playing or (episode and series))):
         # An episode's TMDb ID belongs to the episode, not necessarily to the show.
         matches = set()
         year = get('Year')
@@ -58,13 +68,16 @@ def source(u, playing=False):
         num = matches.pop() if len(matches) == 1 else ''
     if not mem.ID.fullmatch(num):
         return
-    return dict(num=num, kind=kind, title=title, bg=get('Art(fanart)'), year=get('Year'))
+    return dict(num=num, kind=kind, title=title, bg=get('Art(fanart)'), year=get('Year'),
+                played=0 if playing else get('PlayCount'), imdb='' if episode else get('UniqueID(imdb)'))
 
 
 class Cinema(xbmcgui.WindowXMLDialog):
     def setup(self, u, mode, items, playing=False):
         self.u, self.playing = u, playing
         self.history = mem.History(u)
+        if mode != 'home':
+            self.history.prime(items)
         self.library = mem.Collection(self.history)
         self.stack, self.cache, self.props = [], {}, {}
         self.choice, self.closed, self.status = None, False, ''
@@ -72,16 +85,22 @@ class Cinema(xbmcgui.WindowXMLDialog):
         self.pref = self.pref if isinstance(self.pref, dict) else {}
         self.mask = self.pref.get('mask', self.u.vis('Skin.HasSetting(StudioPrivacy)')) is not False
         self.offline = False
-        self.view(mode, items or self.library.covers(), draw=False)
+        self.view(mode, items or self.library.covers(self.pref), draw=False)
 
     def active(self):
-        return not self.closed and self.u.allowed() and (not self.playing or self.u.vis('Player.HasVideo'))
+        return (not self.closed and self.u.allowed() and
+                self.history.private == self.u.vis('Skin.HasSetting(StudioPrivacy)') and
+                (not self.playing or self.u.vis('Player.HasVideo')))
 
     def view(self, mode, items, index=0, context=None, draw=True, push=True):
         if draw and push:
             self.stack.append((self.mode, self.items, self.index, self.start, self.context, self.button, self.offline))
             if len(self.stack) > 12:
                 self.stack.pop(0)
+        if mode == 'home':
+            self.history.prime(items)
+            for item in items:
+                self.history.mark(item)
         self.mode, self.items, self.index = mode, items, index
         self.context, self.button = context, None
         self.start = min(max(0, index-1), max(0, len(items)-SLOTS))
@@ -95,17 +114,19 @@ class Cinema(xbmcgui.WindowXMLDialog):
             self.close()
             return
         self.mode, self.items, self.index, self.start, self.context, self.button, self.offline = self.stack.pop()
+        if self.mode == 'covers':
+            self.items = self.library.covers(self.pref)
         self.paint()
 
     def onInit(self):
         self.setFocusId(4411)
         if self.mode == 'find':
-            self.view('covers', self.library.covers(), push=False)
+            self.view('covers', self.library.covers(self.pref), push=False)
             self.locate()
             return
         if self.mode == 'trip':
             item = self.items[0]
-            self.view('covers', self.library.covers(), push=False)
+            self.view('covers', self.library.covers(self.pref), push=False)
             self.resolve(item)
             return
         if self.mode == 'opening':
@@ -123,7 +144,7 @@ class Cinema(xbmcgui.WindowXMLDialog):
             self.setProperty(k, v)
 
     def path(self, i, mode=None, push=True):
-        selected = self.pref.get(str(i), 0) if mode is None else mode
+        selected = self.library.order(i, self.pref) if mode is None else mode
         if type(selected) != int or selected not in self.library.options(i):
             selected = 0
         items = self.library.path(i, selected)
@@ -145,10 +166,12 @@ class Cinema(xbmcgui.WindowXMLDialog):
         if mode == 'covers':
             heading = 'המסע המלא'
             color = d['color']
-            path = self.library.path(d['number'])
+            path = self.library.path(d['number'], self.library.order(d['number'], self.pref))
             tv = sum(x['kind']=='tvshow' for x in path)
             accent = 'אירוע בין סדרות' if d.get('episode') else ('סרטים וסדרות' if tv and tv<len(path) else 'סדרות' if tv else 'אוסף סרטים')
             meta = join('%d תחנות' % d['length'], '%d הושלמו' % d['complete'] if d['complete'] else 'מסע חדש')
+            if self.history.private:
+                meta = join('%d תחנות' % d['length'], 'היסטוריה מוסתרת')
             side = 'מסלולי צפייה'
             buttons = ['פתיחת המסע', 'בחירת עולם', 'חיפוש לפי כותר']
         elif mode == 'route':
@@ -157,7 +180,7 @@ class Cinema(xbmcgui.WindowXMLDialog):
             heading = 'המסע המלא   /   '+name
             done, first = sum(x['done'] for x in self.items), mem.following(self.items)
             accent = join(MODES[selected] + ('  ·  המלצה' if selected in (1, 2) else ''), 'תחנה %02d' % (self.index+1))
-            side = '%d מתוך %d הושלמו' % (done, len(self.items))
+            side = 'היסטוריה מוסתרת' if self.history.private else '%d מתוך %d הושלמו' % (done, len(self.items))
             meta = join(locator(d) or ('סרט קצר' if d.get('minutes',100)<40 else 'סרט'), d.get('aired', d.get('year')), ('%s דקות' % d['minutes']) if d.get('minutes') else '', d['state'])
             left = [x for x in self.items if not x['done']]
             if first is None:
@@ -190,7 +213,7 @@ class Cinema(xbmcgui.WindowXMLDialog):
             buttons = ['לכל התפקידים', 'בחירת שחקן']
         elif mode == 'works':
             actor = self.context[0]
-            heading, color = 'איפה ראיתי אותו?   /   '+actor['title'], '8EE2CF'
+            heading, color = 'תפקידים נוספים   /   '+actor['title'], '8EE2CF'
             if d.get('date'):
                 when = '.'.join(reversed(d['date'].split('-')))
             else:
@@ -198,7 +221,11 @@ class Cinema(xbmcgui.WindowXMLDialog):
             accent = join(d['state'], when) or ('מהאוסף המקומי' if self.offline else 'תפקידים נוספים')
             meta = join(d['year'], 'סדרה' if d['kind']=='tvshow' else 'סרט', 'בתפקיד  '+d['role'] if d.get('role') else '')
             text = 'היסטוריית הצפייה מתייחסת לסדרה. ייתכן שהתפקיד מופיע בפרקים אחרים.' if d['seen'] and d['kind']=='tvshow' else ''
-            side = '%d מההיסטוריה' % sum(x['seen'] for x in self.items)
+            seen = sum(x['seen'] for x in self.items)
+            side = ('היסטוריה מוסתרת' if self.history.private else
+                    '%d מההיסטוריה' % seen if seen else '%d כותרים' % len(self.items))
+            if not seen and not self.history.private:
+                text = 'בפרופיל הזה לא נמצאה צפייה קודמת בכותרים שברשימה.'
             buttons = ['חזרה לשחקנים'] if self.playing else [play, 'חזרה לשחקנים']
             if self.context[1] and any(x['seen'] for x in self.context[1]):
                 buttons.append('כל התפקידים' if self.items is not self.context[1] else 'רק מה שראיתי')
@@ -210,7 +237,7 @@ class Cinema(xbmcgui.WindowXMLDialog):
             side = 'סרטי השבוע' if movie else 'סדרות השבוע'
             meta = join(d.get('year'), '  /  '.join(d.get('genres', [])[:3]),
                         '%d דקות' % (d['duration']//60) if d.get('duration') else '',
-                        '')
+                        d.get('state'))
             other = 'סדרות' if movie else 'סרטים'
             buttons = [play, 'המסע המלא', 'איפה ראיתי אותו?', other if self.u.count(5021 if movie else 5011) else 'חיפוש מסע']
         return heading, accent, title, meta, text, side, color, buttons
@@ -236,14 +263,15 @@ class Cinema(xbmcgui.WindowXMLDialog):
         else:
             put('endtime', '')
         if self.mode == 'covers':
-            path = self.library.path(d['number'])
+            path = self.library.path(d['number'], self.library.order(d['number'], self.pref))
             put('first', fit33(clean(path[0]['title']), 1360))
         if self.mode == 'route':
             done = sum(x['done'] for x in self.items)
-            put('pace', 'ההתקדמות שלכם')
-            put('progress51', '%d%%' % (done*100//len(self.items)))
+            put('pace', 'היסטוריה מוסתרת' if self.history.private else 'ההתקדמות שלכם')
+            put('progress51', '—' if self.history.private else '%d%%' % (done*100//len(self.items)))
             first = mem.following(self.items)
-            put('checkpoint', 'המסע הושלם' if first is None else fit33('הבא  ·  '+clean(self.items[first]['title']), 1320, 2))
+            put('checkpoint', 'הסתרת פרטים פעילה' if self.history.private else 'המסע הושלם' if first is None
+                else fit33('הבא  ·  '+clean(self.items[first]['title']), 1320, 2))
             pixels = max(1, round(357*done/len(self.items)))
             meter = self.getControl(4481)
             meter.setPosition(468-pixels, 335)
@@ -290,13 +318,18 @@ class Cinema(xbmcgui.WindowXMLDialog):
             put('year'+key, item.get('aired',item.get('year')) if self.mode == 'route' and not hidden else '')
             tag = ''
             if self.mode == 'route':
-                tag = 'נצפה' if item['done'] else 'הבא' if j == mem.following(self.items) else locator(item) if not hidden else ''
+                tag = item['state'] or ('הבא' if not self.history.private and j == mem.following(self.items) else '')
                 if item.get('season') and not hidden:
                     tag = ('עונה %d' % item['season']) + (('  ·  פרק %d' % item['episode']) if item.get('episode') else '')
                     if item['done']:
-                        tag = 'נצפה  ·  עונה %d' % item['season']
+                        tag = ('נצפה  ·  פרק %d' % item['episode'] if item.get('episode') else 'נצפה  ·  עונה %d' % item['season'])
+                    elif item['seen']:
+                        tag = ('התחלתם  ·  פרק %d' % item['episode'] if item.get('episode') else item['state'])
             elif self.mode == 'covers':
-                tag = '%d תחנות' % item['length']
+                tag = ('%d מתוך %d הושלמו' % (item['complete'],item['length']) if item['complete']
+                       else '%d תחנות' % item['length'])
+            elif self.mode == 'home':
+                tag = item.get('state', '')
             elif self.mode == 'works':
                 tag = item['state'] or item.get('year')
             put('tag'+key, tag)
@@ -327,13 +360,17 @@ class Cinema(xbmcgui.WindowXMLDialog):
         actors = actors or mem.local_cast(self.u, item)
         if not actors:
             return self.u.note('אין כרגע פרטי שחקנים לכותר הזה')
-        self.view('cast', actors, context=item, push=self.mode != 'opening')
+        face = item.get('selected_actor')
+        selected = mem.actor_index(actors,*face) if face else None
+        self.view('cast', actors, index=selected or 0, context=item, push=self.mode != 'opening')
         self.offline = local
         self.paint()
+        if selected is not None and self.active():
+            self.works(actors[selected])
 
     def works(self, d):
         if d['person']:
-            works = self.fetch(d['person'], lambda read:mem.filmography(read, d, self.context, self.history))
+            works = self.fetch(('works',d['person'],mem.identity(self.context)), lambda read:mem.filmography(read, d, self.context, self.history))
         else:
             works = []
         if not self.active():
@@ -386,7 +423,7 @@ class Cinema(xbmcgui.WindowXMLDialog):
             return self.path(self.library.attach(result, self.history))
         self.u.note('עדיין אין מסע לכותר הזה')
         if self.mode != 'covers':
-            self.view('covers', self.library.covers())
+            self.view('covers', self.library.covers(self.pref))
 
     def jump(self):
         lines = []
@@ -431,11 +468,11 @@ class Cinema(xbmcgui.WindowXMLDialog):
                 return self.u.note('השורה עדיין נטענת בבית')
             return self.view('home', values, push=False)
         elif mode == 'home' and n == 1:
-            return self.view('covers', self.library.covers(), self.library.find(d) or 0)
+            return self.view('covers', self.library.covers(self.pref), self.library.find(d) or 0)
         elif mode == 'route' and n == 4:
             if self.stack and self.stack[-1][0]=='covers':
                 return self.back()
-            return self.view('covers', self.library.covers(), self.context[0], push=False)
+            return self.view('covers', self.library.covers(self.pref), self.context[0], push=False)
         elif mode == 'route' and n == 1:
             if len(self.library.options(self.context[0])) == 1:
                 self.index, self.button = mem.following(self.items) or 0, None
@@ -574,13 +611,17 @@ def launch(u, d):
 def show(u, kind):
     if not u.allowed():
         return
-    via_info, playing = kind in ('info', 'trip'), kind == 'player'
+    face = kind in ('face0','face1','face2')
+    via_info, playing = face or kind in ('info', 'trip'), kind == 'player'
     if playing or via_info:
         item = source(u, playing)
         if not item:
-            if kind == 'info':
+            if (kind == 'info' or face) and u.get('ListItem.DBType') in ('movie','tvshow'):
                 return u.run_cast()
             return u.note('הכותר לא זוהה בוודאות')
+        if face:
+            prefix = u.prefix(50,int(kind[-1]))
+            item['selected_actor'] = (u.clean(u.get(prefix+'Label')),u.get(prefix+'Art(thumb)'))
         mode, items = ('trip' if kind == 'trip' else 'opening'), [item]
     else:
         items = home(u, kind) if kind in ('movie', 'tvshow') else []
