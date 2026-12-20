@@ -23,9 +23,17 @@ _REQUEST = _thread_local()
 def _scope(service):
     # Same local cache lifetime as the provider. No account names or tokens in labels or logs.
     import hashlib
-    from modules import kodi_utils
+    import sys
     setting = 'trakt_user' if service == 'trakt' else 'mdblist.token'
-    value = kodi_utils.get_setting(setting, '')
+    # Snapshot replay can open a menu without loading POV's Python stack.
+    # Read only this setting in that case. Native requests retain POV's
+    # own in-memory settings view for the current response.
+    provider = sys.modules.get('modules.kodi_utils')
+    if provider is None:
+        import xbmcaddon
+        value = xbmcaddon.Addon('plugin.video.pov').getSetting(setting)
+    else:
+        value = provider.get_setting(setting, '')
     return hashlib.sha256(value.encode('utf8')).hexdigest() if value else None
 
 
