@@ -3,12 +3,8 @@
 Outside a personal menu the display path is idle. A missing cache entry, a partial
 response, and a verified empty list are three different states. Only the last is 0.
 """
-import hashlib
-import json
 import os
-import sqlite3
-import threading
-from urllib.parse import parse_qs, urlsplit
+from _thread import _local as _thread_local
 
 TOTAL = 'povil.saved'
 _LOCAL = {'favorites_movies': 'movie', 'favorites_tvshows': 'tvshow'}
@@ -21,11 +17,12 @@ _POV_MENUS = ('navigator.favorites', 'navigator.trakt_favorites', 'navigator.tra
 _UM_MENUS = ('favouriteNavigator', 'movieNavigator', 'tvNavigator', 'mymovieNavigator',
              'mytvNavigator', 'mymovieliteNavigator', 'mytvliteNavigator', 'mymovies_traktNavigator',
              'mytvshows_traktNavigator', 'mymovies_mdblistNavigator', 'mytvshows_mdblistNavigator')
-_REQUEST = threading.local()
+_REQUEST = _thread_local()
 
 
 def _scope(service):
     # Same local cache lifetime as the provider. No account names or tokens in labels or logs.
+    import hashlib
     from modules import kodi_utils
     setting = 'trakt_user' if service == 'trakt' else 'mdblist.token'
     value = kodi_utils.get_setting(setting, '')
@@ -65,6 +62,7 @@ def _save(cur, service, key, scope, counts):
     # JOIN with the original rowid: deletion/replacement invalidates the count as well.
     if not scope or not counts:
         return
+    import json
     table = service + '_data'
     cur.execute('INSERT OR REPLACE INTO ' + table +
                 " (id,data) SELECT ?,CAST(rowid AS TEXT)||':'||? FROM " + table + " WHERE id=?",
@@ -107,6 +105,7 @@ def _cached(db, service, keys):
         row = db.execute("SELECT data FROM mdbl_data WHERE id='povil_mdbl_cache_epoch'").fetchone()
         if not row or row[0] != scope:
             return {}
+    import json
     table = service + '_data'
     out = {}
     for key in keys:
@@ -136,8 +135,19 @@ def _cached(db, service, keys):
 def _read(path, fn):
     if not os.path.isfile(path):
         return {}
-    from pathlib import Path
-    db = sqlite3.connect(Path(os.path.abspath(path)).as_uri() + '?mode=ro', uri=True, timeout=0)
+    # Kodi may start a fresh interpreter for each menu. Use the native
+    # connector for these scalar queries, without importing pathlib or DB-API
+    # date converters. Escape reserved characters before adding mode=ro.
+    try:
+        from _sqlite3 import connect
+    except ImportError:
+        from sqlite3 import connect
+    filename = os.path.abspath(path).replace(os.sep, '/')
+    if filename.startswith('//'):
+        return {}
+    escaped = filename.lstrip('/').replace('%', '%25').replace('?', '%3F').replace('#', '%23')
+    uri = 'file:/' + escaped + '?mode=ro'
+    db = connect(uri, uri=True, timeout=0)
     try:
         db.execute('BEGIN')
         return fn(db)
@@ -222,7 +232,37 @@ def _totals(addon, requested):
 
 
 def _params(query):
-    return {k: v[0] for k, v in parse_qs(query.lstrip('?')).items() if len(v) == 1}
+    # The host uses ASCII action and mode names. Do not decode translated
+    # titles, artwork or metadata to read just these routing fields.
+    fields = {}
+    for pair in query.lstrip('?').split('&'):
+        key, sep, value = pair.partition('=')
+        if key not in ('mode', 'action', 'url') or not sep:
+            continue
+        if key in fields:
+            return {}
+        if '%' in value or '+' in value:
+            from urllib.parse import unquote_plus
+            value = unquote_plus(value)
+        fields[key] = value
+    return fields
+
+
+def _restricted():
+    import sys
+    import xbmcvfs
+    if "profile_age_guard" in sys.modules:
+        import profile_age_guard
+        return profile_age_guard.active_policy() is not None
+    profile = xbmcvfs.translatePath('special://profile/')
+    if profile and profile == xbmcvfs.translatePath('special://masterprofile/'):
+        # Equivalent to profile_age_guard's master fast path. Check the
+        # live child flag on every call, including reused interpreters.
+        import xbmc
+        return (xbmc.getCondVisibility('Skin.HasSetting(POVILChild)') or
+                os.path.isfile(os.path.join(profile, 'povil.child-profile')))
+    import profile_age_guard
+    return profile_age_guard.active_policy() is not None
 
 
 def decorate(plugin, handle, addon, query, items):
@@ -231,15 +271,14 @@ def decorate(plugin, handle, addon, query, items):
     own = route(addon, params)
     if not menu and not own:
         return
-    import profile_age_guard
-    if profile_age_guard.active_policy() is not None:
+    if _restricted():
         return
     matched = []
     if menu:
         for url, item, folder in items:
             if not folder or not isinstance(url, str) or not url.startswith('plugin://plugin.video.' + addon + '/'):
                 continue
-            ref = route(addon, _params(urlsplit(url).query))
+            ref = route(addon, _params(url.partition('?')[2].partition('#')[0]))
             if ref:
                 matched.append((ref, item))
     totals = _totals(addon, {own} if own else {ref for ref, item in matched})
@@ -253,10 +292,9 @@ def decorate(plugin, handle, addon, query, items):
 def merged(media_type, sources, count):
     """Publish only the deduplicated, pre-slice size of a complete merge."""
     import xbmcplugin
-    import profile_age_guard
     from modules import kodi_utils
     state = getattr(xbmcplugin, '_povil_rtl_state', {})
-    if not state.get('active') or profile_age_guard.active_policy() is not None:
+    if not state.get('active') or _restricted():
         return
     mode = 'build_movie_list' if media_type in ('movie', 'movies') else 'build_tvshow_list'
     refs = {route('pov', {'mode': mode, 'action': action}) for fn, action in sources}
