@@ -36,7 +36,8 @@ class SavedCounts(unittest.TestCase):
         self.settings = NS(paginate=lambda: True, page_limit=lambda: 2)
         modules = NS(kodi_utils=NS(get_setting=lambda *a: self.owner, argv1=lambda: 7), settings=self.settings)
         env = patch.dict(sys.modules, {
-            'modules': modules, 'xbmcplugin': self.plugin, 'profile_age_guard': self.guard,
+            'modules': modules, 'modules.kodi_utils': modules.kodi_utils,
+            'xbmcplugin': self.plugin, 'profile_age_guard': self.guard,
             'xbmcvfs': NS(translatePath=lambda s: str(self.root / s.rstrip('/').split('.')[-1])),
             'povil_saved_counts': counts, 'pov_mdblist_patch_logic': mdb})
         env.start()
@@ -160,6 +161,22 @@ class SavedCounts(unittest.TestCase):
             sources[0] = (lambda *_: ([], 0), 'mdblist_collection')
             merge._merge_recent(sources, 'shows', 1)
             self.plugin.setProperty.assert_not_called()
+
+    def test_cached_menu_reads_one_live_setting_when_provider_is_absent(self):
+        expected = counts._scope('mdbl')
+        del sys.modules['modules.kodi_utils']
+        setting = Mock(return_value=self.owner)
+        addon = Mock(return_value=NS(getSetting=setting))
+        sys.modules['xbmcaddon'] = NS(Addon=addon)
+        self.assertEqual(counts._scope('mdbl'), expected)
+        addon.assert_called_once_with('plugin.video.pov')
+        setting.assert_called_once_with('mdblist.token')
+        setting.return_value = 'changed'
+        self.assertNotEqual(counts._scope('mdbl'), expected)
+        setting.return_value = ''
+        self.assertIsNone(counts._scope('trakt'))
+        setting.assert_called_with('trakt_user')
+        self.assertNotIn('modules.kodi_utils', sys.modules)
 
     def test_master_profile_child_flag_without_guard_import(self):
         del sys.modules['profile_age_guard']
