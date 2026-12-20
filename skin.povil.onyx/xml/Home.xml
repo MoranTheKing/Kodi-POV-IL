@@ -4742,7 +4742,7 @@
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
 						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
-						<textcolor>$VAR[POVIL_RowTitleColor_5061]</textcolor><label>$VAR[POVIL_SlotTitle_5061]</label>
+						<textcolor>$VAR[POVIL_RowTitleColor_5061]</textcolor><label>$VAR[POVIL_SlotTitle_5061]$INFO[Container(5061).ListItemAbsolute(0).Property(povil.saved),   ·   ]</label>
 						<visible>Integer.IsGreater(Container(5061).NumItems,0)</visible>
 					</control>
 					<control type="group" description="loading">
@@ -4806,7 +4806,7 @@
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
 						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
-						<textcolor>$VAR[POVIL_RowTitleColor_5062]</textcolor><label>$VAR[POVIL_SlotTitle_5062]</label>
+						<textcolor>$VAR[POVIL_RowTitleColor_5062]</textcolor><label>$VAR[POVIL_SlotTitle_5062]$INFO[Container(5062).ListItemAbsolute(0).Property(povil.saved),   ·   ]</label>
 						<visible>Integer.IsGreater(Container(5062).NumItems,0)</visible>
 					</control>
 					<control type="group" description="loading">
@@ -4870,7 +4870,7 @@
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
 						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
-						<textcolor>$VAR[POVIL_RowTitleColor_5063]</textcolor><label>$VAR[POVIL_SlotTitle_5063]</label>
+						<textcolor>$VAR[POVIL_RowTitleColor_5063]</textcolor><label>$VAR[POVIL_SlotTitle_5063]$INFO[Container(5063).ListItemAbsolute(0).Property(povil.saved),   ·   ]</label>
 						<visible>Integer.IsGreater(Container(5063).NumItems,0)</visible>
 					</control>
 					<control type="group" description="loading">
@@ -4934,7 +4934,7 @@
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
 						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
-						<textcolor>$VAR[POVIL_RowTitleColor_5064]</textcolor><label>$VAR[POVIL_SlotTitle_5064]</label>
+						<textcolor>$VAR[POVIL_RowTitleColor_5064]</textcolor><label>$VAR[POVIL_SlotTitle_5064]$INFO[Container(5064).ListItemAbsolute(0).Property(povil.saved),   ·   ]</label>
 						<visible>Integer.IsGreater(Container(5064).NumItems,0)</visible>
 					</control>
 					<control type="group" description="loading">
@@ -4998,7 +4998,7 @@
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
 						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
-						<textcolor>$VAR[POVIL_RowTitleColor_5065]</textcolor><label>$VAR[POVIL_SlotTitle_5065]</label>
+						<textcolor>$VAR[POVIL_RowTitleColor_5065]</textcolor><label>$VAR[POVIL_SlotTitle_5065]$INFO[Container(5065).ListItemAbsolute(0).Property(povil.saved),   ·   ]</label>
 						<visible>Integer.IsGreater(Container(5065).NumItems,0)</visible>
 					</control>
 					<control type="group" description="loading">
@@ -5062,7 +5062,7 @@
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
 						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
-						<textcolor>$VAR[POVIL_RowTitleColor_5066]</textcolor><label>$VAR[POVIL_SlotTitle_5066]</label>
+						<textcolor>$VAR[POVIL_RowTitleColor_5066]</textcolor><label>$VAR[POVIL_SlotTitle_5066]$INFO[Container(5066).ListItemAbsolute(0).Property(povil.saved),   ·   ]</label>
 						<visible>Integer.IsGreater(Container(5066).NumItems,0)</visible>
 					</control>
 					<control type="group" description="loading">
@@ -5126,7 +5126,7 @@
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
 						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
-						<textcolor>$VAR[POVIL_RowTitleColor_5067]</textcolor><label>$VAR[POVIL_SlotTitle_5067]</label>
+						<textcolor>$VAR[POVIL_RowTitleColor_5067]</textcolor><label>$VAR[POVIL_SlotTitle_5067]$INFO[Container(5067).ListItemAbsolute(0).Property(povil.saved),   ·   ]</label>
 						<visible>Integer.IsGreater(Container(5067).NumItems,0)</visible>
 					</control>
 					<control type="group" description="loading">
@@ -5189,7 +5189,7 @@
 					<control type="label">
 						<left>90</left><top>0</top><width>1740</width><height>44</height>
 						<font>povil_row_title</font><align>right</align><aligny>center</aligny>
-						<textcolor>$VAR[POVIL_RowTitleColor_5068]</textcolor><label>$VAR[POVIL_SlotTitle_5068]</label>
+						<textcolor>$VAR[POVIL_RowTitleColor_5068]</textcolor><label>$VAR[POVIL_SlotTitle_5068]$INFO[Container(5068).ListItemAbsolute(0).Property(povil.saved),   ·   ]</label>
 						<visible>Integer.IsGreater(Container(5068).NumItems,0)</visible>
 					</control>
 					<control type="group" description="loading">

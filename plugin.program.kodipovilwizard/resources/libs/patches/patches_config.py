@@ -2636,3 +2636,49 @@ PATCH_CONFIG.extend([{'id': 'onyx44_pov_fit',
           '\t\t\t\tif not _l44.keep(li,_map44):return True\n'
           '\t\t\t\treturn xbmcplugin.addDirectoryItem(*args,**kw)\n'
           'except Exception:pass'}])
+
+# Collect evidence during the provider's normal fetch. No polling or extra pages.
+PATCH_CONFIG.extend([
+    {
+        "id": "pov_saved_trakt_begin", "name": "Start personal Trakt count",
+        "description": "Discard any earlier pagination data before a fresh personal request.",
+        "addon_id": "plugin.video.pov", "enabled": True,
+        "target_file": "resources/lib/indexers/trakt_api.py",
+        "marker": "# WIZARD_POV_SAVED_TRAKT_BEGIN_v1",
+        "anchor": "\t\tlist_data = _get_trakt_paginated_list(url)", "action": "prepend_before",
+        "hook": ("\t\ttry:\n"
+                 "\t\t\timport sys, xbmcvfs\n"
+                 "\t\t\t_sc = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+                 "\t\t\tif _sc not in sys.path: sys.path.append(_sc)\n"
+                 "\t\t\timport povil_saved_counts\n"
+                 "\t\t\tpovil_saved_counts.start_trakt_list()\n"
+                 "\t\texcept Exception: pass\n")
+    },
+    {
+        "id": "pov_saved_trakt_page", "name": "Check Trakt pagination",
+        "description": "Observe the first page's declared size without modifying the provider result.",
+        "addon_id": "plugin.video.pov", "enabled": True,
+        "target_file": "resources/lib/indexers/trakt_api.py",
+        "marker": "# WIZARD_POV_SAVED_TRAKT_PAGE_v1",
+        "anchor": "if pagination: return result, int(response.headers.get('X-Pagination-Page-Count', page))",
+        "action": "prepend_before",
+        "hook": ("\t\tif pagination and path.startswith('/users/me/'):\n"
+                 "\t\t\ttry:\n"
+                 "\t\t\t\timport povil_saved_counts\n"
+                 "\t\t\t\tpovil_saved_counts.trakt_page(path, response.headers, result)\n"
+                 "\t\t\texcept Exception: pass\n")
+    },
+    {
+        "id": "pov_saved_trakt_store", "name": "Store verified Trakt total",
+        "description": "Tie the verified personal total to the same local cache entry.",
+        "addon_id": "plugin.video.pov", "enabled": True,
+        "target_file": "resources/lib/caches/trakt_cache.py",
+        "marker": "# WIZARD_POV_SAVED_TRAKT_STORE_v1",
+        "anchor": "tc.dbcur.execute(TC_BASE_SET, (string, json.dumps(result)))", "action": "append_after",
+        "hook": ("\t\tif string.startswith(('trakt_favorites_', 'trakt_collection_', 'trakt_watchlist_')):\n"
+                 "\t\t\ttry:\n"
+                 "\t\t\t\timport povil_saved_counts\n"
+                 "\t\t\t\tpovil_saved_counts.remember_trakt(tc.dbcur, string, result)\n"
+                 "\t\t\texcept Exception: pass\n")
+    }
+])

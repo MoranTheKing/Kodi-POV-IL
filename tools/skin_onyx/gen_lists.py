@@ -98,7 +98,7 @@ def view(x, name='View_50_POVIL', card=CARD, card_left=CARD_LEFT, words=CARD + 2
     # the list's name (top right), as the showcase views write theirs
     x(3, '<control type="label"><left>%d</left><top>34</top><width>1100</width><height>56</height><font>povil_menu</font>'
          '<textcolor>povil_white</textcolor><align>right</align><aligny>center</aligny>'
-         '<label>$VAR[POVIL_L_Header]</label></control>' % (right - 1100))
+         '<label>$VAR[POVIL_L_Header][COLOR FFD9B77E]$INFO[Container.Property(povil.saved),   ·   ][/COLOR]</label></control>' % (right - 1100))
     x(3, '<control type="image"><left>%d</left><top>92</top><width>44</width><height>4</height>'
          '<texture colordiffuse="povil_gold">povil/underline.png</texture></control>' % (right - 44))
     # the focused line's card, on the left
