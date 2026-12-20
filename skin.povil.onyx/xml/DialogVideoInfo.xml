@@ -134,16 +134,17 @@
 						<textcolor>povil_white</textcolor><focusedcolor>povil_ink</focusedcolor>
 						<texturenofocus border="26,26,26,26">povil/studio/halo.png</texturenofocus>
 						<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
-						<visible>!Integer.IsEqual(Container(50).NumItems,0)</visible>
+						<visible>!Integer.IsEqual(Container(50).NumItems,0) + ![!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + [String.IsEqual(ListItem.DBType,movie) | String.IsEqual(ListItem.DBType,tvshow) | [[String.IsEqual(ListItem.DBType,episode) | String.IsEqual(ListItem.DBType,season)] + [String.StartsWith(ListItem.FolderPath,plugin://plugin.video.pov/) | String.StartsWith(ListItem.FolderPath,plugin://plugin.video.umbrella/)]]]]</visible>
 					</control>
 					<control type="button" id="7881">
+                    <onup condition="Control.IsVisible(7890)">7890</onup>
 						<width min="164">auto</width><height>60</height><textoffsetx>21</textoffsetx>
 						<font>povil_row</font><align>center</align><aligny>center</aligny>
 						<textcolor>povil_white</textcolor><focusedcolor>povil_ink</focusedcolor>
 						<texturenofocus border="26,26,26,26">povil/studio/halo.png</texturenofocus>
 						<texturefocus border="24" colordiffuse="povil_gold">povil/pill48.png</texturefocus>
-						<label>איפה ראיתי אותו?</label>
-						<visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + [String.IsEqual(ListItem.DBType,movie) | String.IsEqual(ListItem.DBType,tvshow)] + Integer.IsGreater(Container(50).NumItems,0)</visible>
+						<label>קאסט  ·  איפה ראיתי אותו?</label>
+						<visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + [String.IsEqual(ListItem.DBType,movie) | String.IsEqual(ListItem.DBType,tvshow) | [[String.IsEqual(ListItem.DBType,episode) | String.IsEqual(ListItem.DBType,season)] + [String.StartsWith(ListItem.FolderPath,plugin://plugin.video.pov/) | String.StartsWith(ListItem.FolderPath,plugin://plugin.video.umbrella/)]]] + [Integer.IsGreater(Container(50).NumItems,0) | !String.IsEmpty(ListItem.UniqueID(tmdb))]</visible>
 					<onclick>RunScript(special://skin/scripts/onyx21.py,cinema51,info)</onclick></control>
 					<control type="button" id="7883">
 						<width min="164">auto</width><height>60</height><textoffsetx>21</textoffsetx>
@@ -173,5 +174,38 @@
 					</control>
 			</control>
 		<control type="image"><left>720</left><top>667</top><width>1110</width><height>12</height><texture>povil/studio/rule.png</texture><visible>!Control.IsVisible(50)</visible></control><control type="label"><left>820</left><top>497</top><width>1010</width><height>94</height><visible>Skin.HasSetting(StudioPrivacy) + [String.IsEqual(ListItem.DBType,episode) | Container.Content(episodes)] + !Integer.IsGreater(ListItem.PlayCount,0) + !Window.IsActive(videoosd) + !String.IsEqual(Window(movieinformation).Property(studio.reveal),1)</visible><font>povil_menu</font><label>פרטי הפרק מוסתרים</label><align>right</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor></control><control type="group"><visible>[!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + [String.IsEqual(ListItem.DBType,movie) | String.IsEqual(ListItem.DBType,tvshow)] + Integer.IsGreater(Container(50).NumItems,0)] + !Control.IsVisible(50)</visible><control type="group"><visible>Integer.IsGreater(Container(50).NumItems,0)</visible><control type="image"><left>1456</left><top>796</top><width>373</width><height>103</height><texture border="29,29,29,29">povil/studio/slate.png</texture></control><control type="image"><left>1735</left><top>807</top><width>80</width><height>80</height><texture background="true" diffuse="povil/pill.png" fallback="DefaultActor.png">$INFO[Container(50).ListItemAbsolute(0).Art(thumb)]</texture><aspectratio scalediffuse="false">scale</aspectratio></control><control type="label"><left>1468</left><top>803</top><width>250</width><height>43</height><font>povil_hero_meta_bold</font><label>$INFO[Container(50).ListItemAbsolute(0).Label]</label><align>right</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>C3000000</shadowcolor></control><control type="label"><left>1468</left><top>844</top><width>250</width><height>41</height><font>povil_meta</font><label>$INFO[Container(50).ListItemAbsolute(0).Label2]</label><align>right</align><aligny>center</aligny><textcolor>FFD7DEEB</textcolor><shadowcolor>C3000000</shadowcolor></control></control><control type="group"><visible>Integer.IsGreater(Container(50).NumItems,1)</visible><control type="image"><left>1055</left><top>796</top><width>373</width><height>103</height><texture border="29,29,29,29">povil/studio/slate.png</texture></control><control type="image"><left>1334</left><top>807</top><width>80</width><height>80</height><texture background="true" diffuse="povil/pill.png" fallback="DefaultActor.png">$INFO[Container(50).ListItemAbsolute(1).Art(thumb)]</texture><aspectratio scalediffuse="false">scale</aspectratio></control><control type="label"><left>1067</left><top>803</top><width>250</width><height>43</height><font>povil_hero_meta_bold</font><label>$INFO[Container(50).ListItemAbsolute(1).Label]</label><align>right</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>C3000000</shadowcolor></control><control type="label"><left>1067</left><top>844</top><width>250</width><height>41</height><font>povil_meta</font><label>$INFO[Container(50).ListItemAbsolute(1).Label2]</label><align>right</align><aligny>center</aligny><textcolor>FFD7DEEB</textcolor><shadowcolor>C3000000</shadowcolor></control></control><control type="group"><visible>Integer.IsGreater(Container(50).NumItems,2)</visible><control type="image"><left>654</left><top>796</top><width>373</width><height>103</height><texture border="29,29,29,29">povil/studio/slate.png</texture></control><control type="image"><left>933</left><top>807</top><width>80</width><height>80</height><texture background="true" diffuse="povil/pill.png" fallback="DefaultActor.png">$INFO[Container(50).ListItemAbsolute(2).Art(thumb)]</texture><aspectratio scalediffuse="false">scale</aspectratio></control><control type="label"><left>666</left><top>803</top><width>250</width><height>43</height><font>povil_hero_meta_bold</font><label>$INFO[Container(50).ListItemAbsolute(2).Label]</label><align>right</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>C3000000</shadowcolor></control><control type="label"><left>666</left><top>844</top><width>250</width><height>41</height><font>povil_meta</font><label>$INFO[Container(50).ListItemAbsolute(2).Label2]</label><align>right</align><aligny>center</aligny><textcolor>FFD7DEEB</textcolor><shadowcolor>C3000000</shadowcolor></control></control></control><control type="group"><visible>Control.IsVisible(50) + [!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + [String.IsEqual(ListItem.DBType,movie) | String.IsEqual(ListItem.DBType,tvshow)] + Integer.IsGreater(Container(50).NumItems,0)] + !String.IsEmpty(Container(50).ListItem.Art(thumb))</visible><control type="image"><left>68</left><top>86</top><width>490</width><height>896</height><texture border="29,29,29,29">povil/studio/slate.png</texture></control><control type="image"><left>113</left><top>132</top><width>400</width><height>600</height><texture background="true" diffuse="povil/mask_poster.png">$INFO[Container(50).ListItem.Art(thumb)]</texture><aspectratio scalediffuse="false">scale</aspectratio><fadetime>120</fadetime></control><control type="label"><left>97</left><top>768</top><width>431</width><height>62</height><font>povil_menu</font><label>$INFO[Container(50).ListItem.Label]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor></control><control type="label"><left>97</left><top>834</top><width>431</width><height>62</height><font>povil_meta_bold</font><label>$INFO[Container(50).ListItem.Label2]</label><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>C3000000</shadowcolor></control></control></control>
+        <control type="button" id="7890">
+            <left>1456</left><top>796</top><width>373</width><height>103</height>
+            <visible>Control.IsVisible(7881) + !Control.IsVisible(50) + Integer.IsGreater(Container(50).NumItems,0)</visible>
+            <label>$INFO[Container(50).ListItemAbsolute(0).Label]</label>
+            <textcolor>00000000</textcolor><focusedcolor>00000000</focusedcolor>
+            <texturefocus border="29,29,29,29" colordiffuse="55FFD799">povil/studio/halo.png</texturefocus>
+            <texturenofocus>-</texturenofocus>
+            <onleft>7891</onleft><onright>7881</onright>
+            <onup>4</onup><ondown>7881</ondown>
+            <onclick>RunScript(special://skin/scripts/onyx21.py,cinema51,face0)</onclick>
+        </control>
+        <control type="button" id="7891">
+            <left>1055</left><top>796</top><width>373</width><height>103</height>
+            <visible>Control.IsVisible(7881) + !Control.IsVisible(50) + Integer.IsGreater(Container(50).NumItems,1)</visible>
+            <label>$INFO[Container(50).ListItemAbsolute(1).Label]</label>
+            <textcolor>00000000</textcolor><focusedcolor>00000000</focusedcolor>
+            <texturefocus border="29,29,29,29" colordiffuse="55FFD799">povil/studio/halo.png</texturefocus>
+            <texturenofocus>-</texturenofocus>
+            <onleft>7892</onleft><onright>7890</onright>
+            <onup>4</onup><ondown>7881</ondown>
+            <onclick>RunScript(special://skin/scripts/onyx21.py,cinema51,face1)</onclick>
+        </control>
+        <control type="button" id="7892">
+            <left>654</left><top>796</top><width>373</width><height>103</height>
+            <visible>Control.IsVisible(7881) + !Control.IsVisible(50) + Integer.IsGreater(Container(50).NumItems,2)</visible>
+            <label>$INFO[Container(50).ListItemAbsolute(2).Label]</label>
+            <textcolor>00000000</textcolor><focusedcolor>00000000</focusedcolor>
+            <texturefocus border="29,29,29,29" colordiffuse="55FFD799">povil/studio/halo.png</texturefocus>
+            <texturenofocus>-</texturenofocus>
+            <onleft>7881</onleft><onright>7891</onright>
+            <onup>4</onup><ondown>7881</ondown>
+            <onclick>RunScript(special://skin/scripts/onyx21.py,cinema51,face2)</onclick>
+        </control>
 	</controls>
 </window>

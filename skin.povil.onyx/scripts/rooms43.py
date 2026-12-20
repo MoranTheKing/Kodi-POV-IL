@@ -138,7 +138,7 @@ def snapshot(u):
     hidden=shelf21.hidden(u)
     seen,weights,resume,fav=history(u.pov)
     if on:
-        for typ,n in rows(um/'watched.db','SELECT media_type,tmdb_id FROM watched WHERE overlay=7 ORDER BY rowid DESC LIMIT 600'):
+        for typ,n in rows(um/'watched.db','SELECT media_type,tmdb_id FROM watched WHERE CAST(overlay AS INTEGER) IN (5,7) ORDER BY rowid DESC LIMIT 600'):
             if typ in ('movie','tvshow'):seen.add((typ,str(n)))
     cache=he.info(u)
     for typ in ('movie','tvshow'):
