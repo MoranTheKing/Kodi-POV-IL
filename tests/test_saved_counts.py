@@ -161,6 +161,21 @@ class SavedCounts(unittest.TestCase):
             merge._merge_recent(sources, 'shows', 1)
             self.plugin.setProperty.assert_not_called()
 
+    def test_master_profile_child_flag_without_guard_import(self):
+        del sys.modules['profile_age_guard']
+        sys.modules['xbmcvfs'] = NS(translatePath=lambda url: str(self.root))
+        sys.modules['xbmc'] = NS(getCondVisibility=lambda query: True)
+        self.assertTrue(counts._restricted())
+        sys.modules['xbmc'] = NS(getCondVisibility=lambda query: False)
+        self.assertFalse(counts._restricted())
+        (self.root / 'povil.child-profile').touch()
+        self.assertTrue(counts._restricted())
+
+    def test_route_fields_cannot_be_injected_in_a_translated_label(self):
+        params = counts._params('?mode=build_tvshow_list&name=abc%26action%3Dother&action=favorites%5Ftvshows')
+        self.assertEqual(counts.route('pov', params), ('pov', 'tvshow', 'tvshow'))
+        self.assertEqual(counts._params('action=tvshows&action=movies'), {})
+
     def test_public_routes_do_not_open_a_database(self):
         with patch.object(counts, '_read', side_effect=AssertionError) as reader:
             counts.decorate(self.plugin, 7, 'pov', '?mode=build_movie_list&action=trakt_trending', [])
