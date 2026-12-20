@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-19T18:21:49Z",
+  "generated": "2026-12-20T14:50:30Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -47,13 +47,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.95",
+      "version": "0.5.96",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.95.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.95.zip",
+      "filename": "plugin.program.kodipovilwizard-0.5.96.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.96.zip",
       "size": 2823410,
-      "sha256": "39f8c8f09494686eaceb00ade56230876d1ed42dbf47eff418ddaa00dd50b24e",
-      "updated": "2026-12-19T18:21:49Z"
+      "sha256": "b3a4eefa729f377f18d06292b4326cd87ee35173a7c92808a450c6acd6c9a95b",
+      "updated": "2026-12-20T14:50:30Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
@@ -201,13 +201,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Onyx",
-      "version": "2.4.0",
+      "version": "2.4.1",
       "type": "skin",
-      "filename": "skin.povil.onyx-2.4.0.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-2.4.0.zip",
-      "size": 5270887,
-      "sha256": "8d613e85718db08b0dc98d4a8f8400fdfd1a12afdaf1d1da357c56c112fd14e2",
-      "updated": "2026-12-19T18:21:49Z"
+      "filename": "skin.povil.onyx-2.4.1.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-2.4.1.zip",
+      "size": 5274676,
+      "sha256": "ebe773d98793155b18e6178e244295884e4d6180efb42a1b8e703d96b758275a",
+      "updated": "2026-12-20T14:50:30Z"
     }
   }
 }
