@@ -19,7 +19,7 @@ AI add-on (each device)
         Cloudflare Worker  (worker.js)  ── KV "POOL" (index: media -> variants)
                                              │
                                              ▼  Telegram Bot API (sendDocument / getFile)
-                                   Telegram channel @povil_ai_subs (the .srt files)
+                                   private file store (the .srt files)
 ```
 
 Index key: `v1:<lang>:<tmdb-or-imdb>:s<season>:e<episode>` → list of variants,
