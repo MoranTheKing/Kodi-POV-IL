@@ -30,6 +30,18 @@ ROWS = {'movies': range(5011, 5018), 'tv': range(5021, 5028), 'israeli': range(5
         'continue': range(5101, 5104)}
 
 
+# The tests run the skin's own scripts: no compiled copy may stay in the package.
+bytecode = mock.patch.object(sys, 'dont_write_bytecode', True)
+
+
+def setUpModule():
+    bytecode.start()
+
+
+def tearDownModule():
+    bytecode.stop()
+
+
 def text(path):
     return path.read_text(encoding='utf-8')
 
