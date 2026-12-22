@@ -7,7 +7,7 @@ import xbmc, xbmcvfs
 
 NAMES = ('.srt', '.vtt')
 HEBREW = {'he', 'heb', 'iw', 'hebrew'}
-SMALL = {'forced', 'default', 'sdh', 'cc', 'hebrew', 'english', 'povil', 'rtl', 'external'}
+SMALL = {'forced', 'default', 'sdh', 'cc', 'povil', 'rtl', 'external'}
 memo = [None, None]   # the name on the screen, and its file (or when to look again)
 
 
@@ -16,16 +16,20 @@ def words(text):
 
 
 def fits(want, have):
-    """How many words of the file's name Kodi left out (languages and flags only), or None when it is another file."""
-    at, extra = 0, 0
+    """The words of the file's name Kodi left out, as (how many, the language): flags, and one language at most. Two short
+    words are not two languages: Rocky.II.he is not Rocky's. None when it is another file."""
+    at, extra, language = 0, 0, ''
     for w in have:
         if at < len(want) and w == want[at]:
             at += 1
-        elif w in SMALL or re.fullmatch(r'[a-z]{2,3}', w):
+        elif w in SMALL:
+            extra += 1
+        elif not language and (w in ('hebrew', 'english') or re.fullmatch('[a-z]{2,3}', w)):
+            language = w
             extra += 1
         else:
             return None
-    return extra if at == len(want) else None
+    return (extra, language) if at == len(want) else None
 
 
 def shown():
@@ -78,10 +82,13 @@ def loaded(subs):
                         continue
                     names = [stem[len(b):] for b in bases if stem.casefold().startswith(b)] + ([stem] if want else [])
                     extra = min((x for x in (fits(want, words(n)) for n in names) if x is not None), default=None)
-                    if extra is not None and e.is_file(follow_symlinks=False):
-                        # a translation and the file it was made from may share the release's name: Kodi took the language from the file's
-                        other = bool(HEBREW & set(words(stem)[-2:])) != (language in HEBREW)
-                        found.append((other, extra, -e.stat().st_mtime, e.path))
+                    if extra is None:
+                        continue
+                    # Kodi took the language from the file's name: it tells a translation from the source of the same name, and
+                    # where little of the name is shown it is all there is to go by
+                    other = bool(extra[1]) != bool(language) or (extra[1] in HEBREW) != (language in HEBREW)
+                    if (not other or sum(map(len, want)) >= 8) and e.is_file(follow_symlinks=False):
+                        found.append((other, extra[0], -e.stat().st_mtime, e.path))
         except OSError:
             continue
     if not found:

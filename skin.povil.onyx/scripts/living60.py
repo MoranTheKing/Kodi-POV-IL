@@ -60,8 +60,9 @@ class Film:
         self.rows = story60.hebrew(self.beats)
         # An AI translation reaches the player in parts: a film whose lines are not all in yet tells nothing about its end,
         # and a silence in it may be a line that was not reached.
-        self.mixed = 0 < len(self.rows) < len(self.beats) * .9
-        self.partial = bool(self.rows) and translating() and (self.mixed or bool(re.search(r'[._][ab]\.he\.srt$', str(f))))
+        part = bool(self.rows) and re.search(r'[._][ab]\.he\.srt$', str(f)) is not None
+        self.mixed = part and len(self.rows) < len(self.beats)
+        self.partial = part and translating()
         return True
 
     def same(self):

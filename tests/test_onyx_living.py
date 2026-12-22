@@ -546,6 +546,29 @@ class SubtitleFile(unittest.TestCase):
             self.assertEqual(sut.loaded(Path(folder)), english, 'and the other way round')
 
 
+    def test_a_film_with_a_longer_name_keeps_its_subtitle_to_itself(self):
+        """Kodi shows no name at all for Rocky.he.srt over Rocky.mkv: what is left of the other names has to be a language."""
+        for film, other in (('Rocky', 'Rocky.II.he.srt'), ('Rocky', 'Rocky.II.srt'), ('Some.Film.2024', 'Some.Film.2024.WEB.GRP.he.srt')):
+            with tempfile.TemporaryDirectory() as folder:
+                shown = ['(\u05d7\u05d9\u05e6\u05d5\u05e0\u05d9)', 'heb']
+                sut = self.finder(folder, shown, 'D:/films/%s.mkv' % film)
+                (Path(folder) / other).write_text('x')
+                self.assertIsNone(sut.loaded(Path(folder)), other)
+                (Path(folder) / (film + '.he.srt')).write_text('x')
+                sut.memo[:] = [None, None]
+                self.assertEqual(sut.loaded(Path(folder)).name, film + '.he.srt')
+
+    def test_short_hebrew_lines_stay(self):
+        with tempfile.TemporaryDirectory() as folder:
+            spec = importlib.util.spec_from_file_location('story60_under_test', SKIN / 'scripts/story60.py')
+            story = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(story)
+            f = Path(folder) / 'x.srt'
+            f.write_text('\n\n'.join('%d\n00:00:%02d,000 --> 00:00:%02d,500\n%s' % (n, n, n, t) for n, t in enumerate(('ה-5?', 'א, 7', 'Hello', '...', '- - 12'), 1)), encoding='utf-8')
+            self.assertEqual(len(story.lines(f)), 3)
+            self.assertEqual(len(story.hebrew(story.lines(f))), 2)
+
+
 class Translation(unittest.TestCase):
     """MoranSubs hands an AI translation over in parts: Hebrew as far as it got, the source's own lines after it."""
     TOTAL, LAST = 6000, 5700
@@ -607,11 +630,35 @@ class Translation(unittest.TestCase):
     def test_a_translation_that_stopped_half_way_does_not_end_the_story_there(self):
         with tempfile.TemporaryDirectory() as folder:
             sut, film = self.player(folder)
-            self.write('Some.Film.b.he.srt', .8)
+            for part in (.8, .91, .97):
+                self.write('Some.Film.b.he.srt', part)
+                now = self.see(sut, film)
+                self.assertFalse(film.partial, 'nothing more is coming')
+                self.assertTrue(now['end'])
+                self.assertAlmostEqual(film.story, self.LAST + 3, delta=5, msg=part)
+
+    def test_the_recap_of_a_part_reads_every_line_until_now(self):
+        """Eight minutes that were not reached yet are told too, in the language they came in."""
+        with tempfile.TemporaryDirectory() as folder:
+            sut, film = self.player(folder)
+            self.props['ai_subs.live_translate_active'] = '1'
+            self.write('Some.Film.b.he.srt', 1)
+            blocks = self.path.read_text(encoding='utf-8').split('\n\n')
+            blocks[300:350] = [b.rsplit('\n', 1)[0] + '\nNot reached %d' % n for n, b in enumerate(blocks[300:350])]
+            self.path.write_text('\n\n'.join(blocks), encoding='utf-8')
+            film.refresh()
+            self.assertTrue(film.partial)
+            self.assertEqual(len(sut.told_in(film)), len(blocks))
+
+    def test_a_finished_hebrew_file_is_read_as_before_whatever_else_runs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sut, film = self.player(folder)
+            self.props['ai_subs.live_translate_active'] = '1'   # another film's translation
+            self.write('Some.Film.he.srt', .8)
             now = self.see(sut, film)
-            self.assertFalse(film.partial, 'nothing more is coming')
-            self.assertTrue(now['end'])
-            self.assertAlmostEqual(film.story, self.LAST + 3, delta=5)
+            self.assertFalse(film.partial)
+            self.assertTrue(now['ready'])
+            self.assertEqual(sut.told_in(film), film.rows)
 
     def test_the_source_file_alone_opens_no_hebrew_tool(self):
         with tempfile.TemporaryDirectory() as folder:

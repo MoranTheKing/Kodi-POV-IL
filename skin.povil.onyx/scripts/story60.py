@@ -56,7 +56,7 @@ def lines(path, delay=0.0):
             continue
         said = html.unescape(' '.join(x for x in map(tidy, m[3].split('\n')) if x))
         said = ' '.join(said.split())
-        if len(said) > 2 and _letters.search(said) and (not out or said != out[-1][2]):
+        if len(said) > 2 and (_hebrew.search(said) or _letters.search(said)) and (not out or said != out[-1][2]):
             out.append((max(0.0, start), end, said[:170]))
     return sorted(out)
 
