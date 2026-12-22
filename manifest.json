@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-22T00:34:11Z",
+  "generated": "2026-12-22T11:00:53Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -47,13 +47,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.100",
+      "version": "0.5.101",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.100.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.100.zip",
-      "size": 2831330,
-      "sha256": "81fab21338f26863f6600a4c99d8673878122653837004e05b017ffa9c41d232",
-      "updated": "2026-12-20T20:25:52Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.101.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.101.zip",
+      "size": 2831468,
+      "sha256": "b7a26fb5c8d421b54d222993f05d836c9a716cac42e97551a948d885436c08d4",
+      "updated": "2026-12-22T11:00:53Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
@@ -201,13 +201,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Onyx",
-      "version": "2.4.2",
+      "version": "3.0.0",
       "type": "skin",
-      "filename": "skin.povil.onyx-2.4.2.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-2.4.2.zip",
-      "size": 5274839,
-      "sha256": "9d6f76fb38bc5e304658c82f78701b88cf408d44ab036ae81676c01b78383e24",
-      "updated": "2026-12-20T20:03:36Z"
+      "filename": "skin.povil.onyx-3.0.0.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-3.0.0.zip",
+      "size": 10511843,
+      "sha256": "c86163ea60d1a07a68fbc3dc8b195c154a7690865f7bd948e99e7f3867a4d168",
+      "updated": "2026-12-22T11:00:53Z"
     }
   }
 }
