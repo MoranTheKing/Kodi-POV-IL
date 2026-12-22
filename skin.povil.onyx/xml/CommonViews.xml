@@ -442,7 +442,7 @@
 			<width>819</width>
 			<height>84</height>
 			<!-- the skin's shared focus box (solid fill), same as every other text row; the old outline frame (focus/FrameFO.png) is kept for frames around images -->
-			<texture border="14">povil/focus_box.png</texture>
+			<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
 			<aspectratio>stretch</aspectratio>
 		</control>
 	</include>
@@ -455,7 +455,7 @@
 			<width>807</width>
 			<height>117</height>
 			<!-- the skin's shared focus box (solid fill), same as every other text row; the old outline frame (focus/FrameFO.png) is kept for frames around images -->
-			<texture border="14">povil/focus_box.png</texture>
+			<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
 			<aspectratio>stretch</aspectratio>
 		</control>
 	</include>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <fonts>
-	<!-- Onyx UI: Heebo with Noto Sans Tamil glyphs. OFL 1.1: fonts/heebo_license.txt and fonts/tamil_license.txt. -->
+	
 	<fontset id="Default" unicode="true">
 		<font>
 			<name>font12</name>
@@ -227,8 +227,8 @@
 			<filename>OnyxUI-Regular.ttf</filename>
 			<size>28</size>
 		</font>
-	</fontset>
-	<!-- Kodi's own arial.ttf: for titles in scripts Heebo does not cover (Settings > Interface > Skin > Fonts). -->
+	<font><name>lv_hero</name><filename>OnyxUI-Bold.ttf</filename><size>104</size></font><font><name>lv_h1</name><filename>OnyxUI-Bold.ttf</filename><size>76</size></font><font><name>lv_row</name><filename>OnyxUI-Bold.ttf</filename><size>36</size></font><font><name>lv_giant</name><filename>OnyxUI-Bold.ttf</filename><size>150</size></font><font><name>lv_body</name><filename>OnyxUI-Regular.ttf</filename><size>32</size></font><font><name>lv_light</name><filename>OnyxUI-Light.ttf</filename><size>64</size></font></fontset>
+	
 	<fontset id="Arial" unicode="true">
 		<font>
 			<name>font12</name>
@@ -470,5 +470,5 @@
 			<filename>arial.ttf</filename>
 			<size>27</size>
 		</font>
-	</fontset>
+	<font><name>lv_hero</name><filename>arial.ttf</filename><size>104</size></font><font><name>lv_h1</name><filename>arial.ttf</filename><size>76</size></font><font><name>lv_row</name><filename>arial.ttf</filename><size>36</size></font><font><name>lv_giant</name><filename>arial.ttf</filename><size>150</size></font><font><name>lv_body</name><filename>arial.ttf</filename><size>32</size></font><font><name>lv_light</name><filename>arial.ttf</filename><size>64</size></font></fontset>
 </fonts>

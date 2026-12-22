@@ -15,6 +15,7 @@ import re
 import sys
 import types
 import unittest
+from onyx_windows import classic
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
@@ -39,8 +40,9 @@ class TopTen(unittest.TestCase):
             self.assertIn('povil_rtl=1', body, 'the Wizard cuts a flagged home row only')
 
     def test_a_slot_screen_draws_the_ranked_row_with_its_numerals(self):
+        home = classic('Home.xml').read_text(encoding='utf-8')
         for rid in ('5011', '5021'):
-            self.assertRegex(self.home, r'<include content="POVIL_Item_ranked"><param name="id" value="%s"/>' % rid)
+            self.assertRegex(home, r'<include content="POVIL_Item_ranked"><param name="id" value="%s"/>' % rid)
         layout = re.search(r'<include name="POVIL_Item_ranked">(.*?</definition>)\s*</include>', self.includes, re.S).group(1)
         # (at rest and focused, each with a room for one digit and one for two -- Onyx 1.0.55)
         self.assertEqual(layout.count('$VAR[POVIL_RankImage]'), 4, 'at rest and focused')
@@ -71,11 +73,11 @@ class TopTen(unittest.TestCase):
                               'Integer.IsLessOrEqual(ListItem.CurrentItem,%d)' % (lo, hi), visible)
 
     def test_only_the_two_weekly_rows_get_the_ten_item_limit(self):
-        root = ET.fromstring(self.home)
+        root = ET.parse(classic('Home.xml')).getroot()
         ranked = {row.get('id'): row.find('content').get('limit')
                   for row in root.iter('control') if row.find("include[@content='POVIL_Item_ranked']") is not None}
         self.assertEqual(ranked, {'5011': '10', '5021': '10', '5091': None})
-        for content in root.iter('content'):
+        for content in list(root.iter('content')) + list(ET.fromstring(self.home).iter('content')):
             if 'POVIL_Path_' in (content.text or '') and content.get('limit') == '10':
                 self.assertIn(content.text, ('$VAR[POVIL_Path_5011]', '$VAR[POVIL_Path_5021]'))
                 self.assertEqual(content.get('browse'), 'never', 'Kodi would add its own eleventh tile')
@@ -224,7 +226,7 @@ class BoldAndDark(unittest.TestCase):
         self.assertRegex(default, r'<name>povil_tab</name>\s*<filename>OnyxUI-SemiBold.ttf</filename>')
         self.assertIn('<name>povil_row_title</name>', fonts.split('<fontset id="Arial"')[1], 'the Arial set has it too')
         titles = re.findall(r'<font>(povil_row\w*)</font><align>right</align><aligny>center</aligny>\s*'
-                            r'<textcolor>\$VAR\[POVIL_RowTitleColor_\d+\]', self.home)
+                            r'<textcolor>\$VAR\[POVIL_RowTitleColor_\d+\]', classic('Home.xml').read_text(encoding='utf-8'))
         self.assertGreater(len(titles), 30)
         self.assertEqual(set(titles), {'povil_row_title'})
 

@@ -16,7 +16,7 @@
 				<posy>664</posy>
 				<width>660</width>
 				<height>75</height>
-				<texture border="14">povil/focus_box.png</texture>
+				<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
 				<animation condition="Container(9001).Position(0)" effect="slide" start="0,0" end="0,0" time="0" easing="inout" reversible="true">Conditional</animation>
 				<animation condition="Container(9001).Position(1)" effect="slide" start="0,0" end="0,96" time="0" easing="inout" reversible="true">Conditional</animation>
 			</control>

@@ -2,7 +2,7 @@
 <window>
 	<defaultcontrol>61</defaultcontrol>
 	<controls>
-		<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="B2040710">povil/white.png</texture></control><control type="group">
+		<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="B2080707">povil/white.png</texture></control><control type="group">
 			<include>OpenClose</include>
 			<control type="image">
 				<centerleft>960</centerleft>

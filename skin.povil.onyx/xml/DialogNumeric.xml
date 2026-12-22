@@ -11,7 +11,7 @@
 		<effect type="fade" start="100" end="0" time="180"/>
 	</animation>
 	<controls>
-		<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="A9020409">povil/white.png</texture></control><control type="image"><left>610</left><top>104</top><width>700</width><height>872</height><texture>povil/studio/key17.png</texture></control><control type="image"><left>922</left><top>128</top><width>76</width><height>76</height><texture>povil/studio/mark.png</texture></control><control type="label" id="1">
+		<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="A9040404">povil/white.png</texture></control><control type="image"><left>610</left><top>104</top><width>700</width><height>872</height><texture>povil/studio/key17.png</texture></control><control type="image"><left>922</left><top>128</top><width>76</width><height>76</height><texture>povil/studio/mark.png</texture></control><control type="label" id="1">
 			<description>dialog Heading</description>
 			<posx>660</posx>
 			<posy>212</posy>
@@ -43,7 +43,7 @@
 				<onright>18</onright>
 				<onup>21</onup>
 				<ondown>14</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="18">
 				<description>8 button</description>
 				<posx>202</posx>
@@ -57,7 +57,7 @@
 				<onright>19</onright>
 				<onup>21</onup>
 				<ondown>15</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="19">
 				<description>9 button</description>
 				<posx>404</posx>
@@ -71,7 +71,7 @@
 				<onright>17</onright>
 				<onup>21</onup>
 				<ondown>16</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="14">
 				<description>4 button</description>
 				<posx>0</posx>
@@ -85,7 +85,7 @@
 				<onright>15</onright>
 				<onup>17</onup>
 				<ondown>11</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="15">
 				<description>5 button</description>
 				<posx>202</posx>
@@ -99,7 +99,7 @@
 				<onright>16</onright>
 				<onup>18</onup>
 				<ondown>12</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="16">
 				<description>6 button</description>
 				<posx>404</posx>
@@ -113,7 +113,7 @@
 				<onright>14</onright>
 				<onup>19</onup>
 				<ondown>13</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="11">
 				<description>1 button</description>
 				<posx>0</posx>
@@ -127,7 +127,7 @@
 				<onright>12</onright>
 				<onup>14</onup>
 				<ondown>20</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="12">
 				<description>2 button</description>
 				<posx>202</posx>
@@ -141,7 +141,7 @@
 				<onright>13</onright>
 				<onup>15</onup>
 				<ondown>10</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="13">
 				<description>3 button</description>
 				<posx>404</posx>
@@ -155,7 +155,7 @@
 				<onright>11</onright>
 				<onup>16</onup>
 				<ondown>22</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="20">
 				<description>prev button</description>
 				<posx>0</posx>
@@ -169,7 +169,7 @@
 				<onright>10</onright>
 				<onup>11</onup>
 				<ondown>21</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF171D2A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF1F1D1D" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="10">
 				<description>0 button</description>
 				<posx>202</posx>
@@ -183,7 +183,7 @@
 				<onright>22</onright>
 				<onup>12</onup>
 				<ondown>21</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF242937" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2D292A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="22">
 				<description>next button</description>
 				<posx>404</posx>
@@ -197,7 +197,7 @@
 				<onright>20</onright>
 				<onup>13</onup>
 				<ondown>21</ondown>
-			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF171D2A" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF1F1D1D" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 		</control>
 		<control type="button" id="23">
 			<description>Backspace button</description>
@@ -214,7 +214,7 @@
 			<onright>21</onright>
 			<onup>10</onup>
 			<ondown>18</ondown>
-			<texturenofocus colordiffuse="FF202633" border="23">povil/pill48.png</texturenofocus>
+			<texturenofocus colordiffuse="FF292626" border="23">povil/pill48.png</texturenofocus>
 		<aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><shadowcolor>00000000</shadowcolor></control>
 		<control type="button" id="21">
 			<description>Done button</description>

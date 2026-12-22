@@ -69,6 +69,35 @@ class ChildProfilesTests(unittest.TestCase):
                 self.assertNotIn('idanplus',first.decode())
                 self.assertEqual(set(f.text for f in child.iter('font')),{'actualfont'})
 
+    def test_a_skin_that_draws_this_room_itself_keeps_it_and_a_broken_one_gets_ours(self):
+        # Onyx 3.0 (its Home names the file). The Wizard writes this room again at every start.
+        skin = ROOT/'skin.povil.onyx'
+        good = (skin/'resources/ChildHome.xml').read_text('utf-8')
+        home = (skin/'xml/Home.xml').read_text('utf-8')
+        cases = {'its own': (home, good), 'no file': (home, None), 'broken': (home, good[:400]),
+                 'another control': (home, good.replace('id="9880"', 'id="1"')),
+                 'no first button': (home, good.replace('id="9500"', 'id="1"')),
+                 'the look before': ((skin/'looks/classic/xml/Home.xml').read_text('utf-8'), good)}
+        with tempfile.TemporaryDirectory() as raw:
+            for name, (window, room) in cases.items():
+                with self.subTest(name):
+                    folder = Path(raw)/name
+                    (folder/'xml').mkdir(parents=True); (folder/'resources').mkdir()
+                    path = folder/'xml/Home.xml'
+                    path.write_text(window, encoding='utf-8')
+                    if room is not None:
+                        (folder/'resources/ChildHome.xml').write_text(room, encoding='utf-8')
+                    self.child.install_home(str(path))
+                    first = path.read_bytes()
+                    self.assertFalse(self.child.install_home(str(path)), 'the second start changes nothing')
+                    self.assertEqual(first, path.read_bytes())
+                    rooms = [c for c in ET.fromstring(first).iter('control') if c.get('id') == '9880']
+                    self.assertEqual(len(rooms), 1)
+                    self.assertEqual(rooms[0].findtext('visible'), 'Skin.HasSetting(POVILChild)')
+                    self.assertEqual('povil/living/' in ET.tostring(rooms[0], 'unicode'), name == 'its own')
+                    ways = sorted(r.text for r in rooms[0].iter('onclick'))
+                    self.assertEqual(ways, sorted(r.text for r in ET.fromstring(good).iter('onclick')), 'the same doors in both')
+
     def test_flags_cover_all_skins_without_overwriting_preferences(self):
         with tempfile.TemporaryDirectory() as raw:
             path = Path(raw)/'addon_data/skin.estuary/settings.xml';path.parent.mkdir(parents=True)

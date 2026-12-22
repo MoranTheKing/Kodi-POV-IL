@@ -2,7 +2,7 @@
 <window>
 	<defaultcontrol always="true">2</defaultcontrol>
 	<controls>
-		<include>FullBackground</include>
+		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
 		<control type="group" description="Content">
 			<include>OpenClose</include>
 			<!--<include>SystemClock</include>-->
@@ -16,7 +16,7 @@
 				<width>720</width>
 				<height>1080</height>
 				<aspectratio>stretch</aspectratio>
-				<texture>img/Sidebar.png</texture>
+				<texture colordiffuse="70100E0D">img/Sidebar.png</texture>
 			</control>
 			<control type="togglebutton" id="4" description="Enable Login Screen">
 				<posx>45</posx>
@@ -95,7 +95,7 @@
 							<posy>0</posy>
 							<width>802</width>
 							<height>81</height>
-							<texture border="14">povil/focus_box.png</texture>
+							<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
 							<aspectratio>stretch</aspectratio>
 						</control>
 						<control type="label" description="Main Label">

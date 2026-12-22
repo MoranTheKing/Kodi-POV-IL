@@ -8,7 +8,7 @@
 		<top>0</top>
 	</coordinates>
 	<controls>
-		<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="A9020409">povil/white.png</texture></control><control type="image"><left>352</left><top>240</top><width>1216</width><height>600</height><texture>povil/studio/ask17.png</texture></control><control type="image"><left>922</left><top>264</top><width>76</width><height>76</height><texture>povil/studio/mark.png</texture></control><control type="label" id="1">
+		<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="A9040404">povil/white.png</texture></control><control type="image"><left>352</left><top>240</top><width>1216</width><height>600</height><texture>povil/studio/ask17.png</texture></control><control type="image"><left>922</left><top>264</top><width>76</width><height>76</height><texture>povil/studio/mark.png</texture></control><control type="label" id="1">
 			<left>-2200</left>
 			<top>0</top>
 			<width>920</width>
@@ -49,19 +49,19 @@
 				<height>84</height>
 				<font>povil_hero_meta_bold</font>
 				<align>center</align>
-			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF232834" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2C2829" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="10">
 				<width>356</width>
 				<height>84</height>
 				<font>povil_hero_meta_bold</font>
 				<align>center</align>
-			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF232834" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2C2829" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="11">
 				<width>356</width>
 				<height>84</height>
 				<font>povil_hero_meta_bold</font>
 				<align>center</align>
-			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF232834" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2C2829" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 		<itemgap>18</itemgap></control>
 
 

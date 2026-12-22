@@ -10,6 +10,7 @@ import sys
 import types
 import unittest
 import xml.etree.ElementTree as ET
+from onyx_windows import classic
 from pathlib import Path
 from unittest import mock
 from urllib.parse import parse_qsl, unquote
@@ -141,7 +142,7 @@ class HubTests(unittest.TestCase):
         self.assertEqual(unquote(new).count('$INFO['), 2)
 
     def test_the_first_row_ranks_its_titles_with_a_numeral_beside_each_poster(self):
-        row = self.controls['5091']
+        row = ET.parse(classic('Home.xml')).getroot().find(".//control[@id='5091']")
         include = row.find('include')
         self.assertEqual(include.get('content'), 'POVIL_Item_ranked')
         layout = next(i for i in self.includes.findall('include') if i.get('name') == 'POVIL_Item_ranked')

@@ -11,6 +11,7 @@ import re
 import sys
 import types
 import unittest
+from onyx_windows import classic
 from pathlib import Path
 from unittest import mock
 
@@ -399,7 +400,7 @@ class HomeOrderTests(unittest.TestCase):
 
     def test_slots_are_one_height_ask_nothing_again_on_a_playback_and_draw_the_kind_they_show(self):
         H = gen_home()
-        home = (SKIN / 'xml/Home.xml').read_text(encoding='utf-8')
+        home = classic('Home.xml').read_text(encoding='utf-8')
         ti = [t['id'] for t in H.TABS].index('movies')
         tab = H.TABS[ti]
         self.assertEqual(H.slot_block(tab), 402, 'the tallest row\'s height (posters)')

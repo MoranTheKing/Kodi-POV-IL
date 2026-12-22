@@ -3,7 +3,7 @@
 	<onload condition="!Skin.HasSetting(LowPowerMode) + false">RunScript(special://skin/scripts/setit.py,action=setkodisetting,setting=lookandfeel.enablerssfeeds,value=true)</onload>
 	<defaultcontrol always="true">95</defaultcontrol>
 	<controls>
-		<include>FullBackground</include>
+		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
 		<include>Header</include>
 		<control type="image" description="Sidebar">
 			<left>0</left>
@@ -11,7 +11,7 @@
 			<width>471</width>
 			<height>1080</height>
 			<aspectratio>stretch</aspectratio>
-			<texture>img/Sidebar.png</texture>
+			<texture colordiffuse="70100E0D">img/Sidebar.png</texture>
 		</control>
 		<control type="group" description="Left panel">
 			<left>0</left>

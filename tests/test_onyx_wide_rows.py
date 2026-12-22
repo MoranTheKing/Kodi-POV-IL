@@ -14,6 +14,7 @@ screen's first chip's id, and Kodi links a grouplist's children by id. QA Kodi: 
 import re
 import sys
 import unittest
+from onyx_windows import classic
 from collections import Counter
 from pathlib import Path
 
@@ -80,7 +81,7 @@ class WideRows(unittest.TestCase):
         self.assertIn('<left>-174</left>', peek.split('</control>')[0])
 
     def test_every_wide_row_of_the_home_from_the_edge(self):
-        H, text = self.H, xml('Home.xml')
+        H, text = self.H, classic('Home.xml').read_text(encoding='utf-8')
         seen = 0
         for ti, tab in enumerate(H.TABS):
             if H.slot_tab(tab):

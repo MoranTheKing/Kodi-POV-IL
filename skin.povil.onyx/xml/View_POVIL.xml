@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<variable name="POVIL_V_Header">
 		<value condition="Container.Content(episodes) + !String.IsEmpty(ListItem.TVShowTitle)">בחירת פרק</value>
@@ -139,14 +139,14 @@
 					<control type="image"><left>0</left><top>1</top><width>60</width><height>30</height><texture>povil/ratings/trakt.png</texture><aspectratio>keep</aspectratio></control>
 					<control type="label"><left>68</left><top>0</top><width>58</width><height>32</height><font>povil_meta_bold</font><textcolor>povil_white</textcolor><align>left</align><aligny>center</aligny><label>$INFO[Window(home).Property(povil.rt.trakt)]</label></control>
 				</control>
-				<control type="group" description="meta"><width>82</width><height>32</height>
+				<control type="group" description="meta"><width>90</width><height>32</height>
 					<visible>String.IsEqual(Control.GetLabel(9807),Window(home).Property(povil.rt.for)) + !String.IsEmpty(Window(home).Property(povil.rt.meta))</visible>
 					<animation effect="fade" start="0" end="100" time="220">Visible</animation>
 					<control type="image"><left>0</left><top>1</top><width>30</width><height>30</height><texture>povil/ratings/meta.png</texture><aspectratio>keep</aspectratio></control>
-					<control type="image"><left>38</left><top>1</top><width>44</width><height>30</height><texture colordiffuse="FF66CC33">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),good)</visible></control>
-					<control type="image"><left>38</left><top>1</top><width>44</width><height>30</height><texture colordiffuse="FFFFCC33">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),mixed)</visible></control>
-					<control type="image"><left>38</left><top>1</top><width>44</width><height>30</height><texture colordiffuse="FFFF5544">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),bad)</visible></control>
-					<control type="label"><left>38</left><top>0</top><width>44</width><height>32</height><font>povil_meta_bold</font><textcolor>povil_ink</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window(home).Property(povil.rt.meta)]</label></control>
+					<control type="image"><left>38</left><top>1</top><width>52</width><height>30</height><texture colordiffuse="FF66CC33">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),good)</visible></control>
+					<control type="image"><left>38</left><top>1</top><width>52</width><height>30</height><texture colordiffuse="FFFFCC33">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),mixed)</visible></control>
+					<control type="image"><left>38</left><top>1</top><width>52</width><height>30</height><texture colordiffuse="FFFF5544">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),bad)</visible></control>
+					<control type="label"><left>38</left><top>0</top><width>52</width><height>32</height><font>povil_meta_bold</font><textcolor>povil_ink</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window(home).Property(povil.rt.meta)]</label></control>
 				</control>
 				<control type="group" description="popcorn"><width>104</width><height>32</height>
 					<visible>String.IsEqual(Control.GetLabel(9807),Window(home).Property(povil.rt.for)) + !String.IsEmpty(Window(home).Property(povil.rt.popcorn))</visible>
@@ -175,8 +175,8 @@
 			<animation effect="slide" end="0,-12" time="0" condition="Container.Content(seasons)">Conditional</animation></control>
 			<control type="label" id="9808"><left>-2000</left><top>0</top><width>10</width><height>10</height><label>$VAR[POVIL_V_RatingsTmdb]</label></control>
 			<control type="textbox"><left>970</left><top>440</top><width>860</width><height>152</height><font>povil_plot</font><textcolor>povil_dim</textcolor><align>right</align><label>$VAR[POVIL_V_Plot]</label><animation effect="slide" end="0,-38" time="140" tween="cubic" easing="out" condition="String.IsEmpty(Control.GetLabel(9807))">Conditional</animation><visible>!Container.Content(seasons)</visible></control>
-			<control type="list" id="51">
-				<left>10</left><top>640</top><width>1850</width><height>380</height>
+			<control type="image"><left>0</left><top>740</top><width>1920</width><height>420</height><texture colordiffuse="$VAR[StudioInk]">povil/living/floor.png</texture><visible>![Player.HasVideo + !String.IsEmpty(Window(home).Property(povil.tr.on))] + [!Skin.HasSetting(Onyx2LowMotion) + String.IsEmpty(Window(home).Property(studio.eco))]</visible></control><control type="list" id="51">
+				<left>10</left><top>640</top><width>1910</width><height>440</height>
 				<viewtype label="תצוגת יוקרה">wrap</viewtype>
 				<orientation>horizontal</orientation><preloaditems>2</preloaditems>
 				<scrolltime tween="cubic" easing="out">260</scrolltime>
@@ -309,14 +309,14 @@
 					<control type="image"><left>0</left><top>1</top><width>60</width><height>30</height><texture>povil/ratings/trakt.png</texture><aspectratio>keep</aspectratio></control>
 					<control type="label"><left>68</left><top>0</top><width>58</width><height>32</height><font>povil_meta_bold</font><textcolor>povil_white</textcolor><align>left</align><aligny>center</aligny><label>$INFO[Window(home).Property(povil.rt.trakt)]</label></control>
 				</control>
-				<control type="group" description="meta"><width>82</width><height>32</height>
+				<control type="group" description="meta"><width>90</width><height>32</height>
 					<visible>String.IsEqual(Control.GetLabel(9807),Window(home).Property(povil.rt.for)) + !String.IsEmpty(Window(home).Property(povil.rt.meta))</visible>
 					<animation effect="fade" start="0" end="100" time="220">Visible</animation>
 					<control type="image"><left>0</left><top>1</top><width>30</width><height>30</height><texture>povil/ratings/meta.png</texture><aspectratio>keep</aspectratio></control>
-					<control type="image"><left>38</left><top>1</top><width>44</width><height>30</height><texture colordiffuse="FF66CC33">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),good)</visible></control>
-					<control type="image"><left>38</left><top>1</top><width>44</width><height>30</height><texture colordiffuse="FFFFCC33">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),mixed)</visible></control>
-					<control type="image"><left>38</left><top>1</top><width>44</width><height>30</height><texture colordiffuse="FFFF5544">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),bad)</visible></control>
-					<control type="label"><left>38</left><top>0</top><width>44</width><height>32</height><font>povil_meta_bold</font><textcolor>povil_ink</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window(home).Property(povil.rt.meta)]</label></control>
+					<control type="image"><left>38</left><top>1</top><width>52</width><height>30</height><texture colordiffuse="FF66CC33">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),good)</visible></control>
+					<control type="image"><left>38</left><top>1</top><width>52</width><height>30</height><texture colordiffuse="FFFFCC33">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),mixed)</visible></control>
+					<control type="image"><left>38</left><top>1</top><width>52</width><height>30</height><texture colordiffuse="FFFF5544">povil/ratings/square.png</texture><visible>String.IsEqual(Window(home).Property(povil.rt.meta_tone),bad)</visible></control>
+					<control type="label"><left>38</left><top>0</top><width>52</width><height>32</height><font>povil_meta_bold</font><textcolor>povil_ink</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window(home).Property(povil.rt.meta)]</label></control>
 				</control>
 				<control type="group" description="popcorn"><width>104</width><height>32</height>
 					<visible>String.IsEqual(Control.GetLabel(9807),Window(home).Property(povil.rt.for)) + !String.IsEmpty(Window(home).Property(povil.rt.popcorn))</visible>
@@ -345,8 +345,8 @@
 			<animation effect="slide" end="0,-12" time="0" condition="Container.Content(episodes)">Conditional</animation></control>
 			<control type="label" id="9808"><left>-2000</left><top>0</top><width>10</width><height>10</height><label>$VAR[POVIL_V_RatingsTmdb]</label></control>
 			<control type="textbox"><left>970</left><top>440</top><width>860</width><height>152</height><font>povil_plot</font><textcolor>povil_dim</textcolor><align>right</align><label>$VAR[POVIL_V_Plot]</label><animation effect="slide" end="0,-38" time="140" tween="cubic" easing="out" condition="String.IsEmpty(Control.GetLabel(9807))">Conditional</animation><visible>!Container.Content(episodes)</visible></control>
-			<control type="list" id="55">
-				<left>32</left><top>640</top><width>1852</width><height>380</height>
+			<control type="image"><left>0</left><top>740</top><width>1920</width><height>420</height><texture colordiffuse="$VAR[StudioInk]">povil/living/floor.png</texture><visible>![Player.HasVideo + !String.IsEmpty(Window(home).Property(povil.tr.on))] + [!Skin.HasSetting(Onyx2LowMotion) + String.IsEmpty(Window(home).Property(studio.eco))]</visible></control><control type="list" id="55">
+				<left>32</left><top>640</top><width>1852</width><height>440</height>
 				<viewtype label="תצוגת פרקים">wrap</viewtype>
 				<orientation>horizontal</orientation><preloaditems>2</preloaditems>
 				<scrolltime tween="cubic" easing="out">260</scrolltime>

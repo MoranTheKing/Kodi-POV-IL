@@ -2,7 +2,7 @@
 views, the info screen and the player (tools/skin_onyx/ratings_row.py; the Wizard's ratings.py answers)."""
 import re
 import unittest
-from onyx_windows import window, window_text
+from onyx_windows import classic, window, window_text
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -31,7 +31,8 @@ class RowTests(unittest.TestCase):
                 # ... and their average first of all, so it stands last: after the sites it is the average of
                 self.assertEqual(units, ['average'] + SITES[::-1], name)
                 self.assertEqual(row.findtext('visible'), '!String.IsEmpty(Control.GetLabel(%d))' % key)
-                self.assertEqual(row.findtext('align'), 'right')
+                # (the new home stands in the middle of the screen, so its row does too)
+                self.assertEqual(row.findtext('align'), 'center' if name == 'Home.xml' else 'right')
 
     def test_a_site_shows_only_beside_the_title_it_was_answered_for(self):
         for name, (key, prefix) in WINDOWS.items():
@@ -121,8 +122,9 @@ class LayoutTests(unittest.TestCase):
     def test_the_row_sits_between_the_details_and_the_plot(self):
         for name, plot_label in (('Home.xml', '$VAR[POVIL_HeroPlot]'), ('View_POVIL.xml', '$VAR[POVIL_V_Plot]'),
                                  ('DialogVideoInfo.xml', '$INFO[ListItem.Plot]'), ('VideoFullScreen.xml', '$INFO[VideoPlayer.Plot]')):
-            root = window(XML / name)
-            row = rows(name)[0]
+            # (the new home's hero nests them; test_onyx_living.py measures it on the screen)
+            root = window(classic(name) if name == 'Home.xml' else XML / name)
+            row = next(c for c in root.iter('control') if c.get('type') == 'grouplist' and c.get('description') == 'ratings')
             # (not the plot card: it is at the top of a trailer that has the screen to itself, the row gone -- Onyx 1.0.34)
             plots = [c for c in root.iter('control') if c.get('type') == 'textbox' and c.findtext('label') == plot_label
                      and c.get('description') != 'plot card text']
@@ -131,7 +133,7 @@ class LayoutTests(unittest.TestCase):
                 self.assertGreaterEqual(self.top(plot), self.top(row) + int(row.findtext('height')), name)
 
     def test_a_title_with_no_row_keeps_the_layout_it_always_had(self):
-        home = (XML / 'Home.xml').read_text('utf-8')
+        home = classic('Home.xml').read_text('utf-8')
         # the hero starts 34 higher for the row, and slides back down by the same when there is none
         self.assertIn('<animation effect="slide" end="0,34" time="140" tween="cubic" easing="out" '
                       'condition="String.IsEmpty(Control.GetLabel(9807))">Conditional</animation>', home)

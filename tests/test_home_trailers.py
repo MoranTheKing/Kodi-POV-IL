@@ -976,7 +976,8 @@ class SkinTests(unittest.TestCase):
             if shade.get('description') == 'Onyx reading shade':
                 # The contrast layer is inside the faded group and already hidden on the first video frame.
                 self.assertIn(shade, list(over.iter('control')))
-                self.assertEqual(shade.findtext('visible'), '!Player.HasVideo + !Skin.HasSetting(POVILChild)')
+                # (the new home's own tabs carry their own shade: this one is for the other screens)
+                self.assertTrue(shade.findtext('visible').startswith('!Player.HasVideo + !Skin.HasSetting(POVILChild)'))
             else:
                 self.assertEqual(shade.find('animation').get('condition'), alone, shade.get('description'))
         timers = {t.findtext('name'): t for t in ET.parse(XML / 'Timers.xml').getroot().findall('timer')}

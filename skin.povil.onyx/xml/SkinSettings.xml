@@ -1,68 +1,46 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
-	<!-- POVIL right to left -->
+	
 	<defaultcontrol always="true">3000</defaultcontrol>
-	<!-- changelog.txt is read once per session (on demand) for the Changelog page -->
+	
 	<onload condition="String.IsEmpty(Window(Home).Property(onyx.changelog))">RunScript(special://skin/scripts/onyx_tools.py,changelog)</onload>
 	<controls>
-		<include>FullBackground</include>
-		<include>Header</include>
-		<control type="image" description="Sidebar">
-			<left>1449</left>
-			<top>0</top>
-			<width>471</width>
-			<height>1080</height>
-			<aspectratio>stretch</aspectratio>
-			<texture flipx="true">img/Sidebar.png</texture>
-		</control>
-		<control type="list" id="3000" description="Left panel - categories">
-			<posx>1490</posx>
-			<posy>165</posy>
-			<width>420</width>
-			<height>900</height>
-			<itemgap>9</itemgap>
-			<!-- Changelog page: the scrollbar (3201) takes focus and scrolls the text, like the skin's text viewer does -->
+		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
+		<control type="group"><include>OpenClose</include><control type="label" description="Title"><left>530</left><top>2</top><width>1300</width><height>72</height><font>povil_clock</font><textcolor>povil_white</textcolor><align>right</align><aligny>center</aligny><label>$LOCALIZE[10004] · העיצוב$INFO[Container(3000).ListItem.Label, · ]</label></control><control type="image"><left>90</left><top>92</top><width>1740</width><height>2</height><texture colordiffuse="1FFFFFFF">povil/white.png</texture></control></control><control type="list" id="3000" description="Left panel - categories">
+			<posx>1440</posx>
+			<posy>140</posy>
+			<width>390</width>
+			<height>800</height>
+			<itemgap>0</itemgap>
+			
 			<onleft condition="Container(3000).HasFocus(3110)">3951</onleft>
 			<onleft condition="!Container(3000).HasFocus(3110)">3001</onleft>
 			<onup>3000</onup>
 			<ondown>3000</ondown>
 			<orientation>vertical</orientation>
-			<itemlayout width="415" height="80">
-				<control type="image">
-					<width>390</width>
-					<height>70</height>
-					<texture border="4">img/SettingsButtonNF.png</texture>
-					<aspectratio>stretch</aspectratio>
-				</control>
+			<itemlayout width="390" height="80">
 				<control type="label">
-					<selectedcolor>$VAR[HighlightColor]</selectedcolor>
+					<selectedcolor>povil_gold</selectedcolor>
 					<width>390</width>
-					<height>70</height>
-					<textoffsetx>20</textoffsetx>
+					<height>72</height>
+					<textoffsetx>28</textoffsetx>
 					<align>right</align>
 					<aligny>center</aligny>
-					<font>size23</font>
+					<font>povil_row</font>
 					<info>ListItem.Label</info>
-				</control>
+				<textcolor>povil_dim</textcolor><shadowcolor>00000000</shadowcolor></control>
 			</itemlayout>
-			<focusedlayout width="415" height="80">
-				<control type="image">
+			<focusedlayout width="390" height="80">
+				<control type="image"><left>0</left><top>0</top><width>390</width><height>72</height><texture border="30" colordiffuse="26FFFFFF">povil/rounded_fill.png</texture><visible>!Control.HasFocus(3000)</visible></control><control type="image"><left>0</left><top>0</top><width>390</width><height>72</height><texture border="30">povil/settings/row_focus.png</texture><visible>Control.HasFocus(3000)</visible></control><control type="label">
 					<width>390</width>
-					<height>70</height>
-					<texture border="4">img/SettingsButtonFO.png</texture>
-					<animation effect="fade" start="100" end="70" time="10" condition="!Control.HasFocus(3000)">Conditional</animation>
-					<aspectratio>stretch</aspectratio>
-				</control>
-				<control type="label">
-					<width>390</width>
-					<height>70</height>
-					<textoffsetx>20</textoffsetx>
+					<height>72</height>
+					<textoffsetx>28</textoffsetx>
 					<align>right</align>
 					<aligny>center</aligny>
-					<font>size23</font>
-					<textcolor>$VAR[FocusTextColor]</textcolor>
+					<font>povil_row</font>
+					<textcolor>povil_white</textcolor>
 					<info>ListItem.Label</info>
-				</control>
+				<shadowcolor>00000000</shadowcolor></control>
 			</focusedlayout>
 			<content>
 				<item id="3101" description="General">
@@ -110,27 +88,27 @@
 			</content>
 		</control>
 		<control type="group" id="3001" description="Right panel">
-			<posx>100</posx>
-			<posy>165</posy>
-			<width>1380</width>
-			<height>768</height>
+			<posx>90</posx>
+			<posy>140</posy>
+			<width>1290</width>
+			<height>792</height>
 			<control type="textbox" id="3950" description="Changelog"><align>right</align>
 				<visible>Container(3000).HasFocus(3110)</visible>
 				<left>0</left>
 				<top>0</top>
-				<width>1280</width>
-				<height>768</height>
-				<font>size20</font>
-				<textcolor>White2</textcolor>
+				<width>1290</width>
+				<height>792</height>
+				<font>povil_plot</font>
+				<textcolor>E6FFFFFF</textcolor>
 				<pagecontrol>3951</pagecontrol>
-				<!-- changelog scrolls faster than the skin-wide default (8s delay / 4.3s step); still honours the Auto scroll off setting -->
+				
 				<autoscroll delay="3000" time="1500" repeat="5000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
 				<label>$INFO[Window(Home).Property(onyx.changelog)]</label>
 			</control>
 			<control type="grouplist" id="3010" description="General">
 				<visible>Container(3000).HasFocus(3101)</visible>
-				<width>1280</width>
-				<height>769</height>
+				<width>1290</width>
+				<height>792</height>
 				<onup>noop</onup>
 				<ondown>noop</ondown>
 				<onright>3000</onright>
@@ -154,94 +132,94 @@
 					<label>$LOCALIZE[31996]</label>
 					<onclick>Skin.ToggleSetting(TintFrame)</onclick>
 					<selected>Skin.HasSetting(TintFrame)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3977" description="Onyx2LowMotion">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>הפחתת תנועה ואפקטים</label>
 					<onclick>Skin.ToggleSetting(Onyx2LowMotion)</onclick>
 					<selected>Skin.HasSetting(Onyx2LowMotion)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				<onclick>ReloadSkin()</onclick></control>
-				<control type="radiobutton" id="3982" description="StudioForceFull">
+				<control type="radiobutton" id="3995" description="LivingNoGallery"><include>POVIL_SkinSettingsButton</include><label>הגלריה: תמונות ושעון כשהמסך נח</label><onclick>Skin.ToggleSetting(LivingNoGallery)</onclick><selected>!Skin.HasSetting(LivingNoGallery)</selected><radioposx>28</radioposx></control><control type="radiobutton" id="3982" description="StudioForceFull">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>ביטול החיסכון האוטומטי לפי עומס המכשיר</label>
 					<onclick>Skin.ToggleSetting(StudioForceFull)</onclick>
 					<selected>Skin.HasSetting(StudioForceFull)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				<onclick>ReloadSkin()</onclick></control>
 				<control type="radiobutton" id="3983" description="StudioNoTint">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>צבע זהב קבוע במקום צבעי הכרזה</label>
 					<onclick>Skin.ToggleSetting(StudioNoTint)</onclick>
 					<selected>Skin.HasSetting(StudioNoTint)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				<onclick>ReloadSkin()</onclick></control>
 				<control type="radiobutton" id="3984" description="StudioNoCinema">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>מעבר רגיל לקדימון בלי עמעום מקדים</label>
 					<onclick>Skin.ToggleSetting(StudioNoCinema)</onclick>
 					<selected>Skin.HasSetting(StudioNoCinema)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				<onclick>ReloadSkin()</onclick></control>
 				<control type="radiobutton" id="3985" description="StudioPrivacy">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>הסתרת פרטי פרקים שטרם נצפו</label>
 					<onclick>Skin.ToggleSetting(StudioPrivacy)</onclick>
 					<selected>Skin.HasSetting(StudioPrivacy)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				<onclick>ReloadSkin()</onclick></control>
 				<control type="radiobutton" id="3986" description="StudioPreview">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>כרזות מהביקור האחרון בזמן טעינת השורות</label>
 					<onclick>Skin.ToggleSetting(StudioPreview)</onclick>
 					<selected>Skin.HasSetting(StudioPreview)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				<onclick>RunScript(special://skin/scripts/onyx21.py,clearpreview)</onclick></control>
 				<control type="radiobutton" id="3988" description="StudioResumeFirst">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>פתיחה ישירה בהמשך צפייה</label>
 					<onclick>Skin.ToggleSetting(StudioResumeFirst)</onclick>
 					<selected>Skin.HasSetting(StudioResumeFirst)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				<visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + !Skin.HasSetting(POVILHideTab_continue)</visible></control>
 				<control type="radiobutton" id="3991" description="StudioEarlyRows">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>להכין את השורות הבאות אחרי טעינת הדירוגים</label>
 					<onclick>Skin.ToggleSetting(StudioEarlyRows)</onclick>
 					<selected>Skin.HasSetting(StudioEarlyRows)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				<visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + !Skin.HasSetting(POVILOrdered_movies)</visible></control>
 				<control type="button" id="3989" description="Clear personal pins"><include>POVIL_SkinSettingsButton</include><label>הסרת כל ההצמדות מהמשך צפייה בפרופיל הזה</label><onclick>RunScript(special://skin/scripts/onyx21.py,unpinall)</onclick><visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</visible></control><control type="button" id="3987" description="StudioRecapsClear"><include>POVIL_SkinSettingsButton</include><label>מחיקת כל תזכורות הפרקים בפרופיל הזה</label><onclick>RunScript(special://skin/scripts/onyx21.py,forget)</onclick><visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</visible></control><control type="radiobutton" id="3981" description="OnyxShowNames">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>הצגת שמות מתחת לכרזות</label>
 					<onclick>Skin.ToggleSetting(OnyxShowNames)</onclick>
 					<selected>Skin.HasSetting(OnyxShowNames)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				<onclick>ReloadSkin()</onclick></control>
 				<control type="radiobutton" id="3100" description="_AutoScrollOff">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31107]</label>
 					<onclick>Skin.ToggleSetting(_AutoScrollOff)</onclick>
 					<selected>Skin.HasSetting(_AutoScrollOff)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3101" description="Scrollbars">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31109]</label>
 					<onclick>Skin.ToggleSetting(_ScrollbarsOff)</onclick>
 					<selected>Skin.HasSetting(_ScrollbarsOff)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3102" description="Hide fanart">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31121]</label>
 					<onclick>Skin.ToggleSetting(HideFanart)</onclick>
 					<selected>Skin.HasSetting(HideFanart)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3103" description="Fanart visibility">
-					<!--<visible>!Skin.HasSetting(HideFanart)</visible>-->
+					
 					<include>POVIL_SkinSettingsValue</include>
 					<label>$INFO[Skin.String(FanartVisibility)]</label>
 					<label2>$LOCALIZE[31123]</label2>
@@ -251,7 +229,7 @@
 					<label>$INFO[Skin.String(WeatherFanart.name)]</label>
 					<label2>$LOCALIZE[31137]</label2>
 					<include>POVIL_SkinSettingsValue</include>
-					<!-- Weather fanart is optional: its two add-ons are installed here, on demand, instead of being hard dependencies. -->
+					
 					<onclick condition="!System.HasAddon(script.image.resource.select)">InstallAddon(script.image.resource.select)</onclick>
 					<onclick condition="System.HasAddon(script.image.resource.select) + !System.AddonIsEnabled(script.image.resource.select)">EnableAddon(script.image.resource.select)</onclick>
 					<onclick condition="System.AddonIsEnabled(script.image.resource.select) + !System.HasAddon(resource.images.weatherfanart.single)">InstallAddon(resource.images.weatherfanart.single)</onclick>
@@ -263,14 +241,14 @@
 					<onclick>Skin.ToggleSetting(ShowWeather)</onclick>
 					<onclick condition="Skin.HasSetting(ShowWeather) + String.IsEmpty(Weather.Plugin)">Notification(Onyx,No weather service is set in Kodi. Choose one in Settings &gt; Services &gt; Weather.,6000)</onclick>
 					<selected>Skin.HasSetting(ShowWeather)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3106" description="Show Clock">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31111]</label>
 					<onclick>Skin.ToggleSetting(ShowClock)</onclick>
 					<selected>Skin.HasSetting(ShowClock)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3107" description="Quit button function">
 					<include>POVIL_SkinSettingsValue</include>
@@ -289,21 +267,21 @@
 					<onclick>Skin.SetBool(POVILParentDirChosen)</onclick>
 					<onclick>RunScript(special://skin/scripts/onyx_tools.py,parentdir)</onclick>
 					<selected>System.GetBool(filelists.showparentdiritems)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3113" description="Show clear logos">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31967]</label>
 					<onclick>Skin.ToggleSetting(ClearLogoOff)</onclick>
 					<selected>!Skin.HasSetting(ClearLogoOff)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3112" description="Focus first unwatched episode">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31965]</label>
 					<onclick>Skin.ToggleSetting(FocusFirstUnwatched)</onclick>
 					<selected>Skin.HasSetting(FocusFirstUnwatched)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3120" description="Reset section">
 					<include>POVIL_SkinSettingsButton</include>
@@ -331,11 +309,11 @@
 					<onclick>Skin.Reset(FocusFirstUnwatched)</onclick>
 					<onclick>Skin.Reset(ClearLogoOff)</onclick>
 				</control>
-			</control>
+			<itemgap>8</itemgap></control>
 			<control type="grouplist" id="3080" description="Views">
 				<visible>Container(3000).HasFocus(3108)</visible>
-				<width>1280</width>
-				<height>768</height>
+				<width>1290</width>
+				<height>792</height>
 				<onup>noop</onup>
 				<ondown>noop</ondown>
 				<onright>3000</onright>
@@ -347,7 +325,7 @@
 					<label>$LOCALIZE[24021] [LOWERCASE]$LOCALIZE[24140][/LOWERCASE]: $LOCALIZE[539]</label>
 					<onclick>Skin.ToggleSetting(Disable55)</onclick>
 					<selected>Skin.HasSetting(Disable55)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3801" description="Panel">
 					<enable>!Skin.HasSetting(LowPowerMode)</enable>
@@ -355,7 +333,7 @@
 					<label>$LOCALIZE[24021] [LOWERCASE]$LOCALIZE[24140][/LOWERCASE]: $LOCALIZE[31178]</label>
 					<onclick>Skin.ToggleSetting(Disable502)</onclick>
 					<selected>Skin.HasSetting(Disable502)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3802" description="Icons">
 					<enable>!Skin.HasSetting(LowPowerMode)</enable>
@@ -363,7 +341,7 @@
 					<label>$LOCALIZE[24021] [LOWERCASE]$LOCALIZE[24140][/LOWERCASE]: $LOCALIZE[14302]</label>
 					<onclick>Skin.ToggleSetting(Disable53)</onclick>
 					<selected>Skin.HasSetting(Disable53)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3803" description="Big icons">
 					<enable>!Skin.HasSetting(LowPowerMode)</enable>
@@ -371,21 +349,21 @@
 					<label>$LOCALIZE[24021] [LOWERCASE]$LOCALIZE[24140][/LOWERCASE]: $LOCALIZE[538]</label>
 					<onclick>Skin.ToggleSetting(Disable501)</onclick>
 					<selected>Skin.HasSetting(Disable501)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3804" description="Fanart 1">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[24021] [LOWERCASE]$LOCALIZE[24140][/LOWERCASE]: $LOCALIZE[20445] $LOCALIZE[12311]</label>
 					<onclick>Skin.ToggleSetting(Disable57)</onclick>
 					<selected>Skin.HasSetting(Disable57)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3805" description="Fanart 2">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[24021] [LOWERCASE]$LOCALIZE[24140][/LOWERCASE]: $LOCALIZE[20445] $LOCALIZE[12312]</label>
 					<onclick>Skin.ToggleSetting(Disable59)</onclick>
 					<selected>Skin.HasSetting(Disable59)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3806" description="Fanart 3">
 					<enable>!Skin.HasSetting(LowPowerMode)</enable>
@@ -393,7 +371,7 @@
 					<label>$LOCALIZE[24021] [LOWERCASE]$LOCALIZE[24140][/LOWERCASE]: $LOCALIZE[20445] $LOCALIZE[12313]</label>
 					<onclick>Skin.ToggleSetting(Disable500)</onclick>
 					<selected>Skin.HasSetting(Disable500)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3807" description="Select all">
 					<include>POVIL_SkinSettingsButton</include>
@@ -417,54 +395,45 @@
 					<onclick condition="!Skin.HasSetting(LowPowerMode)">Skin.Reset(Disable501)</onclick>
 					<onclick condition="!Skin.HasSetting(LowPowerMode)">Skin.Reset(Disable502)</onclick>
 				</control>
-			</control>
+			<itemgap>8</itemgap></control>
 			<control type="grouplist" id="3030" description="Menus">
 				<visible>Container(3000).HasFocus(3103)</visible>
-				<width>1280</width>
-				<height>768</height>
+				<width>1290</width>
+				<height>792</height>
 				<onright>3000</onright>
 				<pagecontrol>3001</pagecontrol>
 				<scrolltime tween="sine" easing="inout">280</scrolltime>
 				<control type="group" id="3303" description="Menu transparency">
-					<height>80</height>
-					<width>1280</width>
+					<height>72</height>
+					<width>1290</width>
 					<control type="list" id="3304">
 						<left>0</left>
 						<top>0</top>
-						<height>80</height>
-						<width>1280</width>
+						<height>72</height>
+						<width>1290</width>
 						<onup>3320</onup>
 						<ondown>3305</ondown>
 						<onright>3000</onright>
 						<scrolltime>0</scrolltime>
-						<itemlayout width="1260" height="80"/>
-						<focusedlayout width="1260" height="80">
-							<control type="image">
-								<visible>!Skin.HasSetting(NoFocusBox)</visible>
-								<left>0</left>
+						<itemlayout width="1290" height="72"/>
+						<focusedlayout width="1290" height="72">
+							<control type="image"><left>0</left><top>0</top><width>1290</width><height>72</height><texture border="30" colordiffuse="16FFFFFF">povil/rounded_fill.png</texture><visible>!ControlGroup(3303).HasFocus()</visible></control><control type="image"><left>0</left><top>0</top><width>1290</width><height>72</height><texture border="30">povil/settings/row_focus.png</texture><visible>ControlGroup(3303).HasFocus()</visible></control><control type="label"><align>right</align>
+								<textcolor>povil_white</textcolor>
+								<left>462</left>
 								<top>0</top>
-								<width>1260</width>
-								<height>80</height>
-								<texture border="14">povil/focus_box.png</texture>
-								<visible>ControlGroup(3303).HasFocus()</visible>
-							</control>
-							<control type="label"><align>right</align>
-								<textcolor>$VAR[RowFocusMenuTransparency]</textcolor>
-								<left>442</left>
-								<top>8</top>
-								<height>70</height>
+								<height>72</height>
 								<width>800</width>
 								<label>$LOCALIZE[31158]</label>
-							</control>
+							<font>povil_row</font><aligny>center</aligny><shadowcolor>00000000</shadowcolor></control>
 							<control type="label">
-								<textcolor>$VAR[RowFocusMenuTransparency]</textcolor>
-								<left>20</left>
-								<top>8</top>
-								<height>70</height>
-								<width>790</width>
+								<textcolor>povil_white</textcolor>
+								<left>28</left>
+								<top>0</top>
+								<height>72</height>
+								<width>800</width>
 								<align>left</align>
 								<label fallback="MediumLow">$INFO[ListItem.Label]</label>
-							</control>
+							<font>povil_row</font><aligny>center</aligny><shadowcolor>00000000</shadowcolor></control>
 						</focusedlayout>
 						<content>
 							<item>
@@ -510,45 +479,36 @@
 					</control>
 				</control>
 				<control type="group" id="3305" description="OSD transparency">
-					<height>80</height>
-					<width>1280</width>
+					<height>72</height>
+					<width>1290</width>
 					<control type="list" id="3306">
 						<left>0</left>
 						<top>0</top>
-						<height>80</height>
-						<width>1280</width>
+						<height>72</height>
+						<width>1290</width>
 						<onup>3303</onup>
 						<ondown>3300</ondown>
 						<onright>3000</onright>
 						<scrolltime>0</scrolltime>
-						<itemlayout width="1260" height="80"/>
-						<focusedlayout width="1260" height="80">
-							<control type="image">
-								<visible>!Skin.HasSetting(NoFocusBox)</visible>
-								<left>0</left>
+						<itemlayout width="1290" height="72"/>
+						<focusedlayout width="1290" height="72">
+							<control type="image"><left>0</left><top>0</top><width>1290</width><height>72</height><texture border="30" colordiffuse="16FFFFFF">povil/rounded_fill.png</texture><visible>!ControlGroup(3305).HasFocus()</visible></control><control type="image"><left>0</left><top>0</top><width>1290</width><height>72</height><texture border="30">povil/settings/row_focus.png</texture><visible>ControlGroup(3305).HasFocus()</visible></control><control type="label"><align>right</align>
+								<textcolor>povil_white</textcolor>
+								<left>462</left>
 								<top>0</top>
-								<width>1260</width>
-								<height>80</height>
-								<texture border="14">povil/focus_box.png</texture>
-								<visible>ControlGroup(3305).HasFocus()</visible>
-							</control>
-							<control type="label"><align>right</align>
-								<textcolor>$VAR[RowFocusOSDTransparency]</textcolor>
-								<left>442</left>
-								<top>8</top>
-								<height>70</height>
+								<height>72</height>
 								<width>800</width>
 								<label>$LOCALIZE[31160]</label>
-							</control>
+							<font>povil_row</font><aligny>center</aligny><shadowcolor>00000000</shadowcolor></control>
 							<control type="label">
-								<textcolor>$VAR[RowFocusOSDTransparency]</textcolor>
-								<left>20</left>
-								<top>8</top>
-								<height>70</height>
-								<width>790</width>
+								<textcolor>povil_white</textcolor>
+								<left>28</left>
+								<top>0</top>
+								<height>72</height>
+								<width>800</width>
 								<align>left</align>
 								<label fallback="MediumHigh">$INFO[ListItem.Label]</label>
-							</control>
+							<font>povil_row</font><aligny>center</aligny><shadowcolor>00000000</shadowcolor></control>
 						</focusedlayout>
 						<content>
 							<item>
@@ -598,14 +558,14 @@
 					<label>$LOCALIZE[31195]</label>
 					<onclick>Skin.ToggleSetting(YesNotoNO)</onclick>
 					<selected>Skin.HasSetting(YesNotoNO)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3301" description="Options dialog">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31113]</label>
 					<onclick>Skin.ToggleSetting(ViewOptions_Hide)</onclick>
 					<selected>Skin.HasSetting(ViewOptions_Hide)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3302" description="disable library update">
 					<visible>!Skin.HasSetting(ViewOptions_Hide)</visible>
@@ -613,14 +573,14 @@
 					<label>$LOCALIZE[31197]</label>
 					<onclick>Skin.ToggleSetting(LibUpdateOff)</onclick>
 					<selected>Skin.HasSetting(LibUpdateOff)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3810" description="Hide focus box">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31992]</label>
 					<onclick>Skin.ToggleSetting(NoFocusBox)</onclick>
 					<selected>Skin.HasSetting(NoFocusBox)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3812" description="Plain text in the focus box (sub-setting, only while the box is shown)">
 					<visible>!Skin.HasSetting(NoFocusBox)</visible>
@@ -628,7 +588,7 @@
 					<label>   $LOCALIZE[31969]</label>
 					<onclick>Skin.ToggleSetting(FocusBoxPlainText)</onclick>
 					<selected>Skin.HasSetting(FocusBoxPlainText)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3320" description="Reset section">
 					<include>POVIL_SkinSettingsButton</include>
@@ -651,11 +611,11 @@
 					<onclick>Skin.Reset(OSDMedHigh)</onclick>
 					<onclick>Skin.Reset(OSDHigh)</onclick>
 				</control>
-			</control>
+			<itemgap>8</itemgap></control>
 			<control type="grouplist" id="3040" description="Homepage">
 				<visible>Container(3000).HasFocus(3104)</visible>
-				<width>1280</width>
-				<height>768</height>
+				<width>1290</width>
+				<height>792</height>
 				<onup>noop</onup>
 				<ondown>noop</ondown>
 				<onright>3000</onright>
@@ -679,7 +639,7 @@
 					<label>$LOCALIZE[31168]</label>
 					<onclick>Skin.ToggleSetting(HideMediaShelves)</onclick>
 					<selected>Skin.HasSetting(HideMediaShelves)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3410" description="Use fanart slideshow">
 					<visible>false</visible>
@@ -689,7 +649,7 @@
 					<onclick condition="!Skin.HasSetting(UseFanartSlideshow)">Skin.Reset(UseCustomBackground)</onclick>
 					<onclick condition="!Skin.HasSetting(UseFanartSlideshow)">Skin.Reset(UseCustomSlideshow)</onclick>
 					<selected>Skin.HasSetting(UseFanartSlideshow)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3411" description="Fanart slideshow source">
 					<visible>false</visible>
@@ -714,7 +674,7 @@
 					<label>   $LOCALIZE[31172]</label>
 					<onclick>Skin.ToggleSetting(ShowFanartSlideshowtitles)</onclick>
 					<selected>Skin.HasSetting(ShowFanartSlideshowtitles)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3406" description="Use custom slideshow">
 					<visible>false</visible>
@@ -724,7 +684,7 @@
 					<onclick condition="!Skin.HasSetting(UseCustomSlideshow)">Skin.Reset(UseCustomBackground)</onclick>
 					<onclick condition="!Skin.HasSetting(UseCustomSlideshow)">Skin.Reset(UseFanartSlideshow)</onclick>
 					<selected>Skin.HasSetting(UseCustomSlideshow)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3407" description="Custom slideshow folder">
 					<visible>false</visible>
@@ -750,7 +710,7 @@
 					<label>   $LOCALIZE[13319]</label>
 					<onclick>Skin.ToggleSetting(CustomSlideshowRandom)</onclick>
 					<selected>Skin.HasSetting(CustomSlideshowRandom)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3402" description="Use custom BG">
 					<visible>false</visible>
@@ -760,7 +720,7 @@
 					<onclick condition="!Skin.HasSetting(UseCustomBackground)">Skin.Reset(UseCustomSlideshow)</onclick>
 					<onclick condition="!Skin.HasSetting(UseCustomSlideshow)">Skin.Reset(UseFanartSlideshow)</onclick>
 					<selected>Skin.HasSetting(UseCustomBackground)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3403" description="Custom BG path">
 					<visible>false</visible>
@@ -779,19 +739,19 @@
 					<onclick>Skin.ToggleSetting(_ShowRSS)</onclick>
 					<onclick condition="!Skin.HasSetting(_ShowRSS)">RunScript(special://skin/scripts/setit.py,action=setkodisetting,setting=lookandfeel.enablerssfeeds,value=true)</onclick>
 					<selected>Skin.HasSetting(_ShowRSS)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
-			</control>
+			<itemgap>8</itemgap></control>
 			<control type="grouplist" id="3070" description="Player">
 				<visible>Container(3000).HasFocus(3107)</visible>
-				<width>1280</width>
-				<height>768</height>
+				<width>1290</width>
+				<height>792</height>
 				<onup>noop</onup>
 				<ondown>noop</ondown>
 				<onright>3000</onright>
 				<onleft>60</onleft>
 				<pagecontrol>60</pagecontrol>
-				<!--<itemgap>0</itemgap>-->
+				
 				<scrolltime tween="sine" easing="inout">280</scrolltime>
 				<control type="button" id="3790" description="Player button color">
 					<include>POVIL_SkinSettingsValue</include>
@@ -801,21 +761,21 @@
 				</control>
 				<control type="button" id="3700" description="Music player">
 					<enable>false</enable>
-					<height>80</height>
-					<width>1260</width>
-					<textoffsetx>20</textoffsetx>
-					<align>center</align>
+					<height>72</height>
+					<width>1290</width>
+					<textoffsetx>28</textoffsetx>
+					<align>right</align>
 					<aligny>center</aligny>
-					<font>size23</font>
+					<font>povil_row</font>
 					<label>$VAR[POVIL_MusicPlayer]</label>
-					<disabledcolor>$VAR[HighlightColor]</disabledcolor>
+					<disabledcolor>povil_gold</disabledcolor>
 				</control> 
 				<control type="radiobutton" id="3701" description="Hide music player fanart">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31166]</label>
 					<onclick>Skin.ToggleSetting(_HideMusicPlayerFanart)</onclick>
 					<selected>Skin.HasSetting(_HideMusicPlayerFanart)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3711" description="Disable animation">
 					<visible>true</visible>
@@ -824,7 +784,7 @@
 					<label>$LOCALIZE[31106]</label>
 					<onclick>Skin.ToggleSetting(NoMusicAnime)</onclick>
 					<selected>Skin.HasSetting(NoMusicAnime)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3704" description="Auto close music osd">
 					<include>POVIL_SkinSettingsValue</include>
@@ -834,14 +794,14 @@
 				</control>
 				<control type="button" id="3705" description="Video player">
 					<enable>false</enable>
-					<height>81</height>
-					<width>1260</width>
-					<textoffsetx>20</textoffsetx>
-					<align>center</align>
+					<height>72</height>
+					<width>1290</width>
+					<textoffsetx>28</textoffsetx>
+					<align>right</align>
 					<aligny>center</aligny>
-					<font>size23</font>
+					<font>povil_row</font>
 					<label>$VAR[POVIL_VideoPlayer]</label>
-					<disabledcolor>$VAR[HighlightColor]</disabledcolor>
+					<disabledcolor>povil_gold</disabledcolor>
 				</control> 
 				<control type="radiobutton" id="3712" description="Mute BG sound">
 					<include>POVIL_SkinSettingsButton</include>
@@ -850,7 +810,7 @@
 					<selected>Skin.HasSetting(BGsoundOff)</selected>
 					<onclick condition="!Skin.HasSetting(BGsoundOff) + Player.HasVideo + !Player.Muted">Mute</onclick>
 					<onclick condition="Skin.HasSetting(BGsoundOff) + Player.HasVideo + Player.Muted">Mute</onclick>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3702" description="Disable BG video">
 					<enable>!Skin.HasSetting(LowPowerMode)</enable>
@@ -858,7 +818,7 @@
 					<label>$LOCALIZE[24021] [LOWERCASE]$LOCALIZE[33068][/LOWERCASE] $LOCALIZE[36912]</label>
 					<onclick>Skin.ToggleSetting(BGvideoOff)</onclick>
 					<selected>Skin.HasSetting(BGvideoOff)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3706" description="UseExtInfo">
 					<visible>false</visible>
@@ -866,7 +826,7 @@
 					<label>$LOCALIZE[31188]</label>
 					<onclick>Skin.ToggleSetting(UseExtInfo)</onclick>
 					<selected>Skin.HasSetting(UseExtInfo)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3708" description="Auto close video osd">
 					<include>POVIL_SkinSettingsValue</include>
@@ -874,11 +834,11 @@
 					<label2>$LOCALIZE[31184]</label2>		
 					<onclick>Skin.SetNumeric(AutoCloseTimeVideoOSD)</onclick>
 				</control>
-			</control>
+			<itemgap>8</itemgap></control>
 			<control type="grouplist" id="3020" description="Icons">
 				<visible>Container(3000).HasFocus(3102)</visible>
-				<width>1280</width>
-				<height>769</height>
+				<width>1290</width>
+				<height>792</height>
 				<onup>noop</onup>
 				<ondown>noop</ondown>
 				<onright>3000</onright>
@@ -890,49 +850,49 @@
 					<label>$LOCALIZE[31219]</label>
 					<onclick>Skin.ToggleSetting(Hide3D)</onclick>
 					<selected>Skin.HasSetting(Hide3D)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>	
 				<control type="radiobutton" id="3201" description="HD icons">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31220]</label>
 					<onclick>Skin.ToggleSetting(HideHD)</onclick>
 					<selected>Skin.HasSetting(HideHD)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>				
 				<control type="radiobutton" id="3202" description="TV logos">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31221]</label>
 					<onclick>Skin.ToggleSetting(HideChannelLogos)</onclick>
 					<selected>Skin.HasSetting(HideChannelLogos)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>	
 				<control type="radiobutton" id="3203" description="KODI logos">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31222]</label>
 					<onclick>Skin.ToggleSetting(HideKodiLogo)</onclick>
 					<selected>Skin.HasSetting(HideKodiLogo)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>	
 				<control type="radiobutton" id="3204" description="Movie sets icons">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31223]</label>
 					<onclick>Skin.ToggleSetting(HideSetsIcon)</onclick>
 					<selected>Skin.HasSetting(HideSetsIcon)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>					
 				<control type="radiobutton" id="3205" description="Watched progress indicators">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31170]</label>
 					<onclick>Skin.ToggleSetting(_ShowWatched)</onclick>
 					<selected>Skin.HasSetting(_ShowWatched)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3206" description="unWatched progress indicators">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31119]</label>
 					<onclick>Skin.ToggleSetting(_ShowUnwatched)</onclick>
 					<selected>Skin.HasSetting(_ShowUnwatched)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="button" id="3220" description="Reset section">
 					<include>POVIL_SkinSettingsButton</include>
@@ -945,11 +905,11 @@
 					<onclick>Skin.Reset(_ShowUnwatched)</onclick>
 					<onclick>Skin.Reset(_ShowWatched)</onclick>
 				</control>
-			</control>
+			<itemgap>8</itemgap></control>
 			<control type="grouplist" id="3050" description="Advanced">
 				<visible>Container(3000).HasFocus(3105)</visible>
-				<width>1280</width>
-				<height>768</height>
+				<width>1290</width>
+				<height>792</height>
 				<onup>noop</onup>
 				<ondown>noop</ondown>
 				<onright>3000</onright>
@@ -965,21 +925,21 @@
 					<label>$LOCALIZE[20191]</label>
 					<onclick>ToggleDebug</onclick>
 					<selected>System.GetBool(debug.showloginfo)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>				
 				<control type="radiobutton" id="3500" description="Debug">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31130]</label>
 					<onclick>Skin.ToggleSetting(DebugInfo)</onclick>
 					<selected>Skin.HasSetting(DebugInfo)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3506" description="Debug grid">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>$LOCALIZE[31185]</label>
 					<onclick>Skin.ToggleSetting(_DebugGrid)</onclick>
 					<selected>Skin.HasSetting(_DebugGrid)</selected>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>
 				<control type="radiobutton" id="3508" description="low power mode (depricated 6-2024)">
 					<visible>false</visible>
@@ -1002,93 +962,93 @@
 					<onclick condition="Skin.HasSetting(LowPowerMode) + Skin.HasSetting(Disable500)">Skin.Reset(Disable500)</onclick>
 					<onclick condition="Skin.HasSetting(LowPowerMode) + Skin.HasSetting(Disable501)">Skin.Reset(Disable501)</onclick>
 					<onclick condition="Skin.HasSetting(LowPowerMode) + Skin.HasSetting(Disable502)">Skin.Reset(Disable502)</onclick>
-					<radioposx>20</radioposx>
+					<radioposx>28</radioposx>
 				</control>				
-			</control>
+			<itemgap>8</itemgap></control>
 			<control type="grouplist" id="3060" description="About">
 				<visible>Container(3000).HasFocus(3106)</visible>
-				<width>1280</width>
-				<height>900</height>
+				<width>1290</width>
+				<height>792</height>
 				<onup>noop</onup>
 				<ondown>noop</ondown>
 				<onright>3000</onright>
-				<itemgap>0</itemgap>
+				<itemgap>8</itemgap>
 				<pagecontrol>3001</pagecontrol>
 				<scrolltime tween="sine" easing="inout">280</scrolltime>
 				<control type="grouplist">
-					<width>1280</width>
-					<height>900</height>
+					<width>1290</width>
+					<height>792</height>
 					<control type="label">
-						<width>1260</width>
-						<height>66</height>
+						<width>1290</width>
+						<height>62</height>
 						<label>$LOCALIZE[31150]</label>
-						<align>center</align>
-						<textcolor>$VAR[HighlightColor]</textcolor>
-						<font>size23</font>
-					</control>
+						<align>right</align>
+						<textcolor>povil_gold</textcolor>
+						<font>povil_small</font>
+					<aligny>center</aligny><textoffsetx>28</textoffsetx><shadowcolor>00000000</shadowcolor></control>
 					<control type="label"><align>right</align>
-						<width>1280</width>
-						<height>66</height>
-						<label>[COLOR grey]$LOCALIZE[31143][/COLOR] Onyx</label>
-						<font>size23</font>
-					</control>
+						<width>1290</width>
+						<height>58</height>
+						<label>[COLOR B0F5F2EC]$LOCALIZE[31143][/COLOR] Onyx</label>
+						<font>povil_row</font>
+					<aligny>center</aligny><textoffsetx>28</textoffsetx><textcolor>povil_white</textcolor><shadowcolor>00000000</shadowcolor></control>
 					<control type="label"><align>right</align>
-						<width>1280</width>
-						<height>66</height>
-						<label>[COLOR grey]$LOCALIZE[31144][/COLOR] $INFO[System.AddonVersion(skin.onyx)]</label>
-						<font>size23</font>
-					</control>
+						<width>1290</width>
+						<height>58</height>
+						<label>[COLOR B0F5F2EC]$LOCALIZE[31144][/COLOR] $INFO[System.AddonVersion(skin.povil.onyx)]</label>
+						<font>povil_row</font>
+					<aligny>center</aligny><textoffsetx>28</textoffsetx><textcolor>povil_white</textcolor><shadowcolor>00000000</shadowcolor></control>
 					<control type="label"><align>right</align>
-						<width>1280</width>
-						<height>66</height>
-						<label>[COLOR grey]$LOCALIZE[737] [LOWERCASE]$LOCALIZE[15111][/LOWERCASE]:[/COLOR] $VAR[FocusColorLabel]</label>
-						<font>size23</font>
-					</control>
+						<width>1290</width>
+						<height>58</height>
+						<label>[COLOR B0F5F2EC]$LOCALIZE[737] [LOWERCASE]$LOCALIZE[15111][/LOWERCASE]:[/COLOR] $VAR[FocusColorLabel]</label>
+						<font>povil_row</font>
+					<aligny>center</aligny><textoffsetx>28</textoffsetx><textcolor>povil_white</textcolor><shadowcolor>00000000</shadowcolor></control>
 					<control type="label"><align>right</align>
-						<width>1280</width>
-						<height>66</height>
-						<label>[COLOR grey]$LOCALIZE[13287][/COLOR] $INFO[System.ScreenMode]</label>
-						<font>size23</font>
-					</control>
+						<width>1290</width>
+						<height>58</height>
+						<label>[COLOR B0F5F2EC]$LOCALIZE[13287][/COLOR] $INFO[System.ScreenMode]</label>
+						<font>povil_row</font>
+					<aligny>center</aligny><textoffsetx>28</textoffsetx><textcolor>povil_white</textcolor><shadowcolor>00000000</shadowcolor></control>
 					<control type="label">
-						<width>1260</width>
-						<height>66</height>
+						<width>1290</width>
+						<height>62</height>
 						<label>$LOCALIZE[31151]</label>
-						<align>center</align>
-						<textcolor>$VAR[HighlightColor]</textcolor>
-						<font>size23</font>
-					</control>
+						<align>right</align>
+						<textcolor>povil_gold</textcolor>
+						<font>povil_small</font>
+					<aligny>center</aligny><textoffsetx>28</textoffsetx><shadowcolor>00000000</shadowcolor></control>
 					<control type="label"><align>right</align>
-						<width>1280</width>
-						<height>66</height>
-						<label>[COLOR grey]$LOCALIZE[31147][/COLOR] $LOCALIZE[31207]</label>
-						<font>size23</font>
-					</control>
+						<width>1290</width>
+						<height>58</height>
+						<label>[COLOR B0F5F2EC]$LOCALIZE[31147][/COLOR] $LOCALIZE[31207]</label>
+						<font>povil_row</font>
+					<aligny>center</aligny><textoffsetx>28</textoffsetx><textcolor>povil_white</textcolor><shadowcolor>00000000</shadowcolor></control>
 					<control type="label"><align>right</align>
-						<width>1280</width>
-						<height>66</height>
-						<label>[COLOR grey]$LOCALIZE[31148][/COLOR] $LOCALIZE[31208]</label>
-						<font>size23</font>
-					</control>
+						<width>1290</width>
+						<height>58</height>
+						<label>[COLOR B0F5F2EC]$LOCALIZE[31148][/COLOR] $LOCALIZE[31208]</label>
+						<font>povil_row</font>
+					<aligny>center</aligny><textoffsetx>28</textoffsetx><textcolor>povil_white</textcolor><shadowcolor>00000000</shadowcolor></control>
 					<control type="label"><align>right</align>
-						<width>1280</width>
-						<height>66</height>
-						<label>[COLOR grey]$LOCALIZE[31149][/COLOR]</label>
-						<font>size23</font>
-					</control>
+						<width>1290</width>
+						<height>58</height>
+						<label>[COLOR B0F5F2EC]$LOCALIZE[31149][/COLOR]</label>
+						<font>povil_row</font>
+					<aligny>center</aligny><textoffsetx>28</textoffsetx><textcolor>povil_white</textcolor><shadowcolor>00000000</shadowcolor></control>
 					<control type="label"><align>right</align>
-						<width>1280</width>
-						<height>66</height>
+						<width>1290</width>
+						<height>58</height>
 						<label>$LOCALIZE[31209]</label>
-						<textoffsetx>40</textoffsetx>
-						<font>size23</font>
-					</control>
-				</control>
+						<textoffsetx>28</textoffsetx>
+						<font>povil_row</font>
+					<aligny>center</aligny><textcolor>povil_white</textcolor><shadowcolor>00000000</shadowcolor></control>
+				<itemgap>4</itemgap></control>
 			</control>
 			<control type="grouplist" id="3090" description="Reset">
 				<visible>Container(3000).HasFocus(3109)</visible>
-				<width>1280</width>
-				<height>768</height>
+				<width>1290</width>
+				<height>792</height>
 				<onup>noop</onup>
 				<ondown>noop</ondown>
 				<onright>3000</onright>
@@ -1100,38 +1060,38 @@
 					<onclick>Skin.ResetSettings</onclick>
 					<onclick>ReloadSkin()</onclick>
 				</control>
-			</control>			
+			<itemgap>8</itemgap></control>			
 		</control>
 		<control type="scrollbar" id="3951">
 			<visible>Container(3000).HasFocus(3110)</visible>
-			<left>35</left>
-			<top>165</top>
-			<height>769</height>
+			<left>60</left>
+			<top>140</top>
+			<height>792</height>
 			<onright>3000</onright>
 			<onleft>3951</onleft>
 			<onup>3951</onup>
 			<ondown>3951</ondown>
-		</control>
+		<width>8</width><texturesliderbackground border="4" colordiffuse="14FFFFFF">povil/progress.png</texturesliderbackground><texturesliderbar border="4" colordiffuse="59FFFFFF">povil/progress.png</texturesliderbar><texturesliderbarfocus border="4" colordiffuse="povil_gold">povil/progress.png</texturesliderbarfocus><showonepage>false</showonepage></control>
 		<control type="scrollbar" id="60">
 			<visible>$EXP[isEnabledScrollbar]</visible>
-			<left>35</left>
-			<top>165</top>
-			<height>769</height>
+			<left>60</left>
+			<top>140</top>
+			<height>792</height>
 			<onright condition="Container(3000).HasFocus(3107)">3070</onright>   
 			<visible allowhiddenfocus="false">Container(3000).HasFocus(3107)</visible>
-		</control>		
+		<width>8</width><texturesliderbackground border="4" colordiffuse="14FFFFFF">povil/progress.png</texturesliderbackground><texturesliderbar border="4" colordiffuse="59FFFFFF">povil/progress.png</texturesliderbar><texturesliderbarfocus border="4" colordiffuse="povil_gold">povil/progress.png</texturesliderbarfocus><showonepage>false</showonepage></control>		
 		<control type="textbox"><align>right</align>
-			<left>60</left>
-			<top>960</top>
-			<width>1300</width>
-			<height>150</height>
-			<font>size20</font>
-			<textcolor>$VAR[HighlightColor]</textcolor>
+			<left>90</left>
+			<top>952</top>
+			<width>1290</width>
+			<height>84</height>
+			<font>povil_meta</font>
+			<textcolor>povil_dim</textcolor>
 			<label>$VAR[SkinSettingHelp]</label>
-		</control>
+		<shadowcolor>00000000</shadowcolor></control>
 		<control type="image" description="Reset Skin icon">
-			<posx>132</posx>
-			<posy>174</posy>
+			<posx>118</posx>
+			<posy>146</posy>
 			<visible>Control.HasFocus(3900)</visible>
 			<height>60</height>
 			<width>60</width>

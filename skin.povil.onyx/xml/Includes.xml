@@ -393,28 +393,8 @@
 		<font>size23</font>
 		<pulseonselect>false</pulseonselect>
 	</include>
-	<include name="POVIL_SkinSettingsButton" description="SkinSettingsButton, right to left: the name on the right, a switch on its left">
-		<height>81</height>
-		<width>1260</width>
-		<textoffsetx>20</textoffsetx>
-		<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
-		<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
-		<align>right</align>
-		<aligny>center</aligny>
-		<font>size23</font>
-		<pulseonselect>false</pulseonselect>
-	</include>
-	<include name="POVIL_SkinSettingsValue" description="SkinSettingsButton, right to left: the value (label) on the left, the name (label2) on the right">
-		<height>81</height>
-		<width>1260</width>
-		<textoffsetx>20</textoffsetx>
-		<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
-		<texturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</texturefocus>
-		<align>left</align>
-		<aligny>center</aligny>
-		<font>size23</font>
-		<pulseonselect>false</pulseonselect>
-	</include>
+	<include name="POVIL_SkinSettingsButton" description="SkinSettingsButton, right to left: the name on the right, a switch on its left"><height>72</height><width>1290</width><textoffsetx>28</textoffsetx><textcolor>povil_white</textcolor><focusedcolor>povil_white</focusedcolor><shadowcolor>00000000</shadowcolor><texturefocus border="30">povil/settings/row_focus.png</texturefocus><texturenofocus border="30" colordiffuse="16FFFFFF">povil/rounded_fill.png</texturenofocus><align>right</align><aligny>center</aligny><font>povil_row</font><pulseonselect>false</pulseonselect><radiowidth>88</radiowidth><radioheight>48</radioheight><textureradioonfocus>povil/settings/switch_on.png</textureradioonfocus><textureradioonnofocus>povil/settings/switch_on.png</textureradioonnofocus><textureradioofffocus>povil/settings/switch_off.png</textureradioofffocus><textureradiooffnofocus>povil/settings/switch_off.png</textureradiooffnofocus></include>
+	<include name="POVIL_SkinSettingsValue" description="SkinSettingsButton, right to left: the value (label) on the left, the name (label2) on the right"><height>72</height><width>1290</width><textoffsetx>28</textoffsetx><textcolor>povil_white</textcolor><focusedcolor>povil_white</focusedcolor><shadowcolor>00000000</shadowcolor><texturefocus border="30">povil/settings/row_focus.png</texturefocus><texturenofocus border="30" colordiffuse="16FFFFFF">povil/rounded_fill.png</texturenofocus><align>left</align><aligny>center</aligny><font>povil_row</font><pulseonselect>false</pulseonselect></include>
 	<include name="DimBG">
 		<control type="image" description="Default BG">
 			<include>Dimensions_Fullscreen</include>

@@ -47,7 +47,7 @@
 				</itemlayout>
 				<focusedlayout width="900" height="96">
 					<control type="image"><left>0</left><top>4</top><width>900</width><height>88</height><texture border="30" colordiffuse="1CFFFFFF">povil/rounded_fill.png</texture></control>
-					<control type="image"><left>0</left><top>4</top><width>900</width><height>88</height><texture border="14">povil/focus_box.png</texture></control>
+					<control type="image"><left>0</left><top>4</top><width>900</width><height>88</height><texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture></control>
 					<control type="image"><left>812</left><top>12</top><width>72</width><height>72</height><texture border="30" colordiffuse="30FFFFFF">povil/rounded_fill.png</texture></control>
 					<control type="image"><left>820</left><top>20</top><width>56</width><height>56</height><texture background="true" fallback="DefaultTVShows.png">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio></control>
 					<control type="label"><left>724</left><top>0</top><width>70</width><height>96</height><font>povil_meta_bold</font><textcolor>povil_gold</textcolor><align>right</align><aligny>center</aligny><label>$INFO[ListItem.ChannelNumberLabel]</label></control>
