@@ -1106,18 +1106,31 @@ def hello():
             welcome()
     finally:
         if p('living.hello') == me:
+            hold(False)
             u.home.clearProperty('living.hello')
 
 
+def hold(on):
+    """The home's trailers start after a second at rest: none starts while this is on (Timers.xml)."""
+    if on:
+        setp('living.hold', '1')
+    else:
+        u.home.clearProperty('living.hold')
+
+
 def welcome():
-    # wait for a home screen that is loaded and quiet: the Wizard may still have a message of its own to show first
+    # wait for a home screen that is quiet: the Wizard may still have a message of its own to show first. The home's trailers wait
+    # only while the quiet seconds are counted; one that plays already is not something being watched. Six seconds once a title is
+    # shown, on whichever tab the home opened; fifteen for a home that shows none (an empty list, no connection).
     quiet = 0
     for _ in range(480):
         if u.mon.waitForAbort(.25) or not u.same():
             return
-        free = u.count(5011) and vis('Window.IsActive(home)') and not vis('System.HasActiveModalDialog') and not vis('Player.HasVideo')
+        free = vis('Window.IsActive(home)') and not vis('System.HasActiveModalDialog') and (not vis('Player.HasVideo') or p('povil.tr.on'))
+        if free != (quiet > 0):
+            hold(free)
         quiet = quiet + 1 if free else 0
-        if quiet >= 24:
+        if quiet >= 60 or quiet >= 24 and vis('!String.IsEmpty(Control.GetLabel(9809))'):
             break
     else:
         return
@@ -1131,7 +1144,8 @@ def welcome():
         return
     call('Skin.SetBool(LivingHello)')
     if old:
-        call('RunScript(special://skin/scripts/look60.py,classic,say)')
+        import look60
+        look60.change('classic', False)   # here and not in a script of its own: the trailers wait until it is done
 
 
 # ------------------------------------------------------------------ a title for a friend

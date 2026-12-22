@@ -353,6 +353,26 @@ class Switch(unittest.TestCase):
         self.round_trip('nothing stopped it')
         self.assertEqual(self.notes, [])
 
+    def test_a_trailer_is_told_to_stop_before_the_wait_for_its_end(self):
+        said = []
+
+        def video(c):
+            if c == 'Player.HasVideo':
+                said.append(bool(self.props.get('living.look')))
+                return self.playing > len(said)
+            return c == 'Skin.HasSetting(LivingClassic)' and self.classic
+        with mock.patch.object(self.sut.xbmc, 'getCondVisibility', video):
+            self.playing = 3
+            self.sut.change('classic', False)
+            self.assertLook('classic', 'after the trailer ended')
+            said.clear()
+            self.playing = 999
+            self.sut.change('living', False)
+        self.assertLook('classic', 'a film that goes on')
+        self.assertTrue(all(said))
+        self.assertEqual(self.notes, ['אפשר להחליף מראה כשלא מתנגן סרטון'])
+        self.assertNotIn('living.look', self.props)
+
     def test_a_cut_at_any_moment_is_put_right_by_the_next_home(self):
         there, back = self.steps('classic'), self.steps('living')
         self.assertGreater(min(there, back), 2 * self.COUNT)
@@ -713,41 +733,105 @@ class Translation(unittest.TestCase):
 
 
 class Welcome(unittest.TestCase):
-    def test_home_asks_at_every_opening_and_one_window_comes(self):
-        """The real function, with a clock that jumps: a second one starts while the first waits, a third after the answer."""
+    """The real functions, with a clock that jumps a quarter of a second at a time."""
+    START, MODAL, VIDEO, TITLE = 'Window.IsActive(home)', 'System.HasActiveModalDialog', 'Player.HasVideo', '!String.IsEmpty(Control.GetLabel(9809))'
+
+    def play(self, state=lambda t: {}, old=False, times=1, during=None):
+        """state(t): what the screen is like t seconds after the start. Returns when the window came, and every second trailers were held."""
         source = text(SKIN / 'scripts/living60.py')
         part = source[source.index('def hello():'):source.index('# ------------------------------------------------------------------ a title for a friend')]
-        props, settings, shown, asked = {}, set(), [], []
+        test = self
+        self.props, self.settings, self.shown, self.held, self.looks, self.t = {}, set(), [], [], [], 0
+        base = {self.START: True, self.MODAL: False, self.VIDEO: False, self.TITLE: True, 'home trailer': False, 'same': True}
+        now = lambda: dict(base, **state(self.t))
 
         class Hello:
-            old = True
-
             def __init__(self, *a):
-                pass
+                self.old = old
 
             def doModal(self):
-                shown.append(1)
-        waits = []
+                test.shown.append(test.t)
+                test.assertEqual(test.props.get('living.hold'), '1', 'nothing starts while the window opens')
 
         def wait(n):
-            waits.append(n)
-            if len(waits) == 5:
-                space['hello']()
+            self.t += n
+            if self.props.get('living.hold'):
+                self.held.append(self.t)
+            if during:
+                during(self.t)
             return False
-        u = types.SimpleNamespace(allowed=lambda: True, same=lambda: True, count=lambda n: 10, tr=lambda n: n, mon=types.SimpleNamespace(waitForAbort=wait),
-                                  home=types.SimpleNamespace(clearProperty=lambda k: props.pop(k, None)))
-        def call(what):
-            settings.update(re.findall(r'SetBool\((\w+)\)', what))
-            asked.append(what)
-        space = dict(u=u, os=os, time=time, Hello=Hello, call=call, p=lambda k: props.get(k, ''), setp=props.__setitem__,
-                     xbmc=types.SimpleNamespace(sleep=lambda n: None),
-                     vis=lambda c: 'Window.IsActive' in c or any('HasSetting(%s)' % x in c for x in settings))
-        exec(part, space)
-        space['hello']()
-        space['hello']()
-        self.assertEqual(len(shown), 1)
-        self.assertEqual(props, {})
-        self.assertIn('RunScript(special://skin/scripts/look60.py,classic,say)', asked, 'and it answers the viewer who chose the look before')
+
+        def vis(what):
+            m = re.search(r'HasSetting\((\w+)\)', what)
+            return m[1] in self.settings if m else now()[what]
+
+        def prop(name):
+            return ('x' if now()['home trailer'] else '') if name == 'povil.tr.on' else self.props.get(name, '')
+        u = types.SimpleNamespace(allowed=lambda: True, same=lambda: now()['same'], tr=lambda n: n, mon=types.SimpleNamespace(waitForAbort=wait),
+                                  home=types.SimpleNamespace(clearProperty=lambda k: self.props.pop(k, None)))
+
+        def change(name, quiet):
+            self.assertEqual(self.props.get('living.hold'), '1', 'and none until the look before is back')
+            self.looks.append((name, quiet))
+        self.space = dict(u=u, os=os, time=time, Hello=Hello, call=lambda what: self.settings.update(re.findall(r'SetBool\((\w+)\)', what)),
+                          p=prop, setp=self.props.__setitem__, xbmc=types.SimpleNamespace(sleep=lambda n: None), vis=vis)
+        exec(part, self.space)
+        with mock.patch.dict(sys.modules, look60=types.SimpleNamespace(change=change)):
+            for _ in range(times):
+                self.space['hello']()
+        self.assertEqual(self.props, {}, 'nothing is left behind')
+        return self.shown
+
+    def test_home_asks_at_every_opening_and_one_window_comes(self):
+        """A second one starts while the first waits, a third after the answer."""
+        self.assertEqual(self.play(times=2, during=lambda t: self.space['hello']() if t == 1.25 else None), [6])
+
+    def test_the_answer_brings_the_look_before(self):
+        self.play(old=True)
+        self.assertEqual(self.looks, [('classic', False)])
+        self.play()
+        self.assertEqual(self.looks, [])
+        self.assertIn('LivingHello', self.settings)
+
+    def test_the_home_s_trailers_do_not_keep_the_window_away(self):
+        """Trailers are on for everybody and start after one second at rest; the window waits for six quiet ones."""
+        self.assertEqual(self.play(lambda t: {self.VIDEO: True, 'home trailer': True}), [6], 'a trailer of the home')
+        self.assertEqual(self.play(lambda t: {self.VIDEO: True}), [], 'a film somebody watches')
+        self.assertEqual(self.held, [])
+
+    def test_trailers_wait_only_while_the_seconds_are_counted(self):
+        self.assertEqual(self.play(lambda t: {self.TITLE: False}), [15], 'a home that shows no title: an empty tab, no connection')
+        self.assertEqual(self.play(lambda t: {self.START: t < 4}), [], 'the viewer went on to a list')
+        self.assertLessEqual(max(self.held), 4.25)
+        self.assertEqual(self.play(lambda t: {self.MODAL: t < 30}), [35.75], 'a message of the Wizard')
+        self.assertGreater(min(self.held), 30)
+        self.assertEqual(self.play(lambda t: {'same': t < 3}), [], 'another skin or profile')
+
+    def test_a_failure_leaves_nothing_behind(self):
+        def broken(t):
+            if t > 2:
+                raise RuntimeError
+            return {}
+        with self.assertRaises(RuntimeError):
+            self.play(broken)
+        self.assertEqual(self.props, {})
+
+    def test_the_trailers_know(self):
+        for folder, names in ((XML, ('hold', 'look')), (CLASSIC / 'xml', ('look',))):
+            timers = {t.findtext('name'): t.findtext('start') for t in ET.parse(folder / 'Timers.xml').getroot().iter('timer')}
+            parts = timers['povil_trailer'].split(' + ')
+            for name in names:
+                self.assertIn('String.IsEmpty(Window(home).Property(living.%s))' % name, parts[-2:])
+            self.assertTrue(timers['povil_trailer_stop'].endswith(' | !String.IsEmpty(Window(home).Property(living.look))]'), 'a switch of the look stops one')
+        self.assertNotIn('living.hello', text(XML / 'Timers.xml'))
+
+    def test_the_cards_stand_in_the_middle(self):
+        tree = ET.parse(SKIN / 'resources/skins/Default/1080i/LivingHello60.xml')
+        cards = [c for c in tree.iter('control') if (c.findtext('texture') or '').endswith('living/card.png')]
+        self.assertEqual(len(cards), 3)
+        left = min(int(c.findtext('left')) for c in cards)
+        right = max(int(c.findtext('left')) + int(c.findtext('width')) for c in cards)
+        self.assertLessEqual(abs(left + right - 1920), 2)
 
 
 if __name__ == '__main__':
