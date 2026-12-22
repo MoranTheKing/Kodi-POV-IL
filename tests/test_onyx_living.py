@@ -3,10 +3,18 @@ around its chosen title, and the real lists behind it are invisible engines (key
 ships beside it (looks/classic), one press away. What each test keeps was found on a real Kodi 21 screen.
 """
 import ast
+import importlib.util
+import os
 import re
+import shutil
+import sys
+import tempfile
+import time
+import types
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest import mock
 
 from onyx_windows import window
 
@@ -231,11 +239,286 @@ class Scripts(unittest.TestCase):
 
     def test_the_recap_uses_a_model_nothing_else_does_and_the_viewer_s_own_key(self):
         source = text(SKIN / 'scripts/living60.py')
-        self.assertIn("MODELS = (('gemini-3-flash-preview', ", source)
+        self.assertEqual(set(re.findall(r'gemini-[a-z0-9.-]+', source)), {'gemini-3-flash-preview'}, 'one model, no second one')
         self.assertNotRegex(source, r'AIza[0-9A-Za-z_-]{10}', 'no key of ours')
-        other = ''.join(text(f) for folder in ('service.subtitles.kodipovilai', 'plugin.program.kodipovilwizard')
-                        for f in (ROOT / folder).rglob('*.py'))
-        self.assertNotIn("'gemini-3-flash-preview'", other)
+        for folder in ('service.subtitles.kodipovilai', 'plugin.program.kodipovilwizard'):
+            for f in (ROOT / folder).rglob('*.py'):
+                self.assertNotIn('gemini-3-flash-preview', text(f), f)
+
+    def test_what_a_window_asks_not_to_show_can_be_asked_for_again(self):
+        """Every "do not ask me" of the new look has its switch in the settings."""
+        offered = text(XML / 'SkinSettings.xml')
+        for name in set(re.findall(r'Skin\.HasSetting\((LivingNo\w+)\)', text(SKIN / 'scripts/living60.py') + text(XML / 'Timers.xml'))):
+            self.assertIn('Skin.ToggleSetting(%s)' % name, offered)
+
+    def test_the_recap_says_where_the_lines_go(self):
+        self.assertIn('Gemini של Google', text(SKIN / 'resources/skins/Default/1080i/LivingRecap60.xml'))
+
+
+class Cut(BaseException):
+    """The power went."""
+
+
+class Switch(unittest.TestCase):
+    """The look switch replaces files of the running skin. Whatever stops it, the viewer ends with one whole look."""
+    COUNT = 10   # the fewest a look may have; every step of the switch is stopped once
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name) / 'skin'
+        self.names = ['xml/Home.xml', 'xml/Font.xml', 'scripts/a.py'] + ['xml/w%d.xml' % n for n in range(self.COUNT - 3)]
+        self.look = {look: {n: ('%s of %s ' % (n, look) + ('<window povil_child="x">' if (look, n) == ('living', 'xml/Home.xml') else '') + 'x' * 90).encode()
+                            for n in self.names} for look in ('living', 'classic')}
+        self.fresh()
+        self.props, self.classic, self.notes = {}, False, []
+        self.at, self.fault = 0, None
+        home = types.SimpleNamespace(getProperty=lambda k: self.props.get(k, ''), setProperty=self.props.__setitem__,
+                                     clearProperty=lambda k: self.props.pop(k, None))
+        fake = dict(
+            xbmc=types.SimpleNamespace(LOGWARNING=2, log=lambda *a: None, sleep=lambda n: None, getSkinDir=lambda: 'skin.povil.onyx',
+                                       getInfoLabel=lambda n: '1', getCondVisibility=lambda c: c == 'Skin.HasSetting(LivingClassic)' and self.classic,
+                                       executebuiltin=self.builtin, Monitor=lambda: types.SimpleNamespace(waitForAbort=lambda n: False)),
+            xbmcgui=types.SimpleNamespace(Window=lambda n: home, Dialog=lambda: types.SimpleNamespace(notification=lambda *a, **k: self.notes.append(a[1]))),
+            xbmcvfs=types.SimpleNamespace(translatePath=lambda n: str(self.root if n == 'special://skin/' else self.root.parent / 'addons')))
+        spec = importlib.util.spec_from_file_location('look60_under_test', SKIN / 'scripts/look60.py')
+        self.sut = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, fake):
+            spec.loader.exec_module(self.sut)
+        real = types.SimpleNamespace(replace=os.replace, fsync=lambda fd: None, remove=os.remove)   # (waiting for a real disk thousands of times proves nothing)
+
+        def step(kind, act, *args):
+            self.at += 1
+            if self.fault:
+                self.fault(kind, self.at, args)
+            return act(*args)
+        patches = [mock.patch.object(self.sut.os, kind, lambda *a, kind=kind: step(kind, getattr(real, kind), *a)) for kind in ('replace', 'fsync', 'remove')]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def fresh(self, version='3.0.0'):
+        shutil.rmtree(self.root, ignore_errors=True)
+        for name, data in list(self.look['living'].items()) + [('looks/classic/' + n, d) for n, d in self.look['classic'].items()]:
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_bytes(data)
+        (self.root / 'addon.xml').write_text('<?xml version="1.0"?>\n<addon id="skin.povil.onyx" version="%s"/>' % version)
+
+    def builtin(self, name, wait=False):
+        if 'LivingClassic' in name:
+            self.classic = name.startswith('Skin.SetBool')
+
+    def start(self):
+        """Kodi starts again and Home opens: what its onload lines ask for."""
+        self.props.clear()
+        living = b'povil_child=' in (self.root / 'xml/Home.xml').read_bytes()
+        if living == self.classic:
+            self.sut.change('classic' if self.classic else 'living', True)
+        if not self.props.get('living.whole'):
+            self.sut.resume()
+
+    def assertLook(self, look, why=''):
+        wrong = [n for n in self.names if (self.root / n).read_bytes() != self.look[look][n]]
+        self.assertEqual(wrong, [], why)
+
+    def assertClean(self, why=''):
+        self.assertEqual([str(f) for f in self.root.rglob('*') if f.name.endswith('.new') or f.name == '.swap'], [], why)
+
+    def round_trip(self, why):
+        for look in ('classic', 'living') if not self.classic else ('living', 'classic', 'living'):
+            self.sut.change(look, False)
+            self.assertLook(look, why)
+        self.assertClean(why)
+
+    def steps(self, look):
+        self.at, self.fault = 0, None
+        self.sut.change(look, False)
+        self.assertLook(look)
+        return self.at
+
+    def test_there_and_back(self):
+        self.round_trip('nothing stopped it')
+        self.assertEqual(self.notes, [])
+
+    def test_a_cut_at_any_moment_is_put_right_by_the_next_home(self):
+        there, back = self.steps('classic'), self.steps('living')
+        self.assertGreater(min(there, back), 2 * self.COUNT)
+        for look, count in (('classic', there), ('living', back)):
+            for stop in range(1, count + 1):
+                with self.subTest(to=look, stop=stop):
+                    self.fresh()
+                    self.fault, self.classic = None, False
+                    self.props.clear()
+                    if look == 'living':
+                        self.sut.change('classic', True)
+                    was, self.at = self.classic, 0
+
+                    def cut(kind, at, args):
+                        if at == stop:
+                            if kind == 'fsync':
+                                os.ftruncate(args[0], 20)   # and half of what was written is lost
+                            raise Cut
+                    self.fault = cut
+                    with self.assertRaises(Cut):
+                        self.sut.change(look, False)
+                    self.fault = None
+                    self.start()
+                    self.assertEqual(self.classic, was, 'the choice itself was not made yet')
+                    self.assertLook('classic' if was else 'living', 'the look the viewer still has')
+                    self.assertClean()
+                    self.round_trip('after a cut')
+
+    def test_a_cut_is_put_right_for_a_profile_that_chose_the_other_look(self):
+        back = [self.steps('classic'), self.steps('living')][1]
+        for stop in range(1, back + 1):
+            self.fresh()
+            self.fault, self.classic = None, False
+            self.sut.change('classic', True)
+            self.at = 0
+
+            def cut(kind, at, args):
+                if at == stop:
+                    raise Cut
+            self.fault = cut
+            with self.assertRaises(Cut):
+                self.sut.change('living', False)
+            self.fault, self.classic = None, False   # the profile that opens next has the new look
+            self.start()
+            self.assertLook('living', stop)
+            self.assertClean(stop)
+
+    def test_a_full_disk_never_leaves_an_empty_file(self):
+        for look in ('classic', 'living'):
+            count = [self.steps('classic'), self.steps('living')][look == 'living']
+            for stop in range(1, count + 1):
+                with self.subTest(to=look, stop=stop):
+                    self.fresh()
+                    self.fault, self.classic, self.notes = None, False, []
+                    if look == 'living':
+                        self.sut.change('classic', True)
+                    was, self.at = self.classic, 0
+
+                    def full(kind, at, args):
+                        if at >= stop and kind == 'fsync':
+                            os.ftruncate(args[0], 0)
+                            raise OSError(28, 'No space left on device')
+                    self.fault = full
+                    self.sut.change(look, False)
+                    self.assertEqual([n for n in self.names if not (self.root / n).stat().st_size], [])
+                    if self.classic == was:
+                        self.assertEqual(len(self.notes), 1)
+                        self.assertLook('classic' if was else 'living')
+                    else:
+                        self.assertLook(look)
+                    self.assertClean()
+                    self.fault = None
+                    self.round_trip('there is room again')
+
+    def test_a_file_somebody_holds_puts_the_look_back(self):
+        def held(kind, at, args):
+            if kind == 'replace' and str(args[1]).endswith('w5.xml') and 'looks' not in str(args[1]):
+                raise PermissionError(13, 'in use')
+        self.fault = held
+        self.sut.change('classic', False)
+        self.assertFalse(self.classic)
+        self.assertLook('living')
+        self.assertClean()
+        self.assertEqual(self.notes, ['לא הצלחנו להחליף מראה. לא השתנה כלום'])
+
+    def test_when_even_the_way_back_fails_it_is_finished_later(self):
+        def held(kind, at, args):
+            if kind == 'replace' and re.search(r'xml.w[25]\.xml$', str(args[1])) and 'looks' not in str(args[1]) and (
+                    str(args[1]).endswith('w5.xml') or self.at > 60):
+                raise PermissionError(13, 'in use')
+        self.fault = held
+        self.sut.change('classic', False)
+        self.assertFalse(self.classic)
+        self.assertEqual(len(self.notes), 1)
+        self.assertNotIn('לא השתנה כלום', self.notes[0])
+        self.assertTrue((self.root / 'looks/.swap').is_file())
+        self.assertNotIn('living.whole', self.props, 'the next Home asks')
+        self.fault = None
+        self.sut.resume()
+        self.assertLook('living')
+        self.assertClean()
+        self.round_trip('finished')
+
+    def test_an_update_of_the_skin_makes_the_kept_look_and_the_note_old(self):
+        self.sut.change('classic', True)
+        kept = {n: (self.root / 'looks/living' / n).read_bytes() for n in self.names}
+        self.look['living'] = {n: d + b' newer' for n, d in self.look['living'].items()}
+        self.fresh('3.0.1')
+        for n, data in kept.items():   # an update that lays the files over the folder
+            (self.root / 'looks/living' / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / 'looks/living' / n).write_bytes(data)
+        (self.root / 'looks/living/.whole').write_text('living 3.0.0')
+        (self.root / 'looks/.swap').write_text('classic 3.0.0')
+        self.start()
+        self.assertLook('classic')
+        self.sut.change('living', False)
+        self.assertLook('living', 'the files of the update, not the ones kept before it')
+
+
+class SubtitleFile(unittest.TestCase):
+    def test_a_name_without_a_file_does_not_read_six_folders_every_few_seconds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fake = dict(xbmc=types.SimpleNamespace(), xbmcvfs=types.SimpleNamespace(translatePath=lambda n: folder))
+            spec = importlib.util.spec_from_file_location('subs60_under_test', SKIN / 'scripts/subs60.py')
+            sut = importlib.util.module_from_spec(spec)
+            with mock.patch.dict(sys.modules, fake):
+                spec.loader.exec_module(sut)
+            reads, now = [], [1000.0]
+            real, name = os.scandir, ['A.Film.2024.1080p.WEB']
+            sut.shown = lambda: name[0]
+            with mock.patch.object(sut.os, 'scandir', lambda f: reads.append(f) or real(f)), mock.patch.object(sut.time, 'monotonic', lambda: now[0]):
+                for _ in range(10):
+                    self.assertIsNone(sut.loaded(Path(folder)))
+                    now[0] += 4
+                self.assertEqual(len(reads), 6)
+                (Path(folder) / 'A.Film.2024.1080p.WEB.he.srt').write_text('x')
+                now[0] += 30
+                self.assertEqual(sut.loaded(Path(folder)).name, 'A.Film.2024.1080p.WEB.he.srt', 'it is looked for again after a minute')
+                name[0] = 'Another.Film.2023.720p'
+                (Path(folder) / 'Another.Film.2023.720p.srt').write_text('x')
+                self.assertEqual(sut.loaded(Path(folder)).name, 'Another.Film.2023.720p.srt', 'another subtitle is looked for at once')
+
+
+class Welcome(unittest.TestCase):
+    def test_home_asks_at_every_opening_and_one_window_comes(self):
+        """The real function, with a clock that jumps: a second one starts while the first waits, a third after the answer."""
+        source = text(SKIN / 'scripts/living60.py')
+        part = source[source.index('def hello():'):source.index('# ------------------------------------------------------------------ a title for a friend')]
+        props, settings, shown, asked = {}, set(), [], []
+
+        class Hello:
+            old = True
+
+            def __init__(self, *a):
+                pass
+
+            def doModal(self):
+                shown.append(1)
+        waits = []
+
+        def wait(n):
+            waits.append(n)
+            if len(waits) == 5:
+                space['hello']()
+            return False
+        u = types.SimpleNamespace(allowed=lambda: True, same=lambda: True, count=lambda n: 10, tr=lambda n: n, mon=types.SimpleNamespace(waitForAbort=wait),
+                                  home=types.SimpleNamespace(clearProperty=lambda k: props.pop(k, None)))
+        def call(what):
+            settings.update(re.findall(r'SetBool\((\w+)\)', what))
+            asked.append(what)
+        space = dict(u=u, os=os, time=time, Hello=Hello, call=call, p=lambda k: props.get(k, ''), setp=props.__setitem__,
+                     xbmc=types.SimpleNamespace(sleep=lambda n: None),
+                     vis=lambda c: 'Window.IsActive' in c or any('HasSetting(%s)' % x in c for x in settings))
+        exec(part, space)
+        space['hello']()
+        space['hello']()
+        self.assertEqual(len(shown), 1)
+        self.assertEqual(props, {})
+        self.assertIn('RunScript(special://skin/scripts/look60.py,classic,say)', asked, 'and it answers the viewer who chose the look before')
 
 
 if __name__ == '__main__':

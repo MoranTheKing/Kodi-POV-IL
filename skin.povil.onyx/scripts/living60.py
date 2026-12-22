@@ -11,7 +11,7 @@ import ridge60, story60
 
 SLOTS = 4
 KEYS = ('slot', 'end', 'end2', 'after', 'afterat', 'break', 'skip', 'ready', 'card', 'cardsub', 'stop', 'stopat', 'rest', 'live')
-MODELS = (('gemini-3-flash-preview', 40), ('gemini-helium', 75))   # used nowhere else in the build
+MODEL = 'gemini-3-flash-preview'   # nothing else in the build uses it: a recap never takes from the translation's or the proofread's daily allowance
 p, setp, get, vis, call = u.p, u.setp, u.get, u.vis, u.call
 
 
@@ -408,23 +408,27 @@ PROMPT = """אתה עוזר לצופה ישראלי שעצר סרט או פרק 
 
 
 def ask(key, prompt, stopped):
-    """One recap. Tries the second model only when the first is busy or missing. Returns (answer, message)."""
+    """One recap. A busy or cut answer is asked for once more, from the same model. Returns (answer, message)."""
     import threading
     import urllib.error
     import urllib.request
     message = 'השירות עמוס כרגע. כדאי לנסות שוב בעוד כמה דקות'
-    for model, limit in MODELS:
+    for again in (False, True):
+        if again:
+            for _ in range(25):
+                if stopped():
+                    return None, ''
+                xbmc.sleep(120)
         body = {'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
-                'generationConfig': {'temperature': .2, 'maxOutputTokens': 8192, 'responseMimeType': 'application/json'}}
-        if model.startswith('gemini-3-'):
-            body['generationConfig']['thinkingConfig'] = {'thinkingLevel': 'low'}
+                'generationConfig': {'temperature': .2, 'maxOutputTokens': 8192, 'responseMimeType': 'application/json',
+                                     'thinkingConfig': {'thinkingLevel': 'low'}}}
         out = {}
 
         def work():
             try:
-                req = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent' % model,
+                req = urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent' % MODEL,
                                              json.dumps(body).encode('utf8'), {'Content-Type': 'application/json', 'x-goog-api-key': key})
-                with urllib.request.urlopen(req, timeout=limit) as r:
+                with urllib.request.urlopen(req, timeout=45) as r:
                     out['data'] = json.loads(r.read(400000).decode('utf8'))
             except urllib.error.HTTPError as exc:
                 out['code'] = exc.code
@@ -433,7 +437,7 @@ def ask(key, prompt, stopped):
         t = threading.Thread(target=work, daemon=True)
         t.start()
         begin = time.time()
-        while t.is_alive() and time.time() - begin < limit + 3:
+        while t.is_alive() and time.time() - begin < 48:
             if stopped():
                 return None, ''
             xbmc.sleep(120)
@@ -451,8 +455,10 @@ def ask(key, prompt, stopped):
         xbmc.log('[Onyx Living] recap: %s' % code, xbmc.LOGINFO)
         if code in (401, 403):
             return None, 'המפתח של Gemini לא התקבל. אפשר לבדוק אותו בהגדרות MoranSubs'
-        if code == 429:
-            message = 'נגמרה המכסה היומית של המפתח לסיכומים'
+        if code == 429:   # by the minute or by the day: the answer does not say it the same way each time
+            return None, 'המפתח הגיע למגבלת הסיכומים. כדאי לנסות שוב מאוחר יותר'
+        if code in (400, 404):
+            return None, 'הסיכום לא זמין כרגע'
     return None, message
 
 
@@ -1044,8 +1050,21 @@ class Hello(xbmcgui.WindowXMLDialog):
 
 
 def hello():
-    if not u.allowed() or vis('Skin.HasSetting(LivingHello)'):
+    """Home asks for it at every opening until it was answered, so one of them waits and the others leave."""
+    if not u.allowed() or vis('Skin.HasSetting(LivingHello)') or p('living.hello'):
         return
+    me = '%d.%f' % (os.getpid(), time.time())
+    setp('living.hello', me)
+    try:
+        xbmc.sleep(60)
+        if p('living.hello') == me:
+            welcome()
+    finally:
+        if p('living.hello') == me:
+            u.home.clearProperty('living.hello')
+
+
+def welcome():
     # wait for a home screen that is loaded and quiet: the Wizard may still have a message of its own to show first
     quiet = 0
     for _ in range(480):
@@ -1057,6 +1076,8 @@ def hello():
             break
     else:
         return
+    if vis('Skin.HasSetting(LivingHello)'):   # answered while this one waited
+        return
     window = Hello('LivingHello60.xml', u.tr('special://skin/'), 'Default', '1080i')
     window.doModal()
     old = window.old
@@ -1065,7 +1086,7 @@ def hello():
         return
     call('Skin.SetBool(LivingHello)')
     if old:
-        call('RunScript(special://skin/scripts/look60.py,classic)')
+        call('RunScript(special://skin/scripts/look60.py,classic,say)')
 
 
 # ------------------------------------------------------------------ a title for a friend

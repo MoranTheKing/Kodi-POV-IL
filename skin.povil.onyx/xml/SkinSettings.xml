@@ -141,7 +141,7 @@
 					<selected>Skin.HasSetting(Onyx2LowMotion)</selected>
 					<radioposx>28</radioposx>
 				<onclick>ReloadSkin()</onclick></control>
-				<control type="radiobutton" id="3995" description="LivingNoGallery"><include>POVIL_SkinSettingsButton</include><label>הגלריה: תמונות ושעון כשהמסך נח</label><onclick>Skin.ToggleSetting(LivingNoGallery)</onclick><selected>!Skin.HasSetting(LivingNoGallery)</selected><radioposx>28</radioposx></control><control type="radiobutton" id="3982" description="StudioForceFull">
+				<control type="radiobutton" id="3995" description="LivingNoGallery"><include>POVIL_SkinSettingsButton</include><label>הגלריה: תמונות ושעון כשהמסך נח</label><onclick>Skin.ToggleSetting(LivingNoGallery)</onclick><selected>!Skin.HasSetting(LivingNoGallery)</selected><radioposx>28</radioposx></control><control type="radiobutton" id="3996" description="LivingNoQuestion"><include>POVIL_SkinSettingsButton</include><label>לשאול "איך היה?" בסוף סרט</label><onclick>Skin.ToggleSetting(LivingNoQuestion)</onclick><selected>!Skin.HasSetting(LivingNoQuestion)</selected><radioposx>28</radioposx></control><control type="radiobutton" id="3982" description="StudioForceFull">
 					<include>POVIL_SkinSettingsButton</include>
 					<label>ביטול החיסכון האוטומטי לפי עומס המכשיר</label>
 					<onclick>Skin.ToggleSetting(StudioForceFull)</onclick>

@@ -2,12 +2,12 @@
 
 MoranSubs leaves a record only for a subtitle it moved in time. One that already fitted has none, and the tools that
 read the lines found nothing. Kodi names every subtitle it loaded after its file, so the file is found by that name."""
-import json, os, re
+import json, os, re, time
 import xbmc, xbmcvfs
 
 NAMES = ('.srt', '.vtt')
 SMALL = {'forced', 'default', 'sdh', 'cc', 'hebrew', 'english', 'povil', 'rtl', 'external'}
-memo = [None, None]
+memo = [None, None]   # the name on the screen, and its file (or when to look again)
 
 
 def words(text):
@@ -43,8 +43,12 @@ def loaded(subs):
     # a track inside the film is called by a word or two; a file is called by its release or by an id
     if sum(map(len, want)) < 8:
         return None
-    if memo[0] == name and memo[1] and os.path.isfile(memo[1]):
-        return type(subs)(memo[1])
+    if memo[0] == name:
+        if isinstance(memo[1], float):   # no file by this name a moment ago: six folders are not read again every few seconds
+            if time.monotonic() < memo[1]:
+                return None
+        elif os.path.isfile(memo[1]):
+            return type(subs)(memo[1])
     found = []
     temp = xbmcvfs.translatePath('special://temp/')
     for folder in (subs / 'Cached_subs_v2', subs / 'cache', subs / 'cache' / 'translated', subs / 'Downloaded_subs', subs / 'trans_subs', type(subs)(temp)):
@@ -60,7 +64,7 @@ def loaded(subs):
         except OSError:
             continue
     if not found:
-        memo[:] = [None, None]
+        memo[:] = [name, time.monotonic() + 60]
         return None
     memo[:] = [name, min(found)[2]]
     return type(subs)(memo[1])
