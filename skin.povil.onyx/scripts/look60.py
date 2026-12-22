@@ -218,24 +218,24 @@ def change(name, quiet):
     if name not in NAMES or xbmc.getSkinDir() != SKIN:
         return
     mon = xbmc.Monitor()
-    for _ in range(24):   # a trailer behind Home ends by itself a moment after the viewer moves away
-        if not xbmc.getCondVisibility('Player.HasVideo'):
-            break
-        if mon.waitForAbort(.25):
-            return
-    else:
-        if not quiet:
-            xbmcgui.Dialog().notification('Onyx', 'אפשר להחליף מראה כשלא מתנגן סרטון', time=3500, sound=False)
-        return
     home = xbmcgui.Window(10000)
     if home.getProperty('living.look'):
         return
     me = '%d.%d' % (os.getpid(), id(mon))
-    home.setProperty('living.look', me)
+    home.setProperty('living.look', me)   # from here a trailer of the home is stopped and none starts (Timers.xml)
     xbmc.sleep(60)   # two of Home's questions may come together: the last one to write goes on alone
     if home.getProperty('living.look') != me:
         return
     try:
+        for _ in range(24):   # a trailer takes a moment to end
+            if not xbmc.getCondVisibility('Player.HasVideo'):
+                break
+            if mon.waitForAbort(.25):
+                return
+        else:
+            if not quiet:
+                xbmcgui.Dialog().notification('Onyx', 'אפשר להחליף מראה כשלא מתנגן סרטון', time=3500, sound=False)
+            return
         root = xbmcvfs.translatePath('special://skin/')
         did = put(root, name)
         if did == -1:
