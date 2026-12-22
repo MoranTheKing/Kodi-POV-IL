@@ -12,7 +12,7 @@ memo = [None, None]   # the name on the screen, and its file (or when to look ag
 
 
 def words(text):
-    return [w for w in re.split(r'[\s.\-_\[\]()]+', text.casefold()) if w]
+    return [w for w in re.split(r'[\s.\-_]+', text.casefold()) if w]
 
 
 def fits(want, have):
@@ -80,7 +80,8 @@ def loaded(subs):
                     stem, ext = os.path.splitext(e.name)
                     if ext.lower() not in NAMES:
                         continue
-                    names = [stem[len(b):] for b in bases if stem.casefold().startswith(b)] + ([stem, re.sub('^[^A-Za-z0-9]+', '', stem)] if want else [])   # Kodi drops what comes before the first plain letter
+                    names = [stem[len(b):] for b in bases if stem.casefold().startswith(b)] + ([stem] if want else [])
+                    names = [re.sub(r'^[\W_]+', '', n) for n in names]   # Kodi shows [Grp] Some Anime as Grp] Some Anime
                     extra = min((x for x in (fits(want, words(n)) for n in names) if x is not None), default=None)
                     if extra is None:
                         continue

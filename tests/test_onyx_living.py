@@ -488,7 +488,7 @@ class Switch(unittest.TestCase):
 
 
 LABELS = (('And.Then.There.Were.None.2015.WEB', 'And Then There Were 2015 WEB'), ('[Grp] Some Anime - 05 [1080p]', 'Grp] Some Anime 05 [1080p]'),
-          ('(Grp) Other Anime (2019) - 07', 'Grp) Other Anime (2019) 07'), ('הסרט.Film.Name.2024.WEB', 'Film Name 2024 WEB'),
+          ('(Grp) Other Anime (2019) - 07', 'Grp) Other Anime (2019) 07'),
           ('La.La.Land.2016.ITA.ENG.1080p', 'La La Land 2016 ITA ENG 1080p'), ('Dan.in.Real.Life.2007.1080p', 'Dan in Real Life 2007 1080p'))
 
 
@@ -570,6 +570,26 @@ class SubtitleFile(unittest.TestCase):
                 sut = self.finder(folder, [label + ' (\u05d7\u05d9\u05e6\u05d5\u05e0\u05d9)', 'heb'], 'http://127.0.0.1/dl/12')
                 (Path(folder) / (stem + '.he.srt')).write_text('x')
                 self.assertEqual(sut.loaded(Path(folder)).name, stem + '.he.srt')
+
+    def test_a_newer_file_of_another_film_is_never_taken_for_the_one_on_the_screen(self):
+        """Kodi also drops Hebrew letters a name starts with. What is left may be "2" or "1080p WEB DL": no way to tell a film by."""
+        stream = 'http://127.0.0.1/dl/12'
+        for playing, label, language, right, other in (
+                ('D:/films/Rocky.mkv', '1080p WEB DL', 'heb', 'Rocky.1080p.WEB-DL.he.srt', 'הסרט.1080p.WEB-DL.he.srt'),
+                ('D:/films/Rocky.mkv', 'a', 'heb', 'Rocky.a.he.srt', 'הסרט.a.he.srt'),
+                ('D:/films/Rocky.mkv', '2', 'heb', None, 'מלחמה 2.he.srt'),
+                (stream, '2', 'heb', None, 'רמבו 2.he.srt'),
+                (stream, '1080p WEB DL', 'heb', None, 'אחר.1080p.WEB-DL.he.srt'),
+                (stream, 'Some Anime 05', 'eng', 'Some Anime - 05.en.srt', '[Grp] Some Anime - 05.srt'),
+                (stream, 'Film Name 2024', 'heb', 'Film.Name.2024.he.srt', 'Film Name (2024).he.srt')):
+            with tempfile.TemporaryDirectory() as folder:
+                sut = self.finder(folder, [label + ' (\u05d7\u05d9\u05e6\u05d5\u05e0\u05d9)', language], playing)
+                for name, when in ((right, 1000), (other, 2000)):
+                    if name:
+                        (Path(folder) / name).write_text('x')
+                        os.utime(Path(folder) / name, (when, when))
+                found = sut.loaded(Path(folder))
+                self.assertEqual(found and found.name, right, (playing, other))
 
     def test_short_hebrew_lines_stay(self):
         with tempfile.TemporaryDirectory() as folder:
