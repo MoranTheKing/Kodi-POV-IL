@@ -459,6 +459,33 @@ class Switch(unittest.TestCase):
         self.assertLook('living', 'the files of the update, not the ones kept before it')
 
 
+    def test_an_update_that_lands_in_the_middle_leaves_the_updated_skin_whole(self):
+        for look in ('classic', 'living'):
+            count = [self.steps('classic'), self.steps('living')][look == 'living']
+            for chosen in (False, True):   # what the profile that opens next has chosen
+                for stop in range(1, count + 1):
+                    with self.subTest(to=look, stop=stop, chosen=chosen):
+                        self.fresh()
+                        self.fault, self.classic = None, False
+                        if look == 'living':
+                            self.sut.change('classic', True)
+                        self.at = 0
+
+                        def update(kind, at, args):
+                            if at == stop:
+                                self.fresh('3.0.1')
+                        self.fault = update
+                        try:
+                            self.sut.change(look, True)
+                        except OSError:   # the script itself may fall; the files are what matters
+                            pass
+                        self.fault, self.classic = None, chosen
+                        for _ in range(2):
+                            self.start()
+                        self.assertLook('classic' if chosen else 'living')
+                        self.assertClean()
+
+
 class SubtitleFile(unittest.TestCase):
     def test_a_name_without_a_file_does_not_read_six_folders_every_few_seconds(self):
         with tempfile.TemporaryDirectory() as folder:

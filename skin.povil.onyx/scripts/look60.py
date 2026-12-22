@@ -101,8 +101,11 @@ def keep(root):
     new = os.path.join(root, 'looks', 'living')
     os.makedirs(new, exist_ok=True)
     remove(os.path.join(new, '.whole'))
-    for _, rel in list(files(os.path.join(root, 'looks', 'classic'))):
+    before, todo = version(root), [rel for _, rel in files(os.path.join(root, 'looks', 'classic'))]
+    for rel in todo:
         copy(os.path.join(root, rel), os.path.join(new, rel))
+    if version(root) != before or not all(os.path.isfile(os.path.join(new, rel)) for rel in todo):
+        raise OSError('an update came in the middle')
     write(root, 'living', 'living', '.whole')
 
 
@@ -175,6 +178,8 @@ def lay(root, name, only=None):
     try:
         for rel in todo:
             copy(os.path.join(source, rel), os.path.join(root, rel) + '.new')
+        if not (note(root, '.swap') and note(root, 'living', '.whole')):   # no way back: an update replaced the folder
+            raise OSError('an update came in the middle')
         for rel in todo:
             swap(os.path.join(root, rel) + '.new', os.path.join(root, rel))
             done.append(rel)
@@ -201,6 +206,8 @@ def put(root, name):
         xbmc.log('[Onyx look] %s before the switch' % type(exc).__name__, xbmc.LOGWARNING)
         return 0
     done, whole = lay(root, name)
+    if not whole and not note(root, '.swap'):   # an update replaced the whole skin meanwhile: its files stay
+        return 0
     if not whole and (cut or not lay(root, other, set(done))[1]):
         return -1
     remove(os.path.join(root, 'looks', '.swap'))
