@@ -4,7 +4,7 @@
 	<defaultcontrol always="true">3</defaultcontrol>
 	<coordinates><left>0</left><top>0</top></coordinates>
 	<controls>
-		<include>FullBackground</include>
+		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
 		<control type="group"><include>DimBG</include></control>
 		<control type="group" description="Content">
 			<include>OpenClose</include>

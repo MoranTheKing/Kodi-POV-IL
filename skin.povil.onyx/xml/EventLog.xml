@@ -4,7 +4,7 @@
 	<menucontrol>9000</menucontrol>
 	<views>570</views>
 	<controls>
-		<include>FullBackground</include>
+		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
 		<include>Header</include>
 		<control type="group">
 			<include>OpenClose</include>
@@ -76,7 +76,7 @@
 							<posy>0</posy>
 							<height>96</height>
 							<width>1576</width>
-							<texture flipy="true" border="14">povil/focus_box.png</texture>
+							<texture flipy="true" border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
 						</control>
 						<control type="image" description="Logo">
 							<posx>9</posx>

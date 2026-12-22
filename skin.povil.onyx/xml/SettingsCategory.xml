@@ -3,7 +3,7 @@
 <window>
 	<defaultcontrol always="true">3</defaultcontrol>
 	<controls>
-		<include>FullBackground</include>
+		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
 		<control type="group" description="Content">
 			<include>OpenClose</include>
 			<control type="label" description="Title"><left>530</left><top>2</top><width>1300</width><height>72</height><font>povil_clock</font><textcolor>povil_white</textcolor><align>right</align><aligny>center</aligny><label>$LOCALIZE[10004]$INFO[Control.GetLabel(2),  ·  ]</label></control>

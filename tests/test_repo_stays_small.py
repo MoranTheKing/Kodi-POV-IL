@@ -73,8 +73,41 @@ ONYX_CINEMA_FILES = {
     'skin.povil.onyx/scripts/journeys51.json',
     'skin.povil.onyx/resources/skins/Default/1080i/OnyxCinema51.xml',
 }
+# Onyx 3.0, the living look (the owner, 22 Dec 2026: it replaces the look before it, and going back has to be one
+# press). Three parts, each with a ceiling of its own, so everything else keeps the ceilings it had:
+# the look before it, only the files that differ (test_onyx_living.py fails on one kept twice for nothing) ...
+ONYX_CLASSIC, ONYX_CLASSIC_MAX = 'skin.povil.onyx/looks/classic/', (125, 5)
+# ... the pictures the hall is drawn with (its numerals are 60 of them) ...
+ONYX_LIVING, ONYX_LIVING_MAX = 'skin.povil.onyx/media/povil/living/', (125, 4.5)
+# ... and its own windows and scripts.
+ONYX_LIVING_FILES = {
+    'skin.povil.onyx/resources/ChildHome.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.pov/contextmenu.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.pov/episodes.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.pov/progress_media.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.pov/sources_info.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.pov/sources_results.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.umbrella/playnext.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.umbrella/playnext_stillwatching.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.umbrella/skip_intro.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.umbrella/source_progress.xml',
+    'skin.povil.onyx/resources/guests/plugin.video.umbrella/source_results.xml',
+    'skin.povil.onyx/resources/skins/Default/1080i/LivingEnd60.xml',
+    'skin.povil.onyx/resources/skins/Default/1080i/LivingHello60.xml',
+    'skin.povil.onyx/resources/skins/Default/1080i/LivingPick60.xml',
+    'skin.povil.onyx/resources/skins/Default/1080i/LivingRecap60.xml',
+    'skin.povil.onyx/resources/skins/Default/1080i/LivingWall60.xml',
+    'skin.povil.onyx/scripts/living60.py',
+    'skin.povil.onyx/scripts/look60.py',
+    'skin.povil.onyx/scripts/ridge60.py',
+    'skin.povil.onyx/scripts/story60.py',
+    'skin.povil.onyx/scripts/subs60.py',
+    'skin.povil.onyx/xml/Custom_LivingGallery.xml',
+    'skin.povil.onyx/xml/Custom_LivingSend.xml',
+}
+ONYX_LIVING_FILES_MAX_MB = 0.75
 ONYX_MAX_FILES = 425
-ONYX_MAX_MB = 13
+ONYX_MAX_MB = 14.5              # 13 before 3.0: the home's own window holds every slab of the hall
 MAX_TOTAL_MB = 450
 MAX_FILE_MB = 72
 
@@ -132,15 +165,22 @@ class RepositoryStaysSmallTests(unittest.TestCase):
     def test_the_whole_tree_stays_within_its_size(self):
         sizes = {f: (ROOT / f).stat().st_size for f in self.files if (ROOT / f).is_file()}
         total = sum(sizes.values()) / 1048576.0
-        onyx = [f for f in self.files if f.startswith('skin.povil.onyx/')]
+        living = {f for f in self.files if f.startswith((ONYX_CLASSIC, ONYX_LIVING))} | ONYX_LIVING_FILES
+        onyx = [f for f in self.files if f.startswith('skin.povil.onyx/') and f not in living]
         self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES - ONYX_HOME_FILES - ONYX_CINEMA_FILES), ONYX_MAX_FILES, 'Onyx source files')
         self.assertLessEqual(sum((ROOT / f).stat().st_size for f in ONYX_CINEMA_FILES), 232 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_HOME_FILES), 168 * 1024)
-        self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_WEEKLY_FILES), 72 * 1024)
+        # (3.0: the ranking's first places stand on pillars, each drawn in the window itself)
+        self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_WEEKLY_FILES), 124 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_CALENDAR_FILES), 80 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_ARRIVAL_FILES), 48 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in onyx), ONYX_MAX_MB * 1048576)
-        self.assertLessEqual(len(self.files), MAX_FILES)
+        for folder, (count, megabytes) in ((ONYX_CLASSIC, ONYX_CLASSIC_MAX), (ONYX_LIVING, ONYX_LIVING_MAX)):
+            part = [f for f in self.files if f.startswith(folder)]
+            self.assertLessEqual(len(part), count, folder)
+            self.assertLessEqual(sum(sizes.get(f, 0) for f in part), megabytes * 1048576, folder)
+        self.assertLessEqual(sum((ROOT / f).stat().st_size for f in ONYX_LIVING_FILES), ONYX_LIVING_FILES_MAX_MB * 1048576)
+        self.assertLessEqual(len([f for f in self.files if f not in living]), MAX_FILES)
         self.assertLessEqual(total, MAX_TOTAL_MB, 'tracked megabytes: was 420.6 after the clean-up')
         big = {f: round(size / 1048576.0, 1) for f, size in sizes.items() if size > MAX_FILE_MB * 1048576}
         self.assertEqual(big, {})

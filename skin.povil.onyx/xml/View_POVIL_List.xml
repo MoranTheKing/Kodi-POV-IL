@@ -48,7 +48,7 @@
 				</itemlayout>
 				<focusedlayout width="900" height="86">
 					<control type="image"><left>0</left><top>4</top><width>900</width><height>78</height><texture border="30" colordiffuse="1CFFFFFF">povil/rounded_fill.png</texture></control>
-					<control type="image"><left>0</left><top>4</top><width>900</width><height>78</height><texture border="14">povil/focus_box.png</texture></control>
+					<control type="image"><left>0</left><top>4</top><width>900</width><height>78</height><texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture></control>
 					<control type="image"><left>824</left><top>14</top><width>58</width><height>58</height><texture border="30" colordiffuse="18FFFFFF">povil/rounded_fill.png</texture></control>
 					<control type="image"><left>824</left><top>14</top><width>58</width><height>58</height><texture background="true" diffuse="povil/mask_square.png">$VAR[POVIL_L_Icon]</texture><aspectratio>scale</aspectratio></control>
 					<control type="label"><left>150</left><top>0</top><width>652</width><height>86</height><font>povil_menu</font><textcolor>povil_white</textcolor><align>right</align><aligny>center</aligny><label>$VAR[StudioHidden0]</label><scroll>true</scroll></control>
@@ -89,7 +89,7 @@
 				</itemlayout>
 				<focusedlayout width="900" height="86">
 					<control type="image"><left>0</left><top>4</top><width>900</width><height>78</height><texture border="30" colordiffuse="1CFFFFFF">povil/rounded_fill.png</texture></control>
-					<control type="image"><left>0</left><top>4</top><width>900</width><height>78</height><texture border="14">povil/focus_box.png</texture></control>
+					<control type="image"><left>0</left><top>4</top><width>900</width><height>78</height><texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture></control>
 					<control type="image"><left>824</left><top>14</top><width>58</width><height>58</height><texture border="30" colordiffuse="18FFFFFF">povil/rounded_fill.png</texture></control>
 					<control type="image"><left>824</left><top>14</top><width>58</width><height>58</height><texture background="true" diffuse="povil/mask_square.png">$VAR[POVIL_L_Icon]</texture><aspectratio>scale</aspectratio></control>
 					<control type="label"><left>150</left><top>0</top><width>652</width><height>86</height><font>povil_menu</font><textcolor>povil_white</textcolor><align>right</align><aligny>center</aligny><label>$VAR[StudioHidden0]</label><scroll>true</scroll></control>

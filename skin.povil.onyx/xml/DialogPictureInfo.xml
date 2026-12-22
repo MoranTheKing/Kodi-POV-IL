@@ -54,7 +54,7 @@
 							<visible>!Skin.HasSetting(NoFocusBox)</visible>
 							<height>70</height>
 							<width>930</width>
-							<texture border="14">povil/focus_box.png</texture>
+							<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
 						</control>
 						<control type="label">
 							<textcolor>$VAR[RowFocusPictureInfo]</textcolor>

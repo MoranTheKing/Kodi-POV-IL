@@ -2,7 +2,7 @@
 <window>
 	<defaultcontrol always="true">20</defaultcontrol>
 	<controls>
-		<include>FullBackground</include>
+		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
 		<control type="group" description="Content">
 			<include>OpenClose</include>
 			<control type="label" description="Heading">
@@ -41,7 +41,7 @@
 							<visible>!Skin.HasSetting(NoFocusBox)</visible>
 							<width>840</width>
 							<height>60</height>
-							<!--<texture border="14">povil/focus_box.png</texture>-->
+							<!--<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>-->
 							<texture border="4">img/SettingsButtonNF.png</texture>
 						</control>
 						<control type="label">
@@ -67,7 +67,7 @@
 							<visible>!Skin.HasSetting(NoFocusBox)</visible>
 							<width>840</width>
 							<height>60</height>
-							<texture border="14">povil/focus_box.png</texture>
+							<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
 							<!--<texture border="4">img/SettingsButtonNF.png</texture>-->
 						</control>
 						<control type="label">
@@ -123,7 +123,7 @@
 							<visible>!Skin.HasSetting(NoFocusBox)</visible>
 							<width>840</width>
 							<height>60</height>
-							<!--<texture border="14">povil/focus_box.png</texture>-->
+							<!--<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>-->
 							<texture border="4">img/SettingsButtonNF.png</texture>
 						</control>
 						<control type="label">
@@ -149,7 +149,7 @@
 							<visible>!Skin.HasSetting(NoFocusBox)</visible>
 							<width>840</width>
 							<height>60</height>
-							<texture border="14">povil/focus_box.png</texture>
+							<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
 							<!--<texture border="4">img/SettingsButtonNF.png</texture>-->
 						</control>
 						<control type="label">

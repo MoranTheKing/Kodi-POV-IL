@@ -1,6 +1,9 @@
 """Resolve the conditional Kodi player includes to test all five layouts."""
 import re
+from pathlib import Path
 from xml.etree import ElementTree as ET
+
+SKIN = Path(__file__).resolve().parents[1] / 'skin.povil.onyx'
 
 
 def window_text(path):
@@ -28,3 +31,12 @@ def window_text(path):
 def window(path):
     return ET.fromstring(window_text(path))
 
+
+def classic(name):
+    """A window of the look before Onyx 3.0. It still ships, one press away: looks/classic holds the files that
+    differ (scripts/look60.py puts them in place), so what a test says of its drawing is asked there. What the new
+    look draws is in test_onyx_living.py."""
+    path = SKIN / 'looks/classic/xml' / name
+    if not path.is_file():
+        raise AssertionError('%s is the same in both looks' % name)
+    return path

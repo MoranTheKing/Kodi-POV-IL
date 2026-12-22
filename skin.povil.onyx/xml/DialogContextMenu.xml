@@ -8,7 +8,7 @@
 		<origin x="34%" y="235"/>
 	</coordinates>
 	<controls>
-		<control type="image"><left>-1920</left><top>-1080</top><width>5760</width><height>3240</height><texture colordiffuse="9603050C">povil/white.png</texture></control><control type="button">
+		<control type="image"><left>-1920</left><top>-1080</top><width>5760</width><height>3240</height><texture colordiffuse="96060505">povil/white.png</texture></control><control type="button">
 			<left>-1920</left>
 			<top>-1080</top>
 			<width>5760</width>
@@ -48,7 +48,7 @@
 			<align>center</align>
 			<focusedcolor>FF14100E</focusedcolor>
 			<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
-			<texturenofocus colordiffuse="FF1E2230" border="23">povil/pill48.png</texturenofocus>
+			<texturenofocus colordiffuse="FF262223" border="23">povil/pill48.png</texturenofocus>
 		<textwidth>558</textwidth><textoffsetx>20</textoffsetx><font>povil_hero_meta_bold</font><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>00000000</shadowcolor></control>
 	</controls>
 </window>

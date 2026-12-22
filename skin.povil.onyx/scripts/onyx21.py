@@ -890,7 +890,9 @@ def subtitle(player):
    if directory.is_dir():
     for f in directory.glob('*.srt'):
      if not f.is_symlink() and digest(str(f))==record.get('path'):return f
-  return None
+ import subs60
+ f=subs60.loaded(subs)
+ if f:return f
  if '://' in playing or not os.path.isfile(playing):return
  media=Path(playing)
  if media.suffix.lower()not in ('.mkv','.mp4','.mov','.avi','.webm','.m4v'):return

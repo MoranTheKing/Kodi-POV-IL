@@ -38,7 +38,7 @@
 				<left>50</left><top>186</top><width>164</width><height>80</height>
 				<font>povil_menu</font><label>-1</label><align>right</align><aligny>center</aligny>
 				<textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor>
-				<texturenofocus colordiffuse="FF263046" border="23">povil/pill48.png</texturenofocus>
+				<texturenofocus colordiffuse="FF342F30" border="23">povil/pill48.png</texturenofocus>
 				<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
 				<onright>Action(subtitledelayplus)</onright>
 				<onleft>Action(subtitledelayminus)</onleft>
@@ -77,7 +77,7 @@
 				<left>226</left><top>186</top><width>164</width><height>80</height>
 				<font>povil_menu</font><label>-0.1</label><align>right</align><aligny>center</aligny>
 				<textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor>
-				<texturenofocus colordiffuse="FF263046" border="23">povil/pill48.png</texturenofocus>
+				<texturenofocus colordiffuse="FF342F30" border="23">povil/pill48.png</texturenofocus>
 				<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
 				<onright>Action(subtitledelayplus)</onright>
 				<onleft>Action(subtitledelayminus)</onleft>
@@ -107,7 +107,7 @@
 				<left>814</left><top>186</top><width>164</width><height>80</height>
 				<font>povil_menu</font><label>+0.1</label><align>right</align><aligny>center</aligny>
 				<textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor>
-				<texturenofocus colordiffuse="FF263046" border="23">povil/pill48.png</texturenofocus>
+				<texturenofocus colordiffuse="FF342F30" border="23">povil/pill48.png</texturenofocus>
 				<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
 				<onright>Action(subtitledelayplus)</onright>
 				<onleft>Action(subtitledelayminus)</onleft>
@@ -137,7 +137,7 @@
 				<left>990</left><top>186</top><width>164</width><height>80</height>
 				<font>povil_menu</font><label>+1</label><align>right</align><aligny>center</aligny>
 				<textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor>
-				<texturenofocus colordiffuse="FF263046" border="23">povil/pill48.png</texturenofocus>
+				<texturenofocus colordiffuse="FF342F30" border="23">povil/pill48.png</texturenofocus>
 				<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
 				<onright>Action(subtitledelayplus)</onright>
 				<onleft>Action(subtitledelayminus)</onleft>
@@ -177,9 +177,9 @@
             <left>533</left><top>401</top><width>854</width><height>74</height>
             <label>סנכרון לפי משפט    ·    לחצו כאן לפתיחה</label>
             <font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>
-            <texturenofocus colordiffuse="FF142230" border="22">povil/pill48.png</texturenofocus>
+            <texturenofocus colordiffuse="FF221F20" border="22">povil/pill48.png</texturenofocus>
             <texturefocus colordiffuse="FFFFD799" border="22">povil/pill48.png</texturefocus>
-            <textcolor>FFFFD799</textcolor><focusedcolor>FF151720</focusedcolor>
+            <textcolor>FFFFD799</textcolor><focusedcolor>FF1A1718</focusedcolor>
             <visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled</visible>
             <onclick>Dialog.Close(1172,true)</onclick>
             <onclick>RunScript(special://skin/scripts/onyx21.py,align32)</onclick>

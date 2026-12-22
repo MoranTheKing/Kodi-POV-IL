@@ -14,6 +14,7 @@ line went on to the screen's first row whenever the focused item was no episode.
 import re
 import sys
 import unittest
+from onyx_windows import classic
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +44,7 @@ KEPT = '[Integer.IsGreater(Container(%d).NumItems,0) | Container(%d).IsUpdating]
 
 class ContinueRows(unittest.TestCase):
     def setUp(self):
-        self.home = xml('Home.xml')
+        self.home = classic('Home.xml').read_text(encoding='utf-8')   # rows one under the other
         self.rows = group(self.home, 'rows continue')
 
     def test_an_empty_row_gives_its_room_to_the_rows_under_it(self):

@@ -71,7 +71,7 @@
 						<posy>0</posy>
 						<width>720</width>
 						<height>75</height>
-						<texture border="14">povil/focus_box.png</texture>
+						<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
 					</control>
 					<control type="label">
 						<posx>25</posx>

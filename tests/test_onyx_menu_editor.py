@@ -11,6 +11,7 @@ import re
 import sys
 import types
 import unittest
+from onyx_windows import classic
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -240,7 +241,9 @@ class WithoutTheWizardTests(unittest.TestCase):
     def test_the_skin_carries_the_wizard_s_own_editor_unchanged(self):
         libs = SKIN / 'scripts/povil_menu/resources/libs'
         for name in ('menu_editor.py', 'custom_rows.py', 'home_rows.py'):
-            self.assertEqual((libs / name).read_bytes(), (WIZARD / 'resources/libs' / name).read_bytes(),
+            # (git may give the two folders different line ends on Windows)
+            self.assertEqual((libs / name).read_bytes().replace(b'\r\n', b'\n'),
+                             (WIZARD / 'resources/libs' / name).read_bytes().replace(b'\r\n', b'\n'),
                              '%s: the skin\'s copy is the Wizard\'s (tools/skin_onyx/build.py copies it)' % name)
         for package in (libs, libs.parent):
             self.assertTrue((package / '__init__.py').exists())
@@ -290,7 +293,7 @@ class ChipRowTests(unittest.TestCase):
 
     def test_the_row_spans_the_screen_with_a_margin_of_nothing_at_either_end(self):
         H = gen_home()
-        home = (SKIN / 'xml/Home.xml').read_text(encoding='utf-8')
+        home = classic('Home.xml').read_text(encoding='utf-8')
         row = home.split('<control type="grouplist" id="9100" description="chips">')[1]
         row = row[:row.index('<control type="group" description="rows movies">')]
         self.assertIn('<left>0</left><top>533</top><width>1920</width><height>62</height>', row)

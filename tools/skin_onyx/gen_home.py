@@ -1295,7 +1295,7 @@ def gen_timers():
     # (hero_details.py) once the screen is still; $ESCINFO: the path holds commas
     x(1, '<timer>')
     x(2, '<name>povil_details</name>')
-    x(2, '<start reset="true">Window.IsActive(home) + !System.HasModalDialog + System.IdleTime(1) + !String.IsEmpty(Control.GetLabel(9805)) + '
+    x(2, '<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + System.IdleTime(1) + !String.IsEmpty(Control.GetLabel(9805)) + '
          '!String.IsEqual(Control.GetLabel(9805),Window(home).Property(povil.details.key))</start>')
     x(2, '<onstart>SetProperty(povil.details.near,$ESCINFO[Control.GetLabel(9806)],home)</onstart>')
     x(2, '<onstart>SetProperty(povil.details.key,$ESCINFO[Control.GetLabel(9805)],home)</onstart>')
@@ -1314,7 +1314,7 @@ def gen_timers():
     # The hero's soft wash takes the chosen item's picture once the screen is still (ambient())
     x(1, '<timer>')
     x(2, '<name>povil_blur</name>')
-    x(2, '<start reset="true">Window.IsActive(home) + !System.HasModalDialog + System.IdleTime(2) + !String.IsEqual(Control.GetLabel(9803),Window(home).Property(povil.blur))</start>')
+    x(2, '<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + System.IdleTime(2) + !String.IsEqual(Control.GetLabel(9803),Window(home).Property(povil.blur))</start>')
     x(2, '<onstart>SetProperty(povil.blur,$INFO[Control.GetLabel(9803)],home)</onstart>')
     x(2, '<onstart>SetProperty(povil.blurpng,$INFO[Control.GetLabel(9804)],home)</onstart>')
     x(2, '<stop>true</stop>')
@@ -1341,7 +1341,7 @@ def gen_timers():
             x(2, '<name>povil_retry_%d</name>' % rid)
             x(2, '<start reset="true">%s%s + Window.IsActive(home) + !String.IsEmpty(Window(home).Property(%s)) + %s + !String.IsEqual(%s,2)</start>'
               % (showing, tab_cond(tab), row_gate(ti, ri), empty, prop))
-            x(2, '<stop>Integer.IsGreaterOrEqual(Skin.TimerElapsed(povil_retry_%d),3) | Integer.IsGreater(Container(%d).NumItems,0) | Container(%d).IsUpdating</stop>'
+            x(2, '<stop>Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_retry_%d),3) | Integer.IsGreater(Container(%d).NumItems,0) | Container(%d).IsUpdating</stop>'
               % (rid, rid, rid))
             # second retry first: the first one's action would satisfy it at once
             x(2, '<onstop condition="%s + String.IsEqual(%s,1)">SetProperty(povil.retry.%d,2,home)</onstop>' % (empty, prop, rid))

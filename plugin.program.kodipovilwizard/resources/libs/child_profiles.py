@@ -72,7 +72,7 @@ def install_home(path):
     existing = controls.find("control[@id='9880']")
     if existing is not None:
         controls.remove(existing)
-    controls.append(child_control(path))
+    controls.append(child_control(path, root.get('povil_child')))
     action = 'SetFocus(9500)'
     if not any(r.text == action for r in root.findall('onload')):
         row = ET.Element('onload', condition='Skin.HasSetting(POVILChild)')
@@ -81,7 +81,15 @@ def install_home(path):
     return write_xml(path, root)
 
 
-def child_control(path):
+def child_control(path, own=None):
+    # A skin may draw this room itself: its Home names the file, and the buttons keep their IDs.
+    if own:
+        try:
+            room = ET.parse(os.path.join(os.path.dirname(os.path.dirname(path)), own)).getroot().find('controls/control')
+            if room is not None and room.get('id') == '9880' and room.find(".//control[@id='9500']") is not None:
+                return copy.deepcopy(room)
+        except (OSError, ET.ParseError):
+            pass
     source = os.path.join(xbmcaddon.Addon('plugin.program.kodipovilwizard').getAddonInfo('path'),
                           'resources/skins/Default/1080i/ChildHome.xml')
     child = copy.deepcopy(ET.parse(source).getroot().find('controls/control'))

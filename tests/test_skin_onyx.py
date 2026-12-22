@@ -8,6 +8,7 @@ import sys
 import tempfile
 import types
 import unittest
+from onyx_windows import classic
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -219,7 +220,7 @@ class GeneratedXmlTests(unittest.TestCase):
                 self.assertIn('SetProperty(povil.focus,%s,home)' % cid, [n.text for n in controls[cid].findall('onfocus')])
         # a tab's button: an include for any place on the bar (Onyx 1.0.28), its own id by $PARAM
         self.assertIn('<onfocus>SetProperty(povil.focus,$PARAM[id],home)</onfocus>', tab_include('movies'))
-        text = (XML / 'Home.xml').read_text(encoding='utf-8')
+        text = classic('Home.xml').read_text(encoding='utf-8')
         self.assertIn('[Control.HasFocus(5032) | [String.IsEmpty(System.CurrentControlId) + '
                       'String.IsEqual(Window(home).Property(povil.focus),5032)]]', text)
 
@@ -238,7 +239,7 @@ class GeneratedXmlTests(unittest.TestCase):
                          ['SetProperty(povil.blur,$INFO[Control.GetLabel(9803)],home)',
                           'SetProperty(povil.blurpng,$INFO[Control.GetLabel(9804)],home)'])
         includes = (XML / 'Includes_POVIL_Home.xml').read_text(encoding='utf-8')
-        self.assertIn('!System.HasModalDialog', timer.findtext('start'), 'a dialog over the home reads no 9803')
+        self.assertIn('!System.HasActiveModalDialog', timer.findtext('start'), 'a dialog over the home reads no 9803')
         root = ET.fromstring('<r>%s</r>' % includes.split('<includes>', 1)[1].rsplit('</includes>', 1)[0])
         for name, art in (('POVIL_HeroAmbient', 'povil_blur'), ('POVIL_HeroAmbientFile', 'povil_blurfile'),
                           ('POVIL_HeroAmbientPng', 'povil_blurpng')):
@@ -404,7 +405,9 @@ class GeneratedXmlTests(unittest.TestCase):
         self.assertGreaterEqual(top, 304)
         pills = next(c for c in controls if c.get('description') == 'what is playing')
         self.assertLessEqual(top + height, int(pills.findtext('top')))
-        self.assertGreaterEqual(height, 400)
+        self.assertGreaterEqual(height, 320, 'the middle of the picture, between the two')
+        self.assertLess(top, 540)
+        self.assertGreater(top + height, 600, 'the middle of the screen is well inside it')
         # no key leads to it, and every arrow from it goes back to the buttons
         for c in controls:
             if c is not area:
