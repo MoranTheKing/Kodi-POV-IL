@@ -4,6 +4,7 @@ ships beside it (looks/classic), one press away. What each test keeps was found 
 """
 import ast
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -487,16 +488,24 @@ class Switch(unittest.TestCase):
 
 
 class SubtitleFile(unittest.TestCase):
+    def finder(self, folder, shown, playing='D:/films/Some.Film.mkv'):
+        """subs60 over one folder. `shown` is what Kodi says about the subtitle on the screen: [name, language]."""
+        reply = lambda q: json.dumps({'result': {'subtitleenabled': True, 'currentsubtitle': {'name': shown[0], 'language': shown[1]}}})
+        fake = dict(xbmc=types.SimpleNamespace(executeJSONRPC=reply, getLocalizedString=lambda n: '(\u05d7\u05d9\u05e6\u05d5\u05e0\u05d9)',
+                                               Player=lambda: types.SimpleNamespace(getPlayingFile=lambda: playing)),
+                    xbmcvfs=types.SimpleNamespace(translatePath=lambda n: folder))
+        spec = importlib.util.spec_from_file_location('subs60_under_test', SKIN / 'scripts/subs60.py')
+        sut = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, fake):
+            spec.loader.exec_module(sut)
+        return sut
+
     def test_a_name_without_a_file_does_not_read_six_folders_every_few_seconds(self):
         with tempfile.TemporaryDirectory() as folder:
-            fake = dict(xbmc=types.SimpleNamespace(), xbmcvfs=types.SimpleNamespace(translatePath=lambda n: folder))
-            spec = importlib.util.spec_from_file_location('subs60_under_test', SKIN / 'scripts/subs60.py')
-            sut = importlib.util.module_from_spec(spec)
-            with mock.patch.dict(sys.modules, fake):
-                spec.loader.exec_module(sut)
+            shown = ['A Film 2024 1080p WEB (חיצוני)', 'heb']
+            sut = self.finder(folder, shown)
             reads, now = [], [1000.0]
-            real, name = os.scandir, ['A.Film.2024.1080p.WEB']
-            sut.shown = lambda: name[0]
+            real = os.scandir
             with mock.patch.object(sut.os, 'scandir', lambda f: reads.append(f) or real(f)), mock.patch.object(sut.time, 'monotonic', lambda: now[0]):
                 for _ in range(10):
                     self.assertIsNone(sut.loaded(Path(folder)))
@@ -505,9 +514,110 @@ class SubtitleFile(unittest.TestCase):
                 (Path(folder) / 'A.Film.2024.1080p.WEB.he.srt').write_text('x')
                 now[0] += 30
                 self.assertEqual(sut.loaded(Path(folder)).name, 'A.Film.2024.1080p.WEB.he.srt', 'it is looked for again after a minute')
-                name[0] = 'Another.Film.2023.720p'
+                shown[0] = 'Another Film 2023 720p (חיצוני)'
                 (Path(folder) / 'Another.Film.2023.720p.srt').write_text('x')
                 self.assertEqual(sut.loaded(Path(folder)).name, 'Another.Film.2023.720p.srt', 'another subtitle is looked for at once')
+
+    def test_a_subtitle_named_like_its_film_is_found_though_kodi_shows_no_name(self):
+        """Kodi leaves the part a subtitle shares with the film's name out of what it shows, also over an encoded address."""
+        release = 'Some.Film.2024.1080p.WEB-DL-GRP'
+        for playing in ('D:/films/%s.mkv' % release, 'http://127.0.0.1/dl/x/%s.mkv?token=1|User-Agent=x' % release):
+            with tempfile.TemporaryDirectory() as folder:
+                shown = ['a (חיצוני)', 'heb']
+                sut = self.finder(folder, shown, playing)
+                for name in ('.a.he.srt', '.he.srt'):
+                    (Path(folder) / (release + name)).write_text('שלום', encoding='utf-8')
+                self.assertEqual(sut.loaded(Path(folder)).name, release + '.a.he.srt')
+                shown[0] = '(חיצוני)'
+                self.assertEqual(sut.loaded(Path(folder)).name, release + '.he.srt')
+                shown[0] = 'English'
+                self.assertIsNone(sut.loaded(Path(folder)), 'a track inside the film is no file')
+
+    def test_the_translation_is_read_and_not_the_file_it_was_made_from(self):
+        with tempfile.TemporaryDirectory() as folder:
+            shown = ['Some Film 2024 1080p WEB GRP (חיצוני)', 'heb']
+            sut = self.finder(folder, shown)
+            hebrew, english = Path(folder) / 'Some.Film.2024.1080p.WEB.GRP.he.srt', Path(folder) / 'Some.Film.2024.1080p.WEB.GRP.srt'
+            hebrew.write_text('1\n00:00:01,000 --> 00:00:02,000\nשלום לך\n', encoding='utf-8')
+            english.write_text('1\n00:00:01,000 --> 00:00:02,000\nHello there\n', encoding='utf-8')
+            os.utime(hebrew, (1, 1))
+            self.assertEqual(sut.loaded(Path(folder)), hebrew)
+            shown[1] = ''
+            self.assertEqual(sut.loaded(Path(folder)), english, 'and the other way round')
+
+
+class Translation(unittest.TestCase):
+    """MoranSubs hands an AI translation over in parts: Hebrew as far as it got, the source's own lines after it."""
+    TOTAL, LAST = 6000, 5700
+
+    def player(self, folder):
+        props = {}
+        home = types.SimpleNamespace(clearProperty=lambda k: props.pop(k, None))
+        self.now, self.notes = [2400.0], []
+        kodi = types.SimpleNamespace(getTotalTime=lambda: float(self.TOTAL), getPlayingFile=lambda: 'film.mkv', getTime=lambda: self.now[0], isPlayingVideo=lambda: True)
+        self.path = Path(folder) / 'Some.Film.a.he.srt'
+        u = types.SimpleNamespace(p=lambda k: props.get(k, ''), setp=props.__setitem__, get=lambda n: '', vis=lambda c: False, call=lambda c: None, home=home,
+                                  store=Path(folder), subtitle=lambda player: self.path, cue_shift=lambda n: 0.0, note=self.notes.append, digest=lambda n: n, allowed=lambda: True)
+        fake = dict(xbmc=types.SimpleNamespace(log=lambda *a: None, LOGWARNING=2, sleep=lambda n: None, Player=lambda: kodi),
+                    xbmcgui=types.SimpleNamespace(WindowXMLDialog=object, WindowDialog=object, Dialog=object), onyx21=u)
+        spec = importlib.util.spec_from_file_location('living60_under_test', SKIN / 'scripts/living60.py')
+        sut = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, fake), mock.patch.object(sys, 'path', [str(SKIN / 'scripts')] + sys.path), mock.patch.object(sys, 'argv', ['living60.py']):
+            spec.loader.exec_module(sut)
+        self.props, self.drawn = props, []
+        sut.ridge60 = types.SimpleNamespace(draw=lambda *a: self.drawn.append(a) or True)
+        return sut, sut.Film(kodi)
+
+    def write(self, name, part):
+        stamp = lambda t: '%02d:%02d:%02d,000' % (t // 3600, t // 60 % 60, t % 60)
+        self.path = self.path.with_name(name)
+        at = [t for t in range(60, self.LAST + 1, 6) if not 3000 < t < 3060]
+        self.path.write_text('\n\n'.join('%d\n%s --> %s\n%s' % (n, stamp(t), stamp(t + 3), 'משפט מספר %d' % n if n <= len(at) * part else 'Sentence number %d' % n)
+                                         for n, t in enumerate(at, 1)) + '\n', encoding='utf-8')
+
+    def see(self, sut, film):
+        if film.refresh():
+            sut.landscape(film, (0, 0, 0))
+        sut.moment(film, set())
+        return {k: self.props.get('living.' + k, '') for k in ('slot', 'ready', 'end', 'after', 'break', 'skip')}
+
+    def test_a_part_of_a_translation_says_nothing_about_the_end_or_the_quiet_moments(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sut, film = self.player(folder)
+            self.props['ai_subs.live_translate_active'] = '1'
+            for name, part in (('Some.Film.a.he.srt', .1), ('Some.Film.b.he.srt', .5), ('Some.Film.a.he.srt', .85), ('Some.Film.b.he.srt', .97)):
+                self.write(name, part)
+                now = self.see(sut, film)
+                self.assertTrue(film.partial, part)
+                self.assertEqual((now['ready'], now['end'], now['after'], now['break'], now['skip']), ('1', '', '', '', ''), part)
+            self.assertEqual(len(self.drawn), 1, 'the picture of the film is drawn once: a new part changes words, not times')
+            sut.film = lambda: film
+            for press in ('stop', 'skip', 'after'):
+                self.notes.clear()
+                getattr(sut, press)()
+                self.assertEqual(self.notes, [sut.WAIT], press)
+            self.props.pop('ai_subs.live_translate_active')
+            self.write('Some.Film.he.srt', 1)
+            now = self.see(sut, film)
+            self.assertFalse(film.partial)
+            self.assertTrue(now['end'], 'the whole film is in')
+            self.assertAlmostEqual(film.story, self.LAST + 3, delta=5)
+            self.assertTrue(now['break'], 'and the real quiet minute is found')
+
+    def test_a_translation_that_stopped_half_way_does_not_end_the_story_there(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sut, film = self.player(folder)
+            self.write('Some.Film.b.he.srt', .8)
+            now = self.see(sut, film)
+            self.assertFalse(film.partial, 'nothing more is coming')
+            self.assertTrue(now['end'])
+            self.assertAlmostEqual(film.story, self.LAST + 3, delta=5)
+
+    def test_the_source_file_alone_opens_no_hebrew_tool(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sut, film = self.player(folder)
+            self.write('Some.Film.srt', 0)
+            self.assertEqual(self.see(sut, film), dict.fromkeys(('slot', 'ready', 'end', 'after', 'break', 'skip'), ''))
 
 
 class Welcome(unittest.TestCase):

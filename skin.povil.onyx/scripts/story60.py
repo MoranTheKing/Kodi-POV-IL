@@ -3,6 +3,8 @@ No network, no key. Text is only ever shown for lines that have already been spo
 import html, re
 
 BINS = 174
+_hebrew = re.compile('[\u05d0-\u05ea]')
+_letters = re.compile(r'[^\W\d_]{2}')
 QUIET = 14.0      # seconds without a line that count as a pause in the talking
 
 
@@ -29,8 +31,13 @@ def tidy(line):
     return line
 
 
+def hebrew(rows):
+    return [r for r in rows if _hebrew.search(r[2])]
+
+
 def lines(path, delay=0.0):
-    """[(start, end, text)] of the spoken Hebrew lines, moved by the viewer's own subtitle delay."""
+    """[(start, end, text)] of every spoken line, moved by the viewer's own subtitle delay. A translation that is still being
+    made holds the lines it did not reach in the language they came in: they are speech too."""
     try:
         with open(path, 'rb') as f:
             raw = f.read(2500001)
@@ -49,7 +56,7 @@ def lines(path, delay=0.0):
             continue
         said = html.unescape(' '.join(x for x in map(tidy, m[3].split('\n')) if x))
         said = ' '.join(said.split())
-        if len(said) > 2 and re.search('[\u05d0-\u05ea]', said) and (not out or said != out[-1][2]):
+        if len(said) > 2 and _letters.search(said) and (not out or said != out[-1][2]):
             out.append((max(0.0, start), end, said[:170]))
     return sorted(out)
 

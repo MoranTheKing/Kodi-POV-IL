@@ -39,7 +39,8 @@ class Film:
     def __init__(self, player):
         self.player = player
         self.file = player.getPlayingFile()
-        self.rows, self.mark, self.path = [], None, None
+        self.rows, self.beats, self.mark, self.path = [], [], None, None   # the Hebrew lines, and every line in any language
+        self.mixed, self.partial, self.drawn = False, False, None
         self.total = 0.0
         self.last, self.about = 0.0, None
 
@@ -49,13 +50,18 @@ class Film:
         f = u.subtitle(self.player)
         delay = u.cue_shift(get('Player.SubtitleDelay')) or 0.0
         try:
-            mark = (str(f), f.stat().st_mtime_ns, f.stat().st_size, delay, int(self.total)) if f else None
+            mark = (str(f), f.stat().st_mtime_ns, f.stat().st_size, delay, int(self.total), translating()) if f else None
         except OSError:
             mark = None
         if mark == self.mark:
             return False
         self.mark, self.path = mark, f
-        self.rows = story60.lines(f, delay) if mark else []
+        self.beats = story60.lines(f, delay) if mark else []
+        self.rows = story60.hebrew(self.beats)
+        # An AI translation reaches the player in parts: a film whose lines are not all in yet tells nothing about its end,
+        # and a silence in it may be a line that was not reached.
+        self.mixed = 0 < len(self.rows) < len(self.beats) * .9
+        self.partial = bool(self.rows) and translating() and (self.mixed or bool(re.search(r'[._][ab]\.he\.srt$', str(f))))
         return True
 
     def same(self):
@@ -63,6 +69,16 @@ class Film:
             return self.player.isPlayingVideo() and self.player.getPlayingFile() == self.file
         except RuntimeError:
             return False
+
+
+def told_in(f):
+    """The Hebrew lines. Where a translation stopped in the middle, also the lines it left in the language they came in."""
+    return f.beats if f.mixed else f.rows
+
+
+def translating():
+    """MoranSubs' own sign, for as long as its translation runs."""
+    return p('ai_subs.live_translate_active') == '1'
 
 
 def film():
@@ -157,17 +173,25 @@ def watched_through(f):
 
 
 def landscape(f, rest):
+    # each new part of a translation changes words, not times: the picture already drawn stays
+    key = (f.partial, int(f.total), round(f.beats[-1][0] / f.total * 20) if f.beats and f.total else 0)
+    if f.partial and f.drawn == key and p('living.slot'):
+        return
+    f.drawn = key
+    f.story, f.after = (0.0, 0.0) if f.partial else story60.ending(told_in(f), f.total)
     for k in ('slot', 'ready', 'end', 'end2', 'after', 'afterat', 'break', 'skip'):
         put(k, '')
-    values = story60.ridge(f.rows, f.total)
+    values = story60.ridge(f.beats, f.total) if f.rows else []
     if not values:
+        return
+    if f.partial and (len(f.beats) < 60 or f.beats[-1][0] < f.total * .75):   # only the part around this minute is in
+        put('ready', '1')
         return
     folder = u.store / 'living'
     try:
         folder.mkdir(parents=True, exist_ok=True)
         slot = (int(p('living.next') or 0) + 1) % SLOTS
         setp('living.next', str(slot))
-        f.story, f.after = story60.ending(f.rows, f.total)
         marks = [x / f.total for x in (f.story, f.after) if x]
         if ridge60.draw(values, str(folder / ('lit%d.png' % slot)), str(folder / ('dark%d.png' % slot)), marks, rest):
             put('slot', slot + 1)
@@ -177,6 +201,10 @@ def landscape(f, rest):
 
 
 def moment(f, told):
+    if f.partial or not f.rows:
+        for k in ('end', 'after', 'afterat', 'break', 'skip'):
+            put(k, '')
+        return
     now = f.player.getTime()
     wall = time.time()
     story, after = getattr(f, 'story', 0), getattr(f, 'after', 0)
@@ -184,9 +212,9 @@ def moment(f, told):
     put('end', 'הסיפור נגמר ב־' + clock(wall + story - now) if story and now < story - 30 else '')
     put('after', 'יש סצנה אחרי הכתוביות' if after and now < after else '')
     put('afterat', '1' if after and story - 5 <= now < after - 3 else '')
-    rest = story60.next_break(f.rows, f.total, now)
+    rest = story60.next_break(f.beats, f.total, now)
     put('break', 'הפסקה טובה בעוד ' + minutes(rest[0] - now) if rest else '')
-    line = story60.next_line(f.rows, now)
+    line = story60.next_line(f.beats, now)
     put('skip', '1' if line and (not story or now < story) else '')
     if after and speed and story <= now < after - 8 and 'after' not in told:
         told.add('after')
@@ -235,8 +263,18 @@ def close_osd():
 def need(f):
     if f and f.rows:
         return True
-    u.note('צריך כתוביות בעברית שכבר טעונות' if f else 'לא זמין כרגע')
+    u.note('לא זמין כרגע' if not f else WAIT if translating() else 'צריך כתוביות בעברית שכבר טעונות')
     return False
+
+
+WAIT = 'הכתוביות עוד מתורגמות. כדאי לנסות שוב בעוד דקה'
+
+
+def whole(f):
+    """For what looks ahead: the lines of the whole film are in."""
+    if f.partial:
+        u.note(WAIT)
+    return not f.partial
 
 
 def go(f, seconds):
@@ -251,7 +289,7 @@ def said():
     now = f.player.getTime()
     last, _, at = p('living.said').partition('|')
     step = int(last) + 1 if last.isdigit() and time.time() - float(at or 0) < 10 else 1
-    done = [r for r in f.rows if r[0] <= now - .3]
+    done = [r for r in f.beats if r[0] <= now - .3]
     if not done:
         return
     row = done[-1] if step == 1 else done[-2] if len(done) > 1 else done[0]
@@ -266,9 +304,9 @@ def said():
 
 def skip():
     f = film()
-    if not need(f):
+    if not need(f) or not whole(f):
         return
-    line = story60.next_line(f.rows, f.player.getTime(), 3)
+    line = story60.next_line(f.beats, f.player.getTime(), 3)
     if line:
         go(f, line - 1.5)
     else:
@@ -277,9 +315,9 @@ def skip():
 
 def after():
     f = film()
-    if not need(f):
+    if not need(f) or not whole(f):
         return
-    _, scene = story60.ending(f.rows, f.total)
+    _, scene = story60.ending(told_in(f), f.total)
     if scene:
         put('card', '')
         close_osd()
@@ -303,7 +341,7 @@ def search():
             return
         hits = story60.find(f.rows, words, now)
         if not hits:
-            u.note('לא נמצא בחלק שכבר ראיתם')
+            u.note(WAIT if f.partial else 'לא נמצא בחלק שכבר ראיתם')
             return
         i = u.choose_line(hits, 'חיפוש משפט', 'רק בחלק שכבר ראיתם', True)
         if i >= 0:
@@ -323,11 +361,12 @@ def asleep():
         return
     close_osd()
     now = f.player.getTime()
-    past = [r for r in f.rows if now - 5400 <= r[0] <= now]
+    past = [r for r in told_in(f) if now - 5400 <= r[0] <= now]
     step, picks = 300, []
     for k in range(18):
         part = [r for r in past if now - (k + 1) * step <= r[0] < now - k * step]
         if part:
+            part = story60.hebrew(part) or part
             picks.append(max(part, key=lambda r: min(len(r[2]), 70)))
     if not picks:
         u.note('עוד אין לאן לחזור')
@@ -348,21 +387,21 @@ def asleep():
 def stop():
     """Stop near a clock time, in a quiet place."""
     f = film()
-    if not need(f):
+    if not need(f) or not whole(f):
         return
     now, wall = f.player.getTime(), time.time()
-    story, _ = story60.ending(f.rows, f.total)
+    story, _ = story60.ending(told_in(f), f.total)
     close_osd()
     names, targets = [], []
     if p('living.stopat'):
         names.append('ביטול העצירה')
         targets.append(None)
-    rest = story60.next_break(f.rows, f.total, now)
+    rest = story60.next_break(f.beats, f.total, now)
     if rest:
         names.append('בהפסקה הטובה הבאה, בעוד ' + minutes(rest[0] - now))
         targets.append(rest[0] + 1)
     for m in (15, 30, 45, 60, 90):
-        t = story60.stop_near(f.rows, f.total, now + m * 60)
+        t = story60.stop_near(f.beats, f.total, now + m * 60)
         if t and t < f.total * .95:
             names.append('סביב %s, במקום שקט' % clock(wall + t - now))
             targets.append(t + 1)
@@ -494,7 +533,12 @@ def recap():
     if not need(f):
         return
     now = f.player.getTime()
-    rows = [r for r in f.rows if r[1] <= now]
+    # what was said until now, also in the language it came in: the recap itself is written in Hebrew
+    rows = [r for r in told_in(f) if r[1] <= now]
+    times = [0.0] + [r[0] for r in rows] + [now]
+    if f.partial and max(b - a for a, b in zip(times, times[1:])) > 600:
+        u.note(WAIT)
+        return
     if len(rows) < 25:
         u.note('עוד מוקדם לסיכום')
         return

@@ -2,10 +2,11 @@
 
 MoranSubs leaves a record only for a subtitle it moved in time. One that already fitted has none, and the tools that
 read the lines found nothing. Kodi names every subtitle it loaded after its file, so the file is found by that name."""
-import json, os, re, time
+import json, os, re, time, urllib.parse
 import xbmc, xbmcvfs
 
 NAMES = ('.srt', '.vtt')
+HEBREW = {'he', 'heb', 'iw', 'hebrew'}
 SMALL = {'forced', 'default', 'sdh', 'cc', 'hebrew', 'english', 'povil', 'rtl', 'external'}
 memo = [None, None]   # the name on the screen, and its file (or when to look again)
 
@@ -31,19 +32,36 @@ def shown():
     try:
         d = json.loads(xbmc.executeJSONRPC(json.dumps(dict(jsonrpc='2.0', id=1, method='Player.GetProperties',
                        params=dict(playerid=1, properties=['currentsubtitle', 'subtitleenabled'])))))['result']
-        name = d['currentsubtitle'].get('name') or '' if d.get('subtitleenabled') else ''
+        now = d['currentsubtitle'] if d.get('subtitleenabled') else {}
+        name, language = (now.get('name') or '').strip(), now.get('language') or ''
     except (KeyError, TypeError, ValueError, AttributeError):
-        return ''
-    return re.sub(r'\s*\([^()]*\)\s*$', '', name).strip()
+        return '', '', False
+    mark = xbmc.getLocalizedString(21602).strip()   # "(External)": a file, not a track of the film
+    outside = bool(mark) and name.endswith(mark)
+    return re.sub(r'\s*\([^()]*\)\s*$', '', name).strip(), language, outside
+
+
+def film():
+    """The name of what is playing, as Kodi compares it with a subtitle's. A name they share is left out of what it shows:
+    Film.2024.WEB.he.srt over Film.2024.WEB.mkv is shown with no name at all."""
+    try:
+        path = xbmc.Player().getPlayingFile().split('|')[0]
+    except RuntimeError:
+        return set()
+    if '://' in path:
+        path = path.split('?')[0]
+    name = os.path.splitext(path.replace('\\', '/').rsplit('/', 1)[-1])[0].casefold()
+    return {n for n in (name, urllib.parse.unquote(name)) if n}
 
 
 def loaded(subs):
-    name = shown()
-    want = words(name)
+    name, language, outside = shown()
+    want, bases = words(name), film()
+    asked = '|'.join([name, language] + sorted(bases))
     # a track inside the film is called by a word or two; a file is called by its release or by an id
-    if sum(map(len, want)) < 8:
+    if not outside and sum(map(len, want)) < 8:
         return None
-    if memo[0] == name:
+    if memo[0] == asked:
         if isinstance(memo[1], float):   # no file by this name a moment ago: six folders are not read again every few seconds
             if time.monotonic() < memo[1]:
                 return None
@@ -58,13 +76,16 @@ def loaded(subs):
                     stem, ext = os.path.splitext(e.name)
                     if ext.lower() not in NAMES:
                         continue
-                    extra = fits(want, words(stem))
+                    names = [stem[len(b):] for b in bases if stem.casefold().startswith(b)] + ([stem] if want else [])
+                    extra = min((x for x in (fits(want, words(n)) for n in names) if x is not None), default=None)
                     if extra is not None and e.is_file(follow_symlinks=False):
-                        found.append((extra, -e.stat().st_mtime, e.path))
+                        # a translation and the file it was made from may share the release's name: Kodi took the language from the file's
+                        other = bool(HEBREW & set(words(stem)[-2:])) != (language in HEBREW)
+                        found.append((other, extra, -e.stat().st_mtime, e.path))
         except OSError:
             continue
     if not found:
-        memo[:] = [name, time.monotonic() + 60]
+        memo[:] = [asked, time.monotonic() + 60]
         return None
-    memo[:] = [name, min(found)[2]]
+    memo[:] = [asked, min(found)[-1]]
     return type(subs)(memo[1])
