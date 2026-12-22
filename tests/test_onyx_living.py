@@ -487,6 +487,11 @@ class Switch(unittest.TestCase):
                         self.assertClean()
 
 
+LABELS = (('And.Then.There.Were.None.2015.WEB', 'And Then There Were 2015 WEB'), ('[Grp] Some Anime - 05 [1080p]', 'Grp] Some Anime 05 [1080p]'),
+          ('(Grp) Other Anime (2019) - 07', 'Grp) Other Anime (2019) 07'), ('הסרט.Film.Name.2024.WEB', 'Film Name 2024 WEB'),
+          ('La.La.Land.2016.ITA.ENG.1080p', 'La La Land 2016 ITA ENG 1080p'), ('Dan.in.Real.Life.2007.1080p', 'Dan in Real Life 2007 1080p'))
+
+
 class SubtitleFile(unittest.TestCase):
     def finder(self, folder, shown, playing='D:/films/Some.Film.mkv'):
         """subs60 over one folder. `shown` is what Kodi says about the subtitle on the screen: [name, language]."""
@@ -557,6 +562,14 @@ class SubtitleFile(unittest.TestCase):
                 (Path(folder) / (film + '.he.srt')).write_text('x')
                 sut.memo[:] = [None, None]
                 self.assertEqual(sut.loaded(Path(folder)).name, film + '.he.srt')
+
+    def test_names_kodi_shows_without_a_word_or_a_sign(self):
+        """The labels are Kodi 21's own, copied from its screen."""
+        for stem, label in LABELS:
+            with tempfile.TemporaryDirectory() as folder:
+                sut = self.finder(folder, [label + ' (\u05d7\u05d9\u05e6\u05d5\u05e0\u05d9)', 'heb'], 'http://127.0.0.1/dl/12')
+                (Path(folder) / (stem + '.he.srt')).write_text('x')
+                self.assertEqual(sut.loaded(Path(folder)).name, stem + '.he.srt')
 
     def test_short_hebrew_lines_stay(self):
         with tempfile.TemporaryDirectory() as folder:
