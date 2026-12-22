@@ -749,6 +749,41 @@ class Welcome(unittest.TestCase):
         self.assertEqual(props, {})
         self.assertIn('RunScript(special://skin/scripts/look60.py,classic,say)', asked, 'and it answers the viewer who chose the look before')
 
+    def test_the_home_s_trailers_do_not_keep_the_window_away(self):
+        """Trailers are on for everybody and start after one second at rest; the window waits for six quiet ones."""
+        source = text(SKIN / 'scripts/living60.py')
+        part = source[source.index('def welcome():'):source.index('# ------------------------------------------------------------------ a title for a friend')]
+
+        def opened(props):
+            shown = []
+
+            class Hello:
+                old = False
+
+                def __init__(self, *a):
+                    pass
+
+                def doModal(self):
+                    shown.append(1)
+            u = types.SimpleNamespace(same=lambda: True, count=lambda n: 10, tr=lambda n: n, mon=types.SimpleNamespace(waitForAbort=lambda n: False))
+            space = dict(u=u, Hello=Hello, call=lambda what: None, p=lambda k: props.get(k, ''),
+                         vis=lambda c: 'Window.IsActive' in c or c == 'Player.HasVideo')
+            exec(part, space)
+            space['welcome']()
+            return len(shown)
+        self.assertEqual(opened({'povil.tr.on': 'x'}), 1, 'a trailer of the home')
+        self.assertEqual(opened({}), 0, 'a film somebody watches')
+        start = {t.findtext('name'): t.findtext('start') for t in ET.parse(XML / 'Timers.xml').getroot().iter('timer')}['povil_trailer']
+        self.assertTrue(start.endswith(' + String.IsEmpty(Window(home).Property(living.hello))'), 'and none starts while the window is on its way')
+
+    def test_the_cards_stand_in_the_middle(self):
+        tree = ET.parse(SKIN / 'resources/skins/Default/1080i/LivingHello60.xml')
+        cards = [c for c in tree.iter('control') if (c.findtext('texture') or '').endswith('living/card.png')]
+        self.assertEqual(len(cards), 3)
+        left = min(int(c.findtext('left')) for c in cards)
+        right = max(int(c.findtext('left')) + int(c.findtext('width')) for c in cards)
+        self.assertLessEqual(abs(left + right - 1920), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

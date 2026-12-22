@@ -1110,12 +1110,13 @@ def hello():
 
 
 def welcome():
-    # wait for a home screen that is loaded and quiet: the Wizard may still have a message of its own to show first
+    # wait for a home screen that is loaded and quiet: the Wizard may still have a message of its own to show first. The home's
+    # trailers start after a second and wait for this window (Timers.xml); one that plays already is not something being watched.
     quiet = 0
     for _ in range(480):
         if u.mon.waitForAbort(.25) or not u.same():
             return
-        free = u.count(5011) and vis('Window.IsActive(home)') and not vis('System.HasActiveModalDialog') and not vis('Player.HasVideo')
+        free = u.count(5011) and vis('Window.IsActive(home)') and not vis('System.HasActiveModalDialog') and (not vis('Player.HasVideo') or p('povil.tr.on'))
         quiet = quiet + 1 if free else 0
         if quiet >= 24:
             break
