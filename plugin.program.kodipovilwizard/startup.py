@@ -688,7 +688,20 @@ tools.ensure_folders()
 
 # Ensure that the wizard's name matches its folder
 check.check_paths()
-    
+
+# KODI-POV-IL - Kodi 22 shows no subtitles on a Mali-4xx chip (Mi Box S, Dec
+# 2026: see mali_subtitles.py). It counts from Kodi's next start, so it is made
+# here, before the steps that wait for the home, an answer or the network (that
+# box reached the end of this script 75 s after Kodi started, this place after
+# 32), and closing Kodi is offered at the end.
+_mali_subtitles_changed = False
+try:
+    if CONFIG.get_setting('buildname'):
+        from resources.libs import mali_subtitles
+        _mali_subtitles_changed = mali_subtitles.ensure()
+except Exception as _mali_subtitles_err:
+    logging.log('[Mali subtitles] skipped: {0}'.format(_mali_subtitles_err), level=xbmc.LOGWARNING)
+
 # AUTO UPDATE WIZARD
 if CONFIG.AUTOUPDATE == 'Yes':
     logging.log("[Auto Update Wizard] Started", level=xbmc.LOGINFO)
@@ -1138,16 +1151,6 @@ try:
 except Exception as _stream_reconnect_err:
     logging.log('[Stream reconnect] skipped: {0}'.format(_stream_reconnect_err), level=xbmc.LOGWARNING)
 
-# KODI-POV-IL - Kodi 22 shows no subtitles on a Mali-4xx chip (Mi Box S, Dec
-# 2026: see mali_subtitles.py). From Kodi's next start: offered at the end.
-_mali_subtitles_changed = False
-try:
-    if CONFIG.get_setting('buildname'):
-        from resources.libs import mali_subtitles
-        _mali_subtitles_changed = mali_subtitles.ensure()
-except Exception as _mali_subtitles_err:
-    logging.log('[Mali subtitles] skipped: {0}'.format(_mali_subtitles_err), level=xbmc.LOGWARNING)
-
 # KODI-POV-IL - Kodi's own settings back at Kodi's defaults (English, Estuary,
 # 12-hour clock: field report 28 Oct 2026): offer the build's settings back.
 # Last, so an unanswered question holds nothing else up; never on a kids
@@ -1159,9 +1162,10 @@ try:
 except Exception as _gui_repair_err:
     logging.log('[GUI Repair] skipped: {0}'.format(_gui_repair_err), level=xbmc.LOGWARNING)
 
-# KODI-POV-IL - the subtitles fix above was made now: offer to close Kodi. After
-# everything else, because it waits until nobody is watching; not on a kids
-# profile, where the fix itself is still made.
+# KODI-POV-IL - the subtitles fix above was made since Kodi started: offer to
+# close Kodi. After everything else, because it waits until nobody is watching;
+# not on a kids profile (the fix itself is made there too, and the next
+# grown-up profile is asked).
 try:
     if _mali_subtitles_changed and profile_age_guard.active_policy() is None:
         mali_subtitles.offer_restart()

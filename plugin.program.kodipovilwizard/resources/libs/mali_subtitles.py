@@ -26,6 +26,7 @@ import os
 import re
 import shutil
 import tempfile
+import time
 
 MARKER = 'WIZARD_MALI_SUBTITLES_v1'
 FOLDER = ('system', 'shaders', 'GLES', '2.0')
@@ -34,7 +35,16 @@ KODIS = b'gl_Position.z = m_depth * gl_Position.w;'
 OURS = b'gl_Position.z = 0.99 * m_depth * gl_Position.w; // ' + MARKER.encode('ascii')
 HEAD = 512 * 1024       # of the log: Kodi names the chip as it starts, before its add-ons
 ASKED = 'mali_subtitles_asked'        # the Kodi version closing was offered for
-TRAILER = 'povil.tr.on'               # on the home window while the trailer behind it plays (trailers.py: ON)
+# On the home window (10000):
+CHANGED = 'povil.mali.changed'        # a file was changed since Kodi started (gone when Kodi closes, as is the need)
+TRAILER = 'povil.tr.on'               # the trailer behind the home plays (trailers.py: ON)
+OPENING = 'povil.tr.opening'          # ... or is being opened (trailers.py: OPENING)
+PICKED = 'povil.play.started'         # when a title was picked: it looks for its sources (pov_play_guard.py: PROPERTY)
+PICKED_S = 60.0                       # ... for no longer than this (pov_play_guard.py: WINDOW_S)
+# Seconds without a press before the question. The mark of a pick is there a moment after the press, but
+# profile_service.py takes it off as soon as anything plays, and the trailer is something: a longer rest then. (That
+# viewer's box, his log: 5 to 11 seconds from the press to the window of the sources.)
+REST_S, REST_TRAILER_S = 8, 20
 
 _CHIP = re.compile(r'GL_RENDERER = (Mali-?4\d\d\b[^\r\n]*)')
 # (Kodi writes the advancedsettings.xml it read into the log, just before)
@@ -116,8 +126,10 @@ def fix(root):
 
 
 def ensure():
-    """At start-up. True when a file was changed now: subtitles come with Kodi's next start."""
+    """At start-up. True when subtitles come only with Kodi's next start: a file was changed now, or since Kodi started
+    (this service begins again with every profile, and a kids profile is not asked)."""
     import xbmc
+    import xbmcgui
     import xbmcvfs
     from resources.libs.common import logging
     try:
@@ -127,26 +139,40 @@ def ensure():
         if not name:
             return False
         result = fix(xbmcvfs.translatePath('special://xbmc/'))
-        changed = 'patched' in result.values()
         logging.log('[Mali subtitles] {0}: {1}'.format(name, result), level=xbmc.LOGINFO)
-        return changed
+        home = xbmcgui.Window(10000)
+        if 'patched' in result.values():
+            home.setProperty(CHANGED, '1')
+        return bool(home.getProperty(CHANGED))
     except Exception as err:
         logging.log('[Mali subtitles] skipped: {0}'.format(err), level=xbmc.LOGWARNING)
         return False
 
 
+def _picked(home):
+    """A title was picked and still looks for its sources: for some seconds nothing else on the screen says so."""
+    try:
+        return 0 <= time.time() - float(home.getProperty(PICKED) or 0) < PICKED_S
+    except ValueError:
+        return False
+
+
 def _at_rest(is_true, home):
-    """The home screen with nothing over it, nothing being watched -- the trailer behind the home is not -- and three
-    seconds without a press: the question opens on "close", and a press meant for something else must not land there."""
+    """The home screen with nothing over it, nothing being watched -- the trailer behind the home is not -- or about to
+    be, and nobody pressing: the question opens on "close", and a press meant for something else must not land there."""
+    video = is_true('Player.HasVideo')
+    if video and not home.getProperty(TRAILER):
+        return False
     return bool(is_true('Window.IsActive(home)') and not is_true('System.HasActiveModalDialog')
-                and is_true('System.IdleTime(3)')
-                and (not is_true('Player.HasVideo') or home.getProperty(TRAILER)))
+                and not is_true('Window.IsActive(extendedprogressdialog)')      # (POV's search in the background)
+                and not _picked(home) and not home.getProperty(OPENING)
+                and is_true('System.IdleTime({0})'.format(REST_TRAILER_S if video else REST_S)))
 
 
 def offer_restart():
     """After a change, once for a Kodi version (a box that unpacks Kodi's files at every start would ask at every start):
     subtitles come only when Kodi starts again, and leaving it with the remote's Home button does not close it. Waits
-    for its moment: the next start finds the files changed, so it would not be offered again."""
+    for its moment: skipped, it would leave the viewer without subtitles, and without a word, for as long as Kodi runs."""
     import xbmc
     import xbmcgui
     from resources.libs.common.config import CONFIG
