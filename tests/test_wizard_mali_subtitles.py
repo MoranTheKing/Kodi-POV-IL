@@ -70,11 +70,13 @@ class MaliSubtitlesTests(unittest.TestCase):
         self.shaders.mkdir(parents=True)
         self.android, self.playing, self.answer = True, False, True
         self.logged, self.asked, self.closed = [], [], []
+        self.settings, self.version = {}, '22.0-BETA1 (21.90.801) Git:20260630-4da7a0799e'
         test = self
 
         xbmc = types.ModuleType('xbmc')
         xbmc.LOGINFO, xbmc.LOGWARNING = 1, 2
         xbmc.getCondVisibility = lambda what: what == 'System.Platform.Android' and test.android
+        xbmc.getInfoLabel = lambda label: test.version if label == 'System.BuildVersion' else ''
         xbmc.Player = lambda: types.SimpleNamespace(isPlayingVideo=lambda: test.playing)
         vfs = types.ModuleType('xbmcvfs')
         vfs.translatePath = lambda path: {'special://logpath/': str(test.logs),
@@ -87,12 +89,15 @@ class MaliSubtitlesTests(unittest.TestCase):
         gui.Dialog = lambda: types.SimpleNamespace(yesno=yesno)
         common = types.ModuleType('resources.libs.common')
         common.logging = types.SimpleNamespace(log=lambda text, level=None: test.logged.append(text))
+        config = types.ModuleType('resources.libs.common.config')
+        config.CONFIG = types.SimpleNamespace(get_setting=lambda key: test.settings.get(key, ''),
+                                              set_setting=test.settings.__setitem__)
         wizard = types.ModuleType('resources.libs.wizard')
         wizard.Wizard = lambda: types.SimpleNamespace(force_close_kodi_in_5_seconds=test.closed.append)
         patcher = mock.patch.dict(sys.modules, {
             'xbmc': xbmc, 'xbmcvfs': vfs, 'xbmcgui': gui, 'resources': types.ModuleType('resources'),
             'resources.libs': types.ModuleType('resources.libs'), 'resources.libs.common': common,
-            'resources.libs.wizard': wizard})
+            'resources.libs.common.config': config, 'resources.libs.wizard': wizard})
         patcher.start()
         self.addCleanup(patcher.stop)
         spec = importlib.util.spec_from_file_location('mali_subtitles_under_test', SOURCE)
@@ -174,7 +179,36 @@ class MaliSubtitlesTests(unittest.TestCase):
         with mock.patch.object(self.mali.os, 'replace', side_effect=OSError('read-only')):
             self.assertFalse(self.mali.ensure())
         self.assertEqual(self.files(), {'gles_shader_simple.vert': SIMPLE, 'gles_shader_clip.vert': CLIP})
-        self.assertIn('skipped', self.logged[-1])
+        self.assertIn('read-only', self.logged[-1])
+
+    def test_one_file_that_fails_does_not_hide_the_one_that_was_changed(self):
+        self.kodi22()
+        real = os.replace
+
+        def replace(fresh, path):
+            if path.endswith('clip.vert'):
+                raise OSError('no space left')
+            real(fresh, path)
+        with mock.patch.object(self.mali.os, 'replace', replace):
+            self.assertTrue(self.mali.ensure())                             # the file of ordinary subtitles is in
+        self.assertEqual(self.files(), {'gles_shader_simple.vert': self.mali.patched(SIMPLE)[1],
+                                        'gles_shader_clip.vert': CLIP})
+
+    def test_what_a_killed_start_left_is_in_nobodys_way(self):
+        self.kodi22()
+        self.shaders.joinpath('gles_shader_simple.vert.povil').write_bytes(b'half a sha')
+        self.assertTrue(self.mali.ensure())
+        self.assertEqual(self.files()['gles_shader_simple.vert'], self.mali.patched(SIMPLE)[1])
+
+    def test_where_the_depth_decides_what_covers_what_nothing_is_changed(self):
+        self.kodi22()
+        head = ('Contents of special://profile/advancedsettings.xml are...\n<advancedsettings>\n  <gui>\n'
+                '    <fronttobackrendering>%s</fronttobackrendering>\n  </gui>\n</advancedsettings>\n')
+        self.logs.joinpath('kodi.log').write_text(head % 'true' + LOG % 'Mali-450 MP', encoding='utf-8')
+        self.assertFalse(self.mali.ensure())
+        self.assertEqual(self.files()['gles_shader_simple.vert'], SIMPLE)
+        self.logs.joinpath('kodi.log').write_text(head % 'false' + LOG % 'Mali-450 MP', encoding='utf-8')
+        self.assertTrue(self.mali.ensure())
 
     def test_a_start_cut_between_the_two_files_is_finished_by_the_next(self):
         self.kodi22()
@@ -189,12 +223,21 @@ class MaliSubtitlesTests(unittest.TestCase):
     def test_closing_is_offered_and_only_done_on_yes(self):
         self.assertTrue(self.mali.offer_restart())
         self.assertEqual(len(self.closed), 1)
-        self.answer = False
+        self.assertFalse(self.mali.offer_restart())                         # once for this Kodi version
+        self.assertEqual((len(self.asked), len(self.closed)), (1, 1))
+        self.version, self.playing = '22.0-RC2', True
+        self.assertFalse(self.mali.offer_restart())
+        self.assertEqual(len(self.asked), 1)                                # never over a video, and not given up
+        self.playing = self.answer = False
         self.assertFalse(self.mali.offer_restart())
         self.assertEqual((len(self.asked), len(self.closed)), (2, 1))
-        self.playing = True
-        self.assertFalse(self.mali.offer_restart())
-        self.assertEqual(len(self.asked), 2)                                # never over a video
+
+    def test_a_box_that_unpacks_kodis_files_at_every_start_is_asked_once(self):
+        for _ in range(3):
+            self.kodi22()
+            if self.mali.ensure():
+                self.mali.offer_restart()
+        self.assertEqual(len(self.asked), 1)
 
     def test_start_up_asks_only_after_a_change_and_not_a_child(self):
         text = (ROOT / 'startup.py').read_text(encoding='utf-8')

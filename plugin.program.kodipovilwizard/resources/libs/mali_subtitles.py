@@ -6,14 +6,17 @@ found, downloaded, opened by the player, a libass track made, their timing confi
 
 Kodi 22 gives everything it draws a depth ("front to back rendering", xbmc PR 22919), and subtitles the furthest one:
 OverlayRendererGLES.cpp, COverlayGlyphGLES::Render, glUniform1f(depthLoc, -1.0f). That is the very edge of what a chip
-draws, and the Mali Utgard family (Mali-400/450/470) leaves out what lies on it: LibreELEC ships a patch for exactly
-this ("Workaround for subtitles on Mali Utgard devices": the depth of text times 0.99, "so that the outmost layers are
-pushed into the rendering area"), the same line in Kodi 22.0's last code. Kodi 21 gives subtitles no depth.
+draws, and the Mali Utgard family (Mali-400/450/470) is known to leave out what lies on it: LibreELEC ships a patch for
+exactly this ("Workaround for subtitles on Mali Utgard (lima) devices": the depth of text times 0.99, "so that the
+outmost layers are pushed into the rendering area"). Kodi 22's code of Dec 2026 still has the line; Kodi 21 gives
+subtitles no depth. LibreELEC uses another driver for that family than Android does: that it is the same on a Mi Box S
+fits all of the above, and was not yet seen on one when this was written.
 
 The depth goes through two small text files that Kodi reads each time it starts, the vertex shaders of its text:
 system/shaders/GLES/2.0/gles_shader_simple.vert and gles_shader_clip.vert, word for word the same from Kodi 22 beta 1
-to its latest code. On Android they lie unpacked in Kodi's own folder, so the same 0.99 fits there: all of Kodi's text
-then keeps its order, and none of it lies on the edge. A new Kodi version unpacks its own files over them; the next
+to its latest code. On Android they lie unpacked in Kodi's own folder, so the same 0.99 fits there. The depth decides
+nothing else unless advancedsettings.xml turns on "fronttobackrendering" (Kodi's default: off); with it on, text could
+fall behind the picture under it, and nothing is changed. A new Kodi version unpacks its own files over them; the next
 start puts the 0.99 back.
 
 Only on Android, only on that chip family (as Kodi's log names it), and only where the line is Kodi's own, once. The
@@ -22,6 +25,7 @@ rest of the file is kept byte for byte.
 import os
 import re
 import shutil
+import tempfile
 
 MARKER = 'WIZARD_MALI_SUBTITLES_v1'
 FOLDER = ('system', 'shaders', 'GLES', '2.0')
@@ -29,12 +33,16 @@ FILES = ('gles_shader_simple.vert', 'gles_shader_clip.vert')
 KODIS = b'gl_Position.z = m_depth * gl_Position.w;'
 OURS = b'gl_Position.z = 0.99 * m_depth * gl_Position.w; // ' + MARKER.encode('ascii')
 HEAD = 512 * 1024       # of the log: Kodi names the chip as it starts, before its add-ons
+ASKED = 'mali_subtitles_asked'        # the Kodi version closing was offered for
 
 _CHIP = re.compile(r'GL_RENDERER = (Mali-?4\d\d\b[^\r\n]*)')
+# (Kodi writes the advancedsettings.xml it read into the log, just before)
+_DEPTH_TEST = re.compile(r'<fronttobackrendering>\s*true', re.I)
 
 
 def chip(folder):
-    """The Mali-4xx Kodi says it draws with, or ''. From the head of this start's log."""
+    """The Mali-4xx Kodi says it draws with, or '' (also where the depth of what is drawn counts: see above). From the
+    head of this start's log."""
     try:
         names = sorted(name for name in os.listdir(folder)
                        if name.lower().endswith('.log') and not name.lower().endswith('.old.log'))
@@ -43,11 +51,12 @@ def chip(folder):
     for name in names:
         try:
             with open(os.path.join(folder, name), 'rb') as log:
-                found = _CHIP.search(log.read(HEAD).decode('utf-8', 'replace'))
+                text = log.read(HEAD).decode('utf-8', 'replace')
         except OSError:
             continue
+        found = _CHIP.search(text)
         if found:
-            return found.group(1).strip()
+            return '' if _DEPTH_TEST.search(text) else found.group(1).strip()
     return ''
 
 
@@ -62,9 +71,9 @@ def patched(data):
 
 def _write(path, data):
     """In one step: Kodi never finds half a shader (without one it draws no text at all)."""
-    fresh = path + '.povil'
+    handle, fresh = tempfile.mkstemp('.povil', os.path.basename(path) + '.', os.path.dirname(path))
     try:
-        with open(fresh, 'wb') as out:
+        with os.fdopen(handle, 'wb') as out:
             out.write(data)
             out.flush()
             os.fsync(out.fileno())
@@ -84,7 +93,7 @@ def _write(path, data):
 def fix(root):
     """The two files under Kodi's own folder. {name: status}; a file that is not there (Kodi 21) is 'absent'.
     Both are read before either is written, and neither is unless both are what we know."""
-    result, new = {}, {}
+    result, new = {}, []
     for name in FILES:
         path = os.path.join(root, *(FOLDER + (name,)))
         try:
@@ -94,11 +103,14 @@ def fix(root):
             result[name] = 'absent'
             continue
         if result[name] == 'patched':
-            new[path] = data
+            new.append((name, path, data))
     if not set(result.values()) <= {'patched', 'already'}:
         return {name: ('left' if status == 'patched' else status) for name, status in result.items()}
-    for path, data in new.items():
-        _write(path, data)
+    for name, path, data in new:
+        try:
+            _write(path, data)
+        except Exception as err:            # (either file alone is as good as both were before)
+            result[name] = 'failed: {0}'.format(err)
     return result
 
 
@@ -123,15 +135,18 @@ def ensure():
 
 
 def offer_restart():
-    """After a change, once: subtitles come only when Kodi starts again, and leaving it with the remote's Home button
-    does not close it."""
+    """After a change, once for a Kodi version (a box that unpacks Kodi's files at every start would ask at every start):
+    subtitles come only when Kodi starts again, and leaving it with the remote's Home button does not close it."""
     import xbmc
     import xbmcgui
-    if xbmc.Player().isPlayingVideo():
+    from resources.libs.common.config import CONFIG
+    version = xbmc.getInfoLabel('System.BuildVersion')
+    if xbmc.Player().isPlayingVideo() or CONFIG.get_setting(ASKED) == version:
         return False
+    CONFIG.set_setting(ASKED, version)
     if not xbmcgui.Dialog().yesno(
             'תיקון לכתוביות בסטרימר הזה',
-            'בסטרימרים מהסוג הזה קודי 22 עלול לא להציג כתוביות. התקנו את זה, והתיקון ייכנס לפעולה בפתיחה הבאה של קודי.'
+            'בסטרימרים מהסוג הזה קודי 22 עלול לא להציג כתוביות. הוספנו תיקון שאמור לפתור את זה, והוא ייכנס לפעולה בפתיחה הבאה של קודי.'
             '[CR]לסגור את קודי עכשיו? אחר כך פותחים אותו כרגיל.',
             nolabel='אחר כך', yeslabel='סגירה'):
         return False
