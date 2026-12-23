@@ -34,6 +34,7 @@ KODIS = b'gl_Position.z = m_depth * gl_Position.w;'
 OURS = b'gl_Position.z = 0.99 * m_depth * gl_Position.w; // ' + MARKER.encode('ascii')
 HEAD = 512 * 1024       # of the log: Kodi names the chip as it starts, before its add-ons
 ASKED = 'mali_subtitles_asked'        # the Kodi version closing was offered for
+TRAILER = 'povil.tr.on'               # on the home window while the trailer behind it plays (trailers.py: ON)
 
 _CHIP = re.compile(r'GL_RENDERER = (Mali-?4\d\d\b[^\r\n]*)')
 # (Kodi writes the advancedsettings.xml it read into the log, just before)
@@ -134,15 +135,28 @@ def ensure():
         return False
 
 
+def _at_rest(is_true, home):
+    """The home screen with nothing over it, nothing being watched -- the trailer behind the home is not -- and three
+    seconds without a press: the question opens on "close", and a press meant for something else must not land there."""
+    return bool(is_true('Window.IsActive(home)') and not is_true('System.HasActiveModalDialog')
+                and is_true('System.IdleTime(3)')
+                and (not is_true('Player.HasVideo') or home.getProperty(TRAILER)))
+
+
 def offer_restart():
     """After a change, once for a Kodi version (a box that unpacks Kodi's files at every start would ask at every start):
-    subtitles come only when Kodi starts again, and leaving it with the remote's Home button does not close it."""
+    subtitles come only when Kodi starts again, and leaving it with the remote's Home button does not close it. Waits
+    for its moment: the next start finds the files changed, so it would not be offered again."""
     import xbmc
     import xbmcgui
     from resources.libs.common.config import CONFIG
     version = xbmc.getInfoLabel('System.BuildVersion')
-    if xbmc.Player().isPlayingVideo() or CONFIG.get_setting(ASKED) == version:
+    if CONFIG.get_setting(ASKED) == version:
         return False
+    monitor, home = xbmc.Monitor(), xbmcgui.Window(10000)
+    while not _at_rest(xbmc.getCondVisibility, home):
+        if monitor.waitForAbort(1):
+            return False
     CONFIG.set_setting(ASKED, version)
     if not xbmcgui.Dialog().yesno(
             'תיקון לכתוביות בסטרימר הזה',

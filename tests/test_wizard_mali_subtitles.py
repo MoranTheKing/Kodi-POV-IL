@@ -68,16 +68,25 @@ class MaliSubtitlesTests(unittest.TestCase):
         self.shaders = self.home / 'assets/system/shaders/GLES/2.0'
         self.logs.mkdir()
         self.shaders.mkdir(parents=True)
-        self.android, self.playing, self.answer = True, False, True
+        self.android, self.answer, self.screens = True, True, []
+        self.true, self.properties, self.waited = {'Window.IsActive(home)', 'System.IdleTime(3)'}, {}, 0
         self.logged, self.asked, self.closed = [], [], []
         self.settings, self.version = {}, '22.0-BETA1 (21.90.801) Git:20260630-4da7a0799e'
         test = self
 
         xbmc = types.ModuleType('xbmc')
         xbmc.LOGINFO, xbmc.LOGWARNING = 1, 2
-        xbmc.getCondVisibility = lambda what: what == 'System.Platform.Android' and test.android
+        xbmc.getCondVisibility = lambda what: test.android if what == 'System.Platform.Android' else what in test.true
+
+        def wait(seconds):
+            """A second passes: the next screen of the story, and Kodi's end after the last one."""
+            test.waited += 1
+            if not test.screens:
+                return True
+            test.true, test.properties = test.screens.pop(0)
+            return False
+        xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=wait)
         xbmc.getInfoLabel = lambda label: test.version if label == 'System.BuildVersion' else ''
-        xbmc.Player = lambda: types.SimpleNamespace(isPlayingVideo=lambda: test.playing)
         vfs = types.ModuleType('xbmcvfs')
         vfs.translatePath = lambda path: {'special://logpath/': str(test.logs),
                                           'special://xbmc/': str(test.home / 'assets') + os.sep}[path]
@@ -87,6 +96,8 @@ class MaliSubtitlesTests(unittest.TestCase):
             test.asked.append((args, kwargs))
             return test.answer
         gui.Dialog = lambda: types.SimpleNamespace(yesno=yesno)
+        gui.Window = lambda number: types.SimpleNamespace(
+            getProperty=lambda key: test.properties.get(key, '') if number == 10000 else '')
         common = types.ModuleType('resources.libs.common')
         common.logging = types.SimpleNamespace(log=lambda text, level=None: test.logged.append(text))
         config = types.ModuleType('resources.libs.common.config')
@@ -225,12 +236,36 @@ class MaliSubtitlesTests(unittest.TestCase):
         self.assertEqual(len(self.closed), 1)
         self.assertFalse(self.mali.offer_restart())                         # once for this Kodi version
         self.assertEqual((len(self.asked), len(self.closed)), (1, 1))
-        self.version, self.playing = '22.0-RC2', True
-        self.assertFalse(self.mali.offer_restart())
-        self.assertEqual(len(self.asked), 1)                                # never over a video, and not given up
-        self.playing = self.answer = False
+        self.version, self.answer = '22.0-RC2', False
         self.assertFalse(self.mali.offer_restart())
         self.assertEqual((len(self.asked), len(self.closed)), (2, 1))
+
+    def test_the_trailer_behind_the_home_does_not_keep_the_question_away(self):
+        """QA, 23 Dec 2026: with trailers on (the build's default) the question was skipped, and never came again."""
+        self.true, self.properties = self.true | {'Player.HasVideo'}, {'povil.tr.on': 'movie-1'}
+        self.assertTrue(self.mali.offer_restart())
+        self.assertEqual((len(self.asked), self.waited), (1, 0))
+
+    def test_the_trailers_own_mark_is_the_one_asked_for(self):
+        trailers = (ROOT / 'resources/libs/trailers.py').read_text(encoding='utf-8')
+        self.assertIn("\nASK, ON = 'povil.tr.ask', '%s'\n" % self.mali.TRAILER, trailers)
+
+    def test_it_waits_for_its_moment_and_then_asks(self):
+        home, rest, film, over = ('Window.IsActive(home)', 'System.IdleTime(3)', 'Player.HasVideo',
+                                  'System.HasActiveModalDialog')
+        self.true = {film, rest}                                            # watching, full screen
+        self.screens = [({home, rest, film}, {}),                           # home, the film still on
+                        ({rest}, {}),                                       # another window
+                        ({home, rest, over}, {}),                           # a window over the home
+                        ({home}, {}),                                       # pressing
+                        ({home, rest}, {})]
+        self.assertTrue(self.mali.offer_restart())
+        self.assertEqual((len(self.asked), self.waited, self.screens), (1, 5, []))
+
+    def test_kodi_that_ends_while_it_waits_is_not_marked_as_asked(self):
+        self.true = {'Player.HasVideo'}
+        self.assertFalse(self.mali.offer_restart())
+        self.assertEqual((self.asked, self.settings), ([], {}))
 
     def test_a_box_that_unpacks_kodis_files_at_every_start_is_asked_once(self):
         for _ in range(3):
@@ -242,7 +277,12 @@ class MaliSubtitlesTests(unittest.TestCase):
     def test_start_up_asks_only_after_a_change_and_not_a_child(self):
         text = (ROOT / 'startup.py').read_text(encoding='utf-8')
         start = text.index("# KODI-POV-IL - Kodi 22 shows no subtitles on a Mali-4xx chip")
-        block = text[start:text.index("# KODI-POV-IL - Kodi's own settings back at Kodi's defaults")]
+        repair = text.index("# KODI-POV-IL - Kodi's own settings back at Kodi's defaults")
+        offer = text.index("# KODI-POV-IL - the subtitles fix above was made now")
+        self.assertLess(start, repair)
+        self.assertLess(repair, offer)                                      # it waits: nothing comes after it
+        self.assertNotIn('# KODI-POV-IL', text[offer + 1:])
+        block = text[start:repair] + text[offer:]
         for build, changed, child, want in (('b', True, None, ['ensure', 'offer']), ('b', False, None, ['ensure']),
                                             ('b', True, {'age': 7}, ['ensure']), ('', True, None, [])):
             calls = []

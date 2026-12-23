@@ -1139,13 +1139,12 @@ except Exception as _stream_reconnect_err:
     logging.log('[Stream reconnect] skipped: {0}'.format(_stream_reconnect_err), level=xbmc.LOGWARNING)
 
 # KODI-POV-IL - Kodi 22 shows no subtitles on a Mali-4xx chip (Mi Box S, Dec
-# 2026: see mali_subtitles.py). From the next start, so that one is offered --
-# not on a kids profile, where the fix itself is still made.
+# 2026: see mali_subtitles.py). From Kodi's next start: offered at the end.
+_mali_subtitles_changed = False
 try:
     if CONFIG.get_setting('buildname'):
         from resources.libs import mali_subtitles
-        if mali_subtitles.ensure() and profile_age_guard.active_policy() is None:
-            mali_subtitles.offer_restart()
+        _mali_subtitles_changed = mali_subtitles.ensure()
 except Exception as _mali_subtitles_err:
     logging.log('[Mali subtitles] skipped: {0}'.format(_mali_subtitles_err), level=xbmc.LOGWARNING)
 
@@ -1159,3 +1158,12 @@ try:
         gui_repair.offer_after_reset()
 except Exception as _gui_repair_err:
     logging.log('[GUI Repair] skipped: {0}'.format(_gui_repair_err), level=xbmc.LOGWARNING)
+
+# KODI-POV-IL - the subtitles fix above was made now: offer to close Kodi. After
+# everything else, because it waits until nobody is watching; not on a kids
+# profile, where the fix itself is still made.
+try:
+    if _mali_subtitles_changed and profile_age_guard.active_policy() is None:
+        mali_subtitles.offer_restart()
+except Exception as _mali_subtitles_err:
+    logging.log('[Mali subtitles] not offered: {0}'.format(_mali_subtitles_err), level=xbmc.LOGWARNING)
