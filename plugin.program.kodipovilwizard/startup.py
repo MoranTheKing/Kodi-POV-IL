@@ -1138,6 +1138,17 @@ try:
 except Exception as _stream_reconnect_err:
     logging.log('[Stream reconnect] skipped: {0}'.format(_stream_reconnect_err), level=xbmc.LOGWARNING)
 
+# KODI-POV-IL - Kodi 22 shows no subtitles on a Mali-4xx chip (Mi Box S, Dec
+# 2026: see mali_subtitles.py). From the next start, so that one is offered --
+# not on a kids profile, where the fix itself is still made.
+try:
+    if CONFIG.get_setting('buildname'):
+        from resources.libs import mali_subtitles
+        if mali_subtitles.ensure() and profile_age_guard.active_policy() is None:
+            mali_subtitles.offer_restart()
+except Exception as _mali_subtitles_err:
+    logging.log('[Mali subtitles] skipped: {0}'.format(_mali_subtitles_err), level=xbmc.LOGWARNING)
+
 # KODI-POV-IL - Kodi's own settings back at Kodi's defaults (English, Estuary,
 # 12-hour clock: field report 28 Oct 2026): offer the build's settings back.
 # Last, so an unanswered question holds nothing else up; never on a kids
