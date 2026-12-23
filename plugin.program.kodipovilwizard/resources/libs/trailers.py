@@ -46,16 +46,16 @@ able to run it ... it has to work in every situation". What that took, each seen
     screen for 40 s (two waits of 20), and a stop during the opening for minutes. Sent as
     Kodi's built-in (PlayerControl(Stop), which returns at once) the same stop took 0.02 s and
     nothing froze. Desk is handed that built-in as `halt`.
-  * NOR DOES KODI ASK THAT SERVER ANYTHING ONCE A TRAILER ENDS. Python also stands still while a window of
+  * NOR DOES KODI ASK THAT SERVER FOR A DATE ONCE A TRAILER ENDS. Python also stands still while a window of
     an add-on's opens or closes (WindowXML show/close wait for Kodi's main thread), and that thread, closing
     a player, waits until Kodi has kept its records of the playback -- for each of which it asks an http
     address for its date. POV's search window stops the trailer as it opens and, when the sources come at
     once, closes in the same moment: the server could not answer, and all of Kodi stood still. QA Kodi (23
-    Dec 2026), a window closed 0, 30 and 80 ms after the trailer's end: 3 of 3 froze, 15.6 s each. Nothing
-    is asked now: the record of the playback goes by an address of a plugin, which has no date (RECORD), and
+    Dec 2026), a window closed 0, 30 and 80 ms after the trailer's end: 3 of 3 froze, 15.6 s each. It is
+    not asked now: the record of the playback goes by an address of a plugin, which has no date (RECORD), and
     the one of the picture and the subtitles is written only when they were changed -- which Kodi keeps by
     the address without its query, so ONE trailer with a change was a change in every trailer since. Each
-    has a record of its own now (own_address).
+    has a record of its own now (own_address): only a trailer whose own picture was changed is asked about.
   * A PLAYER THAT IS STILL OPENING IS NOT TOLD TO STOP EITHER: Kodi's screen waits for the player,
     and the player for every part of the stream it has begun to open. The stop is remembered
     and carried out at the trailer's first picture (Desk.stop, Desk.playback_started); the

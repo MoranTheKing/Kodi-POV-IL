@@ -1195,6 +1195,25 @@ class IdanPlusTests(unittest.TestCase):
             self.assertEqual(self.rows()[0][1], 'Now playing 0')
             self.assertEqual(self.built, 2)
 
+    def test_an_old_live_row_asked_under_a_trailer_is_built(self):
+        """What is on now: the trailer behind the posters is no film (0.5.103)."""
+        trailer, on = 'http://hoRHBV0m1hw@127.0.0.1:50152/youtube/manifest/dash?file=x.mpd', {}
+        self.kodi()
+        self.env.xbmc.Player = lambda: types.SimpleNamespace(
+            isPlaying=lambda: True, isPlayingVideo=lambda: True, getPlayingFile=lambda: on['file'])
+        self.props['povil.tr.file'] = on['file'] = trailer
+        with mock.patch.object(sys, 'path', [str(MOD.parent)] + sys.path):
+            self.call()
+            self.age(600)
+            self.title = 'On now'
+            self.assertTrue(self.call())
+            self.assertEqual(self.rows()[0][1], 'On now 0')
+            self.age(600)
+            self.title = 'Later'
+            on['file'] = 'http://box.example/film.mkv'
+            self.assertTrue(self.call())
+            self.assertEqual(self.rows()[0][1], 'On now 0')                # over a film: the copy, no build
+
     def forget_failure(self):
         """As when the two minutes after a failed build have passed."""
         self.props.clear()

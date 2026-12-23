@@ -1601,13 +1601,13 @@ def idanplus(argv):
     # loaded a second time for a row in a section that was not even on
     # screen.  It is built off screen and sent when ready; the last copy is
     # what is sent if that build fails or comes out empty, and what is served
-    # as it is while a video plays, a play is starting, or a build has just
+    # as it is while a film plays, a play is starting, or a build has just
     # failed (no build then).
     held = None
     if age is not None and live and not fresh:
         try:
             win = xbmcgui.Window(10000)
-            busy = bool(_play_starting(win) or xbmc.Player().isPlayingVideo())
+            busy = bool(_play_starting(win) or _film_plays(xbmc.Player(), win))
             if not busy:
                 failed_at = float(win.getProperty(LIVE_FAILED_PROPERTY + os.path.basename(path)) or 0)
                 busy = 0 <= time.time() - failed_at < IDANPLUS_LIVE_FRESH_S
