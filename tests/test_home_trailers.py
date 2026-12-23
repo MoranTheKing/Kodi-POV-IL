@@ -8,6 +8,7 @@ a thread, nothing is shown and the stream plays in Kodi's preview mode behind th
 import importlib.util
 import re
 import sys
+import textwrap
 import types
 import unittest
 from unittest import mock
@@ -24,6 +25,8 @@ spec.loader.exec_module(trailers)
 ADDRESS = 'plugin://plugin.video.youtube/play/?video_id=hoRHBV0m1hw'
 STREAM = {'url': 'http://127.0.0.1:50152/youtube/manifest/dash/x.mpd', 'container': 'mpd', 'adaptive': True,
           'headers': {'User-Agent': 'Kodi 21'}}
+# what the player is handed and the home's property names: the same address, the trailer's video as its user name
+PLAYED = 'http://hoRHBV0m1hw@127.0.0.1:50152/youtube/manifest/dash/x.mpd'
 
 
 class Home(object):
@@ -92,9 +95,9 @@ class DeskTests(unittest.TestCase):
         player.play = lambda url, item, windowed, keep=player.play: (order.append('play'), keep(url, item, windowed))
         self.assertTrue(job())
         self.assertEqual(self.resolved, ['hoRHBV0m1hw'])
-        self.assertEqual(player.calls, [('play', STREAM['url'], True)], 'windowed: the home stays on the screen')
+        self.assertEqual(player.calls, [('play', PLAYED, True)], 'windowed: the home stays on the screen')
         self.assertEqual(order, [trailers.ON, trailers.FILE, trailers.OPENING, 'play'], 'named before the playback begins')
-        self.assertEqual(home.values[trailers.FILE], STREAM['url'])
+        self.assertEqual(home.values[trailers.FILE], PLAYED)
         self.assertEqual(home.values[trailers.ON], ADDRESS)
         desk.playback_started()
         self.assertNotIn(trailers.OPENING, home.values, "the first picture is there: the spinner is Kodi's again")
@@ -265,7 +268,7 @@ class DeskTests(unittest.TestCase):
         desk, home, player, now = self.guarded(lambda second: 0.0)
         self.assertTrue(desk.guard())
         self.assertEqual(now[0] - 1000.0, trailers.OPEN_S)
-        self.assertEqual(player.calls, [('play', STREAM['url'], True)], 'a player that is still opening is not told to stop')
+        self.assertEqual(player.calls, [('play', PLAYED, True)], 'a player that is still opening is not told to stop')
         self.assertNotIn(trailers.ON, home.values)
         self.assertIsNone(desk.asked(), 'its title rests for a while')
         desk.playback_started()
@@ -274,13 +277,13 @@ class DeskTests(unittest.TestCase):
     def test_the_guard_leaves_a_playing_trailer_and_anything_that_is_not_the_trailer_alone(self):
         desk, home, player, now = self.guarded(lambda second: second)
         self.assertFalse(desk.guard(), 'played on until Kodi closed')
-        self.assertEqual(player.calls, [('play', STREAM['url'], True)])
+        self.assertEqual(player.calls, [('play', PLAYED, True)])
         # the trailer ended by itself
         desk, home, player, now = self.guarded(lambda second: second)
         keep = desk.waiting.wait
         desk.waiting.wait = lambda s: (keep(s), now[0] >= 1030.0 and (setattr(player, 'playing', None), desk.playback_over()))[0]
         self.assertFalse(desk.guard())
-        self.assertEqual(player.calls, [('play', STREAM['url'], True)], 'nothing stopped')
+        self.assertEqual(player.calls, [('play', PLAYED, True)], 'nothing stopped')
         # a film took the player over and its clock stands still (paused): never the guard's to stop
         desk, home, player, now = self.guarded(lambda second: 5.0)
         player.playing = 'http://debrid/film.mkv'
@@ -309,7 +312,7 @@ class DeskTests(unittest.TestCase):
         desk.waiting.wait = lambda s: (keep(s), now[0] >= 1009.0 and desk.ours and desk.stop())[0]
         self.assertTrue(desk.guard())
         self.assertIn(ADDRESS, desk.given_up)
-        self.assertEqual(player.calls, [('play', STREAM['url'], True)], 'still never told to stop while it opens')
+        self.assertEqual(player.calls, [('play', PLAYED, True)], 'still never told to stop while it opens')
 
     def test_every_device_gets_h264_up_to_720p_and_the_youtube_add_on_keeps_its_settings(self):
         # of ten trailers in the QA Kodi three came as 1080p AV1 and one as 4K VP9 (a small box decodes those
@@ -498,7 +501,7 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(said, ['stop while opening (home=1 dialog=0 busy=1 title=none focus=none)'], 'what the screen looked like, for the log')
         desk.playback_started()                      # the first picture: the home is asked again
         self.assertEqual(seen, [ADDRESS])
-        self.assertEqual(player.calls, [('play', STREAM['url'], True)], 'not stopped: the title is still the one on screen')
+        self.assertEqual(player.calls, [('play', PLAYED, True)], 'not stopped: the title is still the one on screen')
         self.assertEqual((home.values[trailers.ASK], home.values[trailers.ON]), (ADDRESS, ADDRESS),
                          "the skin's question is put back: it neither asks again nor hides the picture")
         self.assertEqual(said[-1], 'a stop that came while the trailer opened was not meant: it plays on')
@@ -536,7 +539,7 @@ class DeskTests(unittest.TestCase):
         desk = desk_on(home, player, lambda key: True, said, now)
         for _ in range(8):
             home.values[trailers.ASK] = ADDRESS
-            desk.ours, desk.key, desk.opening = STREAM['url'], ADDRESS, now[0]
+            desk.ours, desk.key, desk.opening = PLAYED, ADDRESS, now[0]
             desk.stop()
         self.assertEqual(sum(1 for line in said if line.startswith('stop while opening')), 5)
 
@@ -670,7 +673,7 @@ class DeskTests(unittest.TestCase):
         desk, resolved = desk_for(home, player, lengths)
         self.assertTrue(desk.asked()())
         self.assertEqual(resolved, ['hoRHBV0m1hw', 'bbbbbbbbbbb', 'ccccccccccc'], 'ten seconds, thirty seconds, then a real one')
-        self.assertEqual(player.calls, [('play', 'http://x/ccccccccccc.mpd', True)])
+        self.assertEqual(player.calls, [('play', 'http://ccccccccccc@x/ccccccccccc.mpd', True)])
         self.assertEqual(home.values[trailers.ON], named, 'for the skin it is the title\'s trailer whichever of them plays')
         # the next visit asks for the one found, alone
         desk.playback_started()
@@ -686,7 +689,7 @@ class DeskTests(unittest.TestCase):
         home, player = Home(**{trailers.ASK: named}), Player()
         desk, resolved = desk_for(home, player, {'hoRHBV0m1hw': 20.0, 'bbbbbbbbbbb': 30.0, 'ccccccccccc': 12.0})
         self.assertTrue(desk.asked()())
-        self.assertEqual(player.calls, [('play', 'http://x/bbbbbbbbbbb.mpd', True)])
+        self.assertEqual(player.calls, [('play', 'http://bbbbbbbbbbb@x/bbbbbbbbbbb.mpd', True)])
         # the first is long enough: nothing else is asked of YouTube
         home, player = Home(**{trailers.ASK: named}), Player()
         desk, resolved = desk_for(home, player, {'hoRHBV0m1hw': 95.0})
@@ -737,10 +740,10 @@ class DeskTests(unittest.TestCase):
         self.assertTrue(desk.asked()())
         home.values[trailers.ASK] = ''
         self.assertFalse(desk.stop())
-        self.assertEqual(player.calls, [('play', STREAM['url'], True)], 'no stop yet')
+        self.assertEqual(player.calls, [('play', PLAYED, True)], 'no stop yet')
         self.assertNotIn(trailers.ON, home.values, 'but the picture is off the screen at once')
         self.assertNotIn(trailers.OPENING, home.values, "and Kodi's spinner is Kodi's again")
-        self.assertEqual(home.values[trailers.FILE], STREAM['url'], 'still a trailer to the subtitles add-on and to a film about to start')
+        self.assertEqual(home.values[trailers.FILE], PLAYED, 'still a trailer to the subtitles add-on and to a film about to start')
         # the next title's trailer waits for it
         other = ADDRESS.replace('hoRHBV0m1hw', 'aaaaaaaaaaa')
         home.values[trailers.ASK] = other
@@ -768,7 +771,7 @@ class DeskTests(unittest.TestCase):
         self.assertIsNone(desk.asked(), 'not asked of YouTube again')
         self.assertEqual(home.values[trailers.ON], ADDRESS)
         desk.playback_started()
-        self.assertEqual(player.calls, [('play', STREAM['url'], True)], 'and not stopped at its first picture')
+        self.assertEqual(player.calls, [('play', PLAYED, True)], 'and not stopped at its first picture')
         # it fails while it opens: the desk forgets it, its title rests, and Kodi's box is to be closed
         home, player = Home(**{trailers.ASK: ADDRESS}), Player()
         desk = self.desk(home, player)
@@ -817,7 +820,7 @@ class DeskTests(unittest.TestCase):
         player.playing = None                       # Kodi has not begun to open it yet
         self.assertTrue(desk.playback_over())       # ... and says a playback stopped (an earlier one's)
         self.assertIsNone(desk.ours)
-        player.playing = STREAM['url']              # it opens after all
+        player.playing = PLAYED              # it opens after all
         desk.playback_started()
         self.assertEqual(player.calls[-1], ('stop',), 'stopped at its first picture')
         self.assertIsNone(desk.let_go)
@@ -1027,30 +1030,30 @@ class SkinTests(unittest.TestCase):
                                          executebuiltin=lambda text: did.append('stop' if text == 'PlayerControl(Stop)' else text))
             return xbmc, types.SimpleNamespace(Window=lambda _id: home), player, did
 
-        xbmc, xbmcgui, player, did = kodi(STREAM['url'], STREAM['url'])
+        xbmc, xbmcgui, player, did = kodi(PLAYED, PLAYED)
         self.assertTrue(gone.before_play(xbmc, xbmcgui))
         self.assertEqual(did, ['stop', ('sleep', 50), ('sleep', 50), ('sleep', gone.SETTLE_MS)],
                          'Kodi\'s built-in stop, waited for until it is gone, and a moment for its "stopped" to be said')
         self.assertIsNone(player.playing)
         # nothing of the trailer's plays, or what plays is not the trailer: nothing is touched
-        for playing, named in ((None, None), ('http://debrid/film.mkv', STREAM['url']), ('http://debrid/film.mkv', None)):
+        for playing, named in ((None, None), ('http://debrid/film.mkv', PLAYED), ('http://debrid/film.mkv', None)):
             xbmc, xbmcgui, player, did = kodi(playing, named)
             self.assertFalse(gone.before_play(xbmc, xbmcgui))
             self.assertEqual(did, [])
         # the trailer is still opening: waited for, then stopped -- a player that opens is not told to stop
-        xbmc, xbmcgui, player, did = kodi(None, STREAM['url'], opens_after=3)
+        xbmc, xbmcgui, player, did = kodi(None, PLAYED, opens_after=3)
         self.assertTrue(gone.before_play(xbmc, xbmcgui))
         self.assertEqual(did.index('stop'), 3, 'three waits, then the stop')
         # ... or it failed while it opened (the desk emptied the property): the film just starts
-        xbmc, xbmcgui, player, did = kodi(None, STREAM['url'], over_after=2)
+        xbmc, xbmcgui, player, did = kodi(None, PLAYED, over_after=2)
         self.assertFalse(gone.before_play(xbmc, xbmcgui))
         self.assertNotIn('stop', did)
         # ... or it never opens: the film starts anyway, after a bounded wait and with nothing stopped
-        xbmc, xbmcgui, player, did = kodi(None, STREAM['url'])
+        xbmc, xbmcgui, player, did = kodi(None, PLAYED)
         self.assertFalse(gone.before_play(xbmc, xbmcgui))
         self.assertEqual((sum(d[1] for d in did), 'stop' in did), (gone.OPEN_WAIT_S * 1000, False))
         # a trailer that will not go: the film starts anyway, two seconds later at most
-        xbmc, xbmcgui, player, did = kodi(STREAM['url'], STREAM['url'], stops_after=10 ** 6)
+        xbmc, xbmcgui, player, did = kodi(PLAYED, PLAYED, stops_after=10 ** 6)
         self.assertTrue(gone.before_play(xbmc, xbmcgui))
         self.assertEqual(sum(d[1] for d in did if d != 'stop'), gone.GONE_WAIT_S * 1000 + gone.SETTLE_MS)
         # both add-ons call the Wizard right before they start: the call is the first thing there, and a
@@ -1084,6 +1087,122 @@ class SkinTests(unittest.TestCase):
         check = autosub[autosub.index('def _home_trailer(player):'):autosub.index('class AutoSubPlayer')]
         self.assertIn("getProperty('povil.tr.file')", check)
         self.assertIn('player.getPlayingFile() == trailer', check, 'by the address: a film that takes over from a trailer is a film')
+
+
+class KodisRecords(object):
+    """What Kodi writes down of a playback, and the addresses it asks for a date on the way, after its own code (the
+    same in 20, 21 and 22: SaveFileStateJob.cpp, ApplicationPlayerCallback.cpp, and VideoDatabase.cpp, whose AddFile
+    asks before it looks whether it knows the file). Each question to the YouTube add-on's server is one that a
+    Python standing still cannot answer."""
+
+    def __init__(self):
+        self.settings, self.asked = {}, []
+
+    @staticmethod
+    def key(address):
+        return re.split(r'[?|]', address)[0]            # (URIUtils::Split: a file's name ends where its query begins)
+
+    def add_file(self, address):
+        if not address.startswith('plugin://'):
+            self.asked.append(address)
+
+    def play(self, address, item, change=False):
+        """A playback from its start to its end; change: its picture or subtitles were changed. What it asked."""
+        self.asked = []
+        settings = 'changed' if change else self.settings.get(self.key(address), 'default')
+        original = item.properties.get('original_listitem_url', '')
+        self.add_file(original if original.startswith('plugin://') else address)
+        if settings == 'default':
+            self.settings.pop(self.key(address), None)
+        else:
+            self.add_file(address)
+            self.settings[self.key(address)] = settings
+        return self.asked
+
+
+class Item(object):
+    def __init__(self, path='', offscreen=False):
+        self.path, self.properties, self.mime, self.lookup = path, {}, None, True
+
+    def setProperty(self, key, value):
+        self.properties[key] = value
+
+    def setMimeType(self, mime):
+        self.mime = mime
+
+    def setContentLookup(self, on):
+        self.lookup = on
+
+
+class NothingIsAskedAsATrailerEnds(unittest.TestCase):
+    """Wizard 0.5.103 / Onyx 3.0.2. Found in the QA Kodi on 23 Dec 2026: a window of an add-on's that opens or closes in
+    the moment a trailer ends (POV's search window does both) stood all of Kodi still for 15.6 s, 3 times of 3 -- Python
+    waits for Kodi's main thread, that thread for Kodi's records of the playback, and those for the date of an address
+    that Python serves. (tools of that day: a window closed 0, 30 and 80 ms after the trailer's end.)"""
+    SERVER = 'http://192.168.1.20:50152/youtube/manifest/dash?file=%s.mpd'
+    VIDEOS = ('aaaaaaaaaaa', 'b_b-bbbbbbb', 'ccccccccccc')
+
+    def make_item(self, url, stream):
+        """The service's own make_item (it lives inside watch), over a list item that only remembers."""
+        source = (WIZARD / 'resources/libs/trailers.py').read_text('utf-8')
+        body = source[source.index('    def make_item(url, stream):'):source.index('    home = xbmcgui.Window(10000)')]
+        space = dict(vars(trailers), xbmcgui=types.SimpleNamespace(ListItem=Item))
+        exec(textwrap.dedent(body), space)
+        return space['make_item'](url, stream)
+
+    def played(self, video, **more):
+        """(address, item) as the desk hands them to Kodi's player for that video."""
+        home, player, items = Home(**{trailers.ASK: ADDRESS.replace('hoRHBV0m1hw', video)}), Player(), []
+        stream = dict(STREAM, url=self.SERVER % video, **more)
+        desk = trailers.Desk(home, player, lambda asked: [stream],
+                             lambda url, stream: (items.append(self.make_item(url, stream)), items[-1])[1], lambda: True)
+        desk.born = 0.0
+        self.assertTrue(desk.asked()())
+        self.assertEqual(home.values[trailers.FILE], player.playing, 'what plays is what the property names')
+        self.assertEqual(items[0].path, player.playing)
+        return player.playing, items[0]
+
+    def test_as_it_was_every_trailer_s_end_asked_the_server_and_one_change_made_it_twice_for_good(self):
+        kodi = KodisRecords()
+        before = [(self.SERVER % video, Item()) for video in self.VIDEOS]
+        self.assertEqual([len(kodi.play(*one)) for one in before], [1, 1, 1])
+        kodi.play(*before[0], change=True)
+        self.assertEqual([len(kodi.play(*one)) for one in before], [2, 2, 2], 'the two that were measured')
+
+    def test_no_trailer_s_end_asks_the_server_anything(self):
+        kodi = KodisRecords()
+        now = [self.played(video) for video in self.VIDEOS]
+        self.assertEqual([kodi.play(*one) for one in now], [[], [], []])
+        # a viewer opens one over the whole screen and changes its subtitles: that trailer's own record, nobody else's
+        self.assertEqual(kodi.play(*now[0], change=True), [now[0][0]])
+        self.assertEqual([len(kodi.play(*one)) for one in now], [1, 0, 0])
+        # a viewer who comes with a changed record of the old kind (one for all trailers) is rid of it
+        kodi.settings[kodi.key(self.SERVER)] = 'changed'
+        self.assertEqual([kodi.play(*one) for one in now[1:]], [[], []])
+
+    def test_every_kind_of_trailer_is_recorded_by_the_same_address_that_no_listing_shows(self):
+        for more in ({}, {'container': 'hls'}, {'container': 'hls', 'ffmpeg': True}, {'container': 'mp4', 'adaptive': False}):
+            with self.subTest(**more):
+                _address, item = self.played('aaaaaaaaaaa', **more)
+                self.assertEqual(item.properties['original_listitem_url'], trailers.RECORD)
+        self.assertTrue(trailers.RECORD.startswith('plugin://'), 'the one kind of address Kodi takes there, and asks no date of')
+        for folder in (WIZARD, ROOT / 'skin.povil.onyx'):
+            for path in list(folder.rglob('*.py')) + list(folder.rglob('*.xml')):
+                if path.name != 'trailers.py':
+                    self.assertNotIn('trailer=home', path.read_text('utf-8', 'replace'), 'a listing with it would get marks of its own: %s' % path)
+
+    def test_only_the_user_name_is_added_and_only_to_the_server_s_own_address(self):
+        from urllib.parse import urlsplit
+        for url in (self.SERVER % 'x', 'http://127.0.0.1:50152/youtube/manifest/dash?file=povil_hls_x.m3u8', 'http://[::1]:50152/youtube/manifest/dash?file=x.mpd'):
+            own, was = urlsplit(trailers.own_address(url, 'b_b-bbbbbbb')), urlsplit(url)
+            self.assertEqual((own.username, own.password), ('b_b-bbbbbbb', None))
+            self.assertEqual((own.scheme, own.hostname, own.port, own.path, own.query), (was.scheme, was.hostname, was.port, was.path, was.query))
+            self.assertEqual(own.path, '/youtube/manifest/dash', "how the YouTube add-on's service knows a playback of its own, and keeps its server up")
+            self.assertNotEqual(KodisRecords.key(own.geturl()), KodisRecords.key(trailers.own_address(url, 'ccccccccccc')))
+        # not that server's, or nothing to name it by: as it is
+        for url, video in (('https://rr1.example/videoplayback?a=1', 'aaaaaaaaaaa'), ('http://me@127.0.0.1:50152/x', 'aaaaaaaaaaa'), (self.SERVER % 'x', None),
+                           (self.SERVER % 'x', ''), (self.SERVER % 'x', 'a/b@c'), ('not an address', 'aaaaaaaaaaa'), ('', 'aaaaaaaaaaa'), ('http://[bad/x', 'aaaaaaaaaaa'), ('http:///youtube/manifest/dash', 'aaaaaaaaaaa')):
+            self.assertEqual(trailers.own_address(url, video), url)
 
 
 if __name__ == '__main__':

@@ -51,6 +51,11 @@ class GuardTests(unittest.TestCase):
             self.m._LAST[0] = None                  # each request: a fresh interpreter
         return self.m.duplicate(['plugin://plugin.video.pov/', '-1', '?mode=%s&tmdb_id=1' % mode])
 
+    def later_tap(self, seconds=2.0):
+        """The same, that long after the pick on its way."""
+        with mock.patch.object(self.m.time, 'time', lambda: float(self.props[self.m.PROPERTY]) + seconds):
+            return self.tap()
+
     def test_queued_taps_are_dropped_until_the_first_is_over(self):
         self.assertFalse(self.tap())
         self.assertTrue(self.tap())
@@ -70,7 +75,7 @@ class GuardTests(unittest.TestCase):
         self.assertFalse(self.tap(reused=True))     # this interpreter's own earlier request is over
 
     def test_a_dropped_tap_says_so(self):
-        self.tap(); self.tap()
+        self.tap(); self.later_tap()
         self.assertIn('הבחירה הקודמת', self.toasts[-1][1])
         self.assertNotIn('פרק', self.toasts[-1][1])   # a movie too (a viewer, Nov 2026)
 
@@ -145,17 +150,45 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(self.toasts, [])
 
     def test_dropped_taps_start_no_notice(self):
-        self.tap(); self.tap()
+        self.tap(); self.later_tap()
         self.assertEqual(len(self.timers), 1)
         self.assertEqual(len(self.toasts), 2)       # the notice + "another episode is starting"
 
-    def test_the_words_for_a_dropped_tap_stay_as_long_as_the_notice_would_have(self):
+    def dropped(self, *after, window=False):
+        """A pick, then taps that long after it, all dropped; how long the words of each stay."""
+        self.props.clear(); self.times.clear(); self.visible = False
         now = [1000.0]
         with mock.patch.object(self.m.time, 'time', lambda: now[0]):
             self.assertFalse(self.tap())
-            for now[0] in (1002.0, 1007.0, 1030.0):
+            self.visible = window
+            for seconds in after:
+                now[0] = 1000.0 + seconds
                 self.assertTrue(self.tap())
-        self.assertEqual(self.times, [8000, 6000, 2500, 2500])
+        self.assertEqual(self.times.pop(0), 8000)
+        return self.times
+
+    def test_the_words_for_a_dropped_tap_stay_as_long_as_the_notice_would_have(self):
+        self.assertEqual(self.dropped(2), [6000])
+        self.assertEqual(self.dropped(7), [2500])
+        self.assertEqual(self.dropped(2, 3, 7.9), [6000])       # once: they are still there
+        self.assertEqual(self.dropped(2, 9, 30), [6000, 2500, 2500])    # gone, and still nothing of POV's
+
+    def test_a_tap_right_after_the_pick_gets_no_words(self):
+        """Kodi would keep them back until the first notice had its second, and open them over POV's window, which its
+        watcher has seen by then (a fast box: 0.5 s from the press)."""
+        self.assertEqual(self.dropped(0.2, 0.4, 1.4), [])
+        self.assertEqual(self.dropped(0.3, 1.5), [6500])        # the first of them does not count as told
+
+    def test_words_that_come_when_pov_shows_its_window_are_short(self):
+        """A slow box: the second tap's script gets its turn when the window is already up, and no watcher is left."""
+        self.assertEqual(self.dropped(1, 4, 5, window=True), [2500, 2500, 2500])
+
+    def test_the_next_pick_is_told_about_again(self):
+        self.assertEqual(self.dropped(2), [6000])
+        self.m.request_over(); self.m._finished(1000.0)
+        self.assertFalse(self.tap())
+        self.assertTrue(self.later_tap(3))
+        self.assertEqual(self.times, [6000, 8000, 5000])
 
     # -- the trailer behind the posters (on for everyone, so a title is nearly always picked over one) ----------
 
@@ -169,7 +202,7 @@ class GuardTests(unittest.TestCase):
         self.assertFalse(self.tap())
         self.assertEqual([t[1] for t in self.toasts], ['מחפש מקורות...'])
         first = self.m._LAST[0]
-        self.assertTrue(self.tap())
+        self.assertTrue(self.later_tap())
         self.assertIn('הבחירה הקודמת', self.toasts[-1][1])
         self.m._LAST[0] = first                     # (one module here, an interpreter for each tap in Kodi)
         self.m.request_over()                       # its source list was closed

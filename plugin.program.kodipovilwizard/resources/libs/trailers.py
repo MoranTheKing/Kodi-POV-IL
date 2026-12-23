@@ -46,6 +46,16 @@ able to run it ... it has to work in every situation". What that took, each seen
     screen for 40 s (two waits of 20), and a stop during the opening for minutes. Sent as
     Kodi's built-in (PlayerControl(Stop), which returns at once) the same stop took 0.02 s and
     nothing froze. Desk is handed that built-in as `halt`.
+  * NOR DOES KODI ASK THAT SERVER ANYTHING ONCE A TRAILER ENDS. Python also stands still while a window of
+    an add-on's opens or closes (WindowXML show/close wait for Kodi's main thread), and that thread, closing
+    a player, waits until Kodi has kept its records of the playback -- for each of which it asks an http
+    address for its date. POV's search window stops the trailer as it opens and, when the sources come at
+    once, closes in the same moment: the server could not answer, and all of Kodi stood still. QA Kodi (23
+    Dec 2026), a window closed 0, 30 and 80 ms after the trailer's end: 3 of 3 froze, 15.6 s each. Nothing
+    is asked now: the record of the playback goes by an address of a plugin, which has no date (RECORD), and
+    the one of the picture and the subtitles is written only when they were changed -- which Kodi keeps by
+    the address without its query, so ONE trailer with a change was a change in every trailer since. Each
+    has a record of its own now (own_address).
   * A PLAYER THAT IS STILL OPENING IS NOT TOLD TO STOP EITHER: Kodi's screen waits for the player,
     and the player for every part of the stream it has begun to open. The stop is remembered
     and carried out at the trailer's first picture (Desk.stop, Desk.playback_started); the
@@ -97,6 +107,9 @@ PEEK_S = 0.7                    # ... once the screen has stayed on it this long
                                 # each reading is several requests to YouTube from the viewer's address -- review)
 FOUND_S = 120                   # a trailer read ahead is played within this long of its reading, or read again
 FOUND_MAX = 8                   # (the ones read ahead and not asked for: the last few are kept)
+# what Kodi keeps its record of a trailer's playback by, instead of the trailer's own address (make_item): a plugin's
+# address, one for all of them, that no listing shows -- so no poster ever gets a "watched" mark from a trailer
+RECORD = 'plugin://plugin.program.kodipovilwizard/?trailer=home'
 OPENING = 'povil.tr.opening'    # set from the moment the player is told to play until the first picture (or the viewer moving on)
 OFF_SWITCH = 'POVILNoTrailers'  # the skin's setting: set = the viewer switched the trailers off
 HERO_LABEL = 9809               # the home's hidden label that holds the trailer address of the title in the hero (gen_home.py)
@@ -640,6 +653,21 @@ def through_this_device(url):
         return None
 
 
+def own_address(url, video):
+    """The address Kodi's player is handed: the trailer's, with its video as the user name -- the one part that keeps
+    trailers apart in Kodi's records (it leaves the query out) and that nothing reads: the YouTube add-on's server
+    asks for no login, and its service knows a playback of its own by the path, which stays. An https address is
+    not that server's and stays as it is."""
+    from urllib.parse import urlsplit, urlunsplit
+    try:
+        parts = urlsplit(url)
+        if parts.scheme != 'http' or not parts.hostname or '@' in parts.netloc or not re.match(r'[\w-]+$', video or ''):
+            return url
+        return urlunsplit((parts.scheme, '%s@%s' % (video, parts.netloc), parts.path, parts.query, parts.fragment))
+    except ValueError:
+        return url
+
+
 def _origin(url):
     from urllib.parse import urlsplit
     parts = urlsplit(url)
@@ -1063,7 +1091,7 @@ class Desk(object):
                 self._did_not_play('opened %d times in %d s: %s' % (OPENS, OPENS_S, video))
                 return False
             self.opened[key] = times + [self.clock()]
-            url = stream['url']
+            url = own_address(stream['url'], stream['video'])
             self.ours, self.key, self.opening, self.stop_wanted = url, key, self.clock(), False
             self.stream = stream
             # (set before the player starts: the subtitles add-on reads it when the playback begins)
@@ -1525,6 +1553,7 @@ def watch(data=None, stay=None):
 
     def make_item(url, stream):
         item = xbmcgui.ListItem(path=url, offscreen=True)
+        item.setProperty('original_listitem_url', RECORD)
         container = str(stream.get('container') or '').lower()
         if stream.get('ffmpeg'):
             # (an LG TV: Kodi's own player, FFmpeg, reads the HLS playlist -- no inputstream.adaptive)

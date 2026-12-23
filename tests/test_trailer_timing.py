@@ -97,7 +97,7 @@ class ReadAheadTests(unittest.TestCase):
         home[trailers.ASK] = KEY
         self.assertTrue(desk.asked()())
         self.assertEqual(asked, ['AAAAAAAAAAA'], 'the ask plays what was read: YouTube is not asked again')
-        self.assertEqual(player.calls, ['http://x/AAAAAAAAAAA.mpd'])
+        self.assertEqual(player.calls, ['http://AAAAAAAAAAA@x/AAAAAAAAAAA.mpd'])
         self.assertNotIn(KEY, desk.found, 'read once, played once')
 
     def test_a_title_passed_on_the_way_is_not_read(self):
@@ -134,7 +134,7 @@ class ReadAheadTests(unittest.TestCase):
         player_thread.join(5)
         self.assertEqual(result, [True])
         self.assertEqual(asked, ['AAAAAAAAAAA'], 'one reading for both')
-        self.assertEqual(player.calls, ['http://x/a.mpd'])
+        self.assertEqual(player.calls, ['http://AAAAAAAAAAA@x/a.mpd'])
 
     def test_a_trailer_read_ahead_that_failed_counts_when_it_is_asked(self):
         home, player, desk = self.desk(lambda video: (_ for _ in ()).throw(ValueError('gone')))

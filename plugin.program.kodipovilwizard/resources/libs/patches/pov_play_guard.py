@@ -42,6 +42,10 @@ PLAY_MODES = ('play_media',)
 WINDOW_S = 60.0
 NOTICE_S = 8.0          # the notice's longest life; closed earlier by the watcher
 DROPPED_S = 2.5         # ... and the shortest of the one a dropped tap gets
+# Kodi keeps a newer notice back until the one on the screen has had its second. One still kept back when POV's
+# window opens would come up over it, with nobody left to take it down: a tap this soon after the pick gets none.
+FRESH_S = 1.5
+TOLD = 'povil.play.told'        # the pick a dropped tap was told about already
 NOTICE_STEP_S = 0.1
 # POV's own progress (full screen or background bar) or its results list.
 POV_WINDOWS = ('Window.IsVisible(progress_media.xml) | Window.IsVisible(sources_results.xml)'
@@ -105,12 +109,7 @@ def duplicate(argv):
             xbmc.log('[POV IL] play request dropped: the previous pick is still looking for sources',
                      xbmc.LOGINFO)
             try:
-                # a movie or an episode: the words fit both. It takes the first notice's place on the screen, so it
-                # stays as long as that one would have (the first pick's watcher takes it down with POV's window):
-                # gone earlier, a slow box showed nothing again until the sources did.
-                left = max(DROPPED_S, NOTICE_S - (now - started))
-                xbmcgui.Dialog().notification('POV IL', 'הבחירה הקודמת עדיין מחפשת מקורות...',
-                                              time=int(left * 1000), sound=False)
+                _dropped_notice(win, started, now)
             except Exception:
                 pass
             return True
@@ -122,6 +121,23 @@ def duplicate(argv):
         return False
     except Exception:
         return False
+
+
+def _dropped_notice(win, started, now):
+    """Say why the tap did nothing. A movie or an episode: the words fit both. They take the first notice's place on
+    the screen, so they stay as long as that one would have -- gone earlier, a slow box showed nothing again until the
+    sources did -- and the first pick's watcher takes them down with POV's window. Once for a pick: they are still
+    there at the next tap."""
+    import xbmc
+    import xbmcgui
+    seconds = DROPPED_S
+    if now - started < NOTICE_S and not xbmc.getCondVisibility(POV_WINDOWS):
+        if now - started < FRESH_S or win.getProperty(TOLD) == repr(started):
+            return
+        win.setProperty(TOLD, repr(started))
+        seconds = max(DROPPED_S, NOTICE_S - (now - started))
+    xbmcgui.Dialog().notification('POV IL', 'הבחירה הקודמת עדיין מחפשת מקורות...',
+                                  time=int(seconds * 1000), sound=False)
 
 
 def _searching_notice(started):
