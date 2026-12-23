@@ -22,6 +22,7 @@ def load(name, path):
 
 guard = load('profile_age_guard_test', LIBS / 'patches/profile_age_guard.py')
 store = load('profile_store_test_age', LIBS / 'profile_store.py')
+pick = load('pov_play_guard_test_age', LIBS / 'patches/pov_play_guard.py')
 
 
 class AgeGuardTests(unittest.TestCase):
@@ -132,7 +133,7 @@ class ProfilePolicyTests(unittest.TestCase):
         self.modules = patch.dict(sys.modules, {'xbmc': types.SimpleNamespace(), 'xbmcaddon': Mock(),
             'xbmcgui': types.SimpleNamespace(), 'xbmcvfs': types.SimpleNamespace(),
             'resources.libs': types.SimpleNamespace(profile_store=store),
-            'resources.libs.patches': types.SimpleNamespace(profile_age_guard=guard)})
+            'resources.libs.patches': types.SimpleNamespace(profile_age_guard=guard, pov_play_guard=pick)})
         self.modules.start(); self.addCleanup(self.modules.stop)
         self.child_ui = load('child_profiles_test', LIBS / 'child_profiles.py')
         sys.modules['resources.libs'].child_profiles = self.child_ui
@@ -200,6 +201,48 @@ class ProfilePolicyTests(unittest.TestCase):
         self.assertEqual(policies.call_count, 5)
         flags = [call.args[1] for call in window.setProperty.call_args_list if call.args[0]=='POVIL.ChildProfile']
         self.assertEqual(flags, ['false','true','false'])
+
+    def test_the_mark_of_a_pick_goes_when_the_film_plays_not_under_a_trailer(self):
+        """The service looks twice a second. Until 0.5.103 the trailer behind the posters wiped the mark at once: no
+        notice, and a second tap opened a second search (pov_play_guard)."""
+        properties = {}
+        window = Mock()
+        window.setProperty.side_effect = lambda k, v: properties.update({k: v})
+        window.getProperty.side_effect = lambda k: properties.get(k, '')
+        window.clearProperty.side_effect = lambda k: properties.pop(k, None)
+        first, second, film = 'http://127.0.0.1/trailer?1', 'http://127.0.0.1/trailer?2', 'https://films.test/one.mkv'
+        # (what the trailers' desk says plays, what is on the player, is a title picked now, is the mark there after)
+        looks = [(first, first, False, False),
+                 ('', first, True, True),       # picked as the trailer is let go of and has not stopped yet
+                 ('', None, False, True),       # nothing plays: the sources are being looked for
+                 (second, second, False, True), (second, second, False, True),      # another trailer began meanwhile
+                 ('', second, False, True),     # POV's window opened: this one is let go of
+                 ('', None, False, True),
+                 ('', film, False, False),      # the film
+                 ('', film, True, False)]       # POV's own next episode, asked for while it plays
+        seen, now = [], iter(looks)
+        playing = {}
+
+        def wait(_):
+            if playing:
+                seen.append(pick.PROPERTY in properties)
+            look = next(now, None)
+            if look is None:
+                return True
+            properties[pick.TRAILER], playing['file'] = look[0], look[1]
+            if look[2]:
+                properties[pick.PROPERTY] = '1000.0'
+            return False
+        player = types.SimpleNamespace(isPlaying=lambda: playing['file'] is not None, getPlayingFile=lambda: playing['file'],
+                                       stop=Mock())
+        kodi = types.SimpleNamespace(Monitor=lambda: types.SimpleNamespace(waitForAbort=wait), Player=lambda: player)
+        with patch.dict(sys.modules, {'xbmc': kodi, 'xbmcgui': types.SimpleNamespace(Window=lambda _: window),
+                'xbmcvfs': types.SimpleNamespace(translatePath=lambda _: 'adult')}):
+            service = load('profile_pick_test', LIBS.parents[1] / 'profile_service.py')
+        with patch.object(guard, 'active_policy', return_value=None):
+            service.run()
+        self.assertEqual(seen, [look[3] for look in looks])
+        player.stop.assert_not_called()
 
     def test_missing_corrupt_policy_and_unlocked_parent_fail_closed(self):
         self.parent.set_child(str(self.master), self.profile, 7)

@@ -300,8 +300,8 @@ class MaliSubtitlesTests(unittest.TestCase):
         self.assertEqual((len(self.asked), self.waited), (1, 1))
 
     def test_over_a_trailer_it_takes_a_longer_rest(self):
-        """A pick is not to be told from a rest there (the test below), and that viewer's box needs up to 11 seconds
-        from the press to the window of the sources."""
+        """Titles are picked there, and that viewer's box needs up to 11 seconds from the press to the window of the
+        sources: the mark of the pick comes somewhere on that way."""
         home, film, on = 'Window.IsActive(home)', 'Player.HasVideo', {'povil.tr.on': 'movie-1'}
         self.true, self.properties = {home, film, 'System.IdleTime(8)'}, on
         self.screens = [({home, film, 'System.IdleTime(8)'}, on), ({home, film, 'System.IdleTime(8)',
@@ -314,11 +314,12 @@ class MaliSubtitlesTests(unittest.TestCase):
         self.assertTrue(self.mali.offer_restart())                          # no trailer: the shorter one
         self.assertEqual((len(self.asked), self.waited), (2, 2))
 
-    def test_the_mark_of_a_pick_goes_as_soon_as_anything_plays(self):
-        """Why the rest over a trailer is longer. (Should this change, the shorter one would do.)"""
-        service = (ROOT / 'profile_service.py').read_text(encoding='utf-8')
-        self.assertIn("        playing = player.isPlaying()\n        if playing and window.getProperty('%s'):\n"
-                      % self.mali.PICKED, service)
+    def test_a_title_picked_over_its_trailer_is_let_through_too(self):
+        rest, on = self.true | {'Player.HasVideo', 'System.IdleTime(20)'}, {'povil.tr.on': 'movie-1'}
+        picked = dict(on, **{'povil.play.started': repr(time.time())})
+        self.true, self.properties, self.screens = rest, picked, [(rest, picked), (rest, on)]
+        self.assertTrue(self.mali.offer_restart())
+        self.assertEqual((len(self.asked), self.waited, self.screens), (1, 2, []))
 
     def test_it_waits_for_its_moment_and_then_asks(self):
         home, film, over = 'Window.IsActive(home)', 'Player.HasVideo', 'System.HasActiveModalDialog'

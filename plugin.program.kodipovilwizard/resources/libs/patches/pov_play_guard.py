@@ -14,6 +14,14 @@ was cancelled goes through as before. The Wizard's profile service clears
 the mark as soon as a video plays (POV's request stays alive for the whole
 playback, and a tap right after stopping a bad source is a new choice).
 
+The trailer behind the posters is not such a video (film_plays). Trailers are
+on for everyone since Nov 2026, so at the home and in a list something plays
+nearly all the time, and until 0.5.103 that counted as a film: the mark was
+wiped within half a second, no notice showed, and in a list (all movies, a
+search, a season) a second tap opened a second search and a second source
+list over the first (QA Kodi, 23 Dec 2026, a box's slowness imitated; over a
+home poster Kodi's own spinner takes the second tap).
+
 A request is over when POV's route returns (router.py, after Router()()), not
 when its interpreter exits: that one can stay alive for a while afterwards,
 waiting on POV's scraper threads. Until 0.5.49 the mark waited for the exit,
@@ -33,10 +41,16 @@ PROPERTY = 'povil.play.started'
 PLAY_MODES = ('play_media',)
 WINDOW_S = 60.0
 NOTICE_S = 8.0          # the notice's longest life; closed earlier by the watcher
+DROPPED_S = 2.5         # ... and the shortest of the one a dropped tap gets
 NOTICE_STEP_S = 0.1
 # POV's own progress (full screen or background bar) or its results list.
 POV_WINDOWS = ('Window.IsVisible(progress_media.xml) | Window.IsVisible(sources_results.xml)'
                ' | Window.IsActive(extendedprogressdialog)')
+# The trailer behind the posters, told by its address: the one its desk names while the player has it
+# (trailers.FILE), and the last one it named -- the desk empties the property a moment BEFORE the player has
+# stopped, just as POV's window opens, and in that moment the trailer must not pass for the film.
+TRAILER = 'povil.tr.file'
+LAST_TRAILER = 'povil.tr.last'
 # The mark this interpreter set last. With POV's "fast navigation" the
 # interpreter is reused and never exits between requests: a new request here
 # means the previous one is over.
@@ -55,6 +69,22 @@ def _mode(argv):
     return ''
 
 
+def film_plays(win, player):
+    """Is something playing that is not the trailer behind the posters? (The profile service asks every half second,
+    so the last trailer is always remembered.)"""
+    trailer = win.getProperty(TRAILER)
+    if not trailer:
+        trailer = win.getProperty(LAST_TRAILER)
+    elif trailer != win.getProperty(LAST_TRAILER):
+        win.setProperty(LAST_TRAILER, trailer)
+    if not player.isPlaying():
+        return False
+    try:
+        return not trailer or player.getPlayingFile() != trailer
+    except Exception:
+        return player.isPlaying()       # (it ended between the two questions)
+
+
 def duplicate(argv):
     """True when this request should be dropped (the caller exits)."""
     try:
@@ -71,13 +101,16 @@ def duplicate(argv):
             started = float(win.getProperty(PROPERTY) or 0)
         except ValueError:
             started = 0.0
-        if 0 <= now - started < WINDOW_S and not xbmc.Player().isPlaying():
+        if 0 <= now - started < WINDOW_S and not film_plays(win, xbmc.Player()):
             xbmc.log('[POV IL] play request dropped: the previous pick is still looking for sources',
                      xbmc.LOGINFO)
             try:
-                # a movie or an episode: the words fit both
-                xbmcgui.Dialog().notification('POV IL', 'הבחירה הקודמת עדיין מחפשת מקורות...', time=2500,
-                                              sound=False)
+                # a movie or an episode: the words fit both. It takes the first notice's place on the screen, so it
+                # stays as long as that one would have (the first pick's watcher takes it down with POV's window):
+                # gone earlier, a slow box showed nothing again until the sources did.
+                left = max(DROPPED_S, NOTICE_S - (now - started))
+                xbmcgui.Dialog().notification('POV IL', 'הבחירה הקודמת עדיין מחפשת מקורות...',
+                                              time=int(left * 1000), sound=False)
             except Exception:
                 pass
             return True
@@ -97,7 +130,7 @@ def _searching_notice(started):
     try:
         import xbmc
         import xbmcgui
-        if xbmc.Player().isPlaying():
+        if film_plays(xbmcgui.Window(10000), xbmc.Player()):
             return          # POV's next episode during playback: no notice
         xbmcgui.Dialog().notification('POV IL', 'מחפש מקורות...',
                                       time=int(NOTICE_S * 1000), sound=False)
@@ -108,7 +141,7 @@ def _searching_notice(started):
 
 
 def _watch_notice(started):
-    """Close the notice once POV's own window is up or a video plays (any toast
+    """Close the notice once POV's own window is up or a film plays (any toast
     then on screen is ours or the guard's). A request that ended without a
     window -- POV's "no results" / "no debrid" toast comes next -- only stops
     the watch; within its first second Kodi still shows our notice, so it can
@@ -116,13 +149,13 @@ def _watch_notice(started):
     try:
         import xbmc
         import xbmcgui
-        monitor = xbmc.Monitor()
+        monitor, player, win = xbmc.Monitor(), xbmc.Player(), xbmcgui.Window(10000)
         shown = time.time()
         waited = 0.0
         while waited < NOTICE_S:
             over = (started in _OVER or _LAST[0] != started
-                    or xbmcgui.Window(10000).getProperty(PROPERTY) != repr(started))
-            up = not over and (xbmc.Player().isPlaying() or xbmc.getCondVisibility(POV_WINDOWS))
+                    or win.getProperty(PROPERTY) != repr(started))
+            up = not over and (film_plays(win, player) or xbmc.getCondVisibility(POV_WINDOWS))
             if over or up:
                 if ((up or time.time() - shown < 0.8)
                         and xbmc.getCondVisibility('Window.IsVisible(notification)')):
