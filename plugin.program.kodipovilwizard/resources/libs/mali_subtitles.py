@@ -41,9 +41,9 @@ TRAILER = 'povil.tr.on'               # the trailer behind the home plays (trail
 OPENING = 'povil.tr.opening'          # ... or is being opened (trailers.py: OPENING)
 PICKED = 'povil.play.started'         # when a title was picked: it looks for its sources (pov_play_guard.py: PROPERTY)
 PICKED_S = 60.0                       # ... for no longer than this (pov_play_guard.py: WINDOW_S)
-# Seconds without a press before the question. The mark of a pick is there a moment after the press, but
-# profile_service.py takes it off as soon as anything plays, and the trailer is something: a longer rest then. (That
-# viewer's box, his log: 5 to 11 seconds from the press to the window of the sources.)
+# Seconds without a press before the question. The mark of a pick comes only once POV's script has started, seconds
+# after the press on a slow box (that viewer's, from the log: 5 to 11 seconds from the press to the window of the
+# sources): a longer rest over a trailer, where titles are picked.
 REST_S, REST_TRAILER_S = 8, 20
 
 _CHIP = re.compile(r'GL_RENDERER = (Mali-?4\d\d\b[^\r\n]*)')

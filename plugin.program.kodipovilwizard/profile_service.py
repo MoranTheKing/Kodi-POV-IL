@@ -7,6 +7,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
+from resources.libs.patches import pov_play_guard as pick
 from resources.libs.patches import profile_age_guard as guard
 
 
@@ -42,9 +43,11 @@ def run():
             window.setProperty('POVIL.ChildProfile', state[1])
             published = state
         playing = player.isPlaying()
-        if playing and window.getProperty('povil.play.started'):
-            # A video started: taps from now on are new choices (pov_play_guard).
-            window.clearProperty('povil.play.started')
+        # (asked at every look, a pick on its way or not: that is how the last trailer is remembered)
+        if pick.film_plays(window, player) and window.getProperty(pick.PROPERTY):
+            # A film or an episode started: taps from now on are new choices (pov_play_guard). The trailer behind
+            # the posters is not one: the title picked over it is still looking for its sources.
+            window.clearProperty(pick.PROPERTY)
         if policy is None or not playing:
             last = None
             continue

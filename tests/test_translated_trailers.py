@@ -161,7 +161,7 @@ class TranslatedTests(unittest.TestCase):
         desk.born = 0.0
         self.assertTrue(desk.asked()())
         self.assertEqual(asked, ['ccccccccccc'], 'found translated: played, nothing else asked of YouTube')
-        self.assertEqual(player.calls, ['http://x/ccccccccccc.mpd'])
+        self.assertEqual(player.calls, ['http://ccccccccccc@x/ccccccccccc.mpd'])
         # a video that sells a way to watch is skipped at play time too -- whatever named it (TMDb as well)
         asked.clear()
         said = []
@@ -175,7 +175,7 @@ class TranslatedTests(unittest.TestCase):
         desk.born = 0.0
         self.assertTrue(desk.asked()())
         self.assertEqual(asked, ['ccccccccccc', 'x8UAUAuKNcU'])
-        self.assertEqual(player.calls, ['http://x/x.mpd'])
+        self.assertEqual(player.calls, ['http://x8UAUAuKNcU@x/x.mpd'])
         self.assertIn('not a trailer (it sells a way to watch): ccccccccccc', said)
         # a search that fails leaves the title's own trailers
         asked.clear()
