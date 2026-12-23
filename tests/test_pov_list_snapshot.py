@@ -760,6 +760,63 @@ class SnapshotTests(unittest.TestCase):
             props[self.m.PLAY_PROPERTY] = repr(time.time() - 120)          # an old mark
             self.assertTrue(self.m._wait_rows_quiet(xbmc))
 
+    TRAILER = 'http://hoRHBV0m1hw@127.0.0.1:50152/youtube/manifest/dash?file=x.mpd'
+    FILM = 'http://box.example/film.mkv'
+
+    def _player(self):
+        """The home's window and Kodi's player: (their properties, what is on the player)."""
+        props, on = {}, {'file': None, 'video': True}
+
+        def file():
+            if on['file'] is None:
+                raise RuntimeError('Kodi is not playing any media file')
+            return on['file']
+        window = types.SimpleNamespace(getProperty=lambda k: props.get(k, ''), setProperty=props.__setitem__)
+        self.env.xbmcgui.Window = lambda _id: window
+        self.env.xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=lambda s: False)
+        self.env.xbmc.Player = lambda: types.SimpleNamespace(
+            isPlaying=lambda: on['file'] is not None,
+            isPlayingVideo=lambda: on['file'] is not None and on['video'], getPlayingFile=file)
+        guard = mock.patch.object(sys, 'path', [str(MOD.parent)] + sys.path)       # (as POV's interpreter has it)
+        guard.start(); self.addCleanup(guard.stop)
+        return props, on
+
+    def test_a_rebuild_gives_way_to_a_film_not_to_the_trailer_behind_the_posters(self):
+        props, on = self._player()
+        quiet = lambda: self.m._wait_rows_quiet(self.env.xbmc)
+        self.assertTrue(quiet())                                           # nothing plays
+        on['file'] = props['povil.tr.file'] = self.TRAILER
+        self.assertTrue(quiet())                                           # the trailer: it is there most of the time
+        props['povil.tr.file'] = ''                                        # let go of a moment before the player stopped
+        self.assertTrue(quiet())
+        on['file'] = self.FILM
+        self.assertFalse(quiet())                                          # a film
+        props['povil.tr.file'] = self.TRAILER                              # ... whatever its trailer left behind
+        self.assertFalse(quiet())
+        on['video'] = False
+        self.assertTrue(quiet())                                           # music never held it up
+        on['video'] = True
+        with mock.patch.dict(sys.modules, {'pov_play_guard': None}):       # nobody to ask: a film, as it was
+            self.assertFalse(quiet())
+            on['file'] = None
+            self.assertTrue(quiet())
+
+    def test_what_was_just_watched_reaches_the_rows_under_the_next_trailer(self):
+        """Until 0.5.103 a trailer passed for a film here: the copy from before was shown and left at that."""
+        props, on = self._player()
+        self._age_files()
+        self.open()
+        c = sqlite3.connect(str(self.env.profile / 'watched.db'))
+        c.execute("insert into progress values ('movie','1','','','44.9','1203','2026-12-23 22:21:05',0)")
+        c.commit(); c.close()
+        for file, trailer, built_again in ((None, '', True), (self.TRAILER, self.TRAILER, True), (self.FILM, self.TRAILER, False), (self.FILM, '', False)):
+            on['file'], props['povil.tr.file'] = file, trailer
+            self.m.EARLY.clear()
+            self.assertEqual(self._early(), not built_again, (file, trailer))
+            self.assertIn('endOfDirectory', [x[0] for x in self.env.sent])          # the copy is on the screen in any case
+            self.assertEqual(bool(self.m.EARLY), built_again)
+        self.m.EARLY.clear()
+
     def test_play_property_matches_the_play_guard(self):
         spec = importlib.util.spec_from_file_location('ppg_test', MOD.parent / 'pov_play_guard.py')
         guard = importlib.util.module_from_spec(spec)

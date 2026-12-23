@@ -1022,7 +1022,7 @@ def stamp(xbmcgui):
 
 def _wait_rows_quiet(xbmc, quiet=1.5, cap=20.0):
     """Before rebuilding a list that is already on screen: let the other home
-    rows load first (they share one CPU), and skip it while a video plays or
+    rows load first (they share one CPU), and skip it while a film plays or
     an episode is starting (its source search needs the CPU; the old copy
     stays until the next visit). False: do not rebuild now."""
     try:
@@ -1046,7 +1046,23 @@ def _wait_rows_quiet(xbmc, quiet=1.5, cap=20.0):
     if _play_starting(win):
         return False
     try:
-        return not xbmc.Player().isPlayingVideo()
+        return not _film_plays(xbmc.Player(), win)
+    except Exception:
+        return True
+
+
+def _film_plays(player, win):
+    """A film or an episode is on the player. The trailer behind the posters is
+    neither (pov_play_guard.film_plays): it is there most of the time, and
+    until 0.5.103 an old copy shown while one played stayed on the screen as it
+    was (QA Kodi, 23 Dec 2026: after a start, 3 of the home's 4 rows of movies
+    were still from hours before, and a film stopped in its middle was not in
+    the row of films in progress a minute and a half later)."""
+    if not player.isPlayingVideo():
+        return False
+    try:
+        import pov_play_guard
+        return pov_play_guard.film_plays(win, player)
     except Exception:
         return True
 
