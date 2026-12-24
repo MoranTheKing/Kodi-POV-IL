@@ -4,6 +4,7 @@ import json
 import shutil
 import sys
 import tempfile
+import time
 import types
 import unittest
 from pathlib import Path
@@ -92,7 +93,7 @@ class HeroDetailsTests(unittest.TestCase):
     def test_kan_gets_its_wide_picture_from_the_programme_list(self):
         self.props['povil.details.key'] = idan('kan', 'https://www.kan.org.il/content/kan/kan-11/p-11486/')
         self.mod.run()
-        self.assertEqual(self.props['povil.details.fanart'], 'https://mobapi.kan.org.il/media/a/wide.jpg?width=1280')
+        self.assertEqual(self.props['povil.details.fanart'], 'https://mobapi.kan.org.il/media/a/wide.jpg?width=1920')
         self.assertEqual(self.props['povil.details.plot'], '', 'Idan already gives Kan its summary')
         self.props['povil.details.key'] = idan('kan', 'https://www.kan.org.il/content/kan/kan-11/p-7/')
         self.mod.run()
@@ -165,11 +166,28 @@ class HeroDetailsTests(unittest.TestCase):
         self.assertIn(key, json.loads((self.tmp / 'index.json').read_text(encoding='utf-8')))
         self.assertEqual(len(self.fetched), 5)
 
+    def test_what_was_kept_with_the_width_kan_does_not_have_is_not_shown(self):
+        """Until 0.5.103 every wide picture of Kan's was asked in 1280, which its server does not have (404), and half of them with Hebrew letters as they are (400)."""
+        old = 'https://mobapi.kan.org.il/media/a/\u05d0 b.jpg?width=1280'
+        now = 'https://mobapi.kan.org.il/media/a/%D7%90%20b.jpg?width=1920'
+        kept = {'ts': time.time(), 'ok': True, 'wide': {'11486': old}}
+        (self.tmp / 'kan_wide.json').write_text(json.dumps(kept), encoding='utf-8')
+        self.answers['mobapi.kan.org.il'] = ValueError('down')
+        self.mod.warm()
+        self.assertEqual(len(self.fetched), 1, 'a list of before is read again at once')
+        self.assertEqual(json.loads((self.tmp / 'kan_wide.json').read_text(encoding='utf-8'))['wide'], {'11486': now}, 'the rows read this file themselves')
+        key = self.props['povil.details.key'] = idan('kan', 'https://www.kan.org.il/content/kan/kan-11/p-11486/')
+        name = self.mod.hashlib.md5(key.encode('utf-8')).hexdigest() + '.json'
+        (self.tmp / name).write_text(json.dumps({'ts': time.time(), 'ok': True, 'details': {'plot': '', 'fanart': old, 'logo': ''}}), encoding='utf-8')
+        self.mod.run()
+        self.assertEqual(self.props['povil.details.fanart'], now)
+        self.assertEqual(self.mod._kan_picture(now), now)
+
     def test_kan_is_read_ahead_when_the_israeli_tab_opens(self):
         self.mod.warm()
         self.assertEqual(sum(1 for u in self.fetched if 'mobapi' in u), 1)
         kept = json.loads((self.tmp / 'kan_wide.json').read_text(encoding='utf-8'))
-        self.assertEqual(kept['wide']['11486'], 'https://mobapi.kan.org.il/media/a/wide.jpg?width=1280')
+        self.assertEqual(kept['wide']['11486'], 'https://mobapi.kan.org.il/media/a/wide.jpg?width=1920')
         self.assertFalse((self.tmp / 'kan_wide.lock').exists())
 
     def test_anything_else_fetches_nothing(self):

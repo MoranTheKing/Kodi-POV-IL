@@ -63,6 +63,30 @@ class GenericStagedInstallTests(unittest.TestCase):
             self.assertEqual(len(list((target / 'xml').glob('*.xml'))), 1200)
             self.assertFalse(installer._paths(addons, package, addon_id)[2].exists())
 
+    def test_a_skin_may_grow_past_what_the_packer_allows_today(self):
+        """Up to 0.5.103 more than 30 MB was refused on every device. The packer still keeps to that: an older Wizard would never take the add-on."""
+        addon_id = 'skin.povil.onyx'
+        packer = (SOURCE.parents[3] / '.github/scripts/build_addons.py').read_text(encoding='utf-8')
+        self.assertIn('len(files) > 2000 or sum(sizes) > 30 * 1024 * 1024', packer)
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            addons = root / 'addons'
+            (addons / addon_id).mkdir(parents=True)
+            (addons / addon_id / 'addon.xml').write_text('<addon id="skin.povil.onyx" version="4.0.0"/>', encoding='utf-8')
+            for version, pieces, taken in (('4.1.0', 3, True), ('4.2.0', 5, False)):
+                package = root / 'skin.zip'
+                with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as archive:
+                    archive.writestr(addon_id + '/addon.xml', '<addon id="skin.povil.onyx" version="%s"/>' % version)
+                    for index in range(pieces):
+                        archive.writestr(addon_id + '/media/%d.bin' % index, bytes(13 * 1024 * 1024))
+                digest = hashlib.sha256(package.read_bytes()).hexdigest()
+                if taken:
+                    self.assertEqual(installer.install(package, addons, addon_id, version, digest), pieces + 1)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'safety limits'):
+                        installer.install(package, addons, addon_id, version, digest)
+                self.assertIn('4.1.0', (addons / addon_id / 'addon.xml').read_text(encoding='utf-8'))
+
     def test_interrupted_swap_restores_old_addon(self):
         addon_id = 'repository.Fishenzon'
         with tempfile.TemporaryDirectory() as root:

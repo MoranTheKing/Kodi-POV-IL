@@ -90,6 +90,37 @@ class ProfileStoreTests(unittest.TestCase):
                 self.assertFalse(fn(str(path)))
             self.assertEqual(first, path.read_bytes())
 
+    def test_a_picker_the_skin_brings_is_used_as_it_is(self):
+        import os
+        warm = 'RunScript(special://home/addons/plugin.program.kodipovilwizard/login_warm.py)'
+        with tempfile.TemporaryDirectory() as raw:
+            path = Path(raw) / 'skin.povil.onyx/xml/LoginScreen.xml'
+            own = Path(raw) / 'skin.povil.onyx/resources/login/ProfileLogin.xml'
+            path.parent.mkdir(parents=True)
+            own.parent.mkdir(parents=True)
+            today = '<window><onload>OriginalAction</onload><onload>%s</onload><controls><control id="52"/></controls></window>' % warm
+            path.write_text(today)
+            own.write_text('<window><onload>%s</onload><controls><control id="52"><font>lv_h1</font></control></controls></window>' % warm)
+            adapted = []
+            fn = _load_function(LIBS / 'build_profiles.py', 'install_login_design',
+                dict(os=os, ET=ET, WIZARD='QA', xbmcaddon=types.SimpleNamespace(Addon=lambda _:
+                     types.SimpleNamespace(getAddonInfo=lambda _: str(ROOT / 'plugin.program.kodipovilwizard')))))
+            with mock.patch.dict('sys.modules', {'resources.libs': types.SimpleNamespace(
+                    child_profiles=types.SimpleNamespace(adapt_fonts=lambda *a: adapted.append(a)))}):
+                self.assertTrue(fn(str(path)))
+                xml = ET.fromstring(path.read_bytes())
+                self.assertEqual(xml.findtext(".//control[@id='52']/font"), 'lv_h1')
+                self.assertEqual([a.text for a in xml.findall('onload')], ['OriginalAction', warm])
+                self.assertEqual(adapted, [], "its fonts are the skin's own")
+                self.assertFalse(fn(str(path)), 'nothing is written twice')
+                # an older look of the skin (an empty file), a broken one, one without the list and one that is no window: ours
+                for text in ('', '<window><controls>', '<window><controls/></window>', '<includes><control id="52"/></includes>'):
+                    path.write_text(today)
+                    own.write_text(text)
+                    self.assertTrue(fn(str(path)), text)
+                    self.assertEqual(ET.fromstring(path.read_bytes()).findtext(".//control[@id='20']/onclick"), 'ActivateWindow(ShutdownMenu)', text)
+                self.assertEqual(len(adapted), 4)
+
     def test_old_login_hook_never_bypasses_selection_or_locks(self):
         fn = _load_function(ROOT / 'plugin.program.kodipovilwizard/single_profile_login.py', 'resume', {})
         self.assertFalse(fn())

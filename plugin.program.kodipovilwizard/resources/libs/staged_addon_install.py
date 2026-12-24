@@ -30,6 +30,14 @@ class NativeExtractionTimeout(IOError):
     pass
 
 
+# What a package may hold. Up to 0.5.103 it was 30 MB unpacked in 2,000 files, and the packer
+# (.github/scripts/build_addons.py) keeps to that until hardly any device has such a Wizard:
+# an older one refuses a bigger add-on on every try.
+MAX_PACKAGE = 40 * 1024 * 1024
+MAX_UNPACKED = 60 * 1024 * 1024
+MAX_FILE = 16 * 1024 * 1024
+MAX_FILES = 4000
+
 REQUEST_NAME = 'kodipovil.modular_service_handoff.json'
 ACK_NAME = 'kodipovil.modular_service_handoff_ack.json'
 
@@ -335,11 +343,11 @@ def install(zip_path, addons_dir, addon_id, expected_version, expected_sha256,
         _ready_path(stage).unlink()
     except OSError:
         pass
-    if Path(zip_path).stat().st_size > 25 * 1024 * 1024:
+    if Path(zip_path).stat().st_size > MAX_PACKAGE:
         raise ValueError('add-on ZIP exceeds compressed size limit')
     # Kodi's 32-bit Windows Python repeatedly stalled while ZipFile sought
-    # between members on the package file. The service ZIP is bounded at
-    # 25 MB; one read avoids those per-member file seeks.
+    # between members on the package file. The ZIP is bounded (MAX_PACKAGE);
+    # one read avoids those per-member file seeks.
     payload = Path(zip_path).read_bytes()
     if hashlib.sha256(payload).hexdigest() != str(expected_sha256).lower():
         raise ValueError('add-on ZIP SHA-256 mismatch')
@@ -374,8 +382,7 @@ def install(zip_path, addons_dir, addon_id, expected_version, expected_sha256,
                 seen.add(key)
                 total += info.file_size
                 files += 1
-                if (info.file_size > 16 * 1024 * 1024 or
-                        total > 30 * 1024 * 1024 or files > 2000):
+                if info.file_size > MAX_FILE or total > MAX_UNPACKED or files > MAX_FILES:
                     raise ValueError('add-on ZIP exceeds safety limits')
                 if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
                     raise ValueError('unsupported add-on ZIP compression')
