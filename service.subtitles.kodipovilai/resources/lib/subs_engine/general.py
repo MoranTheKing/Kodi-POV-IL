@@ -29,63 +29,52 @@ with_dp=True
 DEFAULT_REQUEST_TIMEOUT = int(xbmcaddon.Addon().getSetting('max_search_time') or 10)
 
 class OverlayText:
+    """The box at the top of the film while a subtitle is looked for and loaded: a card in the middle of the screen, the
+    add-on's picture at its right, the words beside it, and under them a line that grows shorter until the box closes by
+    itself. Everything stands inside the card (until 0.3.129 the line was a row of underscores, longer than the card)."""
+    CARD = (240, 20, 1440, 150)
+    ICON = (1556, 40, 96, 96)
+    WORDS = (276, 24, 1256, 122)
+    LINE = (276, 152, 1376, 4)
+
     def __init__(self):
         log.warning('(Overlay) Initialize overlay text')
-        x, y, w, h,x2, y2, w2, h2,x3, y3, w3, h3 = self._calculate_the_size()
-
+        art = os.path.join(addonPath, "resources", "art")
         self._shown       = False
+        self._said        = None
         self._window     = xbmcgui.Window(12005)
-        self._label      = xbmcgui.ControlLabel(x, y, w, h, '', alignment=0x00000002 | 0x00000004, font='font14')
-        
-        
-        self._icon = xbmcgui.ControlImage(x2, y2, w2, h2, iconx)
-        self._background = xbmcgui.ControlImage(x3, y3, w3, h3, os.path.join(addonPath,"resources","art","background.png"))
-        self._background.setColorDiffuse("0xD0000000")
+        self._background = xbmcgui.ControlImage(*self.CARD, filename=os.path.join(art, "card.png"))
+        self._background.setColorDiffuse("0xE6101014")
+        self._icon = xbmcgui.ControlImage(*self.ICON, filename=iconx)
+        self._label      = xbmcgui.ControlLabel(*self.WORDS, label='', alignment=0x00000001 | 0x00000004, font='font14')
+        self._line = xbmcgui.ControlImage(*self.LINE, filename=os.path.join(art, "background.png"))
+        self._line.setColorDiffuse("0xFFD9B77E")
+        self._controls = [self._background, self._icon, self._label, self._line]
 
     def __enter__(self):
         return self
 
     def open(self):
         if not self._shown:
-            self._window.addControls([self._background,self._icon, self._label])
+            self._window.addControls(self._controls)
             self._shown = True
 
     def isShowing(self):
         return self._shown
 
-    def setText(self, text):
-        if self._shown:
+    def setText(self, text, left=1.0):
+        """The words, and how much of the line is left (1.0 to 0.0); Kodi is only told what has changed."""
+        if not self._shown:
+            return
+        x, y, w, h = self.LINE
+        width = max(1, int(w * min(max(left, 0.0), 1.0)))
+        if self._said == (text, width):
+            return
+        if self._said is None or self._said[0] != text:
             self._label.setLabel(text)
-
-    def _calculate_the_size(self):
-        # get skin resolution
-        #tree = ET.parse(os.path.join(xbmc_tranlate_path("special://skin/"), "addon.xml"))
-        #res = tree.findall("./extension/res")[0]
-        viewport_w =1920 #int(res.attrib["width"])
-        viewport_h =1080 #int(res.attrib["height"])
-        # Adjust size based on viewport, we are using 1080p coordinates
-        
-        
-        # label
-        w = int(int(1920.0 * 0.7) * viewport_w / 1920.0)
-        h = int(150 * viewport_h / 1088.0)
-        x = int((viewport_w - w) / 2)
-        y = int(35)
-        
-        # icon
-        w2 = 95#int(int(20.0 * 0.7) * viewport_w / 20.0)
-        h2 = int(95 * viewport_h / 1088.0)
-        x2 = 170
-        y2 = int(30)
-        
-        # background
-        w3 = 1330#int(int(20.0 * 0.7) * viewport_w / 20.0)
-        h3 = 150
-        x3 = 135
-        y3 = 20
-        
-        
-        return x, y, w, h,x2, y2, w2, h2,x3, y3, w3, h3
+        self._line.setWidth(width)
+        self._line.setPosition(x + w - width, y)        # (Hebrew: it ends at the right)
+        self._said = (text, width)
 
     def __exit__(self, *exc_info):
         self.close()
@@ -95,8 +84,8 @@ class OverlayText:
         self.close()
 
     def close(self):
-        if hasattr(self, '_icon') and self._shown:
-            self._window.removeControls([self._background,self._icon, self._label])
+        if hasattr(self, '_controls') and self._shown:
+            self._window.removeControls(self._controls)
             self._shown = False
 
 
@@ -158,19 +147,16 @@ def show_results(show_dp=True):
           
           while (not cond) and (xbmc.Player().isPlaying()):
             from resources.lib.subs_engine.general import show_msg
-            _overlay.open()
-            if close_overlay:
+            if close_overlay:           # (before it is opened, or it flashes once more after it was closed)
               break
+            _overlay.open()
              
                 
              
                 
             if _overlay.isShowing():
                 if (show_msg!="END"):
-                    add_str=""
-                    for i in range(0,int(120-(time_out/10))):
-                        add_str+='_';
-                    _overlay.setText(show_msg+'\n'+add_str)
+                    _overlay.setText(show_msg, 1.0-(time_out//10)/120.0)
 
             time.sleep(0.1)
             time_out+=1

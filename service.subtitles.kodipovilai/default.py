@@ -4187,6 +4187,11 @@ def main():
         return
 
     try:
+        from resources.lib import safe_labels       # before anything is read: Kodi 21 can fall over a new question
+    except Exception:
+        pass
+
+    try:
         handle = int(sys.argv[1]) if len(sys.argv) > 1 else -1
     except (ValueError, TypeError):
         handle = -1

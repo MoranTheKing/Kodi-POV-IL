@@ -93,6 +93,15 @@ class StandalonePackage(unittest.TestCase):
                          'resources/lib/segno/encoder.py', 'resources/lib/segno/LICENSE'):
             self.assertIn(required, names)
 
+    def test_the_pictures_of_the_box_over_the_film_are_shipped(self):
+        # left out until 0.3.129: the words stood on the film without a card behind them (the reviewer, 0.3.130)
+        names = {r.as_posix() for r in shipped()}
+        used = re.findall(r'os\.path\.join\(art, "([\w.]+)"\)', (SRC / 'resources/lib/subs_engine/general.py').read_text(encoding='utf-8'))
+        self.assertEqual({'card.png', 'background.png'}, set(used))
+        for picture in used:
+            self.assertTrue((SRC / 'resources/art' / picture).is_file(), picture)
+            self.assertIn('resources/art/' + picture, names)
+
     # Left out of the standalone on purpose, each with its reason.
     LEFT_OUT = {
         # the MDBList connect's write into POV's own settings (the watched provider among them): shipped, a viewer of
