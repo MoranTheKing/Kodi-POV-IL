@@ -5,7 +5,14 @@ Up to Kodi 21 ReloadSkin() loads the skin that UnloadSkin() has put away. Kodi 2
 ReloadSkin() has nothing to reload and the screen stays black until Kodi is closed (22.0-RC2, 25 Dec 2026: Onyx 4.0.0
 arriving on a Windows computer). It has LoadSkin(id) for that, a command Kodi 21 does not know.
 """
+import os
+
 import xbmc
+
+
+def windows():
+    """Only there a skin is ever unloaded for its update."""
+    return os.name == 'nt'
 
 
 def forgets():
@@ -27,7 +34,7 @@ def bring_back(log=None):
     on running until Kodi is closed, and all it knows is ReloadSkin(). What it reads from the disk after the pass is this
     version already: addon_origins.repair() is the first of that, and calls this. Returns whether a skin was loaded.
     """
-    if not forgets():
+    if not (windows() and forgets()):
         return False
     monitor = xbmc.Monitor()
     for pause in (0.5, 0.5, 0):         # three looks: a skin that is just being loaded has no shape either

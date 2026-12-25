@@ -50,12 +50,13 @@ class Kodi:
         return types.SimpleNamespace(waitForAbort=lambda seconds: self.leaving)
 
 
-def loaded_skin(kodi):
+def loaded_skin(kodi, windows=True):
     """The Wizard's own file, in this Kodi."""
     spec = importlib.util.spec_from_file_location('loaded_skin', LIBS / 'loaded_skin.py')
     module = importlib.util.module_from_spec(spec)
     with mock.patch.dict(sys.modules, {'xbmc': kodi}):
         spec.loader.exec_module(module)
+    module.windows = lambda: windows
     return module
 
 
@@ -226,6 +227,9 @@ class Kodi22Tests(unittest.TestCase):
         kodi = Kodi(version=self.RC, leaving=True, shapes=['', '', ''])
         self.assertFalse(loaded_skin(kodi).bring_back())
         self.assertEqual(kodi.calls, [], 'Kodi is closing')
+        kodi = Kodi(version=self.RC, shapes=['', '', ''])
+        self.assertFalse(loaded_skin(kodi, windows=False).bring_back())
+        self.assertEqual((kodi.calls, len(kodi.shapes)), ([], 3), 'nowhere else is a skin unloaded: a skin that names no shape is left alone')
 
     def test_the_first_file_read_after_the_pass_looks_for_it(self):
         spec = importlib.util.spec_from_file_location('origins_of_this_version', LIBS / 'addon_origins.py')
