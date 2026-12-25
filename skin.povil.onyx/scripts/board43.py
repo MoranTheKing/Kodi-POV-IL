@@ -116,9 +116,9 @@ class Board(xbmcgui.WindowXMLDialog):
         if self.watch:
             value='%d מתוך %d מוכנות'%(ready,len(self.watch))
             if len(self.watch)==1:value='בקשה אחת מוכנה' if ready else 'בקשה אחת בהמתנה'
-        else:value='חפשו כותר ובחרו למה לחכות'
+        else:value='חפשו סרט או סדרה ובחרו למה לחכות'
         self.u.setp('studio.44.wait',value)
-        self.u.setp('studio.44.binge',('עונה אחת הושלמה' if finished==1 else '%d עונות הושלמו'%finished) if finished else 'מצאו עונה שהסתיימה')
+        self.u.setp('studio.44.binge',('עונה אחת מוכנה לבינג׳' if finished==1 else '%d עונות מוכנות לבינג׳'%finished) if finished else 'מצאו עונה שהסתיימה')
 
     def close(self):
         try:self.home_summary()
@@ -198,7 +198,7 @@ class Board(xbmcgui.WindowXMLDialog):
             self.setProperty(k,v)
 
     def actions(self):
-        if self.mode==0:return ('סינון הבית','בדיקת עברית','כל הכותרים' if self.favonly else 'השמורים שלי','לכל הכותרים' if self.priority else 'עוד מהקטלוג')
+        if self.mode==0:return ('סינון הבית','בדיקת עברית','הכול' if self.favonly else 'השמורים שלי','לרשימה המלאה' if self.priority else 'עוד הצעות')
         if self.mode==1:return ('חלוקה לערבים' if not self.nights else 'תכנון וסינון','בדיקת עברית','בחירת עונה','עוד סדרות')
         if self.mode==2:return ('הוספת בקשה','כל הבקשות' if self.readyonly else 'רק מה שמוכן','בדיקה עכשיו','הסרת בקשה')
         if self.mode==3:return ('כל השמורים','סרטים','סדרות','עם עברית')
@@ -228,14 +228,14 @@ class Board(xbmcgui.WindowXMLDialog):
         row=['שמורים' if self.favonly else 'הבחירות שלכם' if self.filters else getattr(self,'rowname','סרטים וסדרות מהבית'),
              'עונות שהסתיימו תחילה','מוכנים לצפייה' if self.readyonly else 'הבקשות שלי',
              ['נשמרו לאחר כך','סרטים ששמרתם','סדרות ששמרתם','נמצאה עברית'][self.saved_filter],
-             ['בחרו כותר ראשון','בחרו כותר שני','נבחרו לפי שתי הבחירות'][len(self.mix)],
-             ['כל הטריילרים','סרטים','סדרות','נצפים בבילד'][self.channel],'בחירת כותר'][m]
+             ['בחרו את הראשון','בחרו את השני','נבחרו לפי שתי הבחירות'][len(self.mix)],
+             ['כל הטריילרים','סרטים','סדרות','נצפים בבילד'][self.channel],'בחירת סרט או סדרה'][m]
         if self.suggesting:row='הצעות למעקב   ·   בחרו כרזה להוספה' if d else 'הבקשה הראשונה שלכם'
-        if m in (0,1) and self.reveal:row='הכותר שחיפשתם' if len(self.items)==1 else 'תוצאת החיפוש והצעות נוספות'
+        if m in (0,1) and self.reveal:row='מה שחיפשתם' if len(self.items)==1 else 'תוצאת החיפוש והצעות נוספות'
         p('row',row)
         note='לחיצה ארוכה לאפשרויות'
         if m==0 and self.filters:note='   ·   '.join(FILTERS[k]for k in self.filters)
-        if m==0 and self.priority:note='המסך הקודם   ·   בדיקת עברית לעוד כותרים'
+        if m==0 and self.priority:note='המסך הקודם   ·   בדיקת עברית לעוד סרטים וסדרות'
         if m==3:note='השמירה במכשיר הזה   ·   לחיצה ארוכה לאפשרויות'
         if m==1:note='בדקו את העונה או את כל השורה'
         if m==2:note='המעקב יתחיל אחרי בחירה' if self.suggesting else 'לעריכה בחרו ניהול בקשות'
@@ -259,7 +259,7 @@ class Board(xbmcgui.WindowXMLDialog):
         heading=MODES[m]
         if not d:
             tag='התחילו בחיפוש לפי שם'
-            desc=['בחרו סרט או סדרה','בדקו כמה פרקים שודרו וכמה מהם זמינים בעברית','חפשו סרט או סדרה ובחרו למה לחכות','שמרו סרט או סדרה כדי לחזור אליהם בקלות','בחרו שני כותרים כדי לקבל המלצות דומות','בחרו טריילר ועברו בין הכותרים','בחרו כותר ואז את התוסף שיפתח אותו'][m]
+            desc=['בחרו סרט או סדרה','בדקו כמה פרקים שודרו וכמה מהם זמינים בעברית','חפשו סרט או סדרה ובחרו למה לחכות','שמרו סרט או סדרה כדי לחזור אליהם בקלות','בחרו שניים שאהבתם, ונמצא עוד כמוהם','בחרו טריילר ועברו לבאים אחריו','בחרו סרט או סדרה, ואז באיזה תוסף לפתוח'][m]
         if d:
             k=key(d)
             heading=fit33(d['title'],1830)
@@ -273,7 +273,7 @@ class Board(xbmcgui.WindowXMLDialog):
             if m==0:
                 count=self.in_he
                 metric='%d עם עברית'%count
-                extra='מתוך %d כותרים   ·   כולל פרקים בודדים'%len(self.items)
+                extra='מתוך %d סרטים וסדרות   ·   כולל פרקים בודדים'%len(self.items)
                 fraction=count/len(self.items)
             if m==1:
                 tag='עונה %d   /   '%d['s']+('אפשר להתחיל בינג׳ בעברית' if d['binge'] else 'כל הפרקים שודרו' if d['complete'] else 'העונה עדיין מתעדכנת')
@@ -304,13 +304,13 @@ class Board(xbmcgui.WindowXMLDialog):
                 extra='לפי המקור האחרון שנבחר' if request['rule'] in (5,6) else 'לפי הבדיקה האחרונה במכשיר'
                 if self.watch[k]['rule']!=2:fraction=total/len(self.items)
             if m==3:
-                metric='כותר אחד' if len(self.items)==1 else '%d כותרים'%len(self.items)
+                metric='סרט או סדרה אחת' if len(self.items)==1 else '%d סרטים וסדרות'%len(self.items)
                 extra='מתוך השמורים שנמצאו במכשיר'
                 fraction=len(self.items)/max(1,len(self.saved))
             if m==4:
                 tag='  ×  '.join(self.index[k]['title']for k in self.mix) or 'השילוב שלכם מתחיל כאן'
                 desc='בחרו שתי יצירות ונחפש מה מחבר ביניהן' if len(self.mix)<2 else 'סוגות משותפות   ·   '+' / '.join(x for x in d['genres'] if any(x in self.index[k]['genres']for k in self.mix))
-                metric='שילוב אישי';extra='העדפה לראשון' if self.sub==2 else 'העדפה לשני' if self.sub==0 else 'איזון בין שני הכותרים'
+                metric='שילוב אישי';extra='העדפה לראשון' if self.sub==2 else 'העדפה לשני' if self.sub==0 else 'איזון בין שניהם'
                 fraction=(self.sub+1)/4
             if m==5:
                 tag='זפזופ   /   '+('תצוגה בהפתעה' if self.blind else 'טריילרים')
@@ -401,7 +401,7 @@ class Board(xbmcgui.WindowXMLDialog):
                 if request['s']!=d['s']:
                     self.status='אין מידע לעונה המבוקשת'
                     self.paint();return
-        self.job='בודקים עברית…' if what=='he' else 'מעדכנים מהקטלוג…'
+        self.job='בודקים עברית…' if what=='he' else 'מעדכנים…'
         if what=='stored':self.job='בודקים במכשיר…'
         self.status=''
         self.paint()
@@ -461,7 +461,7 @@ class Board(xbmcgui.WindowXMLDialog):
                     source=[d] if what=='refresh' else []
                     updated=expand43.expand(self.u,source,valid,d['kind'] if source else what,self.page,force=bool(source))
                     if valid() and not source and updated:self.page=self.page%20+1
-                    status='אין מידע חדש' if not updated or (source and key(d) not in updated) else 'הקטלוג נבדק'
+                    status='אין מידע חדש' if not updated or (source and key(d) not in updated) else 'הכול מעודכן'
                 if not valid():return
                 cards,cache=room.snapshot(self.u)
                 with self.lock:
@@ -472,7 +472,7 @@ class Board(xbmcgui.WindowXMLDialog):
                     self.start()
             except Exception as exc:
                 xbmc.log('Onyx board refresh '+type(exc).__name__,xbmc.LOGWARNING)
-                status='הבדיקה לא הושלמה   ·   נסו שוב מאוחר יותר'
+                status='הבדיקה לא הסתיימה   ·   נסו שוב מאוחר יותר'
             finally:
                 with self.lock:
                     self.job=''
@@ -505,7 +505,7 @@ class Board(xbmcgui.WindowXMLDialog):
         k=key(d)
         if k in self.saved:self.saved.remove(k);self.status='לחצו למטה כדי להחזיר' if self.mode==3 else 'הוסר מהשמורים';self.undo_saved=d
         elif len(self.saved)<50:self.saved.insert(0,k);self.status='נשמר לאחר כך';self.undo_saved=None
-        else:self.status='יש מקום ל־50 כותרים'
+        else:self.status='הרשימה מלאה, יש בה מקום ל־50'
         if not self.persist():
             self.undo_saved=None
             if k in self.saved:self.saved.remove(k)
@@ -540,7 +540,7 @@ class Board(xbmcgui.WindowXMLDialog):
                     'בדיקה עכשיו' if d and not self.suggesting else '',
                     'ניהול בקשות' if missing or self.watch else '']
         if m==3 and not self.saved:labels=['']*4
-        if m==0 and self.reveal and d and self.reveal==key(d):labels[1]='בדיקת הכותר'
+        if m==0 and self.reveal and d and self.reveal==key(d):labels[1]='בדיקה'
         if m==2 and not labels[2] and labels[3]:
             labels[2],labels[3]='ניהול בקשות',''
         if m==4 and len(self.mix)<2:labels=['בחירה מחדש' if self.mix else '','','','']
@@ -549,22 +549,22 @@ class Board(xbmcgui.WindowXMLDialog):
             if m==1:labels[1]=labels[2]=''
             if m==5:labels[0]=labels[2]=''
             if m==6:labels[0]=''
-        labels.append(('חיפוש כותר','חיפוש סדרה','חיפוש למעקב','חיפוש ושמירה','חיפוש לשילוב','חיפוש טריילר','חיפוש לניגון')[m])
+        labels.append(('חיפוש לפי שם','חיפוש סדרה','חיפוש למעקב','חיפוש ושמירה','חיפוש לשילוב','חיפוש טריילר','חיפוש לניגון')[m])
         return labels
 
     def hints(self):
         m=self.mode
         if m==2:
             if self.readyonly:return ('אין כרגע בקשה מוכנה','בחרו ״כל הבקשות״ כדי לראות גם את מה שבדרך')
-            if self.watch:return ('חסרים פרטים על הבקשות','בחרו ״ניהול בקשות״ כדי לשחזר את הכותרים מהקטלוג')
+            if self.watch:return ('חסרים פרטים על הבקשות','בחרו ״ניהול בקשות״ כדי להחזיר אותם')
             return ('כאן יופיעו הבקשות שלכם','בחרו ״חיפוש למעקב״ ואז בחרו למה לחכות')
         if m==3:
-            if self.saved_filter:return ('אין שמורים בסינון הזה','בחרו ״כל השמורים״ או חפשו כותר חדש')
-            if self.saved:return ('חסרים פרטי כותרים','בחרו ״כל השמורים״ כדי לשחזר כותרים מהקטלוג')
-            return ('עדיין לא שמרתם כותרים','בחרו ״חיפוש ושמירה״ או לחצו ארוכות על כרזה במסך אחר')
-        return {0:('אין כותרים מתאימים','חפשו לפי שם או שנו את סינון הבית'),
+            if self.saved_filter:return ('אין שמורים בסינון הזה','בחרו ״כל השמורים״ או חפשו משהו חדש')
+            if self.saved:return ('חסרים פרטים','בחרו ״כל השמורים״ כדי להחזיר אותם')
+            return ('עדיין לא שמרתם כלום','בחרו ״חיפוש ושמירה״ או לחצו ארוכות על כרזה במסך אחר')
+        return {0:('לא מצאנו משהו מתאים','חפשו לפי שם או שנו את סינון הבית'),
                 1:('אין עונה שמתאימה כרגע','חפשו סדרה לפי שם או בחרו ״עוד סדרות״'),
-                4:('אין התאמה לשילוב הזה' if len(self.mix)==2 else 'מה תרצו לשלב?','חפשו כותר נוסף כדי ליצור שילוב חדש'),
+                4:('אין התאמה לשילוב הזה' if len(self.mix)==2 else 'מה תרצו לשלב?','חפשו עוד אחד כדי ליצור שילוב חדש'),
                 5:('אין טריילרים בערוץ','חפשו שם של סרט או סדרה או החליפו ערוץ'),
                 6:('מה תרצו להפעיל?','חפשו לפי שם ובחרו את תוסף הניגון')}[m]
 
@@ -587,16 +587,16 @@ class Board(xbmcgui.WindowXMLDialog):
         if m==4:
             if not d['genres']:self.status='חסר מידע על הסוגה';return
             if len(self.mix)==2:
-                j=self.dialog('איזה כותר להחליף?',[self.index[n]['title'] for n in self.mix]+['התחלה מחדש'])
+                j=self.dialog('מה להחליף?',[self.index[n]['title'] for n in self.mix]+['התחלה מחדש'])
                 if j<0:return
                 if j==2:self.mix=[k]
-                elif self.mix[1-j]==k:self.status='בחרו שני כותרים שונים';return
+                elif self.mix[1-j]==k:self.status='בחרו שניים שונים';return
                 else:self.mix[j]=k
-            elif k in self.mix:self.status='בחרו כותר שני שונה';return
+            elif k in self.mix:self.status='השני צריך להיות אחר';return
             else:self.mix.append(k)
-            self.status='בחרו כותר שני' if len(self.mix)==1 else 'השילוב עודכן'
+            self.status='בחרו את השני' if len(self.mix)==1 else 'השילוב עודכן'
         if m==5:
-            if not d['trailer']:self.status='אין טריילר לכותר הזה';return
+            if not d['trailer']:self.status='אין לזה טריילר';return
             self.channel=0
         if m in (0,1):self.reveal=k
         self.zone=2
@@ -612,23 +612,23 @@ class Board(xbmcgui.WindowXMLDialog):
 
     def repair(self,keys):
         todo=[dict(zip(('kind','num'),k.split(':'))) for k in keys if k not in self.index and k in expand43.links(self.state)][:6]
-        if not todo:self.status='כל הכותרים זמינים';return
+        if not todo:self.status='הכול זמין';return
         def recover(valid):
             for kind in ('movie','tvshow'):
                 items=[d for d in todo if d['kind']==kind]
                 if items and valid():expand43.expand(self.u,items,valid,kind)
             return True
-        if expand43.fetch(self,'משחזרים פרטים מהקטלוג',recover):
+        if expand43.fetch(self,'מחזירים את הפרטים',recover):
             self.cards,self.cache=room.snapshot(self.u)
             self.initial=''
             self.start()
             restored=sum(key(d) in self.index for d in todo)
-            self.status='הכותר שוחזר' if restored==len(todo)==1 else 'שוחזרו %d מתוך %d כותרים'%(restored,len(todo))
+            self.status='הפרטים חזרו' if restored==len(todo)==1 else 'חזרו הפרטים של %d מתוך %d'%(restored,len(todo))
 
     def manage(self):
         d=self.item()
         missing=[k for k in self.watch if k not in self.index]
-        ops=['שחזור כותרים חסרים מהקטלוג'] if missing else []
+        ops=['להחזיר פרטים חסרים'] if missing else []
         if d:ops+=['שינוי תנאי המעקב','הסרה מחדר ההמתנה']
         if self.readyonly and not d:ops+=['הצגת כל הבקשות']
         j=self.dialog(d['title'] if d else 'ניהול בקשות',ops)
@@ -683,7 +683,7 @@ class Board(xbmcgui.WindowXMLDialog):
         d=self.item()
         if not d:return
         k=key(d)
-        labels=['שינוי תנאי המעקב' if k in self.watch else 'מעקב בחדר ההמתנה','הסרה מהשמורים' if k in self.saved else 'שמירה לאחר כך','שילוב עם כותר נוסף','בדיקת עברית']+['פתיחה דרך '+x for x in self.options]
+        labels=['שינוי תנאי המעקב' if k in self.watch else 'מעקב בחדר ההמתנה','הסרה מהשמורים' if k in self.saved else 'שמירה לאחר כך','שילוב עם עוד אחד','בדיקת עברית']+['פתיחה דרך '+x for x in self.options]
         if 'POV' in self.options:labels.append('מועדפי POV')
         j=self.dialog(d['title'],labels)
         if j==0:self.wait_for(d)
@@ -736,7 +736,7 @@ class Board(xbmcgui.WindowXMLDialog):
             self.filters=sorted(set(r))
             self.state['filters']=self.filters
             if self.filters:
-                self.state['lens']=xbmcgui.Dialog().yesno('סינון הבית','להחיל את הסינון גם בטעינה הבאה של שורות הסרטים והסדרות? הסינון חל על כותרים מזוהים ומתרענן בפתיחת הבית שלי.')
+                self.state['lens']=xbmcgui.Dialog().yesno('סינון הבית','להפעיל את הסינון גם בשורות הסרטים והסדרות במסך הבית? הוא מתעדכן כשפותחים את הבית שלי.')
             else:self.state['lens']=False
             self.persist()
             self.sync_lens()
@@ -747,7 +747,7 @@ class Board(xbmcgui.WindowXMLDialog):
                 if self.priority:
                     self.priority={}
                     self.group();self.paint();return
-                q=self.dialog('עוד מהקטלוג',['סרטים','סדרות'])
+                q=self.dialog('עוד הצעות',['סרטים','סדרות'])
                 if q>=0:self.job_start(('movie','tvshow')[q])
                 return
         elif m==1:
@@ -768,7 +768,7 @@ class Board(xbmcgui.WindowXMLDialog):
             if i==3:self.job_start('tvshow');return
         elif m==2:
             if i==0:
-                j=self.dialog('בחירת כותר למעקב',[expand43.label(x) for x in self.cards])
+                j=self.dialog('אחרי מה לעקוב?',[expand43.label(x) for x in self.cards])
                 if j>=0:self.wait_for(self.cards[j])
                 self.paint();return
             if i==1:self.readyonly=not self.readyonly
@@ -779,17 +779,17 @@ class Board(xbmcgui.WindowXMLDialog):
         elif m==3:
             self.saved_filter=i
             if i==0 and any(k not in self.index for k in self.saved):
-                if xbmcgui.Dialog().yesno('שמורים','לשחזר פרטי כותרים חסרים מהקטלוג?'):self.repair(self.saved)
+                if xbmcgui.Dialog().yesno('שמורים','להחזיר פרטים חסרים?'):self.repair(self.saved)
         elif m==4:
             if i==0:
                 self.mix=[];self.sub=1
-                self.status='בחרו שני כותרים לשילוב חדש'
+                self.status='בחרו שניים לשילוב חדש'
                 self.reset_mix=True
             if i==1:
-                q=self.dialog('מה יוביל את השילוב?',['יותר מהכותר השני','איזון בין שניהם','יותר מהכותר הראשון'])
+                q=self.dialog('מה יוביל את השילוב?',['יותר כמו השני','איזון בין שניהם','יותר כמו הראשון'])
                 if q>=0:self.sub=q
             if i==3:
-                if len(self.mix)!=2:self.status='בחרו שני כותרים'
+                if len(self.mix)!=2:self.status='בחרו שניים'
                 else:
                     self.state.update(mix=self.mix[:],balance=self.sub)
                     self.status='השילוב נשמר' if self.persist() else 'השמירה לא הצליחה'
@@ -807,7 +807,7 @@ class Board(xbmcgui.WindowXMLDialog):
                 if j>=0:self.engine=self.options[j]
             if i==2:
                 current=self.state.get('learn')
-                ok=not current and xbmcgui.Dialog().yesno('התאמה למכשיר','לשמור במכשיר בלבד נתוני ביצועים לפי פורמט? שמות כותרים וכתובות לא נשמרים.')
+                ok=not current and xbmcgui.Dialog().yesno('התאמה למכשיר','לשמור במכשיר בלבד נתוני ביצועים לפי פורמט? שמות של סרטים וכתובות לא נשמרים.')
                 self.state['learn']=bool(ok)
                 if self.persist():self.u.call('Skin.SetBool(StudioLearn43)' if ok else 'Skin.Reset(StudioLearn43)')
             if i==3 and xbmcgui.Dialog().yesno('התאמה למכשיר','לאפס את מדידות הביצועים?'):
@@ -958,7 +958,7 @@ class Board(xbmcgui.WindowXMLDialog):
 
 def shortcut(u,item=None):
     if not u.allowed():return
-    titles=['הצגה בבית שלי','בחירת עונה לבינג׳','חדר ההמתנה   ·   מעקב ולוח סדרות','הוספה לשמורים','שילוב עם כותר נוסף','חיפוש טריילר','פתיחה בניגון חכם']
+    titles=['הצגה בבית שלי','בחירת עונה לבינג׳','חדר ההמתנה   ·   מעקב ולוח סדרות','הוספה לשמורים','שילוב עם עוד אחד','חיפוש טריילר','פתיחה בניגון חכם']
     if item:
         kind='tvshow' if item.get('series') else item.get('kind')
         row=dict(kind=kind,num=str(item.get('num','')))

@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
-	<onload>ReplaceWindow($INFO[System.StartupWindow])</onload>
+	<onload>ClearProperty(living.safe,home)</onload>
+	<onload condition="System.HasLoginScreen">SetProperty(living.safe,early,home)</onload>
+	<onload condition="Integer.IsEqual(System.ProfileCount,1) + String.IsEmpty(Window(home).Property(living.counted)) + String.IsEmpty(Skin.String(LivingStarts))">Skin.SetString(LivingStarts,1)</onload>
+	<onload condition="Integer.IsEqual(System.ProfileCount,1) + String.IsEmpty(Window(home).Property(living.counted)) + String.IsEmpty(Skin.String(LivingStarts))">SetProperty(living.count,1,home)</onload>
+	<onload condition="Integer.IsEqual(System.ProfileCount,1) + String.IsEmpty(Window(home).Property(living.counted)) + String.IsEqual(Skin.String(LivingStarts),1)">Skin.SetString(LivingStarts,2)</onload>
+	<onload condition="Integer.IsEqual(System.ProfileCount,1) + String.IsEmpty(Window(home).Property(living.counted)) + String.IsEqual(Skin.String(LivingStarts),1)">SetProperty(living.count,2,home)</onload>
+	<onload>SetProperty(living.counted,1,home)</onload>
+	<onload condition="![Integer.IsEqual(System.ProfileCount,1) + String.IsEmpty(Window(home).Property(living.counted)) + String.IsEqual(Skin.String(LivingStarts),2)]">ReplaceWindow($INFO[System.StartupWindow])</onload>
+	<onload condition="Integer.IsEqual(System.ProfileCount,1) + String.IsEmpty(Window(home).Property(living.counted)) + String.IsEqual(Skin.String(LivingStarts),2)">ReplaceWindow(1175)</onload>
 	<controls />
 </window>

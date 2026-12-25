@@ -152,12 +152,12 @@ class Arrivals(plan40.Planner):
         source = cur.get('source')
         put('bg', 'povil/studio/cinema15.png' if source=='starter' else '' if self.eco else cur.get('bg', ''))
         put('section', 'בודק עדכונים אישיים…' if self.busy else 'הצעות להתחלה' if source=='starter' else 'הצעות מהבילד' if source=='build' else
-            'הצעות מהקטלוג' if source else 'השבוע   /   מעקב ומועדפים')
+            'הצעות בשבילכם' if source else 'השבוע   /   מעקב ומועדפים')
         put('title', fit33(cur['title'], 1140, 2) if total else 'אין עדכונים בסינון הזה' if self.data else
             'בודק מה התחדש…' if self.busy else 'אין חיבור למקור המידע' if self.offline else 'אין עדכונים השבוע')
         if source:
-            put('fact', ('הצעה להתחלה' if source=='starter' else 'מומלצי הבילד' if source=='build' else 'פופולרי בקטלוג')+'    /    '+('סרט' if cur['kind']=='movie' else 'סדרה'))
-            put('note', 'אין כרגע מידע עדכני. לצפייה נדרש חיבור לרשת.' if source=='starter' else cur['he'] or 'לחצו על חיפוש והוסיפו כותר למעקב')
+            put('fact', ('הצעה להתחלה' if source=='starter' else 'מומלצי הבילד' if source=='build' else 'פופולרי עכשיו')+'    /    '+('סרט' if cur['kind']=='movie' else 'סדרה'))
+            put('note', 'אין כרגע מידע עדכני. לצפייה נדרש חיבור לרשת.' if source=='starter' else cur['he'] or 'לחצו על חיפוש והוסיפו סרט או סדרה למעקב')
         elif cur:
             details = cur['tag']
             if cur['kind'] == 'tvshow' and not self.private:

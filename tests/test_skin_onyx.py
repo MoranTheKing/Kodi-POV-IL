@@ -8,6 +8,7 @@ import sys
 import tempfile
 import types
 import unittest
+import zlib
 from onyx_windows import classic
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -49,6 +50,11 @@ class SkinPackageTests(unittest.TestCase):
         files = [p for p in SKIN.rglob('*') if p.is_file()]
         self.assertLessEqual(len(files), 2000)
         self.assertLessEqual(sum(p.stat().st_size for p in files), 30 * 1024 * 1024)
+        # The limits are those of the installer that already is on every device (Wizard 0.5.103 and before): a larger skin reaches
+        # nobody there. The packer keeps to them, and they go up only when hardly any device has such a Wizard any more.
+        packer = (ROOT / '.github/scripts/build_addons.py').read_text(encoding='utf-8')
+        self.assertIn('len(files) > 2000 or sum(sizes) > 30 * 1024 * 1024', packer)
+        self.assertLessEqual(sum(len(zlib.compress(p.read_bytes(), 9)) for p in files), 24 * 1024 * 1024, 'the package: 25 MB')
         self.assertFalse([p for p in files if p.suffix == '.pyc' or '__pycache__' in p.parts])
 
     def test_every_build_texture_exists(self):

@@ -59,7 +59,7 @@ class SkinTests(unittest.TestCase):
         self.assertIn('!Container.IsUpdating', cond)
         # the label is outside the views' own groups (each shows with its view only)
         include = view_include(views, 51)
-        self.assertRegex(include, r'\n\t\t<control type="label" id="9809">[^\n]*<label>\$VAR\[POVIL_V_Trailer\]</label></control>',
+        self.assertRegex(include, r'\n\t\t<control type="textbox" id="9809">[^\n]*<label>\$VAR\[POVIL_V_Trailer\]</label></control>',
                          'beside the view\'s group (its own depth), not inside it')
         self.assertNotIn('id="9809"', view_include(views, 55))
         group = include.split('<control type="group" description=')[1]
@@ -69,12 +69,15 @@ class SkinTests(unittest.TestCase):
         views = (XML / 'View_POVIL.xml').read_text(encoding='utf-8')
         home = (XML / 'Home.xml').read_text(encoding='utf-8')
         shown = re.search(r'<control type="videowindow"[^>]*>.*?<visible>([^<]*)</visible>', home, re.S).group(1)
+        # (the home has a second place for it, the window round which the films stand: which of the two is the home's own matter)
+        shown = shown[len('!Skin.HasSetting(POVILChild) + ['):].split(' + ![[Control.IsVisible(870092)')[0]
+        self.assertTrue(shown.startswith('[Player.HasVideo + ') and shown.endswith(']'), shown)
         for vid in (51, 55):
             with self.subTest(vid):
                 include = view_include(views, vid)
                 self.assertEqual(include.count('<control type="videowindow">'), 1)
                 window = include.split('<control type="videowindow">')[1].split('</control>')[0]
-                self.assertIn('<visible>%s</visible>' % shown[len("!Skin.HasSetting(POVILChild) + ["):-1], window, 'only while the trailer playing is the focused title\'s')
+                self.assertIn('<visible>%s + Integer.IsGreater(Container.NumItems,0) + !$EXP[ListTurns]</visible>' % shown[1:-1], window, 'only while the trailer playing is the focused title\'s')
                 self.assertIn('<hitrect x="-10" y="-10" w="1" h="1"/>', window, 'a tap is not Kodi\'s "to full screen"')
                 # the list and the hero come after the picture, in the group that fades when the trailer has the screen
                 after = include.split('<control type="videowindow">')[1]
@@ -85,12 +88,12 @@ class SkinTests(unittest.TestCase):
     def test_the_plot_stays_while_the_trailer_plays(self):
         # (Onyx 1.0.34: it stays, and rises to a card at the top when the trailer has the screen -- test_trailer_plot_card)
         views = (XML / 'View_POVIL.xml').read_text(encoding='utf-8')
-        for box in re.findall(r'<control type="textbox">.*?</control>', views, re.S):
-            if 'POVIL_V_Plot' in box:
-                self.assertNotIn('povil.tr.on', box)
-                break
-        else:
-            self.fail('no plot box')
+        for vid in (51, 55):
+            boxes = [b for b in re.findall(r'<control type="textbox"[^>]*>.*?</control>', view_include(views, vid), re.S) if 'POVIL_V_Plot' in b]
+            stays = [b for b in boxes if 'povil_trailer_shown' not in b]        # (the other one is the card at the top)
+            self.assertTrue(stays, 'the words beside the picture stay as they are')
+            for box in stays:
+                self.assertNotRegex(box, r'!\[*Player\.HasVideo')
 
 
 class WizardTests(unittest.TestCase):

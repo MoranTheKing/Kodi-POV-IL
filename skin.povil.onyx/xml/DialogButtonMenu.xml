@@ -1,9 +1,7 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window type="buttonMenu" id="111">
-	<!-- Power menu. Which items show is picked in Skin settings > General > Power menu items (expressions PowerMenu* in Includes.xml).
-	     The selection outline is part of the focused item (no sliding selector), like the home shortcut rows; it carries the focus color, the icon stays white.
-	     Kodi only auto-closes this menu when a button is clicked, not a list item, so every item runs Dialog.Close(shutdownmenu,true) before its action. -->
-	<defaultcontrol>9000</defaultcontrol>
+	
+	<onload>Skin.TimerStart(living_power)</onload><onload>SetFocus(9000,99,absolute)</onload><defaultcontrol>9000</defaultcontrol>
 	<include>DialogOpenClose</include>
 	<coordinates>
 		<system>1</system>
@@ -145,122 +143,122 @@
 				</control>
 			</focusedlayout>
 			<content>
-				<!-- POVIL power menu -->
+				
 				<item>
 					<label>$LOCALIZE[20077]</label>
 					<icon>bmsettings.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>ActivateWindow(SkinSettings)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">ActivateWindow(SkinSettings)</onclick>
 					<visible>$EXP[PowerMenuSettings]</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[31972]</label>
 					<icon>bmreload.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>ReloadSkin()</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">ReloadSkin()</onclick>
 					<visible>$EXP[PowerMenuReloadSkin]</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[20046]</label>
 					<icon>bmunlock.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>Mastermode</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Mastermode</onclick>
 					<visible>$EXP[PowerMenuMasterMode] + System.IsMaster</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[20045]</label>
 					<icon>bmlock.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>Mastermode</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Mastermode</onclick>
 					<visible>$EXP[PowerMenuMasterMode] + !System.IsMaster</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[20126]</label>
 					<icon>bmlogoff.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>System.LogOff</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">System.LogOff</onclick>
 					<visible>$EXP[PowerMenuLogOff]</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[20151]</label>
 					<icon>bmtimercancel.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>CancelAlarm(shutdowntimer)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">CancelAlarm(shutdowntimer)</onclick>
 					<visible>$EXP[PowerMenuTimer] + System.HasAlarm(shutdowntimer)</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[20150]</label>
 					<icon>bmtimer.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>AlarmClock(shutdowntimer,Shutdown())</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">AlarmClock(shutdowntimer,Shutdown())</onclick>
 					<visible>$EXP[PowerMenuTimer] + !System.HasAlarm(shutdowntimer)</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[13013]</label>
 					<icon>bmrestart.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>Reset()</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Reset()</onclick>
 					<visible>$EXP[PowerMenuReboot]</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[13010]</label>
 					<icon>bmhibernate.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>Hibernate()</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Hibernate()</onclick>
 					<visible>$EXP[PowerMenuHibernate]</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[13011]</label>
 					<icon>bmsleep.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>Suspend()</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Suspend()</onclick>
 					<visible>$EXP[PowerMenuSuspend]</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[13005]</label>
 					<icon>bmshutdown.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>Powerdown()</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Powerdown()</onclick>
 					<visible>$EXP[PowerMenuShutdown]</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[13014]</label>
 					<icon>bmminimise.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>Minimize</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Minimize</onclick>
 					<visible>$EXP[PowerMenuMinimise]</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[31961]</label>
 					<icon>bmrestartapp.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>RestartApp</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">RestartApp</onclick>
 					<visible>$EXP[PowerMenuRestartApp]</visible>
 				</item>
 				<item>
 					<label>מי צופה? פרופילים</label>
 					<icon>DefaultUser.png</icon>
-					<onclick>Dialog.Close(all)</onclick>
-					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=profiles)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(all)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=profiles)</onclick>
 				</item>
 				<item>
 					<label>החלפת סקין</label>
 					<icon>DefaultAddonSkin.png</icon>
-					<onclick>Dialog.Close(all)</onclick>
-					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=profile_skin)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(all)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=profile_skin)</onclick>
 				</item>
 				<item>
 					<label>ניקוי קאש</label>
 					<icon>DefaultAddonRepository.png</icon>
-					<onclick>Dialog.Close(all)</onclick>
-					<onclick>RunPlugin(plugin://plugin.video.pov/?mode=clear_all_cache&amp;isFolder=false)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(all)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">RunPlugin(plugin://plugin.video.pov/?mode=clear_all_cache&amp;isFolder=false)</onclick>
 					<visible>System.HasAddon(plugin.video.pov)</visible>
 				</item>
 				<item>
 					<label>$LOCALIZE[13009]</label>
 					<icon>bmquit.png</icon>
-					<onclick>Dialog.Close(shutdownmenu,true)</onclick>
-					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?action=force_close)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">Dialog.Close(shutdownmenu,true)</onclick>
+					<onclick condition="![[Skin.TimerIsRunning(living_power) + [String.StartsWith(Skin.TimerElapsedSecs(living_power),0.0) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.1) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.2) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.3) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.4) | String.StartsWith(Skin.TimerElapsedSecs(living_power),0.5)]] | [Integer.IsEqual(Container(9000).CurrentItem,1) + Integer.IsGreater(Container(9000).NumItems,1) + !Skin.TimerIsRunning(povil_rtl_powermenu)]]">RunPlugin(plugin://plugin.program.kodipovilwizard/?action=force_close)</onclick>
 					<visible>$EXP[PowerMenuQuit]</visible>
 				</item>
 			</content>

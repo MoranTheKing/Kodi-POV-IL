@@ -264,7 +264,7 @@ class WithoutTheWizardTests(unittest.TestCase):
         modules = {'xbmcvfs': types.SimpleNamespace(translatePath=lambda p: '/skin/scripts/povil_menu'),
                    'resources': types.SimpleNamespace(libs=libs), 'resources.libs': libs,
                    'resources.libs.menu_editor': libs.menu_editor, 'resources.libs.custom_rows': libs.custom_rows,
-                   'resources.libs.home_rows': libs.home_rows}
+                   'resources.libs.home_rows': libs.home_rows, 'ask62': types.ModuleType('ask62')}          # (beside it in the skin's own folder)
         for argv in (['x'], ['x', 'rows'], ['x', 'custom_rows'], ['x', 'home_rows']):
             with mock.patch.dict(sys.modules, modules), mock.patch.object(sys, 'argv', argv), \
                     mock.patch.object(sys, 'path', list(sys.path)):

@@ -164,7 +164,7 @@
 				<onclick>ReloadSkin()</onclick></control>
 				<control type="radiobutton" id="3985" description="StudioPrivacy">
 					<include>POVIL_SkinSettingsButton</include>
-					<label>הסתרת פרטי פרקים שטרם נצפו</label>
+					<label>הסתרת פרטים של פרקים שעוד לא ראיתם</label>
 					<onclick>Skin.ToggleSetting(StudioPrivacy)</onclick>
 					<selected>Skin.HasSetting(StudioPrivacy)</selected>
 					<radioposx>28</radioposx>

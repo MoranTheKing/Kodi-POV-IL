@@ -45,6 +45,7 @@ import re
 import sys
 
 import xbmc
+import ask62
 import xbmcgui
 import xbmcvfs
 

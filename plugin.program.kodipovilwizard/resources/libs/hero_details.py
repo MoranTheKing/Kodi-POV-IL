@@ -42,7 +42,7 @@ import os
 import re
 import time
 import uuid
-from urllib.parse import parse_qs, unquote_plus, urlparse
+from urllib.parse import parse_qs, quote, unquote_plus, urlparse
 
 import xbmcgui
 import xbmcvfs
@@ -55,6 +55,7 @@ KEEP = 7 * 24 * 3600
 RETRY = 3600
 PRUNE = 30 * 24 * 3600
 KAN_KEEP = 24 * 3600
+KAN_FORMAT = 2              # what the list says about a picture changed in 0.5.104: one written before is read again
 KAN_LIST = 'https://mobapi.kan.org.il/api/mobile/subClass?from={0}&id=4444'
 KAN_PAGE = 200
 KAN_MAX_PAGES = 5
@@ -134,7 +135,7 @@ def keshet(url):
 
 
 def _fresh(kept):
-    return kept and time.time() - kept.get('ts', 0) < (KAN_KEEP if kept.get('ok', True) else RETRY)
+    return kept and kept.get('v') == KAN_FORMAT and time.time() - kept.get('ts', 0) < (KAN_KEEP if kept.get('ok', True) else RETRY)
 
 
 def _locked(path):
@@ -171,16 +172,23 @@ def _kan_wide():
         try:
             wide = _kan_list()
         except Exception:
-            stale = (kept or {}).get('wide') or {}
-            _write(KAN_FILE, {'ts': time.time(), 'ok': False, 'wide': stale})
+            stale = {k: _kan_picture(v) for k, v in ((kept or {}).get('wide') or {}).items()}
+            _write(KAN_FILE, {'v': KAN_FORMAT, 'ts': time.time(), 'ok': False, 'wide': stale})
             return stale, False
-        _write(KAN_FILE, {'ts': time.time(), 'ok': True, 'wide': wide})
+        _write(KAN_FILE, {'v': KAN_FORMAT, 'ts': time.time(), 'ok': True, 'wide': wide})
         return wide, True
     finally:
         try:                    # only once the file is written: a waiter finds it
             os.remove(lock)
         except OSError:
             pass
+
+
+def _kan_picture(src):
+    """One of Kan's pictures as its server gives it: 1920 wide (it answers 1280 with
+    404), and Hebrew letters in the address written as an address has them (Kodi sends
+    them as they are, and the answer is 400)."""
+    return quote(src.split('?')[0], safe=':/%') + '?width=1920'
 
 
 def _kan_list():
@@ -192,7 +200,7 @@ def _kan_list():
             items = ((entry.get('media_group') or [{}])[0] or {}).get('media_item') or []
             src = next((i.get('src') for i in items if i.get('key') == 'image_base' and i.get('src')), '')
             if entry.get('id') is not None and src:
-                wide[str(entry['id'])] = src.split('?')[0] + '?width=1280'
+                wide[str(entry['id'])] = _kan_picture(src)
         if len(entries) < KAN_PAGE:
             break
         start += KAN_PAGE
@@ -253,6 +261,8 @@ def lookup(key):
 
 
 def _answer(home, slot, key, details):
+    if (details.get('fanart') or '').startswith('https://mobapi.kan.org.il/'):
+        details = dict(details, fanart=_kan_picture(details['fanart']))     # also one that was kept before 0.5.104
     for field in ('plot', 'fanart', 'logo'):
         home.setProperty('povil.details.%s%s' % (slot, field), details.get(field) or '')
     home.setProperty('povil.details.%sfor' % slot, key)

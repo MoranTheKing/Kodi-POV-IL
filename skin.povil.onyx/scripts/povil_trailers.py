@@ -15,6 +15,7 @@ import threading
 import xbmc
 import xbmcgui
 import xbmcvfs
+import ask62
 
 WIZARD = 'System.HasAddon(plugin.program.kodipovilwizard)'
 DESK = 'povil.tr.desk'

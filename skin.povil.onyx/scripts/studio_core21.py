@@ -109,9 +109,9 @@ def picks(items,profile,limit=0,mode='taste',seed=None):
   if seed:reason='עוד בקטגוריית '+top
   if mode=='continue':
    reason=('הפרק הבא  ·  עונה %d  ·  פרק %d'%(d['season'],d['episode'])) if d.get('nextup')else 'נותרו עוד %d דקות'%math.ceil(d['remain']/60)
-   reason+='  ·  סיום משוער '+time.strftime('%H:%M',time.localtime(time.time()+d['remain']))
+   reason+='  ·  מסיימים ב־'+time.strftime('%H:%M',time.localtime(time.time()+d['remain']))
   if mode=='he':reason=d['he']
-  if limit and mode in ('taste','related') and d['remain']:reason+='  ·  סיום משוער '+finish(d['remain'])
+  if limit and mode in ('taste','related') and d['remain']:reason+='  ·  מסיימים ב־'+finish(d['remain'])
   if mode=='pair':reason='בחירה פרטית לכל אחד'
   if mode=='channel':reason='בתור הצפייה האישי'
   d.update(reason=reason,score=score)

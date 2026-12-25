@@ -1,5 +1,7 @@
 """Onyx Studio. A local, profile-scoped helper for the sibling skin only."""
 import sys,os,time
+import ask62
+import wait62
 # During cold Home startup only, run the standard profile bootstrap and
 # the observer in one interpreter. Other requests keep their normal scope.
 if __name__=='__main__' and sys.argv[1:2]==['boot42']:
@@ -112,6 +114,10 @@ def active():
  v=p('povil.focus')
  if v.isdigit()and 5000<int(v)<5200:return 'Container('+v+').ListItem.'
  return 'Container(%d).ListItem.'%({'movies':5011,'tv':5021,'continue':5102,'kids':5051}.get(p('povil.tab'),5011))
+def bare62(full,series=''):
+ name=re.sub(r'^\s*\[?\d{1,4}[-./]\d{1,2}[-./]\d{1,4}\]?\s*[-:·]*\s*','',full)
+ if series and name.startswith(series):name=name[len(series):].lstrip(' ·-–:')
+ return re.sub(r'^\s*\d{1,3}x\d{1,4}\s*[-:·]*\s*','',name,flags=re.I)or name or full
 def catalog(kind):
  result=[];seen=set()
  ids={'movie':(5011,5012,5013,5014,5015,5016,5017,5018),'tvshow':(5021,5022,5023,5024,5025,5026),'continue':(5102,5103,5101)}[kind]
@@ -123,7 +129,7 @@ def catalog(kind):
    if len(result)>=60:break
    d=title(prefix(n,j),seen,kind)
    if not d or (kind!='continue' and d['kind']!=kind):continue
-   if d['kind']=='episode':d['series']=clean(get(prefix(n,j)+'TVShowTitle'))
+   if d['kind']=='episode':d['series']=clean(get(prefix(n,j)+'TVShowTitle'));d['title']=bare62(d['title'],d['series'])
    if d['kind']=='episode' and vis('Skin.HasSetting(StudioPrivacy)') and not d['played']:
     d['title']='עונה %d  ·  פרק %d'%(d['season'],d['episode']);d['bg']='';d['poster']=get(prefix(n,j)+'Art(tvshow.poster)') or 'povil/ambient.jpg'
    key=d['kind'],d['num'],d['season'],d['episode']
@@ -377,7 +383,7 @@ def watch():
   if tab not in ('movies','tv','continue'):break
   # During a scroll read the skin's already-computed ratings key. Only request
   # URL, metadata or artwork after focus has stayed on a single item.
-  marker=get('Control.GetLabel(9807)')
+  marker=get('Control.GetLabel(9817)')
   label=active()
   token=(tab,label,get(label+'FolderPath') if tab=='continue' else marker or get(label+'Label'))
   if token!=prev:
@@ -431,15 +437,15 @@ def watch():
     else:remaining-=duration*d['pct']//100
    else:remaining-=duration*d['pct']//100
    if 0<remaining<duration:
-    setp('studio.remain','נותרו כ־%d דקות'%math.ceil(remaining/60))
-    setp('studio.eta','סיום משוער  '+time.strftime('%H:%M',time.localtime(time.time()+remaining)))
+    setp('studio.remain','נשארו %d דקות'%math.ceil(remaining/60))
+    setp('studio.eta','מסיימים ב־'+time.strftime('%H:%M',time.localtime(time.time()+remaining)))
   if not pressure and not low and not vis('Skin.HasSetting(StudioNoTint)'):
    from poster21 import cached
    uri=imageurl(d['poster'])
    if uri and uri not in cache:
     if len(cache)>=96:cache.clear()
     cache[uri]=cached(root,uri)
-   if cache.get(uri) and token==(p('povil.tab'),active(),get(label+'FolderPath') if tab=='continue' else get('Control.GetLabel(9807)') or get(label+'Label'))and same() and not child():
+   if cache.get(uri) and token==(p('povil.tab'),active(),get(label+'FolderPath') if tab=='continue' else get('Control.GetLabel(9817)') or get(label+'Label'))and same() and not child():
     setp('studio.tint',cache[uri]);setp('studio.color','1')
  if not mon.abortRequested() and key==p('studio.session'):
   if observed:setp('studio.asked',observed);setp('studio.tab',seen_tab)
@@ -473,7 +479,7 @@ class TimeBoard(xbmcgui.WindowXMLDialog):
   duration=top.get('remain',0)
   if items:
    hint='הצעה ראשונה'
-   if duration:hint+='    ·    %d דקות    ·    סיום משוער  '%math.ceil(duration/60)+finish(duration,now)
+   if duration:hint+='    ·    %d דקות    ·    מסיימים ב־'%math.ceil(duration/60)+finish(duration,now)
   else:
    earliest=next((s for s in SLOTS if s>minutes and self.groups[s]),None)
    hint='נסו עד %d דקות כדי לראות הצעות'%earliest if earliest else 'נסו ללא הגבלה או שנו את הסוגה'
@@ -532,7 +538,7 @@ class Desk(xbmcgui.WindowXMLDialog):
    action='סיום בחירה'
   else:
    title={'taste':'במיוחד בשבילכם','continue':'ממשיכים הערב','related':'באותו סגנון','he':'עברית זמינה','channel':'הערוץ שלי'}[mode]
-   desc={'taste':'לפי ההיסטוריה המקומית'if self.profile[1]else 'בחירות מהקטלוג עד שתצטבר היסטוריה','continue':'לפי הזמן שנותר לצפייה','related':'לפי הסוגה של הכותר שבחרתם','he':'לפי המידע השמור במכשיר','channel':'רשימת צפייה אישית לפי הסדר שבחרתם'}[mode]
+   desc={'taste':'לפי ההיסטוריה המקומית'if self.profile[1]else 'הצעות כלליות, עד שנכיר את הטעם שלכם','continue':'לפי הזמן שנותר לצפייה','related':'לפי הסגנון של מה שבחרתם','he':'לפי המידע השמור במכשיר','channel':'רשימת צפייה אישית לפי הסדר שבחרתם'}[mode]
    action='בחירת סדרה'if self.kind=='tvshow'else 'ניגון'
   setv('heading',title);setv('byline',desc)
   setv('gate','1' if self.gate else '')
@@ -542,7 +548,7 @@ class Desk(xbmcgui.WindowXMLDialog):
   if self.gate:current={}
   if mode=='pair':
    number=len(self.pair)
-   setv('byline',desc+'    ·    '+('בחרו כותרים לפי סדר העדפה' if not number else 'סימנתם כותר אחד' if number==1 else 'סימנתם %d כותרים'%number))
+   setv('byline',desc+'    ·    '+('סמנו לפי מה שהכי בא לכם' if not number else 'סימנתם אחד' if number==1 else 'סימנתם %d'%number))
   if mode=='pair' and not self.gate and not self.winner:
    if self.limit:setv('byline',desc+'    ·    עד %d דקות    ·    סומנו %d'%(self.limit,number))
    if self.bygenre:setv('byline',desc+'    ·    '+self.bygenre+'    ·    סומנו %d'%number)
@@ -552,24 +558,24 @@ class Desk(xbmcgui.WindowXMLDialog):
   setv('many','1' if self.winner and total>1 else '')
   setv('shared',('%02d   /   %02d'%(self.slot+1,total)) if self.winner else '')
   setv('handoff','אין הפעם בחירה משותפת' if self.miss else 'מעבירים את השלט')
-  setv('handhint','אפשר לנסות סבב נוסף או ללחוץ על חזרה כדי לצאת.' if self.miss else 'בסיום הסבב תראו רק כותרים ששניכם בחרתם.')
+  setv('handhint','אפשר לנסות סבב נוסף או ללחוץ על חזרה כדי לצאת.' if self.miss else 'בסוף תראו רק את מה ששניכם בחרתם.')
   setv('handbutton','סבב חדש' if self.miss else 'המשך לבחירה השנייה')
   if self.gate:setv('byline','')
-  setv('headline',current.get('title','')or ('מעבירים את השלט'if self.gate else 'אין כרגע כותרים מתאימים'))
+  setv('headline',current.get('series')or current.get('title','')or ('מעבירים את השלט'if self.gate else 'לא מצאנו משהו מתאים'))
   setv('bg',current.get('bg','') or '');setv('poster',current.get('poster',''))
   dur=current.get('remain',0)
   tag=' · '.join(v for v in [current.get('year'),(' / '.join(current.get('genres',[])[:2])),('%d דקות'%math.ceil(dur/60))if dur else '']if v)
   setv('meta',tag);setv('index',('%02d    /    %02d'%(self.slot+1,total))if total and not self.gate else '')
   why=current.get('reason','')
   if self.limit and mode in ('taste','related','continue','he'):
-   setv('byline',('%d כותרים מתאימים'%total if total!=1 else 'כותר אחד מתאים')+'   ·   עד %d דקות'%self.limit)
+   setv('byline',('%d מתאימים'%total if total!=1 else 'אחד מתאים')+'   ·   עד %d דקות'%self.limit)
   if not current:why='אפשר לשנות את מגבלת הזמן או לחזור כשהשורות נטענות.'
-  if not total and mode=='he':why='אין כרגע מידע מאומת על כתוביות לכותרים שנטענו.'
+  if not total and mode=='he':why='עוד לא יודעים אם יש להם כתוביות בעברית.'
   if self.gate:why=''
   if self.winner:
-   why='הבחירה המשותפת המובילה' if not self.slot and total>1 else 'שניכם בחרתם בכותר הזה'
+   why='הבחירה המשותפת המובילה' if not self.slot and total>1 else 'שניכם בחרתם בזה'
    setv('index','')
-   if self.kind=='movie'and dur>0:why+='    ·    סיום משוער  '+finish(dur,time.time())
+   if self.kind=='movie'and dur>0:why+='    ·    מסיימים ב־'+finish(dur,time.time())
   setv('why',why)
   setv('he',current.get('he','')if mode!='he'else '')
   opts=[('taste','בשבילי'),('time','עד %d דק׳'%self.limit if self.limit else 'זמן פנוי'),('pair','ערב זוגי'),('he','עברית'),('channel','הערוץ שלי')]
@@ -599,7 +605,7 @@ class Desk(xbmcgui.WindowXMLDialog):
   for j in range(6):
    ix=self.slot+j
    it=self.items[ix] if ix<total and not self.gate and not self.winner else {}
-   setv('img%d'%j,it.get('poster',''));setv('cap%d'%j,it.get('title',''))
+   setv('img%d'%j,it.get('poster',''));setv('cap%d'%j,it.get('series')or it.get('title',''))
    setv('check%d'%j,'1'if it and it['num'] in self.pair else '')
  def choose(self,kind):
   if kind=='he':
@@ -624,7 +630,7 @@ class Desk(xbmcgui.WindowXMLDialog):
    if n<0:return
    self.bygenre=values[n-1]if n else ''
   elif kind=='done':
-   if not self.pair:note('סמנו לפחות כותר אחד');return
+   if not self.pair:note('סמנו לפחות אחד');return
    if self.first is None:
     self.first=list(self.pair);self.pair=[];self.gate=True;self.focus=0;self.slot=0
    else:
@@ -728,7 +734,7 @@ class Program(xbmcgui.WindowXMLDialog):
   put=self.setProperty
   length=len(self.items);now=time.time();total=0;budget=self.slots[self.limit]
   put('empty',''if length else '1')
-  put('summary','כותר אחד' if length==1 else '%d כותרים'%length)
+  put('summary','סרט או סדרה אחת' if length==1 else '%d סרטים וסדרות'%length)
   keys=['התחלת צפייה',('עד %d דק׳'%budget)if budget else 'ללא הגבלת זמן',
         self.kinds[self.filters[self.filter]] if len(self.filters)>1 else 'ערבוב','איפוס']
   for n,key in enumerate(keys):
@@ -745,7 +751,7 @@ class Program(xbmcgui.WindowXMLDialog):
    put('tag'+j,typ+('  ·  נותרו ' if d.get('elapsed') or d.get('duration',0)>d['remain'] else '  ·  ')+duration)
    total+=d['remain']
   current=self.items[self.sel] if length else {}
-  put('bg',current.get('bg',''));put('title',current.get('title',''))
+  put('bg',current.get('bg',''));put('title',current.get('series')or current.get('title',''))
   put('detail','  ·  '.join(str(x)for x in [current.get('year'),' / '.join(current.get('genres',[])[:2]),current.get('he')]if x))
   put('status',('פותח את הערב' if not self.sel else 'בהמשך הערב')if length else '')
   minutes=math.ceil(total/60)
@@ -758,7 +764,7 @@ class Program(xbmcgui.WindowXMLDialog):
   if self.focus<0:
    d=self.items[self.sel];self.pool.remove(d);self.pool.insert(0,d);self.focus=0
   elif self.focus==0:
-   if not self.items:note('אין כותרים ברשימה');return
+   if not self.items:note('הרשימה ריקה');return
    self.result=list(self.items);self.close();return
   elif self.focus==1:self.limit=(self.limit+1)%len(self.slots)
   elif self.focus==2:
@@ -813,12 +819,12 @@ class Program(xbmcgui.WindowXMLDialog):
 
 def program(pool):
  if not allowed():return
- if not schedule(pool):note('אין עדיין כותרים עם זמן צפייה ידוע בשורות שנטענו');return
+ if not schedule(pool):note('עוד לא יודעים כמה זמן נמשך מה שבשורות');return
  window=Program('OnyxProgram13.xml',tr('special://skin/'),'Default','1080i')
  window.setup(pool);window.doModal();queue=window.result;del window
  if not queue or not allowed():return
  q='להתחיל עם '+clean((queue[0].get('series')+'  ·  ' if queue[0].get('series') else '')+queue[0]['title'])+'?'
- if len(queue)>1:q+='[CR]הכותר הבא יתחיל בסיום. עצירה תסיים את הרצף.'
+ if len(queue)>1:q+='[CR]הבא יתחיל לבד. עצירה תסיים את הרצף.'
  if xbmcgui.Dialog().yesno('הערוץ שלי',q)and allowed():sequence(queue)
 
 def evening():
@@ -833,7 +839,7 @@ def evening():
 def run_desk(kind,mode):
  if not allowed():return
  items=catalog(kind)
- if not items:note('אין עדיין כותרים זמינים בשורות שנטענו');return
+ if not items:note('השורות עוד לא נטענו');return
  seed=title(active()) if mode=='related'else None
  profile=history(pov)
  if not allowed():return
@@ -1259,4 +1265,5 @@ if __name__=='__main__':
  try:main(sys.argv[1:])
  except Exception as exc:
   xbmc.log('[Onyx Studio] '+type(exc).__name__+' in '+str(sys.argv[1:2])[:22],xbmc.LOGWARNING)
-  if sys.argv[1:2]!=['watch']:note('האפשרות אינה זמינה כרגע')
+  if sys.argv[1:2]!=['watch']:note('משהו לא הסתדר, נסו שוב עוד רגע')
+ finally:wait62.over()

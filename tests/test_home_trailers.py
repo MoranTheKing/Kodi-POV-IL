@@ -530,7 +530,7 @@ class DeskTests(unittest.TestCase):
         self.assertIn("xbmc.getInfoLabel('Control.GetLabel(%d)' % HERO_LABEL) == key", source)
         self.assertEqual(trailers.HERO_LABEL, 9809)
         home_xml = (XML / 'Home.xml').read_text('utf-8')
-        self.assertEqual(home_xml.count('<control type="label" id="9809">'), 1)
+        self.assertEqual(home_xml.count('<control type="textbox" id="9809">'), 1)
         # an id of its own: until Onyx 1.0.17 it shared 9808 with the ratings row's hidden TMDb label
         self.assertEqual(home_xml.count('id="9808"'), 1)
         self.assertIn('id="9808"><left>-2000</left><top>0</top><width>10</width><height>10</height><label>$VAR[POVIL_RatingsTmdb]</label>', home_xml)
@@ -974,15 +974,15 @@ class SkinTests(unittest.TestCase):
             self.assertIn(part, inside, part)
         self.assertNotIn('trailer', inside, 'the picture itself stays')
         shades = [c for c in home.iter('control') if (c.get('description') or '').endswith('shade') or c.get('description') == 'vignette']
-        self.assertCountEqual([c.get('description') for c in shades], ['hero shade', 'Onyx reading shade'])
+        self.assertCountEqual([c.get('description') for c in shades], ['hero shade', 'Onyx reading shade', 'trailer shade'])
         for shade in shades:
-            if shade.get('description') == 'Onyx reading shade':
-                # The contrast layer is inside the faded group and already hidden on the first video frame.
-                self.assertIn(shade, list(over.iter('control')))
-                # (the new home's own tabs carry their own shade: this one is for the other screens)
-                self.assertTrue(shade.findtext('visible').startswith('!Player.HasVideo + !Skin.HasSetting(POVILChild)'))
+            if shade.get('description') == 'trailer shade':
+                # on the picture only while a trailer plays, and off it with everything else once the trailer has the screen
+                self.assertIn('povil.tr.on', shade.findtext('visible'))
+                self.assertIn(fade.attrib, [a.attrib for a in shade.findall('animation')])
             else:
-                self.assertEqual(shade.find('animation').get('condition'), alone, shade.get('description'))
+                # (the window that the characters step out of carries its own light: the two older shades are off)
+                self.assertEqual(shade.findtext('visible'), 'false', shade.get('description'))
         timers = {t.findtext('name'): t for t in ET.parse(XML / 'Timers.xml').getroot().findall('timer')}
         shown = timers['povil_trailer_shown']
         self.assertIn('Player.HasVideo', shown.findtext('start'))

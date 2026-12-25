@@ -166,7 +166,8 @@ class SkinProfileCompletionTests(unittest.TestCase):
                      xbmc=types.SimpleNamespace(executeJSONRPC=lambda _q: self.fail('Must not modify established choices'))))
             with patch.dict('sys.modules', {'resources.libs': types.SimpleNamespace(
                     child_profiles=types.SimpleNamespace(focus_home=lambda:None),
-                    build_skin=types.SimpleNamespace(prepare_active_skin_defaults=lambda: False))}):
+                    build_skin=types.SimpleNamespace(prepare_active_skin_defaults=lambda: False)),
+                    'resources.libs.common': types.SimpleNamespace(safe_labels=None)}):
                 self.assertFalse(fn())
 
 

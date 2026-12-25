@@ -145,14 +145,25 @@ def install_login_hooks():
 
 
 def install_login_design(path):
-    """Replace presentation only; native list 52 still owns loading and PINs."""
+    """Replace presentation only; native list 52 still owns loading and PINs.
+    A skin may bring its own picker, resources/login/ProfileLogin.xml (Onyx does since 4.0, for its
+    new look). One that cannot be read or has no list 52 is passed over: ours comes instead."""
     import tempfile
     original = ET.parse(path).getroot()
     if original.find(".//control[@id='52']") is None:
         return False  # unknown third-party login contract
-    source = os.path.join(xbmcaddon.Addon(WIZARD).getAddonInfo('path'),
-                          'resources', 'skins', 'Default', '1080i', 'ProfileLogin.xml')
-    design = ET.parse(source).getroot()
+    own = os.path.join(os.path.dirname(os.path.dirname(path)), 'resources', 'login', 'ProfileLogin.xml')
+    try:
+        design = ET.parse(own).getroot()
+        if design.tag != 'window' or design.find(".//control[@id='52']") is None:
+            design = None
+    except (OSError, ET.ParseError):    # an older look of the skin has an empty file there
+        design = None
+    skins_own = design is not None
+    if not skins_own:
+        source = os.path.join(xbmcaddon.Addon(WIZARD).getAddonInfo('path'),
+                              'resources', 'skins', 'Default', '1080i', 'ProfileLogin.xml')
+        design = ET.parse(source).getroot()
     # Keep skin-owned startup actions, excluding the obsolete auto-login hook
     # and the design's own warm-up action (it would be added once per pass).
     actions = [action for action in original.findall('onload')
@@ -160,8 +171,9 @@ def install_login_design(path):
                and 'login_warm.py' not in (action.text or '')]
     for index, action in enumerate(actions):
         design.insert(index, action)
-    from resources.libs import child_profiles
-    child_profiles.adapt_fonts(design, path)
+    if not skins_own:       # the skin's own is written in its own fonts
+        from resources.libs import child_profiles
+        child_profiles.adapt_fonts(design, path)
     changed = ET.tostring(design, encoding='utf-8', xml_declaration=True)
     if ET.tostring(original) == ET.tostring(design):
         return False

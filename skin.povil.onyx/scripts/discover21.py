@@ -12,15 +12,15 @@ def summary(t):
 def explain(d,local):
  if not d:return ''
  if d.get('why'):return 'במשותף   ·   '+d['why']
- if d.get('source')=='rec':return 'המלצה לפי הכותר שבחרת'
- if local:return 'מהכותרים ששמורים במכשיר'
+ if d.get('source')=='rec':return 'לפי מה שבחרתם'
+ if local:return 'מהסרטים והסדרות ששמורים במכשיר'
  return 'סרט' if d['kind']=='movie' else 'סדרה'
 def compact(d):
  if not d:return ''
  meta=[d['year']]+d['gs'][:3]
  if d.get('why')or d.get('source')=='rec' or not d.get('source'):meta.insert(0,'סרט'if d['kind']=='movie'else'סדרה')
  if 300<=d['duration']<=43200:
-  meta.extend([str(round(d['duration']/60))+' דקות','סיום משוער  '+finish(d['duration'])])
+  meta.extend([str(round(d['duration']/60))+' דקות','מסיימים ב־'+finish(d['duration'])])
  line='   ·   '.join(s for s in meta if s)
  if len(line)>72:line='   ·   '.join(s for s in meta[:-1]if s)
  return line
@@ -116,9 +116,9 @@ class Discover(xbmcgui.WindowXMLDialog):
   s('total',str(len(self.items)))
   s('browse','עותק מקומי' if self.local else 'חלק מהתוצאות חסרות' if self.partial else 'עמוד  '+str(self.page))
   if self.pending:
-   title='מחפשים בקטלוג…';extra='רק רגע';plot=''
+   title='מחפשים…';extra='רק רגע';plot=''
   elif not cur:
-   title='הקטלוג לא זמין כרגע' if self.failed else 'אין התאמות בעמוד הזה'
+   title='אין חיבור לרשימה כרגע' if self.failed else 'אין התאמות בעמוד הזה'
    extra='אפשר לנסות שוב או לשנות את הסינון'if self.failed else 'נסו שנה אחרת או מצב רוח אחר'
    plot=''
   else:title=cur['title'];extra=explain(cur,self.local);plot=summary(cur['plot'])
@@ -127,7 +127,7 @@ class Discover(xbmcgui.WindowXMLDialog):
   if self.nav=='top':hint='ימינה ושמאלה לבחירה    ·    אישור לסינון    ·    למטה לכרזות'
   else:hint='למעלה לסינון   ·   אישור '+('לניגון'if cur and cur['kind']=='movie'else 'לעונות')+'    ·    למטה לעמוד הבא'
   if self.pending:hint='אפשר להמשיך לבחור או לחזור למסך הקודם'
-  elif self.failed:hint='לחצו למטה לניסיון נוסף' if self.partial else 'הקטלוג לא זמין    ·    לחצו למטה לניסיון נוסף'
+  elif self.failed:hint='לחצו למטה לניסיון נוסף' if self.partial else 'אין חיבור    ·    לחצו למטה כדי לנסות שוב'
   elif not self.more and self.nav=='row':hint=hint.split('    ·    למטה')[0]
   if self.page>1 and not self.pending and self.nav!='top':hint+='   ·   חזרה לעמוד הקודם'
   s('hint',hint)
