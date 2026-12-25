@@ -80,7 +80,10 @@ STANDALONE_LIB_FILES = (
        "pair_relay.py",
        # a file of two episodes (0.3.120): kodi_utils, subsync and translate import it inside a try -- absent, the
        # standalone would silently search and time such a file as one episode
-       "double_part.py"}
+       "double_part.py",
+       # a subtitle made for another copy, act by act (0.3.129): subsync imports it inside a try -- absent, the
+       # standalone would silently check the timing the old way
+       "sync_stairs.py"}
 )
 
 # default.py actions only the build has, and the helpers only they use.

@@ -74,6 +74,24 @@ def subtitles(d):
     rbar(d, 44, 55, 69, 60, 2)
 
 
+def subset(d):
+    """The box of the subtitles with a small gear at its corner: how the subtitles look."""
+    d.rounded_rectangle((P(17), P(24), P(75), P(66)), P(9), outline=255, width=P(4))
+    rbar(d, 26, 40, 45, 45, 2)
+    rbar(d, 50, 40, 66, 45, 2)
+    rbar(d, 26, 51, 37, 56, 2)
+    rbar(d, 42, 51, 66, 56, 2)
+    cx, cy = 68, 63
+    d.ellipse((P(cx - 19), P(cy - 19), P(cx + 19), P(cy + 19)), fill=0)
+    pts = []
+    for i in range(32):
+        a = 2 * math.pi * (i + .5) / 32
+        r = 15.5 if i % 4 in (1, 2) else 11
+        pts.append((P(cx + r * math.cos(a)), P(cy + r * math.sin(a))))
+    d.polygon(pts, fill=255)
+    d.ellipse((P(cx - 4.6), P(cy - 4.6), P(cx + 4.6), P(cy + 4.6)), fill=0)
+
+
 def audio(d):
     tri(d, [(22, 40), (34, 40), (48, 28), (48, 68), (34, 56), (22, 56)])
     ring(d, 50, 48, 12, 4, -55, 55)
@@ -206,7 +224,7 @@ ICONS = dict(play=play, pause=pause, stop=stop, rewind=rewind, forward=forward, 
              audio=audio, source=source, episodes=episodes, sync=sync, settings=settings, info=info,
              skipback=skipback, skipfwd=skipfwd, subup=subup, subdown=subdown, power=power,
              previous=previous, next=next_, zoomin=zoomin, zoomout=zoomout, layout=layout, search=search,
-             channels=channels)
+             channels=channels, subset=subset)
 
 for name, draw in ICONS.items():
     mask = canvas()

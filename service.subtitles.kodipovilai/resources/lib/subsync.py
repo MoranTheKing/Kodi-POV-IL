@@ -39,6 +39,11 @@ except Exception:
     sync_align = None
 
 try:
+    from resources.lib import sync_stairs
+except Exception:
+    sync_stairs = None
+
+try:
     from resources.lib import double_part
 except Exception:
     double_part = None
@@ -151,7 +156,12 @@ _MAX_VERDICTS = 400
 # short-edit map with its own other-language tracks, the cue-level planner
 # keeps sub-second act steps, and a track tagged 'en-US' is read as English.
 # Every UNKNOWN stored for such a file must recompute.
-_VERDICT_VERSION = 30
+# v31: the file's own tracks (or a subtitle of its release) are first read as a
+# staircase (sync_stairs).  Copies of one episode differ by another length of
+# black at every act break, so one subtitle is 0.1 s late in the first act and
+# 2 s late in the last: no single shift, and too small for the older planners.
+# Every older verdict must recompute.
+_VERDICT_VERSION = 31
 # Trusted tiers need no verification at delivery time (same release / same
 # group+source are de-facto synced; S3+ may still cross-check them cheaply).
 _STATUS_TRUSTED = 'TRUSTED'
@@ -331,7 +341,24 @@ def _load_verdicts():
         return {}
 
 
+def _is_usable(known):
+    """A stored verdict that is delivered as it is: one of this version of the
+    check, or the viewer's own fix -- a person's decision, which a better
+    check does not take back."""
+    return bool(known) and (known.get('v') == _VERDICT_VERSION
+                            or bool(known.get('own_fix')))
+
+
+# The job that checks and the watcher of the delay write from two threads.
+_VERDICTS_LOCK = threading.RLock()
+
+
 def _store_verdict(key, verdict):
+    with _VERDICTS_LOCK:
+        _store_verdict_now(key, verdict)
+
+
+def _store_verdict_now(key, verdict):
     path = _verdict_path()
     if not path:
         return
@@ -356,7 +383,8 @@ def _store_verdict(key, verdict):
                                key=lambda kv: kv[1].get('ts', 0),
                                reverse=True)[:_MAX_VERDICTS])
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = path + '.tmp'
+        # (a name of its own: the picker writes too, from another script)
+        tmp = '%s.%x.tmp' % (path, threading.get_ident())
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False)
         os.replace(tmp, path)
@@ -1596,7 +1624,7 @@ def rank_ready_candidates(info, candidates, max_candidates=4, cached_only=False)
             if text and len(checked) < max(1, int(max_candidates)):
                 if cached_only:
                     known = stored.get(_cache_key(text, playing, cut_signature))
-                    if not known or known.get('v') != _VERDICT_VERSION:
+                    if not _is_usable(known):
                         continue
                     verdict, label, count = dict(known), 'cached', 0
                 else:
@@ -1612,7 +1640,8 @@ def rank_ready_candidates(info, candidates, max_candidates=4, cached_only=False)
                         and re.fullmatch(r'cut1:[0-9a-f]{32}', cut_signature)):
                     if not cached_only:   # read from that key already
                         exact_key = _cache_key(text, playing, cut_signature)
-                        _store_verdict(exact_key, verdict)
+                        _store_beside(exact_key, dict(
+                            _held_notes(exact_key, verdict), **verdict))
                     candidate['_subsync_state'] = (
                         'confirmed' if status == sync_align.STATUS_CONFIRMED
                         else 'fixable')
@@ -1819,9 +1848,9 @@ def process(info, path, delivered_release, selection=None, fallback_link='',
                 return path, {'status': _STATUS_TRUSTED, 'tier': tier}
 
         cached = _load_verdicts().get(key)
-        if cached and cached.get('v') != _VERDICT_VERSION:
+        if not _is_usable(cached):
             cached = None   # stored by an older engine -- recompute
-        cached = _own_fix_for_current_delay(cached)
+        cached = _remembered(key, cached)
         if cached:
             status = cached.get('status')
             if status == sync_align.STATUS_FIXABLE:
@@ -1831,23 +1860,27 @@ def process(info, path, delivered_release, selection=None, fallback_link='',
                     _log('cached FIXABLE failed structural recheck: %r' % e,
                          level='WARNING')
                     fixed = ''
+                fixed, moved, plain = _for_held_delay(path, fixed, cached)
                 out = _write_fixed(path, fixed)
                 if out:
+                    _remember_held(selection, moved, plain, key)
                     # Quiet on repeat plays: the fix was announced ONCE when it
                     # was first computed; from then on it just works silently.
                     _log('cached FIXABLE applied: ' + cached.get('diag', ''))
                     if cached.get('mode', 'global') == 'global':
                         _record_delivery(info, playing, key,
                                          cached.get('scale', 1.0),
-                                         cached.get('offset_ms', 0.0),
+                                         _screen_offset(cached, moved),
                                          cut_signature=cut_signature,
-                                         selection=selection)
+                                         selection=selection, under_ms=moved)
                     else:
                         # A scalar manual-delay record cannot describe a
                         # subtitle corrected by several timeline regions.
                         # Remove the original zero/global record immediately,
                         # before the delay watcher can learn or share it.
-                        _clear_delivery(selection=selection)
+                        _record_piecewise(info, playing, key,
+                                          cut_signature=cut_signature,
+                                          selection=selection, under_ms=moved)
                     kodi_utils.stage_subtitle_sync_fix(
                         out, selection=selection, source='cache')
                     return out, {'status': status, 'applied': True,
@@ -1858,9 +1891,13 @@ def process(info, path, delivered_release, selection=None, fallback_link='',
                                  'diag': cached.get('diag', ''), 'cached': True}
             if status in (sync_align.STATUS_CONFIRMED,
                           sync_align.STATUS_UNKNOWN):
-                _record_delivery(info, playing, key, 1.0, 0.0,
+                held, moved, plain = _for_held_delay(path, text, cached)
+                out = _write_fixed(path, held) if moved else ''
+                path, moved = (out, moved) if out else (path, 0.0)
+                _remember_held(selection, moved, plain, key)
+                _record_delivery(info, playing, key, 1.0, -moved,
                                  cut_signature=cut_signature,
-                                 selection=selection)
+                                 selection=selection, under_ms=moved)
                 kodi_utils.stage_subtitle_delivery(
                     path, selection=selection,
                     status=('confirmed'
@@ -1904,23 +1941,28 @@ def process(info, path, delivered_release, selection=None, fallback_link='',
         if cv is not None:
             status = cv.get('status')
             if status == sync_align.STATUS_FIXABLE:
+                cv = _note_held_delay(cv)
                 try:
                     fixed = sync_align.apply_verdict(text, cv)
                 except Exception:
                     fixed = ''
+                fixed, moved, plain = _for_held_delay(path, fixed, cv)
                 out = _write_fixed(path, fixed)
                 if out:
+                    _remember_held(selection, moved, plain, key)
                     _store_verdict(key, cv)
                     _log('community FIXABLE applied: ' + cv.get('diag', ''))
                     verdict = dict(cv, applied=True, community=True)
                     if cv.get('mode', 'global') == 'global':
                         _record_delivery(info, playing, key,
                                          cv.get('scale', 1.0),
-                                         cv.get('offset_ms', 0.0),
+                                         _screen_offset(cv, moved),
                                          cut_signature=cut_signature,
-                                         selection=selection)
+                                         selection=selection, under_ms=moved)
                     else:
-                        _clear_delivery(selection=selection)
+                        _record_piecewise(info, playing, key,
+                                          cut_signature=cut_signature,
+                                          selection=selection, under_ms=moved)
                     kodi_utils.stage_subtitle_sync_fix(
                         out, selection=selection, source='community',
                         notice=_fix_notice(verdict))
@@ -2090,8 +2132,21 @@ def _clear_delivery(selection=None):
         return False
 
 
+def _record_piecewise(info, playing, key, cut_signature='', selection=None,
+                      under_ms=0.0):
+    """A subtitle corrected in several regions is on.  No single number can
+    describe a delay the viewer adds to it, so finalize_delay_session learns
+    nothing from this record; it only says whose delay it is
+    (_note_hand_delay)."""
+    _clear_delivery(selection=selection)
+    return _record_delivery(info, playing, key, 1.0, 0.0,
+                            cut_signature=cut_signature, mode='piecewise',
+                            selection=selection, under_ms=under_ms)
+
+
 def _record_delivery(info, playing, key, scale, offset_ms,
-                     cut_signature='', mode='global', selection=None):
+                     cut_signature='', mode='global', selection=None,
+                     under_ms=0.0):
     """Remember what we just delivered (and any applied fix), so the service's
     delay watcher can turn the viewer's manual subtitle-delay into a HUMAN
     community sync report -- the anchor of last resort."""
@@ -2108,6 +2163,10 @@ def _record_delivery(info, playing, key, scale, offset_ms,
             'scale': float(scale or 1.0),
             'offset': float(offset_ms or 0.0),
             'mode': (mode or '').strip().lower(),
+            # the delay that was there before this subtitle came on, and the
+            # one its text was written for (_for_held_delay; 0.0: none)
+            'delay_ms': _held_delay_ms(None),
+            'under_ms': float(under_ms or 0.0),
             'cut_signature': (cut_signature or '').strip().lower(),
             'selection_token': expected.get('token') or '',
             'selection_hash': expected.get('link_hash') or '',
@@ -2369,9 +2428,17 @@ class DelaySession(object):
 
     def sample(self, delay_s, watching, step=10):
         if delay_s is not None:
-            if (self.delay is not None
-                    and abs(float(delay_s) - self.delay) >= 0.05):
+            record = self.record or {}
+            if self.delay is None:
+                # Changed before this first look: whose delay it is is known.
+                # Nothing is learned from it (Kodi may have restored it late).
+                before = record.get('delay_ms')
+                if (before is not None
+                        and not _same_delay(float(delay_s) * 1000.0, before)):
+                    _note_hand_delay(record, delay_s)
+            elif abs(float(delay_s) - self.delay) >= 0.05:
                 self.changed_at = self.watched
+                _note_hand_delay(record, delay_s)
             self.delay = float(delay_s)
         if watching:
             self.watched += step
@@ -2465,6 +2532,254 @@ def human_report_is_repeat(report):
         return False
 
 
+# Kodi keeps a subtitle delay for the FILE: whatever subtitle comes on next is
+# moved by it too, and it is back when the same link is played again.  No add-on
+# can take it away.  A subtitle that was just put right (or proven right as it
+# is) would therefore be shown off by exactly the delay set for the one before
+# it -- "it says synced, and it is not".  Such a subtitle is written for the
+# delay that is there: what is on screen is then what was proven.
+_HELD_DELAY_MIN_MS = 400.0          # under this it may be a matter of taste
+_HELD_DELAYS = ('under_delay_ms', 'hand_delay_ms')
+_HELD_NOTES = _HELD_DELAYS + ('hand_on',)
+HELD_DELIVERY_PROP = 'moransubs.held_delay'
+
+
+def _held_delay_ms(unknown=0.0):
+    """The subtitle delay the player holds now, in ms (0.0: none)."""
+    try:
+        delay = kodi_subtitle_delay()
+        return unknown if delay is None else float(delay) * 1000.0
+    except Exception:
+        return unknown
+
+
+def _note_held_delay(verdict, before_ms=None):
+    """``verdict`` with a note of the delay it is delivered under:
+    ``under_delay_ms`` for one that was not set for this subtitle (it is
+    reckoned with, _for_held_delay), ``hand_delay_ms`` for one the viewer set
+    on this very subtitle (it stays as it is).  The same delay on a later play
+    finds its note.
+
+    ``before_ms``: the delay when the check began.  One that was changed since
+    then is the viewer's hand on THIS subtitle: a fix takes it into account (it
+    was made for the same fault), a subtitle that fits as it is leaves it."""
+    if (not isinstance(verdict, dict)
+            or verdict.get('status') not in (sync_align.STATUS_CONFIRMED,
+                                             sync_align.STATUS_FIXABLE)):
+        return verdict
+    now = _held_delay_ms()
+    if abs(now) < 50.0 or any(_same_delay(now, verdict.get(name))
+                              for name in _HELD_DELAYS):
+        return verdict
+    noted = {k: v for k, v in verdict.items() if k not in _HELD_NOTES}
+    if (verdict['status'] == sync_align.STATUS_CONFIRMED
+            and before_ms is not None and not _same_delay(now, before_ms)):
+        return dict(noted, hand_delay_ms=round(now, 1),
+                    hand_on=_written_as(verdict))
+    if abs(now) < _HELD_DELAY_MIN_MS:
+        return verdict
+    return dict(noted, under_delay_ms=round(now, 1))
+
+
+def _same_delay(one_ms, other_ms):
+    return other_ms is not None and abs(one_ms - float(other_ms)) <= 50.0
+
+
+def _written_as(verdict, under_ms=None):
+    """[scale, offset] of the text a verdict puts on screen (written for a
+    delay of ``under_ms``); [] for one that is corrected in several steps."""
+    scale, offset = 1.0, 0.0
+    if verdict.get('status') == sync_align.STATUS_FIXABLE:
+        if verdict.get('mode', 'global') != 'global':
+            return []
+        scale = float(verdict.get('scale') or 1.0)
+        offset = float(verdict.get('offset_ms') or 0.0)
+    return [scale, offset - float(under_ms or 0.0) * scale]
+
+
+def _same_text(one, other):
+    if not one or not other:
+        return one is not None and one == other
+    return (abs(one[0] - other[0]) * 3600000.0
+            + abs(one[1] - other[1])) <= 300.0
+
+
+def _note_hand_delay(record, delay_s):
+    """The delay watcher: the viewer set ``delay_s`` while the subtitle of
+    this delivery record was on.  It belongs to that subtitle, as it was
+    written then (``hand_on``, and the delay it was written for), and to no
+    other.  A note from another link is of no use here: Kodi holds another
+    delay on each, and the text was another one there."""
+    try:
+        record = record or {}
+        key = record.get('key')
+        with _VERDICTS_LOCK:        # (its check may be storing the answer now)
+            known = _load_verdicts().get(key) if key else None
+            if not _is_usable(known):
+                return
+            noted = {k: v for k, v in known.items() if k not in _HELD_NOTES}
+            noted.update(
+                hand_delay_ms=round(float(delay_s) * 1000.0, 1),
+                hand_on=([] if record.get('mode', 'global') != 'global'
+                         else [float(record.get('scale') or 1.0),
+                               float(record.get('offset') or 0.0)]))
+            if record.get('under_ms'):
+                noted['under_delay_ms'] = float(record['under_ms'])
+            _store_verdict(key, noted)
+    except Exception:
+        pass
+
+
+def _held_notes(key, verdict):
+    """The notes a stored verdict has, for the one that was just worked out
+    for the same subtitle (a row trusted by its name is checked on every
+    play).  The delay a viewer's own fix was made at is their hand on it too.
+    A hand is of use only on the text it was set on: a delay from before the
+    subtitle was put right was made for the fault that is gone now."""
+    known = (_load_verdicts().get(key) or {}) if key else {}
+    under, hand, on = (known.get(name) for name in _HELD_NOTES)
+    now = _held_delay_ms()
+    if (known.get('own_fix') and not _same_delay(now, hand)
+            and _same_delay(now, known.get('human_delay_ms'))
+            and known.get('base_offset_ms') is not None):
+        # (what was on screen before the fix is all that is known of its link)
+        under, hand, on = None, round(now, 1), [
+            float(known.get('base_scale') or 1.0),
+            float(known['base_offset_ms'])]
+    if hand is None or not _same_text(on, _written_as(verdict, under)):
+        hand = on = None
+    notes = zip(_HELD_NOTES, (under, hand, on))
+    return {name: value for name, value in notes if value is not None}
+
+
+def _store_beside(key, verdict):
+    """Keep an answer that was worked out for a subtitle while it was not the
+    one on screen (the ranked list, the tournament).  The viewer's own fix of
+    that very subtitle on this very file stays."""
+    with _VERDICTS_LOCK:
+        if not (_load_verdicts().get(key) or {}).get('own_fix'):
+            _store_verdict(key, verdict)
+
+
+def _remembered(key, known, before_ms=None):
+    """A stored verdict as it is to be delivered now: the viewer's own fix
+    without what Kodi restored of it, and a note of any other delay that is
+    there (a nudge the viewer added to the fix has its note already:
+    _note_hand_delay)."""
+    if not known:
+        return known
+    if known.get('own_fix'):
+        fix = _own_fix_for_current_delay(known)
+        if fix is not known:
+            return fix
+    noted = _note_held_delay(known, before_ms)
+    if noted is not known:
+        _store_verdict(key, noted)
+    return noted
+
+
+def _for_held_delay(path, text, verdict):
+    """(text, ms, file): the corrected ``text`` as it has to be written while
+    Kodi holds a delay that was not set for it, by how much it was moved, and
+    the file that has it unmoved (a first line that would start before the
+    film does is missing in the moved one); (text, 0.0, '') when there is
+    nothing to reckon with (another link: Kodi holds none)."""
+    try:
+        verdict = verdict or {}
+        now, under = _held_delay_ms(), verdict.get('under_delay_ms')
+        if (not under or not (text or '').strip() or abs(now) < 50.0
+                or not any(_same_delay(now, verdict.get(name))
+                           for name in _HELD_DELAYS)):
+            return text, 0.0, ''
+        moved = sync_align.apply_verdict(text, {
+            'status': sync_align.STATUS_FIXABLE, 'scale': 1.0,
+            'offset_ms': -float(under), 'mode': 'global', 'segments': []})
+        plain = _write_fixed(path, text) if (moved or '').strip() else ''
+        if plain:
+            _log('written for the delay Kodi holds for this file (%+.1fs)'
+                 % (float(under) / 1000.0))
+            return moved, float(under), plain
+    except Exception as e:
+        _log('held delay not reckoned with: %r' % e, level='WARNING')
+    return text, 0.0, ''
+
+
+_back_at_zero = {'raw': '', 'looks': 0}
+
+
+def _remember_held(selection, moved_ms, plain, key):
+    """What came on screen was written for a delay (0.0: for none); ``plain``
+    is the file without it."""
+    try:
+        import xbmcgui
+        win = xbmcgui.Window(10000)
+        if not moved_ms or not plain:
+            win.clearProperty(HELD_DELIVERY_PROP)
+            return
+        win.setProperty(HELD_DELIVERY_PROP, json.dumps({
+            'selection': {name: (selection or {}).get(name) or '' for name in
+                          ('token', 'link_hash', 'stream_hash')},
+            'plain': plain, 'under_ms': moved_ms, 'key': key or ''}))
+    except Exception:
+        pass
+
+
+def release_held_delay(delay_s):
+    """The delay watcher, every two seconds: the viewer set the delay back to
+    zero, as one does after choosing another subtitle, and the one on screen
+    was written for it: the same subtitle without it is put on.  True when it
+    was.  (Two looks in a row: from -2.0 to +0.5 the delay passes zero.)"""
+    try:
+        import xbmcgui
+        win = xbmcgui.Window(10000)
+        raw = win.getProperty(HELD_DELIVERY_PROP) or ''
+        if not raw or delay_s is None or abs(float(delay_s)) >= 0.05:
+            _back_at_zero.update(raw='', looks=0)
+            return False
+        if raw != _back_at_zero['raw']:
+            _back_at_zero.update(raw=raw, looks=0)
+        _back_at_zero['looks'] += 1
+        if _back_at_zero['looks'] < 2:
+            return False
+        _back_at_zero.update(raw='', looks=0)
+        win.clearProperty(HELD_DELIVERY_PROP)
+        held = json.loads(raw)
+        if not kodi_utils.apply_subtitle_file(
+                held['plain'], selection=held['selection'],
+                abandon_on_failure=False):
+            return False
+        _log('the delay is gone: the subtitle written for it is put back')
+        # (a delay the viewer sets from here on is set on the plain one)
+        with _VERDICTS_LOCK:
+            known = _load_verdicts().get(held.get('key') or '')
+            if known:
+                _store_verdict(held['key'], {k: v for k, v in known.items()
+                                             if k not in _HELD_NOTES})
+        record = current_delivery_record()
+        if record:
+            mode = record.get('mode') or ''
+            scale = float(record.get('scale') or 1.0)
+            _record_delivery(
+                record.get('info') or {}, record.get('playing') or '',
+                record.get('key') or '', scale,
+                float(record.get('offset') or 0.0)
+                + (float(held['under_ms']) * scale
+                   if mode == 'global' else 0.0),
+                cut_signature=record.get('cut_signature') or '', mode=mode,
+                selection=held['selection'])
+        return True
+    except Exception as e:
+        _log('held delay not released: %r' % e, level='WARNING')
+        return False
+
+
+def _screen_offset(verdict, moved_ms):
+    """The offset of what was written, for the delivery record: a delay the
+    viewer sets later adds to this one (finalize_delay_session)."""
+    return (float(verdict.get('offset_ms') or 0.0)
+            - moved_ms * float(verdict.get('scale') or 1.0))
+
+
 def _own_fix_for_current_delay(cached):
     """The viewer's own stored fix -- or, when Kodi already re-applied the
     viewer's delay for this file, what was on screen before that fix.
@@ -2496,8 +2811,16 @@ def _own_fix_for_current_delay(cached):
         if made_at is not None:
             near = [float(m) for m in made_at
                     if abs(restored_ms - float(m)) <= 50.0]
+            on = cached.get('hand_on')
+            if (not near and on
+                    and _same_delay(restored_ms, cached.get('hand_delay_ms'))
+                    and not _same_text(on, _written_as(cached))):
+                # nudged on a link where Kodi held (some of) the fix already:
+                # what Kodi held was missing in the text, and it still is
+                near = [(float(cached.get('offset_ms') or 0.0) - on[1])
+                        / float(cached.get('scale') or 1.0)]
             if not near:
-                _log('own fix kept under a restored nudge: Kodi %+.3fs, the fix was made at %s'
+                _log('own fix kept: Kodi holds another delay (%+.3fs), the fix was made at %s'
                      % (delay, ', '.join('%+.3fs' % (float(m) / 1000.0) for m in made_at)))
                 return cached
             # Kodi's own finer step (1.225 for 1.2) is the same delay
@@ -2514,7 +2837,7 @@ def _own_fix_for_current_delay(cached):
         pass
     base = dict(cached)
     for name in ('own_fix', 'human_delay_ms', 'made_at_ms', 'base_scale',
-                 'base_offset_ms'):
+                 'base_offset_ms') + _HELD_NOTES:
         base.pop(name, None)
     scale = float(cached.get('scale') or 1.0)
     offset = float(cached.get('offset_ms') or 0.0) - restored_ms * scale
@@ -4293,6 +4616,94 @@ def _envelope_hypothesis_search(info, text, envelope, before, early_job=None,
     return None
 
 
+def _stairs_verdict(tracks, text, own_clock=False):
+    """sync_stairs' answer as a verdict of sync_align's shape, or None when it
+    has none -- then the older checks below decide as they always did.
+
+    ``tracks``: [(starts in ms, language rank)], the preferred ones first.
+    ``own_clock``: only an answer without another clock is taken (a reference
+    that shares the file's source, not its release).
+    """
+    if sync_stairs is None or not tracks:
+        return None
+    try:
+        cues, error = sync_align._preflight_srt(text, True)
+        if error:
+            return None
+        answer = sync_stairs.judge(
+            tracks, [(c['start'], c['end'])
+                     for c in sync_align.dialogue_cues(cues)],
+            breathe=_breathe)
+        if not answer or (own_clock and answer['scale'] != 1.0):
+            return None
+        steps, near = answer['steps'], round(answer['near'], 3)
+        longest = max(steps, key=lambda step: step[1] - step[0])
+        verdict = {
+            'status': (sync_align.STATUS_CONFIRMED if answer['synced']
+                       else sync_align.STATUS_FIXABLE),
+            'scale': answer['scale'], 'offset_ms': round(longest[2], 1),
+            'mode': 'global', 'segments': [], 'reason': 'stairs',
+            'overlap': near, 'vote': near, 'unique': near,
+            'after_score': near, 'track': answer['track'],
+            'diag': 'stairs: %s%s; %d%% of %d lines near a start, %d%% '
+                    'within 0.2 s; %d of %d tracks agree' % (
+                        'in sync, ' if answer['synced'] else '',
+                        ('clock %.5f, ' % answer['scale']
+                         if answer['scale'] != 1.0 else '')
+                        + ' '.join('%+dms x%d' % (offset, last - first + 1)
+                                   for first, last, offset in steps),
+                        near * 100, len(answer['lines']),
+                        answer['tight'] * 100, answer['same'], len(tracks))}
+        if not answer['synced']:
+            if len(steps) > 1:
+                verdict.update({
+                    'mode': 'piecewise',
+                    'segments': sync_stairs.segments(
+                        answer, [(c['start'], c['end']) for c in cues])})
+            # A map this subtitle cannot take is no fix.
+            if not (sync_align.apply_verdict(text, verdict) or '').strip():
+                return None
+        return verdict
+    except Exception as e:
+        _log('stairs check skipped: %r' % e, level='WARNING')
+        return None
+
+
+def _stairs_file_verdict(profiles, text):
+    """(verdict, label, cue count) of the playing file's own tracks read as
+    staircases, or None."""
+    def rank(profile):
+        track = profile.get('track') or {}
+        return (_track_language_rank(track), 1 if track.get('forced') else 0,
+                0 if _track_codec_family(track) == 'text' else 1,
+                1 if _is_sdh_track(track) else 0,
+                -len(profile.get('cues') or []))
+    lanes = []
+    for profile in sorted(profiles or [], key=rank):
+        cues = profile.get('cues') or []
+        if _track_codec_family(profile.get('track') or {}) == 'pgs':
+            cues = _paired_bitmap_cues(cues) or cues
+        lanes.append((profile, [c['start'] for c in cues]))
+    verdict = _stairs_verdict(
+        [(starts, _track_language_rank(profile.get('track') or {}))
+         for profile, starts in lanes], text)
+    if verdict is None:
+        return None
+    track = lanes[verdict['track']][0].get('track') or {}
+    return (verdict, 'FILE TRACK #%s %s' % (track.get('num', '?'),
+                                            track.get('lang') or '?'),
+            len(lanes[verdict['track']][1]))
+
+
+def _stairs_against(reference_text, text, own_clock=False):
+    """The same against ONE subtitle whose timing is the playing file's."""
+    try:
+        starts = [c['start'] for c in sync_align.dialogue_cues(reference_text)]
+    except Exception:
+        return None
+    return _stairs_verdict([(starts, 1)], text, own_clock=own_clock)
+
+
 def _verify_file_bundle(bundle, text, playing=None):
     """Judge independent embedded tracks; abstain when they are all too sparse.
 
@@ -4315,6 +4726,12 @@ def _verify_file_bundle(bundle, text, playing=None):
     # validates the frozen map and any strong one may veto it.  Clone-family
     # pruning below is only for the expensive per-track verdicts.
     all_profiles = list(raw_profiles)
+    # The staircase first: it reads one shift, one clock and another shift in
+    # every act with the same measure, and says nothing about a subtitle that
+    # does not belong here.  What it cannot answer goes on below as before.
+    stairs = _stairs_file_verdict(all_profiles, text)
+    if stairs is not None:
+        return stairs
     raw_profiles = _distinct_track_families(raw_profiles)
     # The one PGS representative read as display events (see _verify_profile).
     # Complete and non-forced first: a sparse forced (signs) track would only
@@ -4510,8 +4927,9 @@ def _deep_verify(info, path, text, rel, playing, key, early_job=None):
         # The first foreground pass may not have known the remote content id.
         # Once the profile reveals it, reuse an exact local verdict immediately.
         exact_cached = _load_verdicts().get(final_key) if cut_signature else None
-        if exact_cached and exact_cached.get('v') == _VERDICT_VERSION:
-            exact_cached = _own_fix_for_current_delay(exact_cached)
+        if _is_usable(exact_cached):
+            exact_cached = _remembered(final_key, exact_cached,
+                                       (early_job or {}).get('_delay_ms'))
             status = exact_cached.get('status')
             result = dict(exact_cached, cut_signature=cut_signature,
                           cache_key=final_key, cached=True)
@@ -4520,12 +4938,15 @@ def _deep_verify(info, path, text, rel, playing, key, early_job=None):
                     fixed = sync_align.apply_verdict(text, exact_cached)
                 except Exception:
                     fixed = ''
+                fixed, moved, plain = _for_held_delay(path, fixed, result)
                 out = _write_fixed(path, fixed)
                 if out:
-                    return out, dict(result, applied=True)
+                    return out, dict(
+                        result, applied=True, held_ms=moved, held_plain=plain,
+                        screen_offset_ms=_screen_offset(result, moved))
             if status in (sync_align.STATUS_CONFIRMED,
                           sync_align.STATUS_UNKNOWN):
-                return path, result
+                return _confirmed_for_player(path, text, result)
 
         # Shared (community) learning is consulted only AFTER the playing file
         # and the provider oracle could not decide -- see below. It used to win
@@ -4621,8 +5042,17 @@ def _deep_verify(info, path, text, rel, playing, key, early_job=None):
                     if tier == release_match.TIER_SOURCE:
                         okw = {'scales': _ORACLE_SOURCE_SCALES,
                                'min_vote': _ORACLE_SOURCE_MIN_VOTE}
-                    oracle_fixed, oracle_verdict = sync_align.verify_and_fix(
-                        oracle_text, text, **okw)
+                    oracle_verdict = _stairs_against(
+                        oracle_text, text,
+                        own_clock=(tier == release_match.TIER_SOURCE))
+                    if oracle_verdict is None:
+                        oracle_fixed, oracle_verdict = (
+                            sync_align.verify_and_fix(
+                                oracle_text, text, **okw))
+                    elif (oracle_verdict.get('status')
+                          == sync_align.STATUS_FIXABLE):
+                        oracle_fixed = sync_align.apply_verdict(
+                            text, oracle_verdict)
                     _log('verdict for %r vs oracle %r [%s]: %s'
                          % (rel or '?', oracle['release'], tier,
                             oracle_verdict['diag']))
@@ -4822,8 +5252,10 @@ def _deep_verify(info, path, text, rel, playing, key, early_job=None):
         if pinned and _current_stream_transport() != pinned:
             _log('deep verify discarded: playback changed before commit')
             return path, None
-        verdict = dict(verdict, cut_signature=cut_signature,
-                       cache_key=final_key)
+        verdict = _note_held_delay(
+            dict(_held_notes(final_key, verdict), **dict(
+                verdict, cut_signature=cut_signature, cache_key=final_key)),
+            (early_job or {}).get('_delay_ms'))
         if (cut_signature
                 and not (transient_oracle_search
                          and verdict.get('status')
@@ -4850,13 +5282,30 @@ def _deep_verify(info, path, text, rel, playing, key, early_job=None):
             pass
 
         if verdict['status'] == sync_align.STATUS_FIXABLE:
+            fixed_text, moved, plain = _for_held_delay(
+                path, fixed_text, verdict)
             out = _write_fixed(path, fixed_text)
             if out:
-                return out, dict(verdict, applied=True)
-        return path, verdict
+                return out, dict(verdict, applied=True, held_ms=moved,
+                                 held_plain=plain,
+                                 screen_offset_ms=_screen_offset(verdict,
+                                                                 moved))
+        return _confirmed_for_player(path, text, verdict)
     except Exception as e:
         _log('deep verify failed (fail-open): %r' % e, level='WARNING')
         return path, None
+
+
+def _confirmed_for_player(path, text, verdict):
+    """(path, verdict) of a subtitle that stays as it is -- or a copy moved by
+    the delay Kodi holds for the file, when it was proven under one."""
+    if verdict.get('status') == sync_align.STATUS_CONFIRMED:
+        held, moved, plain = _for_held_delay(path, text, verdict)
+        out = _write_fixed(path, held) if moved else ''
+        if out:
+            return out, dict(verdict, applied=True, held_ms=moved,
+                             held_plain=plain, screen_offset_ms=-moved)
+    return path, verdict
 
 
 # ---- background worker plumbing (service-side) -------------------------------
@@ -5192,7 +5641,10 @@ def _agrees_with_proven(current_text, alt_text, verdict):
         proven = alt_text
         if verdict.get('status') == sync_align.STATUS_FIXABLE:
             proven = sync_align.apply_verdict(alt_text, verdict)
-        agree = sync_align.verify(proven, current_text)
+        # (One shift hides a staircase: Tulsa King S01E03 was called in sync
+        # through another row while its acts were up to 2 s apart.)
+        agree = (_stairs_against(proven, current_text)
+                 or sync_align.verify(proven, current_text))
     except Exception:
         return None
     if agree.get('status') == sync_align.STATUS_CONFIRMED:
@@ -5285,7 +5737,8 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None):
         if reference is None:
             verdict, label, count = _verify_file_bundle(bundle, text, playing)
         else:
-            verdict = sync_align.verify(reference['text'], text)
+            verdict = (_stairs_against(reference['text'], text)
+                       or sync_align.verify(reference['text'], text))
             label = 'ORACLE %r' % (reference.get('release') or '?')
             count = 0
             if (verdict.get('status') == sync_align.STATUS_FIXABLE
@@ -5325,7 +5778,9 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None):
         # different text hash, in which case its own fast background check
         # repeats against the already-cached media profile.
         if cut_signature:
-            _store_verdict(_cache_key(text, playing, cut_signature), verdict)
+            row_key = _cache_key(text, playing, cut_signature)
+            _store_beside(row_key, dict(
+                _held_notes(row_key, verdict), **verdict))
         kept = _agrees_with_proven(current_text, text, verdict)
         if kept:
             _log('autosub tournament: the subtitle on screen agrees with %r, '
@@ -5366,13 +5821,20 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None):
                 delivery_text = ''
             if not delivery_text.strip():
                 raise RuntimeError('verified candidate delivery is unreadable')
-            if cut_signature:
-                _store_verdict(
-                    _cache_key(delivery_text, playing, cut_signature),
-                    verdict)
+            delivery_key = _cache_key(delivery_text, playing, cut_signature)
             delivery_path = path
+            # (Whatever delay is there now was not set for this row, unless
+            # the viewer had it on before.)
+            held = _note_held_delay(
+                dict(_held_notes(delivery_key, verdict), **verdict))
+            if cut_signature:
+                _store_beside(delivery_key, held)
             if status == sync_align.STATUS_FIXABLE:
                 fixed_text = sync_align.apply_verdict(delivery_text, verdict)
+                fixed_text, moved, plain = _for_held_delay(
+                    path, fixed_text, held)
+                screen = _screen_offset(held, moved)
+                held = dict(held, held_ms=moved, held_plain=plain)
                 delivery_path = _write_fixed(path, fixed_text)
                 if not delivery_path:
                     raise RuntimeError('verified correction could not be written')
@@ -5383,6 +5845,9 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None):
                             'הכתובית סונכרנה אוטומטית')):
                     raise RuntimeError('verified correction could not be staged')
             else:
+                delivery_path, held = _confirmed_for_player(
+                    path, delivery_text, held)
+                screen = held.get('screen_offset_ms', 0.0)
                 if not kodi_utils.stage_subtitle_delivery(
                         delivery_path, selection=fallback_selection,
                         status='confirmed', source='tournament'):
@@ -5390,6 +5855,28 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None):
             if not kodi_utils.apply_subtitle_file(
                     delivery_path, selection=fallback_selection):
                 raise RuntimeError('verified candidate delivery failed')
+            _remember_held(
+                fallback_selection, held.get('held_ms'), held.get('held_plain'),
+                _cache_key(delivery_text, playing, cut_signature))
+            # process() noted this row as it came.  A delay the viewer sets
+            # from here on adds to what is on screen; one number cannot
+            # describe a staircase, so nothing is learned from it there.
+            if (status == sync_align.STATUS_FIXABLE
+                    and verdict.get('mode', 'global') != 'global'):
+                _record_piecewise(
+                    info, playing,
+                    _cache_key(delivery_text, playing, cut_signature),
+                    cut_signature=cut_signature, selection=fallback_selection,
+                    under_ms=held.get('held_ms'))
+            else:
+                _record_delivery(
+                    info, playing,
+                    _cache_key(delivery_text, playing, cut_signature),
+                    (verdict.get('scale', 1.0)
+                     if status == sync_align.STATUS_FIXABLE else 1.0),
+                    screen, cut_signature=cut_signature,
+                    selection=fallback_selection,
+                    under_ms=held.get('held_ms'))
             _log('autosub tournament: applied verified human candidate %r'
                  % rel)
             try:
@@ -5605,16 +6092,16 @@ def _swap_if_current(job, fixed_path, verdict):
         return False
 
 
-def _human_fix_for_trusted(info, key, playing, cut_signature):
+def _human_fix_for_trusted(info, key, playing, cut_signature,
+                           before_ms=None):
     """A person's correction for a release-trusted row the playing file could
     not judge: this device's own manual fix first, then one other viewers
     shared (under _community_verdict's rule). Never a machine record: on this
     path only the file itself or a person may overrule the release label."""
     try:
         own = _load_verdicts().get(key)
-        if (own and own.get('v') == _VERDICT_VERSION
-                and own.get('own_fix')):
-            own = _own_fix_for_current_delay(own)
+        if own and own.get('own_fix'):
+            own = _remembered(key, own, before_ms)
             if own.get('status') == sync_align.STATUS_FIXABLE:
                 # the viewer's fix, what is left of it under the delay Kodi
                 # kept for this link, or what was on screen before its latest
@@ -5633,7 +6120,11 @@ def _human_fix_for_trusted(info, key, playing, cut_signature):
                 and cv.get('human_votes')):
             _log('trusted row: viewers\' fix applied (' + cv.get('diag', '')
                  + ')')
-            return dict(cv, community=True)
+            cv = _note_held_delay(
+                dict(_held_notes(key, cv), **dict(cv, community=True)),
+                before_ms)
+            _store_verdict(key, cv)     # (a nudge on it finds its place)
+            return cv
     except Exception as e:
         _log('trusted row human fix failed: %r' % e, level='DEBUG')
     return None
@@ -5680,6 +6171,9 @@ def _run_file_only_job(job, info, playing, path, job_selection):
             _log('trusted file check for %r vs %s (%d ref cues): %s'
                  % (job.get('release') or '?', ref_kind, ref_count,
                     verdict.get('diag', '?')))
+            verdict = _note_held_delay(
+                dict(_held_notes(exact_key, verdict), **verdict),
+                job.get('_delay_ms'))
             if cut_signature and verdict.get('status') in (
                     sync_align.STATUS_CONFIRMED, sync_align.STATUS_FIXABLE):
                 _store_verdict(exact_key, verdict)
@@ -5701,7 +6195,9 @@ def _run_file_only_job(job, info, playing, path, job_selection):
             found = _envelope_hypothesis_search(
                 info, text, envelope, check, early_job=job)
             if found:
-                verdict = found[0]
+                verdict = _note_held_delay(
+                    dict(_held_notes(exact_key, found[0]), **found[0]),
+                    job.get('_delay_ms'))
                 if cut_signature:
                     _store_verdict(exact_key, verdict)
             else:
@@ -5721,7 +6217,7 @@ def _run_file_only_job(job, info, playing, path, job_selection):
     if cut_signature and (verdict is None or verdict.get('status')
                           == sync_align.STATUS_UNKNOWN):
         human = _human_fix_for_trusted(info, exact_key, playing,
-                                       cut_signature)
+                                       cut_signature, job.get('_delay_ms'))
         if human:
             verdict = human
     if (verdict and verdict.get('status') == sync_align.STATUS_FIXABLE
@@ -5730,16 +6226,20 @@ def _run_file_only_job(job, info, playing, path, job_selection):
             fixed = sync_align.apply_verdict(text, verdict)
         except Exception:
             fixed = ''
+        fixed, moved, plain = _for_held_delay(path, fixed, verdict)
         out = _write_fixed(path, fixed)
         if out and _swap_if_current(job, out, dict(verdict, applied=True)):
+            _remember_held(job_selection, moved, plain, exact_key)
             if verdict.get('mode', 'global') == 'global':
                 _record_delivery(info, playing, exact_key,
                                  verdict.get('scale', 1.0),
-                                 verdict.get('offset_ms', 0.0),
+                                 _screen_offset(verdict, moved),
                                  cut_signature=cut_signature,
-                                 selection=job_selection)
+                                 selection=job_selection, under_ms=moved)
             else:
-                _clear_delivery(selection=job_selection)
+                _record_piecewise(info, playing, exact_key,
+                                  cut_signature=cut_signature,
+                                  selection=job_selection, under_ms=moved)
             if _publish_selection_status('fixed', 'local',
                                          selection=job_selection):
                 _announce(dict(verdict, applied=True), fresh=True,
@@ -5753,9 +6253,17 @@ def _run_file_only_job(job, info, playing, path, job_selection):
         _log('trusted row unproven by the file; proven alternate selected')
         return
     if _job_matches_current(job):
-        _record_delivery(info, playing, exact_key, 1.0, 0.0,
+        screen, under = 0.0, 0.0
+        if verdict and verdict.get('status') == sync_align.STATUS_CONFIRMED:
+            out, kept = _confirmed_for_player(path, text, verdict)
+            if out != path and _swap_if_current(job, out, kept):
+                screen = kept.get('screen_offset_ms', 0.0)
+                under = kept.get('held_ms')
+                _remember_held(job_selection, under,
+                               kept.get('held_plain'), exact_key)
+        _record_delivery(info, playing, exact_key, 1.0, screen,
                          cut_signature=cut_signature,
-                         selection=job_selection)
+                         selection=job_selection, under_ms=under)
 
 
 def run_deep_job(job):
@@ -5788,6 +6296,14 @@ def run_deep_job(job):
         info = dict(job.get('info') or {})
         info['_subsync_stream_url'] = (job.get('stream_url') or '').strip()
         playing = job.get('playing') or ''
+        # (a delay that was there when this subtitle came on was not set for
+        # it; one that was set since then was)
+        delivered = current_delivery_record() or {}
+        job['_delay_ms'] = (
+            delivered['delay_ms']
+            if delivered.get('delay_ms') is not None
+            and delivered.get('selection_token') == job_selection.get('token')
+            else _held_delay_ms())
         # A release-exact subtitle needs no timing work.  Its tiny background
         # job exists solely to learn the content-derived cut id, so a later
         # manual delay is never shared with another cut carrying the same name.
@@ -5819,6 +6335,9 @@ def run_deep_job(job):
             return
         # Someone may have computed it while the job sat in the queue.
         cached = _load_verdicts().get(key)
+        if (cached and cached.get('status') == sync_align.STATUS_CONFIRMED
+                and abs(job['_delay_ms']) >= _HELD_DELAY_MIN_MS):
+            cached = None       # it may have to be written for that delay
         if (cached and cached.get('v') == _VERDICT_VERSION
                 and cached.get('status') in (
                     sync_align.STATUS_CONFIRMED, sync_align.STATUS_UNKNOWN)):
@@ -5857,25 +6376,38 @@ def run_deep_job(job):
             return
         swapped = False
         current = _job_matches_current(job)
-        if (verdict.get('status') == sync_align.STATUS_FIXABLE
+        if (verdict.get('status') in (sync_align.STATUS_FIXABLE,
+                                      sync_align.STATUS_CONFIRMED)
                 and verdict.get('applied') and out and out != path):
             swapped = _swap_if_current(job, out, verdict)
+            if swapped:
+                _remember_held(job_selection, verdict.get('held_ms'),
+                               verdict.get('held_plain'),
+                               verdict.get('cache_key') or key)
             if swapped:
                 # Refresh the delivery record with the APPLIED fix, so a later
                 # manual delay on top of it folds into the human report right.
                 if verdict.get('mode', 'global') == 'global':
                     _record_delivery(info, playing,
                                      verdict.get('cache_key') or key,
-                                     verdict.get('scale', 1.0),
-                                     verdict.get('offset_ms', 0.0),
+                                     (verdict.get('scale', 1.0)
+                                      if verdict.get('status')
+                                      == sync_align.STATUS_FIXABLE else 1.0),
+                                     verdict.get('screen_offset_ms',
+                                                 verdict.get('offset_ms', 0.0)),
                                      cut_signature=(
                                          verdict.get('cut_signature') or ''),
-                                     selection=job_selection)
+                                     selection=job_selection,
+                                     under_ms=verdict.get('held_ms'))
                 else:
                     # The foreground path recorded the untouched subtitle as a
                     # global zero while verification ran.  Once a piecewise
                     # copy is swapped in, that stale scalar must disappear.
-                    _clear_delivery(selection=job_selection)
+                    _record_piecewise(
+                        info, playing, verdict.get('cache_key') or key,
+                        cut_signature=verdict.get('cut_signature') or '',
+                        selection=job_selection,
+                        under_ms=verdict.get('held_ms'))
         if current and not swapped:
             if (verdict.get('status') in (
                     sync_align.STATUS_UNKNOWN, _STATUS_NO_ORACLE)
@@ -5907,7 +6439,10 @@ def run_deep_job(job):
                     final_state, final_source))
         # Announce ONLY an actual in-place swap the user can see. A verdict
         # that couldn't be verified changes nothing on screen -> stay silent.
-        if swapped:
+        if swapped and verdict.get('status') == sync_align.STATUS_CONFIRMED:
+            _publish_selection_status(
+                'confirmed', 'local', selection=job_selection)
+        elif swapped:
             if _publish_selection_status(
                     'fixed', 'local', selection=job_selection):
                 if _selection_matches(job_selection):
