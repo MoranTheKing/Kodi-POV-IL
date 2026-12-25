@@ -2131,8 +2131,15 @@ def _start_subsync_delay_watch(monitor):
                         active, session = None, None
                 except Exception:
                     pass
-                if monitor.waitForAbort(10.0):
-                    break
+                # Ten seconds between two samples -- but a delay that is taken
+                # back under a subtitle that was written for it is answered at
+                # once (subsync.release_held_delay).
+                for _ in range(5):
+                    if monitor.waitForAbort(2.0):
+                        return
+                    if (home.getProperty(_ss.HELD_DELIVERY_PROP)
+                            and not home.getProperty('studio.align33')):
+                        _ss.release_held_delay(_delay_now())
         except Exception:
             pass
         finally:

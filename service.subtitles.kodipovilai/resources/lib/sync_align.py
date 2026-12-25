@@ -240,8 +240,8 @@ def _preflight_srt(text, allow_instant=False):
     if allow_instant:
         # The subtitle being re-timed: a small leading run timed before 0 is
         # read as absent (_without_pre_zero_lead); apply_verdict() leaves it
-        # out of the rewrite the same way.
-        text = _without_pre_zero_lead(text)[0]
+        # out of the rewrite the same way, and mends the same two slips.
+        text = _without_pre_zero_lead(_mended(text))[0]
     cues = []
     previous_start = None
     blocks = [b for b in re.split(r'\r?\n\r?\n+', text.lstrip('\ufeff'))
@@ -305,6 +305,27 @@ _BLOCK_SEP_RE = re.compile(r'\r?\n(?:[ \t]*\r?\n)+')
 def _pre_zero_cap(dropped, total):
     return (dropped <= _PRE_ZERO_MAX_CUES
             and dropped <= _PRE_ZERO_MAX_SHARE * max(total, 1))
+
+
+# Two slips of the pen in a subtitle being re-timed that leave no doubt what
+# was meant: no empty line before the next cue's number, and a zero too many in
+# a time ("02:49:005,027").  The strict preflight refused the whole file for
+# either one (Avengers: Endgame, 25 Dec 2026: 1,763 good cues, and the credit
+# after them glued to the last), so a subtitle 4 s off stayed 4 s off.
+_GLUED_CUE_RE = re.compile(
+    r'(\S[ \t]*)(\r?\n)(?=[ \t]*\d{1,5}[ \t]*\r?\n'
+    r'[ \t]*\d{1,2}:\d{2,3}:\d{2,3}[,.]\d{1,3}[ \t]*-->)')
+_TIMING_LINE_RE = re.compile(r'^[ \t]*\d{1,2}:\d{2,3}:\d{2,3}[,.]\d{1,3}'
+                             r'[ \t]*-->.*$', re.M)
+_ZERO_TOO_MANY_RE = re.compile(r':0(\d{2})(?=[:,.]\d)')
+
+
+def _mended(text):
+    if not isinstance(text, str) or '-->' not in text:
+        return text
+    return _TIMING_LINE_RE.sub(
+        lambda line: _ZERO_TOO_MANY_RE.sub(r':\1', line.group(0)),
+        _GLUED_CUE_RE.sub(r'\1\2\2', text))
 
 
 def _without_pre_zero_lead(text):
@@ -3035,6 +3056,10 @@ def _gate(ref, cand, min_vote=None, min_overlap=None, scales=None,
     return verdict
 
 
+# A cue that ends at a step may be cut short there, but not below this.
+_TRIMMED_MIN_MS = 500
+
+
 def retime(cand_srt_text, scale, offset_ms, segments=None, strict=False,
            drop_lead=False):
     """Apply the INVERSE of the estimated map to the candidate so it lands on
@@ -3042,15 +3067,18 @@ def retime(cand_srt_text, scale, offset_ms, segments=None, strict=False,
     timestamp, renumbers blocks, preserves text/formatting untouched.
     ``drop_lead`` (strict only): cues the map starts before 0 are dropped while
     none has been kept yet -- what the release has before the playing file
-    begins; the caller caps how many (apply_verdict)."""
+    begins; the caller caps how many (apply_verdict).
+    Where a step of ``segments`` pulls a cue over the end of the one before it
+    (the file has a shorter pause there), the one before ends when it starts,
+    as long as it stays readable."""
     if not cand_srt_text:
         return cand_srt_text
     scale = float(scale) or 1.0
     segments = list(segments or [])
     boundaries = [float(s.get('cand_from_ms')) for s in segments[1:]
                   if s.get('cand_from_ms') is not None]
-    out_blocks = []
-    idx = 0
+    kept = []
+    si = 0
     text = cand_srt_text.lstrip('﻿')
     for block in re.split(r'\r?\n\r?\n+', text):
         _breathe()
@@ -3066,7 +3094,7 @@ def retime(cand_srt_text, scale, offset_ms, segments=None, strict=False,
             applied_offset = float(segments[si].get('offset_ms') or 0.0)
         ns = (start - applied_offset) / scale
         ne = (end - applied_offset) / scale
-        if strict and drop_lead and not idx and -_PRE_ZERO_MAX_MS <= ns < 0:
+        if strict and drop_lead and not kept and -_PRE_ZERO_MAX_MS <= ns < 0:
             continue   # before the playing file begins ("Previously on...")
         # (A cue that had no length keeps none; any other must keep one.)
         if strict and (ns < 0 or ne < ns or (ne == ns and end != start)):
@@ -3075,10 +3103,16 @@ def retime(cand_srt_text, scale, offset_ms, segments=None, strict=False,
             continue   # cue mapped before t=0 (credit before the new start)
         body = block[m.end():].strip('\r\n')
         body = body.strip('\n')
-        idx += 1
-        out_blocks.append('{0}\n{1} --> {2}\n{3}'.format(
-            idx, _ms_to_stamp(ns), _ms_to_stamp(ne), body.strip()))
-    return '\n\n'.join(out_blocks) + '\n'
+        if kept and kept[-1][3] != si:
+            last = kept[-1]
+            until = ns + max(0.0, last[4] - start)   # (its own overlap stays)
+            if last[1] > until >= last[0] + _TRIMMED_MIN_MS:
+                last[1] = until
+        kept.append([ns, ne, body.strip(), si, end])
+    return '\n\n'.join(
+        '{0}\n{1} --> {2}\n{3}'.format(
+            idx, _ms_to_stamp(ns), _ms_to_stamp(ne), body)
+        for idx, (ns, ne, body, _si, _end) in enumerate(kept, 1)) + '\n'
 
 
 def _timed_signature(text):
@@ -3323,7 +3357,7 @@ def apply_verdict(cand_srt_text, verdict):
                     and not envelope_proof and not native_lane
                     and not native_pgs and not native_text)):
             raise ValueError('piecewise proposal lacks holdout/family validation')
-    cand_srt_text, pre_dropped = _without_pre_zero_lead(cand_srt_text)
+    cand_srt_text, pre_dropped = _without_pre_zero_lead(_mended(cand_srt_text))
     _all_cues, preflight_error = _preflight_srt(cand_srt_text, True)
     if preflight_error:
         raise ValueError('source subtitle failed structural preflight: '

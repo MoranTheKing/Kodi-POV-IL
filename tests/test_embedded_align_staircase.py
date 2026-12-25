@@ -86,20 +86,31 @@ class Staircase(unittest.TestCase):
         aligned, release = self.run_it([('Show.S01E01.720p.WEB-DL-OTHER', text)])
         self.assertEqual(release, 'Show.S01E01.720p.WEB-DL-OTHER')
         self.assertEqual(sa.verify_cues(ref_of(EP), aligned).get('status'), sa.STATUS_CONFIRMED)
-        self.assertLess(EP.error_ms(aligned), 350)
+        self.assertLess(EP.share_off(aligned), 0.01)
         self.assertEqual(aligned.count('-->'), text.count('-->'))
         self.assertTrue(any('made for another cut' in m for m in self.logged), self.logged)
         self.assertEqual(self.probed, [])               # the cached file profile was enough
 
+    def test_a_disc_rip_and_a_file_with_one_language_too(self):
+        # (0.3.129.  The embedded track is what the text is laid on, whatever the file is called.)
+        rejected = [('Show.S01E01.720p.WEB-DL-OTHER', EP.candidate(OTHER_CUT))]
+        for more in ({'playing': 'Show.S01E01.1080p.BluRay.x264-GRP'},
+                     {'bundle': EP.bundle(languages=(), sdh=False)}):
+            aligned, _release = self.run_it(rejected, **more)
+            self.assertLess(EP.share_off(aligned), 0.01)
+
     def test_the_file_must_pass_subsyncs_own_gates(self):
-        text = EP.candidate(OTHER_CUT)
-        rejected = [('Show.S01E01.720p.WEB-DL-OTHER', text)]
-        # not named as a streaming rip
-        self.assertEqual(self.run_it(rejected, playing='Show.S01E01.1080p.BluRay.x264-GRP'), (None, None))
-        # one subtitle language in the file: nothing to prove the map with
-        self.assertEqual(self.run_it(rejected, bundle=EP.bundle(languages=(), sdh=False)), (None, None))
+        rejected = [('Show.S01E01.720p.WEB-DL-OTHER', EP.candidate(OTHER_CUT))]
         # no track timelines at all
         self.assertEqual(self.run_it(rejected, bundle={'track_cues': []}), (None, None))
+        # the older proofs, which decide where the staircase has no answer
+        with patch.object(sub, 'sync_stairs', None):
+            aligned, _release = self.run_it(rejected)
+            self.assertLess(EP.error_ms(aligned), 350)
+            # not named as a streaming rip
+            self.assertEqual(self.run_it(rejected, playing='Show.S01E01.1080p.BluRay.x264-GRP'), (None, None))
+            # one subtitle language in the file: nothing to prove the map with
+            self.assertEqual(self.run_it(rejected, bundle=EP.bundle(languages=(), sdh=False)), (None, None))
 
     def test_another_titles_subtitle_gets_no_map(self):
         other = lanes.Episode(seed=4242).candidate(OTHER_CUT)
