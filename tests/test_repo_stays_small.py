@@ -145,6 +145,12 @@ ONYX_STAGE_FILES = {
     'skin.povil.onyx/resources/guests/service.subtitles.kodipovilai/script.moransubs.chooser.xml',
 }
 ONYX_STAGE_FILES_MAX_MB = 1.25
+# Onyx 4.0.2 (25 Dec 2026): "subtitle settings" in every player, a button a viewer asked for on live channels: its picture,
+# plain and chosen, in the family of the others (tools/skin_onyx/gen_icons.py draws it).
+ONYX_BUTTON_FILES = {
+    'skin.povil.onyx/media/povil/osd/subset_fo.png',
+    'skin.povil.onyx/media/povil/osd/subset_nf.png',
+}
 ONYX_MAX_FILES = 425
 ONYX_MAX_MB = 16.5              # 13 before 3.0, 14.5 before the stage: Home.xml, the lists and the film page are drawn on it (15.8)
 MAX_TOTAL_MB = 450
@@ -206,13 +212,14 @@ class RepositoryStaysSmallTests(unittest.TestCase):
         total = sum(sizes.values()) / 1048576.0
         living = {f for f in self.files if f.startswith((ONYX_CLASSIC, ONYX_LIVING, ONYX_THREE, ONYX_STAGE, ONYX_PLACES))} | ONYX_LIVING_FILES | ONYX_STAGE_FILES
         onyx = [f for f in self.files if f.startswith('skin.povil.onyx/') and f not in living]
-        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES - ONYX_HOME_FILES - ONYX_CINEMA_FILES), ONYX_MAX_FILES, 'Onyx source files')
+        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES - ONYX_HOME_FILES - ONYX_CINEMA_FILES - ONYX_BUTTON_FILES), ONYX_MAX_FILES, 'Onyx source files')
         self.assertLessEqual(sum((ROOT / f).stat().st_size for f in ONYX_CINEMA_FILES), 332 * 1024)      # (232 before its window stood on the stage)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_HOME_FILES), 168 * 1024)
         # (3.0: the ranking's first places stand on pillars, each drawn in the window itself)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_WEEKLY_FILES), 124 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_CALENDAR_FILES), 80 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_ARRIVAL_FILES), 48 * 1024)
+        self.assertLessEqual(sum((ROOT / f).stat().st_size for f in ONYX_BUTTON_FILES), 12 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in onyx), ONYX_MAX_MB * 1048576)
         for folder, (count, megabytes) in ((ONYX_CLASSIC, ONYX_CLASSIC_MAX), (ONYX_LIVING, ONYX_LIVING_MAX), (ONYX_THREE, ONYX_THREE_MAX),
                                            (ONYX_STAGE, ONYX_STAGE_MAX), (ONYX_PLACES, ONYX_PLACES_MAX)):
