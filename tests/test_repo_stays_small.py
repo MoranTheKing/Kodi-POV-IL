@@ -37,7 +37,8 @@ PACKAGES = (
 )
 # Measured on 17 Nov 2026: 3,365 files, 420.6 MB (302 MB of it the packs above). Room for ordinary growth only.
 # Unified Onyx replaces 325 legacy files with 425 and removes the optional tree.
-MAX_FILES = 3800
+# (25 Dec 2026: 3,803 -- the stage of Onyx 4.0 brought nine files of tests and one of the Wizard)
+MAX_FILES = 3850
 # The on-demand chart adds exactly one layout, one dialog and its offline data
 # reader. Keep the original ceiling for every other file and the same total MB.
 ONYX_WEEKLY_FILES = {
@@ -135,8 +136,15 @@ ONYX_STAGE_FILES = {
     'skin.povil.onyx/scripts/letters.json',
     'skin.povil.onyx/scripts/open62.py',
     'skin.povil.onyx/scripts/wall62.py',
+    'skin.povil.onyx/scripts/ask62.py',
+    'skin.povil.onyx/scripts/dive62.py',
+    'skin.povil.onyx/scripts/tv62.py',
+    'skin.povil.onyx/scripts/wait62.py',
+    'skin.povil.onyx/xml/Custom_LivingSafe.xml',
+    'skin.povil.onyx/resources/login/ProfileLogin.xml',
+    'skin.povil.onyx/resources/guests/service.subtitles.kodipovilai/script.moransubs.chooser.xml',
 }
-ONYX_STAGE_FILES_MAX_MB = 1.1
+ONYX_STAGE_FILES_MAX_MB = 1.25
 ONYX_MAX_FILES = 425
 ONYX_MAX_MB = 16.5              # 13 before 3.0, 14.5 before the stage: Home.xml, the lists and the film page are drawn on it (15.8)
 MAX_TOTAL_MB = 450

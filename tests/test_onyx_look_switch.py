@@ -43,7 +43,7 @@ class Switch(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('look62_under_test', SUT)
         self.sut = importlib.util.module_from_spec(spec)
         fake['ask62'] = types.ModuleType('ask62')
-        with mock.patch.dict(sys.modules, fake):
+        with mock.patch.dict(sys.modules, fake), mock.patch.object(sys, 'dont_write_bytecode', True):   # nothing of a test stays in the skin's folder
             spec.loader.exec_module(self.sut)
         real = types.SimpleNamespace(replace=os.replace, fsync=lambda fd: None, remove=os.remove)   # (waiting for a real disk thousands of times proves nothing)
 
