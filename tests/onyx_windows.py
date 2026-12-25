@@ -3,6 +3,8 @@ import re
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from onyx_looks import opened
+
 SKIN = Path(__file__).resolve().parents[1] / 'skin.povil.onyx'
 
 
@@ -33,10 +35,10 @@ def window(path):
 
 
 def classic(name):
-    """A window of the look before Onyx 3.0. It still ships, one press away: looks/classic holds the files that
-    differ (scripts/look60.py puts them in place), so what a test says of its drawing is asked there. What the new
+    """A window of the look before Onyx 3.0. It still ships, one press away: looks/classic.zip holds the files
+    that differ (scripts/look60.py puts them in place), so what a test says of its drawing is asked there. What the new
     look draws is in test_onyx_living.py."""
-    path = SKIN / 'looks/classic/xml' / name
+    path = opened('classic') / 'xml' / name
     if not path.is_file():
         raise AssertionError('%s is the same in both looks' % name)
     return path

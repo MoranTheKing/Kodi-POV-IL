@@ -9,6 +9,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from xml.etree import ElementTree as ET
 
+from onyx_looks import opened
+
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = ROOT / 'plugin.program.kodipovilwizard/resources/libs'
 
@@ -77,7 +79,7 @@ class ChildProfilesTests(unittest.TestCase):
         cases = {'its own': (home, good), 'no file': (home, None), 'broken': (home, good[:400]),
                  'another control': (home, good.replace('id="9880"', 'id="1"')),
                  'no first button': (home, good.replace('id="9500"', 'id="1"')),
-                 'the look before': ((skin/'looks/classic/xml/Home.xml').read_text('utf-8'), good)}
+                 'the look before': ((opened('classic')/'xml/Home.xml').read_text('utf-8'), good)}
         with tempfile.TemporaryDirectory() as raw:
             for name, (window, room) in cases.items():
                 with self.subTest(name):

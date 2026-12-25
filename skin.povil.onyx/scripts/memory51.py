@@ -291,7 +291,7 @@ class Collection:
         for i, route in enumerate(self.routes):
             if route[3].split() == path:
                 return i
-        summary = 'עונות הסדרה לפי תאריך הבכורה.' if entries[0]['kind']=='tvshow' else 'אוסף סרטים מהקטלוג לפי תאריך יציאה.'
+        summary = 'עונות הסדרה לפי תאריך הבכורה.' if entries[0]['kind']=='tvshow' else 'סדרת סרטים, לפי תאריך היציאה.'
         self.routes.append([name, summary, '91D4FC', ' '.join(path), '', ''])
         return len(self.routes)-1
 

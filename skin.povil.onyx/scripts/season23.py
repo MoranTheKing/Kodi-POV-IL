@@ -70,7 +70,7 @@ def perform(u,play=False):
   for n in range(1,41):
    plot=seasons.get(n,{}).get('overview','')
    v=u.clean(plot)if isinstance(plot,str)else ''
-   if len(v)>145:v=v[:144].rsplit(' ',1)[0].rstrip('. ,')+'…'
+   if len(v)>235:v=v[:234].rsplit(' ',1)[0].rstrip('. ,')+'…'
    window.setProperty('onyx.plot'+str(n),v)
   window.setProperty('onyx.resume',caption(target))
   if sid(u)==ident:window.setProperty('onyx.series',ident)

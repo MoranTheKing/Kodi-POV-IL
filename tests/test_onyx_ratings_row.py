@@ -25,14 +25,27 @@ class RowTests(unittest.TestCase):
         for name, (key, prefix) in WINDOWS.items():
             found = rows(name)
             self.assertTrue(found, name)
-            for row in found:
-                units = [g.get('description') for g in row.findall('control')]
+            both = [[g.get('description') for g in row.findall('control')] for row in found]
+            # beside somebody who steps out of the picture: two lines, always both, the first one over the second
+            first, second = SITES[:4][::-1], ['average'] + SITES[4:][::-1]
+            if name == 'View_POVIL.xml':        # its average has a large place of its own on the wall
+                self.assertIn('$INFO[Window(home).Property(povil.rt.avg)]', [l.text for l in window(XML / name).iter('label')])
+                second = second[1:]
+            self.assertEqual(both.count(first), both.count(second), name)
+            for a, b in zip(found, found[1:]):
+                if [g.get('description') for g in a.findall('control')] == first:
+                    self.assertEqual([g.get('description') for g in b.findall('control')], second, name)
+                    self.assertEqual((a.findtext('left'), a.findtext('width')), (b.findtext('left'), b.findtext('width')), name)
+                    over = [p for p in window(XML / name).iter('control') if p.get('type') == 'grouplist' and p.findtext('orientation') == 'vertical']
+                    if a.findtext('top') != b.findtext('top') or not over:      # (in the home a list from top to bottom sets them)
+                        self.assertGreaterEqual(int(b.findtext('top')) - int(a.findtext('top')), int(a.findtext('height')) - 8, name)
+            for row, units in zip(found, both):
                 # written last to first: the row is laid out from the right, where reading starts
                 # ... and their average first of all, so it stands last: after the sites it is the average of
-                self.assertEqual(units, ['average'] + SITES[::-1], name)
+                self.assertIn(units, (['average'] + SITES[::-1], first, second), name)
                 self.assertEqual(row.findtext('visible'), '!String.IsEmpty(Control.GetLabel(%d))' % key)
                 # (the new home stands in the middle of the screen, so its row does too)
-                self.assertEqual(row.findtext('align'), 'center' if name == 'Home.xml' else 'right')
+                self.assertEqual(row.findtext('align'), 'center' if name == 'Home.xml' or name == 'View_POVIL.xml' and units in (first, second) else 'right')
 
     def test_a_site_shows_only_beside_the_title_it_was_answered_for(self):
         for name, (key, prefix) in WINDOWS.items():
@@ -127,7 +140,7 @@ class LayoutTests(unittest.TestCase):
             row = next(c for c in root.iter('control') if c.get('type') == 'grouplist' and c.get('description') == 'ratings')
             # (not the plot card: it is at the top of a trailer that has the screen to itself, the row gone -- Onyx 1.0.34)
             plots = [c for c in root.iter('control') if c.get('type') == 'textbox' and c.findtext('label') == plot_label
-                     and c.get('description') != 'plot card text']
+                     and c.get('description') != 'plot card text' and c.get('id') != '9811']      # (that one stands beside the screen, for the Wizard)
             self.assertTrue(plots, name)
             for plot in plots:
                 self.assertGreaterEqual(self.top(plot), self.top(row) + int(row.findtext('height')), name)
@@ -157,7 +170,10 @@ class WhoseNumberTests(unittest.TestCase):
 
     def test_metacritic_stands_beside_its_mark_and_letterboxd_says_out_of_five(self):
         for name in WINDOWS:
-            for row in rows(name):
+            every = rows(name)
+            for row in every:
+                if not [c for c in row if c.get('description') == 'meta']:      # the first of two lines: the one after it holds these
+                    row = every[every.index(row) + 1]
                 meta = next(c for c in row if c.get('description') == 'meta')
                 images = [c.findtext('texture') for c in meta if c.get('type') == 'image']
                 self.assertEqual(images[0], 'povil/ratings/meta.png', name)
@@ -169,7 +185,7 @@ class WhoseNumberTests(unittest.TestCase):
                 label = next(c for c in letterboxd if c.get('type') == 'label').findtext('label')
                 self.assertTrue(label.endswith('[COLOR povil_faint]/5[/COLOR]'), label)
                 for site in ('imdb', 'trakt', 'tomato'):
-                    unit = next(c for c in row if c.get('description') == site)
+                    unit = next(c for r in every for c in r if c.get('description') == site)
                     self.assertNotIn('/5', next(c for c in unit if c.get('type') == 'label').findtext('label'))
         self.assertTrue((ROOT / 'skin.povil.onyx/media/povil/ratings/meta.png').is_file())
 

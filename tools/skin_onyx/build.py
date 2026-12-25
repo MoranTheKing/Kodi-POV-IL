@@ -1,4 +1,4 @@
-"""Validate the authored Onyx 3.x skin and optionally export a clean copy.
+"""Validate the authored Onyx 4.x skin and optionally export a clean copy.
 
 Run python tools/skin_onyx/build.py [empty-destination]. The legacy 1.x
 generators in this directory overwrite edited XML and are for 1.x only.
@@ -13,7 +13,7 @@ SKIN = Path(__file__).resolve().parents[2] / 'skin.povil.onyx'
 
 def validate():
     root = ET.parse(SKIN / 'addon.xml').getroot()
-    if root.get('id') != SKIN.name or not root.get('version', '').startswith('3.'):
+    if root.get('id') != SKIN.name or not root.get('version', '').startswith('4.'):
         raise ValueError('Unexpected Onyx package')
     for name in ('xml/Home.xml', 'xml/Includes_POVIL_Home.xml', 'scripts/onyx21.py',
                  'xml/View_POVIL.xml', 'xml/VideoOSD.xml', 'xml/Font.xml'):

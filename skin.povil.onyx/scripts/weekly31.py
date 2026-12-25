@@ -99,14 +99,14 @@ class Weekly(xbmcgui.WindowXMLDialog):
         earlier = self.radar['at']
         if self.page == 3:
             text = 'המקומות הבאים בדירוג השבועי של הבילד'
-            empty = 'אין עדיין כותרים מעל סף הצפיות' if not self.radar['edge'] else 'לטעינה חוזרת בחרו שוב ״על הסף״'
+            empty = 'עוד אין מספיק צפיות' if not self.radar['edge'] else 'לטעינה חוזרת בחרו שוב ״על הסף״'
         elif self.page == 2:
             text = 'היו בעשירייה השבוע, יצאו ממנה וחזרו היום'
             empty = 'עדיין אין חזרות לעשירייה השבוע'
         else:
             text = ('השינוי מאז ' + time.strftime('%H:%M  ·  %d.%m', time.localtime(earlier))
                     if earlier else 'ההשוואה תתחיל אחרי הדירוג הבא של הבילד')
-            empty = 'אין עקיפות בין הכותרים בעשירייה' if earlier else text
+            empty = 'השבוע אף אחד לא עקף בעשירייה' if earlier else text
         self.put('hint', text)
         self.put('empty', '' if self.items else empty)
 
@@ -198,7 +198,7 @@ class Weekly(xbmcgui.WindowXMLDialog):
         self.put('hint', hint)
         empty = 'אין כרגע עליות בדירוג'
         if self.unseen:
-            empty = 'אין כאן עוד כותרים שטרם ראית'
+            empty = 'כבר ראיתם הכול כאן'
         elif self.page == 1 and not self.current['pair'].get('before'):
             if not shared:
                 empty = 'העליות יופיעו אחרי שינוי בדירוג'

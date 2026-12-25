@@ -33,7 +33,7 @@ def write_pins(u,keys):
   except OSError:return False
  return u.allowed() and pins(u)==keys
 def clear(u):
- if not pins(u):u.note('אין כותרים מוצמדים בפרופיל הזה');return
+ if not pins(u):u.note('עוד לא הצמדתם כלום');return
  if xbmcgui.Dialog().yesno('הסרת הצמדות','להסיר את כל ההצמדות בפרופיל הזה? היסטוריית הצפייה תישמר.'):
   if u.allowed():u.note('ההצמדות הוסרו' if write_pins(u,[])else 'לא ניתן להסיר את ההצמדות')
 def hidden(u):
@@ -167,7 +167,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
   if not self.items or not self.valid() or not self.u.allowed():return
   cur=self.items[self.pos];key=cur['pin'];old=self.pos
   keys=[k for k in self.hidden if k!=key] if key in self.hidden else [key]+self.hidden
-  if len(keys)>100:self.u.note('אפשר להסתיר עד 100 כותרים');return
+  if len(keys)>100:self.u.note('אפשר להסתיר עד 100');return
   if not conceal(self.u,keys):self.u.note('השינוי לא נשמר');return
   self.hidden=keys
   self.btn=0;self.refresh()
@@ -192,7 +192,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
   setv('calendar',status.get('calendar','')if not self.privacy else '')
   setv('hide',('החזרה לרשימה' if d['pin'] in self.hidden else 'הסתרה מכאן') if d else '')
   setv('counter','%02d   /   %02d'%(self.pos+1,total)if d else '')
-  name=title(d)if d else 'אין כותרים בסינון הזה' if self.pool else 'כאן יופיעו כותרים שהתחלתם'
+  name=title(d)if d else 'אין כלום בסינון הזה' if self.pool else 'כאן יופיע מה שהתחלתם לראות'
   compact=d and d['poster'] and not d.get('bg') and d['poster']!='povil/ambient.jpg'
   long=width33(name)>(995 if compact else 1480)
   setv('title',name);setv('wide','1' if long else '')
@@ -212,13 +212,13 @@ class Shelf(xbmcgui.WindowXMLDialog):
   setv('badge',('הפרק הבא' if d['fresh']else 'באמצע צפייה')if d else 'המשך צפייה')
   setv('has','1'if d else '')
   setv('status',('נותרו '+minutes(d['remain']) if d['remain']>60 else 'נותרה דקה אחת' if d['remain'] else 'משך לא ידוע')if d else '')
-  setv('finish','סיום משוער   '+finish(d['remain'])if d and d['remain']else '')
+  setv('finish','מסיימים ב־'+finish(d['remain'])if d and d['remain']else '')
   setv('elapsed',('נצפו '+str(d['pct'])+'%') if d and d['pct']else 'טרם התחלתם'if d and d['fresh']else '')
   setv('elapsedclock',stamp(d['spent']) if d and d['spent'] else '')
   setv('duration',stamp(d['duration']) if d and d['duration'] else '')
   tip='למעלה ולמטה לבחירה   ·   לחיצה ארוכה להסתרה'
   if self.mode==len(self.kinds)-1:tip='לחיצה ארוכה להחזרה לרשימה'
-  setv('tip',tip if d else 'לשחזור כותר בחרו בסינון ואז במוסתרים' if self.pool else 'אפשר גם לפתוח את לוח הסדרות')
+  setv('tip',tip if d else 'כדי להחזיר: סינון, ואז מוסתרים' if self.pool else 'אפשר גם לפתוח את לוח הסדרות')
   setv('summary',self.kinds[self.mode][1]+('    ·    עד %d דקות'%self.limit if self.limit else ''))
   for j in range(4):
    n=self.base+j
@@ -252,7 +252,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
   if self.btn==1 and cur:
    keys=list(self.keys);key=cur['pin']
    if key in keys:keys.remove(key)
-   elif len(keys)>=20:u.note('אפשר להצמיד עד 20 כותרים. הסירו הצמדה כדי לפנות מקום.');return
+   elif len(keys)>=20:u.note('אפשר להצמיד עד 20. הסירו הצמדה אחת כדי לפנות מקום.');return
    else:keys.insert(0,key)
    if not write_pins(u,keys):u.note('לא ניתן לשנות את ההצמדה');return
    self.keys=keys;self.btn=0;self.refresh(media(cur))

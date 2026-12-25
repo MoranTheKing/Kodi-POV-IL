@@ -683,6 +683,10 @@ class DrawnLinesTests(unittest.TestCase):
             visible = H.TRAILER_ALONE + ' + !String.IsEmpty(Window(home).Property(povil.tsub.line))'
             if name == 'Home.xml':
                 visible = '!Skin.HasSetting(POVILChild) + [' + visible + ']'
+            else:           # a list that is empty, or just opening, has none
+                shown = ' + Skin.TimerIsRunning(povil_trailer_shown)'
+                self.assertEqual(visible.count(shown), 1)
+                visible = visible.replace(shown, ' + Integer.IsGreater(Container.NumItems,0) + !$EXP[ListTurns]' + shown)
             self.assertIn('<visible>%s</visible>' % visible, label, name)
             self.assertIn('<font>povil_trailer_sub</font>', label)
             shade = text.split('<control type="image" description="trailer subtitles backdrop">')[1].split('</control>')[0]

@@ -1,3 +1,5 @@
 # HTTP contract tests exercise the original POV client against localhost.
 requests==2.32.5
 urllib3==2.5.0
+# the skin cuts and draws small pictures itself (test_onyx_cut.py)
+pillow==12.3.0

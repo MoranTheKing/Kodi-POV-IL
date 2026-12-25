@@ -90,7 +90,8 @@ def launcher_run(wizard=False, skin='skin.povil.onyx', running=''):
     modules = {'xbmc': xbmc, 'xbmcgui': types.SimpleNamespace(Window=Window),
                'xbmcvfs': types.SimpleNamespace(translatePath=lambda p: p, mkdirs=lambda p: did['mkdirs'].append(p)),
                'resources': types.SimpleNamespace(libs=libs), 'resources.libs': libs,
-               'resources.libs.trailers': trailers, 'resources.libs.youtube_port': libs.youtube_port}
+               'resources.libs.trailers': trailers, 'resources.libs.youtube_port': libs.youtube_port,
+               'ask62': types.ModuleType('ask62')}          # (beside it in the skin's own folder)
 
     class Thread:
         def __init__(self, target=None, name=None):
@@ -155,7 +156,7 @@ class TheHome(unittest.TestCase):
         libs = types.SimpleNamespace(trailer_timing=timing_mod)
         with mock.patch.dict(sys.modules, {'xbmcvfs': types.SimpleNamespace(translatePath=lambda p: p),
                                            'resources': types.SimpleNamespace(libs=libs), 'resources.libs': libs,
-                                           'resources.libs.trailer_timing': timing_mod}), \
+                                           'resources.libs.trailer_timing': timing_mod, 'ask62': types.ModuleType('ask62')}), \
                 mock.patch.object(sys, 'argv', ['x', 'trailer_timing']), mock.patch.object(sys, 'path', list(sys.path)):
             exec(compile(launcher, 'povil_menu_editor.py', 'exec'), {'__name__': '__main__'})
         self.assertEqual(calls, ['timing'])

@@ -116,7 +116,7 @@ def shortlist(items,limit=0,personal=False):
   return affinity+fit+quality+.65*bool(d.get('known'))+1.1*he(d['title'])+.6*he(d.get('plot',''))+.4*bool(d.get('poster'))
  remaining=sorted(items,key=value,reverse=True)
  lead=remaining.pop(0)
- picks=[(lead,'הבחירה לערב')]
+ picks=[(lead,'ההמלצה להערב')]
  if remaining:
   # A short alternative and a different genre, when the data supports either.
   runtime=seconds(lead.get('duration'))
@@ -194,6 +194,7 @@ class Feed:
   candidates=select(u,ranked,self.memo,minimum,combined,valid)
   return shortlist(candidates,limit,personal),more,failed
 class Tonight(Discover):
+ fly=None
  def setup_night(self,u,kind):
   self.setup(u,None)
   self.kind=kind;self.nav='row';self.slot=0;self.limit=self.grade=0;self.hebrew=False
@@ -214,6 +215,7 @@ class Tonight(Discover):
    self.attached=True
    if self.worker is None:self.start_request()
    else:self.paint()
+  if self.fly:self.fly.begin()
  def query(self):
   minimum,combined=FILTERS[self.grade]
   return (self.kind,self.mode,LENGTHS[self.limit],minimum,self.hebrew,self.personal,self.page,combined)
@@ -238,7 +240,9 @@ class Tonight(Discover):
     if due>time.monotonic():self.cond.wait(max(0,due-time.monotonic()));continue
     self.request=None
    def valid():return ticket==self.ticket and self.valid()and not self.u.mon.abortRequested()and self.u.allowed()
-   try:items,more,failed=self.feed.page(q,valid)
+   try:
+    items,more,failed=self.feed.page(q,valid)
+    items=__import__('deep62').better(items)
    except InterruptedError:continue
    except Exception:items,more,failed=[],False,True
    if not valid():continue
@@ -318,47 +322,48 @@ class Tonight(Discover):
   put('loading','1'if self.pending else '')
   put('count','%02d   /   %02d'%(self.idx+1,len(self.items))if cur else '')
   put('page',str(self.page));put('next','1'if self.more else '');put('prev','1'if self.page>1 else '')
-  put('special','בודקים עברית…' if self.checking else 'עותק מקומי' if self.failed and cur else 'עמוד  '+str(self.page))
+  put('special','בודקים עברית…' if self.checking else 'רשימה שמורה' if self.failed and cur else 'עמוד  '+str(self.page))
   bg=cur.get('bg','')
   if self.u.p('studio.eco'):bg=bg.replace('/w1280/','/w780/').replace('/original/','/w780/')
   title=cur.get('title')or ('בוחרים מה לראות…'if self.pending else 'אין כרגע התאמה')
-  reason=cur.get('reason') or ('הבחירה לערב' if self.idx==0 else 'אפשרות נוספת')
-  if not cur:reason='מחפשים בקטלוג'if self.pending else 'אפשר לשנות את הסינון'
+  reason=cur.get('reason') or ('ההמלצה להערב' if self.idx==0 else 'עוד אפשרות')
+  if not cur:reason='רגע, מחפשים'if self.pending else 'אפשר לשנות את הסינון'
   if not cur and self.checking:title='בודקים כתוביות בעברית…';reason='אפשר להמשיך לגלוש'
-  if self.failed and not cur:title='הקטלוג לא זמין כרגע';reason='חיבור לקטלוג'
+  if self.failed and not cur:title='אין חיבור לרשימה כרגע';reason='בעיה בחיבור'
   if cur and not cur['reason'] and self.idx==0:
-   if self.mode:reason='מתחשק '+MOODS[self.mode][0]+'?' if self.mode in (1,3,4) else MOODS[self.mode][0]+'   ·   הבחירה לערב'
-   elif score(cur.get('rt',{}).get('avg'))>=7:reason='בחירה לערב   ·   דירוג גבוה'
+   if self.mode:reason='מתחשק '+MOODS[self.mode][0]+'?' if self.mode in (1,3,4) else MOODS[self.mode][0]+'   ·   ההמלצה להערב'
+   elif score(cur.get('rt',{}).get('avg'))>=7:reason='ההמלצה להערב   ·   דירוג גבוה'
   if cur and cur.get('match'):
-   reason=cur['match']
+   reason='   ·   '.join(x for x in cur['match'].split('   ·   ') if not x.startswith('ממוצע ')) or ('דירוג גבוה' if score(cur.get('rt',{}).get('avg'))>=8 else 'עוד אפשרות')
   width=width33(title)
   put('name',title);put('long','2' if width>2110 else '1' if width>1600 else '')
   put('headline',fit33(title,3220,2) if width>2110 else title)
   put('why',fit33(reason,3260));put('bg',bg)
+  if self.fly and self.items:self.fly.found(self.items[0].get('bg'))
   fields=[];sub='';eta=''
   if cur:
-   fields=[cur['year']]+cur['gs'][:2]
+   fields=[cur['year'],' / '.join('אקשן' if x=='פעולה' else x for x in cur['gs'][:2])]
 
    duration=seconds(cur.get('duration'))
    if duration:
     fields.append('%d דקות'%math.ceil(duration/60))
-    eta='סיום משוער   '+finish(duration)
-   elif self.limit:fields.append(minutes_label(LENGTHS[self.limit],series)+' לפי הקטלוג')
+    eta='מתחילים עכשיו, מסיימים ב־'+finish(duration)
+   elif self.limit:fields.append(minutes_label(LENGTHS[self.limit],series))
    sub=cur.get('known','')
   # No imports on the GUI thread, and no rating writes for empty loading frames.
   rt=cur.get('rt',{})
   sites=('tmdb','imdb','trakt','meta','tomato','popcorn','letterboxd')
-  put('scores46','1' if any(rt.get(q) for q in sites) else '')
+  put('scores46','1' if any(rt.get(q) for q in sites) else '');put('avgof','מ־%d מקורות'%sum(bool(rt.get(q)) for q in sites))
   if sum(bool(rt.get(q)) for q in sites)<2:rt={k:v for k,v in rt.items() if k!='avg'}
   for name in self.previous.keys()-rt.keys():put('rt.'+name,'')
   for name,value in rt.items():put('rt.'+name,value)
   self.previous=rt
-  put('meta','    ·    '.join(x for x in fields if x));put('eta',eta);put('sub',sub)
+  put('meta',__import__('deep62').short('  ·  '.join(x for x in fields if x)));put('eta',eta);put('sub',sub)
   plot=summary(cur.get('plot',''))
   if not cur and not self.pending:
-   plot='הבדיקה מתבצעת ברקע.' if self.checking else self.scan_note or ('אין מידע עדכני על כתוביות בעברית לפרק הראשון.' if self.hebrew=='first' and series else 'עדיין אין התאמות. אפשר לבדוק כותרים נוספים בתפריט כתוביות.' if self.hebrew else 'נסו לשנות את משך הצפייה או את הדירוג.')
+   plot='הבדיקה מתבצעת ברקע.' if self.checking else self.scan_note or ('אין מידע עדכני על כתוביות בעברית לפרק הראשון.' if self.hebrew=='first' and series else 'עדיין לא מצאנו. אפשר לבדוק עוד בתפריט כתוביות.' if self.hebrew else 'נסו לשנות את משך הצפייה או את הדירוג.')
    if self.grade and not self.hebrew:
-    plot='אין בעמוד הזה כותרים שעומדים בדירוג שבחרתם.'
+    plot='אין בעמוד הזה שום דבר בדירוג שבחרתם.'
     if self.more:plot+=' לחצו למטה לעמוד הבא.'
    if self.failed:plot='בדקו את חיבור האינטרנט או נסו שוב בעוד רגע.'
   put('plot',plot)
@@ -378,7 +383,7 @@ class Tonight(Discover):
      pick=d.get('selection') or '   ·   '.join(filter(None,[d.get('year','')]+d.get('gs',[])[:1]))
      if n==self.compare_focus:pick='הבחירה שלך'
      put('pick'+suffix,fit33(pick,1170))
-    put('stop'+suffix,(('%d דק׳   ·   סיום משוער  '%math.ceil(mins/60))+finish(mins))if mins else 'משך לא ידוע')
+    put('stop'+suffix,(('%d דק׳   ·   מסיימים ב־'%math.ceil(mins/60))+finish(mins))if mins else 'לא ידוע כמה זמן')
     put('language'+suffix,('עברית לפרק הראשון' if series and d['known'].startswith('פרק ראשון') else 'יש פרקים בעברית' if series else 'נמצאה עברית') if d.get('known') else 'אפשר לבדוק עברית')
     put('translated'+suffix,'1' if d.get('known') else '')
    name=d.get('title','')
@@ -416,10 +421,10 @@ class Tonight(Discover):
    ops.append(('favorites','מועדפי POV'))
    if d.get('plot'):ops.append(('info','תקציר'))
    if local_ids(d):ops.append(('like','הסרה מהטעם שלי' if token(d)in self.liked else 'עוד כאלה בשבילי'))
-   if len(self.items)>=3:ops.append(('compare','השוואת הכותר הזה לשני כותרים נוספים'))
+   if len(self.items)>=3:ops.append(('compare','להשוות אותו לעוד שניים'))
    ops.append(('mix','ערבוב ההצעות'))
   if self.failed:ops.append(('retry','ניסיון נוסף'))
-  ops.extend([('reset','איפוס מסננים'),('classic','הגרלת שלושה כותרים כמו בגרסה הקודמת')])
+  ops.extend([('reset','איפוס מסננים'),('classic','להגריל שלושה')])
   if self.liked:ops.append(('clear','מחיקת סימוני הטעם שלי'))
   n=xbmcgui.Dialog().select(('אפשרויות לערב   ·   '+fit33(d['title'],1880)) if self.items else 'אפשרויות לערב',[line for k,line in ops])
   if not 0<=n<len(ops)or not self.valid()or not self.u.allowed():return
@@ -485,7 +490,7 @@ class Tonight(Discover):
     self.liked={}
    self.personal=v==1;self.u.call('Skin.SetBool(StudioTaste)'if self.personal else'Skin.Reset(StudioTaste)')
   else:
-   options=([t for t,_ in MOODS],['ללא מגבלה']+[minutes_label(x,self.kind=='tvshow')for x in LENGTHS[1:]],[grade_label(x)for x in FILTERS],['כל הכותרים','סדרות עם פרקים בעברית' if self.kind=='tvshow' else 'סרטים עם עברית','בדיקת עברית לכותרים נוספים']+(['חובה עברית בפרק הראשון'] if self.kind=='tvshow' else []))
+   options=([t for t,_ in MOODS],['ללא מגבלה']+[minutes_label(x,self.kind=='tvshow')for x in LENGTHS[1:]],[grade_label(x)for x in FILTERS],['לא משנה','סדרות עם פרקים בעברית' if self.kind=='tvshow' else 'סרטים עם עברית','לבדוק אם יש עברית לעוד סרטים וסדרות']+(['חובה עברית בפרק הראשון'] if self.kind=='tvshow' else []))
    labels=['מה מתחשק לראות?','כמה זמן יש לצפייה?','דירוג מינימלי  ·  ממוצע או TMDB','זמינות עברית']
    v=xbmcgui.Dialog().select(labels[n],options[n],preselect=(self.mode,self.limit,self.grade,3 if self.hebrew=='first' else int(self.hebrew))[n])
    if not 0<=v<len(options[n])or not self.valid():return
@@ -530,6 +535,7 @@ class Tonight(Discover):
    if self.compare:media_menu(self.u,self.items[self.idx],self.choose)
    else:self.options()
  def onAction(self,a):
+  if self.fly and self.fly.skip(a.getId()):return
   k,touch=media_key(self,a)
   if k not in (1,2,3,4,5,6,7,9,10,92,216):return
   with self.lock:
@@ -565,6 +571,7 @@ class Tonight(Discover):
     self.idx=max(0,min(len(self.items)-1,self.idx+{1:1,2:-1,5:-5,6:5}[k]))
    self.paint()
  def onClick(self,k):
+  if self.fly and self.fly.skip(7):return
   if getattr(self,'_drag44',None) and self._drag44.active:return
   if getattr(self,'_guard44',0)>0 and k not in (4550,4701,4499,4681):
       if __import__('time').monotonic()<self._guard44:return
@@ -600,8 +607,10 @@ def show(u,kind):
  win=Tonight('OnyxTonight23.xml',u.tr('special://skin/'),'Default','1080i')
  win.setup_night(u,kind)
  try:
-  win.start_request();win.doModal();selected=win.result;classic=win.classic
- finally:win.shutdown()
+  win.fly=__import__('dive62').Search(win,kind);win.start_request();win.doModal();selected=win.result;classic=win.classic
+ finally:
+  win.shutdown()
+  if win.fly:win.fly.end()
  del win
  if not valid():return
  if classic:u.call('RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=tonight&kind='+('movie'if kind=='movie'else'tv')+')')

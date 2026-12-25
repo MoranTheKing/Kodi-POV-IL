@@ -14,6 +14,7 @@ never edited here.
 import sys
 
 import xbmcvfs
+import ask62
 
 sys.path.insert(0, xbmcvfs.translatePath('special://skin/scripts/povil_menu'))
 PART = sys.argv[1] if len(sys.argv) > 1 else ''

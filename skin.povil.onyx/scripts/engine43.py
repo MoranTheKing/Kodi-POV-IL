@@ -97,7 +97,7 @@ def launch(u,d,engine=None):
     if engine not in available(u):return u.note('התוסף שבחרתם אינו פעיל')
     cmd=route(d,engine)
     if cmd and u.allowed():u.call(cmd)
-    else:u.note('חסרים פרטי זיהוי לכותר')
+    else:u.note('חסרים פרטים')
 
 
 def quality(u,d):

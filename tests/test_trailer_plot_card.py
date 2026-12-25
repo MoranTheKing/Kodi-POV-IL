@@ -143,6 +143,9 @@ class TheSkin(unittest.TestCase):
             root = ET.parse(XML / name).getroot()
             cards = [c for c in root.iter('control') if c.get('description') == 'plot card']
             self.assertTrue(cards, name)
+            shown = ' + Skin.TimerIsRunning(povil_trailer_shown)'
+            self.assertEqual(H.PLOT_CARD.count(shown), 1)
+            card_there = H.PLOT_CARD if name == 'Home.xml' else H.PLOT_CARD.replace(shown, ' + Integer.IsGreater(Container.NumItems,0) + !$EXP[ListTurns]' + shown)
             for card in cards:
                 self.assertEqual(card.findtext('visible'), '!Skin.HasSetting(POVILChild)' if name == 'Home.xml' else None)
                 parts = {c.get('description'): c for c in card.findall('control')}
@@ -150,7 +153,7 @@ class TheSkin(unittest.TestCase):
                 for part in parts.values():
                     # each shows by itself: Kodi puts a textbox's scroll back to its start only while the box itself
                     # is hidden (in a hidden group the card came up already scrolling, QA)
-                    self.assertEqual(part.findtext('visible'), H.PLOT_CARD)
+                    self.assertEqual(part.findtext('visible'), card_there)
                     self.assertIn('Hidden', [a.text for a in part.findall('animation')])
                 self.assertEqual(parts['plot card title'].findtext('label'), title)
                 text = parts['plot card text']
@@ -158,7 +161,7 @@ class TheSkin(unittest.TestCase):
                 self.assertEqual(text.findtext('height'), str(H.PLOT_CARD_HEIGHT))
                 scroll = text.find('autoscroll')
                 self.assertEqual((scroll.get('delay'), scroll.get('time')), ('4000', '3000'), 'not slow, not too fast')
-                self.assertEqual(scroll.text, H.PLOT_CARD)
+                self.assertEqual(scroll.text, card_there.replace(' + !$EXP[ListTurns]', ''), '(Kodi knows no $EXP in there)')
                 rise = [a for a in text.findall('animation') if a.get('type') == 'Visible']
                 self.assertTrue(rise and rise[0].find("effect[@type='slide']") is not None, 'it rises from the hero')
                 self.assertEqual(parts['plot card corner'].findtext('texture'), 'povil/grad_corner.png')

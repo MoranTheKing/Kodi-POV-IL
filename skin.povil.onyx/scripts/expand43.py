@@ -166,9 +166,9 @@ def fetch(win,caption,fn):
                 progress.create(caption,'אפשר לחזור בכל רגע')
             if not valid() or (progress and progress.iscanceled()):return None
             if elapsed>11:
-                win.status='הקטלוג לא הגיב בזמן'
+                win.status='לא קיבלנו תשובה בזמן'
                 return None
-        if not result:win.status='לא ניתן לטעון כרגע מהקטלוג'
+        if not result:win.status='אי אפשר לטעון כרגע'
         return result[0] if result and valid() else None
     finally:
         cancelled.set()
@@ -184,11 +184,11 @@ def find(win):
         if not normalize(query) or not win.active():return
         page=1
         while win.active():
-            ans=fetch(win,'מחפשים בקטלוג',lambda valid:matches(win.u,win.cards,query,tv,page,valid))
+            ans=fetch(win,'מחפשים',lambda valid:matches(win.u,win.cards,query,tv,page,valid))
             if ans is None:return
             hits,more,online=ans
-            head='בחרו כותר' if hits else 'לא נמצאה התאמה'
-            if not online:head='הקטלוג לא זמין   ·   תוצאות מהמכשיר' if hits else 'אין חיבור לקטלוג ואין התאמה במכשיר'
+            head='בחרו סרט או סדרה' if hits else 'לא נמצאה התאמה'
+            if not online:head='אין חיבור   ·   תוצאות מהמכשיר' if hits else 'אין חיבור, ובמכשיר לא מצאנו משהו מתאים'
             ops=[label(d) for d in hits]
             if more:ops.append('לתוצאות הבאות')
             if page>1:ops.append('לתוצאות הקודמות')
@@ -210,11 +210,11 @@ def resolve(win,row):
     k=board.key(row)
     cur=win.index.get(k)
     if cur and not ((win.mode==1 and not cur['s']) or (win.mode==5 and not cur['trailer']) or (win.mode==4 and not cur['genres'])):return cur
-    data=fetch(win,'טוענים פרטי כותר',lambda valid:expand(win.u,[row],valid,row['kind'],force=True,clips=win.mode==5))
+    data=fetch(win,'טוענים פרטים',lambda valid:expand(win.u,[row],valid,row['kind'],force=True,clips=win.mode==5))
     if data is None:return
     if k in data:
         win.cards,win.cache=board.snapshot(win.u)
         win.initial=board.key(win.item()) if win.item() else ''
         win.start()
         return win.index.get(k)
-    win.status='פרטי הכותר לא זמינים כרגע'
+    win.status='הפרטים לא זמינים כרגע'

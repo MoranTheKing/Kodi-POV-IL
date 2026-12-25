@@ -775,7 +775,7 @@ class Pick(xbmcgui.WindowXMLDialog):
             r, own = measured(d['kind'], d['num'], dict(genre=' / '.join(d['genres']), rating=d['rating']))
             long = d.get('duration') or 0
             facts = [d.get('year'), spelled('  /  '.join(d['genres'][:2])), minutes(long) if long else '',
-                     'סיום משוער ' + clock(time.time() + long) if long and d['kind'] == 'movie' else '']
+                     'מסיימים ב־' + clock(time.time() + long) if long and d['kind'] == 'movie' else '']
             self.setProperty('art', d['poster'])
             self.setProperty('bg', d.get('bg') or '')
             self.setProperty('title', d['title'])
@@ -821,6 +821,15 @@ class Pick(xbmcgui.WindowXMLDialog):
             self.leave()
 
 
+def named(m):
+    """The skin's letters are Hebrew and Latin: a name written in others is shown as the rest of the world knows it."""
+    for k in ('title', 'english_title', 'original_title'):
+        t = u.clean(m.get(k) or '')
+        if t and not re.search('[^\u0000-\u024f\u0590-\u05ff\u2000-\u206f\u20ac\u2122]', t):
+            return t
+    return ''
+
+
 def shelf(kind):
     """Good titles this device already knows from browsing. Rows far down the home screen are not loaded until they are reached."""
     out, today = [], time.strftime('%Y-%m-%d')
@@ -833,9 +842,9 @@ def shelf(kind):
             continue
         out_at, art = str(m.get('premiered') or ''), picture(m.get('poster'))
         # a film that has only just reached the cinemas is seldom ready to play
-        if rating < 6.5 or votes < 150 or not art or not m.get('title') or not out_at or out_at > (recent if kind == 'movie' else today):
+        if rating < 6.5 or votes < 150 or not art or not named(m) or not out_at or out_at > (recent if kind == 'movie' else today):
             continue
-        out.append(dict(num=str(num), kind=kind, title=u.clean(m['title']), genres=u.genres(m.get('genre')), duration=u.seconds(m.get('duration')) if kind == 'movie' else 0,
+        out.append(dict(num=str(num), kind=kind, title=named(m), genres=u.genres(m.get('genre')), duration=u.seconds(m.get('duration')) if kind == 'movie' else 0,
                         played=0, pct=0, elapsed=0, nextup=False, he='', poster=art, bg=picture(m.get('fanart'), 'w1280'), year=str(m.get('year') or ''),
                         premiered=out_at, rating=str(m.get('rating') or ''), season=0, episode=0))
     return out
@@ -928,7 +937,7 @@ class Verdict(xbmcgui.WindowXMLDialog):
                 self.setProperty('a%d' % i, d['poster'])
                 self.setProperty('m%d' % i, '%d%% התאמה' % r[0] if r else str(d.get('year') or ''))
             self.setProperty('ask', 'אהבתם? יש עוד')
-            self.setProperty('sub', 'עוד סרטים באותו כיוון, שעוד לא ראיתם')
+            self.setProperty('sub', 'עוד סרטים באותו סגנון, שעוד לא ראיתם')
             self.setProperty('done', '1')
             for _ in range(20):
                 if vis('Control.IsVisible(6185)'):
@@ -963,7 +972,8 @@ def verdict():
             break
     else:
         return
-    window = Verdict('LivingEnd60.xml', u.tr('special://skin/'), 'Default', '1080i')
+    import inf62
+    window = inf62.End('InfEnd.xml', u.tr('special://skin/'), 'Default', '1080i')
     window.setup(about)
     window.doModal()
     chosen = window.result
@@ -1081,71 +1091,12 @@ def wall():
 
 
 # ------------------------------------------------------------------ the first time
-class Hello(xbmcgui.WindowXMLDialog):
-    old = False
-
-    def onAction(self, action):
-        if action.getId() in (9, 10, 92, 216):
-            self.close()
-
-    def onClick(self, control):
-        if control in (6190, 6191):
-            self.old = control == 6191
-            self.close()
-
-
-def hello():
-    """Home asks for it at every opening until it was answered, so one of them waits and the others leave."""
-    if not u.allowed() or vis('Skin.HasSetting(LivingHello)') or p('living.hello'):
-        return
-    me = '%d.%f' % (os.getpid(), time.time())
-    setp('living.hello', me)
-    try:
-        xbmc.sleep(60)
-        if p('living.hello') == me:
-            welcome()
-    finally:
-        if p('living.hello') == me:
-            hold(False)
-            u.home.clearProperty('living.hello')
-
-
 def hold(on):
     """The home's trailers start after a second at rest: none starts while this is on (Timers.xml)."""
     if on:
         setp('living.hold', '1')
     else:
         u.home.clearProperty('living.hold')
-
-
-def welcome():
-    # wait for a home screen that is quiet: the Wizard may still have a message of its own to show first. The home's trailers wait
-    # only while the quiet seconds are counted; one that plays already is not something being watched. Six seconds once a title is
-    # shown, on whichever tab the home opened; fifteen for a home that shows none (an empty list, no connection).
-    quiet = 0
-    for _ in range(480):
-        if u.mon.waitForAbort(.25) or not u.same():
-            return
-        free = vis('Window.IsActive(home)') and not vis('System.HasActiveModalDialog') and (not vis('Player.HasVideo') or p('povil.tr.on'))
-        if free != (quiet > 0):
-            hold(free)
-        quiet = quiet + 1 if free else 0
-        if quiet >= 60 or quiet >= 24 and vis('!String.IsEmpty(Control.GetLabel(9809))'):
-            break
-    else:
-        return
-    if vis('Skin.HasSetting(LivingHello)'):   # answered while this one waited
-        return
-    window = Hello('LivingHello60.xml', u.tr('special://skin/'), 'Default', '1080i')
-    window.doModal()
-    old = window.old
-    del window
-    if not u.same():
-        return
-    call('Skin.SetBool(LivingHello)')
-    if old:
-        import look60
-        look60.change('classic', False)   # here and not in a script of its own: the trailers wait until it is done
 
 
 # ------------------------------------------------------------------ a title for a friend
@@ -1190,11 +1141,13 @@ def code(text):
     return path
 
 
-ACTIONS = dict(send=send, hello=hello, verdict=verdict, pick=pick, wall=wall, match=match, play=play, said=said, skip=skip, after=after, search=search, asleep=asleep, stop=stop, recap=recap)
+ACTIONS = dict(send=send, verdict=verdict, pick=pick, wall=wall, match=match, play=play, said=said, skip=skip, after=after, search=search, asleep=asleep, stop=stop, recap=recap)
 if __name__ == '__main__':
     try:
         ACTIONS[sys.argv[1]](*sys.argv[2:3])
     except Exception as exc:
         xbmc.log('[Onyx Living] %s in %s' % (type(exc).__name__, str(sys.argv[1:2])[:20]), xbmc.LOGWARNING)
         if sys.argv[1:2] != ['play']:
-            u.note('האפשרות אינה זמינה כרגע')
+            u.note('משהו לא הסתדר, נסו שוב עוד רגע')
+    finally:
+        u.wait62.over()

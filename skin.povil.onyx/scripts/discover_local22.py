@@ -88,7 +88,7 @@ class Jump(xbmcgui.WindowXMLDialog):
   s('now',stamp(self.origin));s('target',stamp(self.target));s('total',stamp(self.total))
   s('left','נותרו   '+stamp(self.total-self.target))
   s('delta',('קדימה   'if delta>0 else 'אחורה   ')+stamp(abs(delta))if delta else 'מיקום נוכחי')
-  s('end','סיום משוער   '+finish(self.total-self.target))
+  s('end','מסיימים ב־'+finish(self.total-self.target))
   for j in range(len(STEPS)):s('step'+str(j),'1'if j==self.step else '')
   try:self.getControl(4420).setPercent(100.*self.target/self.total)
   except (AttributeError,RuntimeError):pass

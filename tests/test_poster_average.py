@@ -599,6 +599,12 @@ class SkinTests(unittest.TestCase):
                                   ('DialogVideoInfo.xml', 'povil.rt.', 9807), ('VideoOSD.xml', 'povil.rtp.', 7920)):
             root = ET.parse(XML / name).getroot()
             for row in (c for c in root.iter('control') if c.get('type') == 'grouplist' and c.get('description') == 'ratings'):
+                # (beside somebody who steps out of the picture they stand in two lines: the second one ends with it)
+                names = [c.get('description') for c in row.findall('control')]
+                if 'average' not in names:
+                    # the first of the two; or a list's second one, whose average stands large on the wall beside the window
+                    self.assertTrue('trakt' not in names or name == 'View_POVIL.xml' and 'ממוצע הדירוגים' in [l.text for l in root.iter('label')], name)
+                    continue
                 unit = row.findall('control')[0]
                 self.assertEqual(unit.get('description'), 'average', name)
                 labels = [c.findtext('label') for c in unit.findall('control') if c.get('type') == 'label']

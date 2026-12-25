@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="window" id="1175">
+	<onload condition="String.IsEmpty(Window(home).Property(living.safe)) | String.IsEqual(Window(home).Property(living.safe),early)">RunScript(special://skin/scripts/look60.py,safe)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(living.safe),early)">SetProperty(living.safe,first,home)</onload>
+	<onload condition="String.IsEmpty(Window(home).Property(living.safe)) | String.IsEqual(Window(home).Property(living.safe),first)">SetProperty(living.safe,go,home)</onload>
+	<onload condition="String.IsEqual(Window(home).Property(living.safe),done)">ReplaceWindow(home)</onload>
+	<controls>
+		<control type="label">
+			<left>160</left>
+			<top>500</top>
+			<width>1600</width>
+			<height>80</height>
+			<align>center</align>
+			<aligny>center</aligny>
+			<font>font13</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>רגע, חוזרים לעיצוב הקודם</label>
+		</control>
+	</controls>
+</window>
