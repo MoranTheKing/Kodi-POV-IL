@@ -20,6 +20,8 @@
 import xbmc
 import xbmcgui
 from resources.libs.common import safe_labels       # before anything is read: Kodi 21 can fall over a new question
+from resources.libs.common import known_labels
+known_labels.name_all()                             # and what the other add-ons ask, before they do
 
 import time
 from datetime import datetime
