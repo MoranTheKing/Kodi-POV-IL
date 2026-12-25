@@ -20,6 +20,7 @@
 
 if __name__ == '__main__':
     import sys
+    from resources.libs.common import safe_labels       # before anything is read: Kodi 21 can fall over a new question
 
     _handle = int(sys.argv[1])
     _params = sys.argv[2][1:]

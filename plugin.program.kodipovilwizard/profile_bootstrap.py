@@ -56,6 +56,7 @@ def resume():
         return False
     if _settled_adult(master, active):
         return False
+    from resources.libs.common import safe_labels       # before anything is read: Kodi 21 can fall over a new question
     from resources.libs import build_skin
     if build_skin.prepare_active_skin_defaults():
         xbmc.executebuiltin('ReloadSkin()')

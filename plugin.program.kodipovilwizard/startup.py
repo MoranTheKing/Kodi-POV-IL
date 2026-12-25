@@ -19,6 +19,7 @@
 
 import xbmc
 import xbmcgui
+from resources.libs.common import safe_labels       # before anything is read: Kodi 21 can fall over a new question
 
 import time
 from datetime import datetime
