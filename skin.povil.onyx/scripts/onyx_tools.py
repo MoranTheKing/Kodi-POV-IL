@@ -735,9 +735,12 @@ def touch_rules(child):
     if not child:
         return TOUCH_KEYMAP_XML
     # the children's home lies over ours, whose buttons are hidden with it: the swipe names itself, and Onyx's timer
-    # povil_swipe turns it into Down/Up
-    lines = [line for line in TOUCH_KEYMAP_XML.splitlines(True) if "SetFocus(8693)" not in line and "SetFocus(8694)" not in line]
-    return "".join(lines).replace("SetFocus(8691)", "SetProperty(povil.swipe,down,home)").replace("SetFocus(8692)", "SetProperty(povil.swipe,up,home)")
+    # povil_swipe turns it into Down/Up. To a side nothing happens, and that has to be said: Kodi reads the rules of
+    # the first profile before the child's, line by line
+    xml = TOUCH_KEYMAP_XML
+    for button, way in (("8691", "down"), ("8692", "up"), ("8693", "left"), ("8694", "right")):
+        xml = xml.replace("SetFocus(%s)" % button, "SetProperty(povil.swipe,%s,home)" % way)
+    return xml
 
 
 def touch_keymap(child=False):

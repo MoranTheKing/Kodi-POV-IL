@@ -636,7 +636,12 @@ class Kept(Device):
         return im
 
     def alpha(self, n):
-        return Image.open(self.root / (film(n) + '.png')).getchannel('A').tobytes()
+        """The outline of a film, as a number: unittest would spend hours on what differs between two whole pictures."""
+        return zlib.crc32(Image.open(self.root / (film(n) + '.png')).getchannel('A').tobytes())
+
+    @staticmethod
+    def crisp():
+        return zlib.crc32(cut62.crisp(Edge.side(5)).tobytes())
 
     def test_one_from_the_shelf_gets_todays_edge(self):
         soft = png(Image.merge('LA', (Image.new('L', (960, 540), 255), Edge.side(5))))
@@ -644,7 +649,7 @@ class Kept(Device):
             a = self.new('', shelf=self.at + '/shelf')
             a.want(address(1), 'R', True)
             self.wait(a.take)
-        self.assertEqual(self.alpha(1), cut62.crisp(Edge.side(5)).tobytes())
+        self.assertEqual(self.alpha(1), self.crisp())
 
     def test_those_already_here_are_drawn_again_once(self):
         for n in (1, 2, 3):
@@ -658,11 +663,11 @@ class Kept(Device):
         self.assertEqual((len(a.old), [self.alpha(n) for n in (1, 2, 3)]), (3, soft), 'somebody is watching, or walking about')
         a.calm = True
         a.wake.set()
-        self.wait(lambda: not a.old and self.alpha(3) == cut62.crisp(Edge.side(5)).tobytes())
+        self.wait(lambda: not a.old and self.alpha(3) == self.crisp())
         time.sleep(.1)
         a.stop()
         now = [self.alpha(n) for n in (1, 2, 3)]
-        self.assertEqual(now, [cut62.crisp(Edge.side(5)).tobytes()] * 3)
+        self.assertEqual(now, [self.crisp()] * 3)
         self.assertEqual([os.path.getmtime(self.root / (film(n) + '.png')) for n in (1, 2, 3)], age, 'the oldest still go first when the device fills up')
         b = self.new('')            # the next start of Kodi
         self.assertEqual(b.old, [])
@@ -696,6 +701,10 @@ class Kept(Device):
         self.assertEqual(self.new().old, [])
 
     def test_one_that_cannot_be_drawn_again_stays_as_it_is(self):
+        self.assertEqual(later62.sharper(b'not a picture'), b'not a picture')
+        soft = png(Image.new('LA', (960, 540), (255, 90)))
+        with mock.patch.object(cut62, 'crisp', side_effect=MemoryError):
+            self.assertEqual(later62.sharper(soft), soft)
         (self.root / (film(1) + '.png')).write_bytes(b'not a picture')
         (self.root / (film(1) + 's.png')).write_bytes(b'nor this')
         self.soft_one(2)
@@ -703,7 +712,7 @@ class Kept(Device):
         a = self.new('')
         a.calm = True
         a.go()
-        self.wait(lambda: self.alpha(2) == cut62.crisp(Edge.side(5)).tobytes())
+        self.wait(lambda: self.alpha(2) == self.crisp())
         self.assertEqual((self.root / (film(1) + '.png')).read_bytes(), b'not a picture')
         self.assertEqual((a.old, a.thread.is_alive()), ([], True))
 

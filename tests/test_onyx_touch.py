@@ -268,7 +268,11 @@ class Swipes(unittest.TestCase):
         """The children's home of the Wizard lies over ours, which is hidden with every button in it: there a swipe goes by its name, and the clock povil_swipe answers."""
         ways = lambda xml: {s.get('direction'): s.text for s in ET.fromstring(xml.encode('utf-8')).iter('swipe')}
         child, said = self.rules(None, 'child')
-        self.assertEqual(ways(child), {'up': 'SetProperty(povil.swipe,down,home)', 'down': 'SetProperty(povil.swipe,up,home)'})
+        self.assertEqual(ways(child), {'up': 'SetProperty(povil.swipe,down,home)', 'down': 'SetProperty(povil.swipe,up,home)',
+                                       'left': 'SetProperty(povil.swipe,left,home)', 'right': 'SetProperty(povil.swipe,right,home)'},
+                         'all four: Kodi reads the rules of the first profile before these, and what is not said here would still be SetFocus')
+        clock = next(t for t in ET.parse(SKIN / 'xml/Timers.xml').getroot() if t.findtext('name') == 'povil_swipe')
+        self.assertEqual([a.text for a in clock.findall('onstart') if 'povil.swipe),' in (a.get('condition') or '')], ['Action(Down)', 'Action(Up)'], 'to a side nothing moves')
         self.assertEqual(said, ['Action(reloadkeymaps)'])
         grown, said = self.rules(child)
         self.assertEqual(ways(grown), {'up': 'SetFocus(8691)', 'down': 'SetFocus(8692)', 'left': 'SetFocus(8693)', 'right': 'SetFocus(8694)'})
