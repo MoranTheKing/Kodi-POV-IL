@@ -32,10 +32,11 @@ image     -> picks an image for a skin string (shelf images, backgrounds). Store
 folder    -> same for a folder of pictures (the custom slideshow).
 changelog -> loads changelog.txt for the Skin Settings > Changelog page
 parentdir -> toggles Kodi's own "Show parent folder items" (the ".." entry) setting.
-touchkeymap -> phones: writes special://profile/keymaps/kodipovil_onyx_touch.xml: a vertical
-             swipe on the home sets Window(home).Property(povil.swipe) (Kodi gives a skin no
-             swipe of its own); Onyx's timer povil_swipe turns it into Down/Up. Any other skin
-             ignores the property, so the keymap may stay when the skin changes.
+touchkeymap -> phones: writes special://profile/keymaps/kodipovil_onyx_touch.xml: a
+             swipe on the home gives the focus to a button nobody sees (8691-8694), whose
+             <onfocus> gives it back and does the step at once: Down/Up, or the next film of the
+             big picture. Any other skin has no such button and nothing happens there, so the
+             keymap may stay when the skin changes.
 
 Kept compatible with Kodi 21 and 22: only stable xbmc/xbmcgui/xbmcvfs calls are used.
 """
@@ -714,14 +715,16 @@ def toggle_parentdir():
 TOUCH_KEYMAP = "special://profile/keymaps/kodipovil_onyx_touch.xml"
 TOUCH_KEYMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <!-- Kodi POV IL - Onyx: on a touch screen a swipe up goes down a row of the home, a swipe
-     down goes back up. A swipe only names itself in a home property; the Onyx skin's timer
-     povil_swipe moves the focus, and any other skin ignores the property. Written by the
-     Onyx skin (scripts/onyx_tools.py touchkeymap). -->
+     down goes back up, one to the side brings the next film of the big picture. The buttons
+     named here are the Onyx skin's; in any other skin nothing happens. Written by the Onyx
+     skin (scripts/onyx_tools.py touchkeymap). -->
 <keymap>
   <home>
     <touch>
-      <swipe direction="up">SetProperty(povil.swipe,down,home)</swipe>
-      <swipe direction="down">SetProperty(povil.swipe,up,home)</swipe>
+      <swipe direction="up">SetFocus(8691)</swipe>
+      <swipe direction="down">SetFocus(8692)</swipe>
+      <swipe direction="left">SetFocus(8693)</swipe>
+      <swipe direction="right">SetFocus(8694)</swipe>
     </touch>
   </home>
 </keymap>

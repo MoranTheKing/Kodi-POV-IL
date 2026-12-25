@@ -45,7 +45,7 @@
 			</itemlayout>
 			<focusedlayout width="725" height="116">
 				<control type="image"><left>0</left><top>4</top><width>725</width><height>108</height><texture border="30" colordiffuse="33FFFFFF">povil/rounded_fill.png</texture></control>
-				<control type="image"><left>0</left><top>4</top><width>725</width><height>108</height><texture border="30" colordiffuse="FFD9B77E">povil/focus_ring.png</texture></control>
+				<control type="image"><left>0</left><top>4</top><width>725</width><height>108</height><texture infill="false" border="30" colordiffuse="FFD9B77E">povil/focus_ring.png</texture></control>
 				<control type="image"><left>543</left><top>11</top><width>168</width><height>94</height><texture border="20" colordiffuse="14FFFFFF">povil/rounded_fill.png</texture></control>
 				<control type="image"><left>553</left><top>19</top><width>148</width><height>78</height><texture background="true">$INFO[ListItem.Icon]</texture><aspectratio>keep</aspectratio></control>
 				<control type="textbox"><left>20</left><top>14</top><width>503</width><height>88</height><font>povil_meta</font><align>right</align><aligny>center</aligny><textcolor>povil_white</textcolor><label>$INFO[ListItem.Label]</label></control>

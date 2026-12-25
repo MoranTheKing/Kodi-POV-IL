@@ -85,6 +85,17 @@ def unpacked(raw):
     return line, mask, soft
 
 
+def sharper(mask):
+    """An outline that was made before, with the edge it gets today (crisp in cut62.py). One that cannot be drawn again stays as it is."""
+    try:
+        from PIL import Image
+        import cut62
+        im = opened(mask)
+        return png(Image.merge('LA', (im.getchannel('L'), cut62.crisp(im.getchannel('A')))))
+    except Exception:
+        return mask
+
+
 def form(p, w, h):
     """A picture that is not blown up to the width of the window: t = a poster, u = one of an unusual shape, s = a square, w = a wide one with the programme's name drawn in it."""
     if w < 1.25 * h:
@@ -101,6 +112,7 @@ class Later:
         self.line = self.opener = None
         self.eyes, self.ahead, self.lights, self.tall = [], [], {}, []
         self.small, self.cards, self.make = small, {}, []
+        self.old = self.soft()
         self.fine = bool(shelf)         # whether an outline can be expected in a moment
         for f, d in ((os.path.join(root, 'more.json'), self.more), (os.path.join(small, 'cards.json'), self.cards)):
             try:
@@ -108,6 +120,33 @@ class Later:
                     d.update({k: v for k, v in json.load(f).items() if isinstance(v, str) and (d is self.cards or LINE.match(v))})
             except (OSError, ValueError, AttributeError):       # not there yet, cut off, or something else
                 pass
+
+    def soft(self):
+        """The outlines Onyx 4.0.0 has left here, with the edge they had then. Each is drawn again once, when there is nothing else to do; what is still to be done is written down."""
+        try:
+            with open(os.path.join(self.root, 'soft.json'), encoding='utf8') as f:
+                return [s for s in json.load(f) if isinstance(s, str)]
+        except (OSError, ValueError, TypeError):
+            try:
+                there = {f[:-4] for f in os.listdir(self.root) if f.endswith('.png')}
+            except OSError:
+                there = set()
+            return self.left(sorted(s for s in there if s + 's' in there and len(s) >= 20))
+
+    def left(self, old):
+        try:
+            whole(os.path.join(self.root, 'soft.json'), json.dumps(old, separators=(',', ':')).encode())
+        except OSError:                 # (nowhere to write: then nothing is drawn again either)
+            return []
+        return old
+
+    def again(self):
+        s, f = self.old[0], os.path.join(self.root, self.old[0] + '.png')
+        self.old = self.left(self.old[1:])          # written down first: one that was cut off in the middle is not done twice
+        if s in self.more and os.path.exists(f):
+            with open(f, 'rb') as x:
+                was = x.read()
+            whole(f, sharper(was))
 
     def want(self, p, side='', now=False, line=''):
         s = name(p)
@@ -206,7 +245,12 @@ class Later:
                     except Exception as e:
                         self.bad[y[0]] = time.time() + 600
                         self.log('card %s %s' % (y[0], type(e).__name__))
-                self.wake.wait(min(2, 1.5 * (time.time() - t)) if self.make else 5)
+                elif self.old:
+                    try:
+                        self.again()
+                    except OSError as e:
+                        self.log('again %s' % type(e).__name__)
+                self.wake.wait(min(2, 1.5 * (time.time() - t)) if self.make or self.old else 5)
                 self.wake.clear()
                 continue
             try:
@@ -283,7 +327,7 @@ class Later:
                 if getattr(e, 'code', 0) != 404:
                     raise
             else:
-                return self.end or self.keep(s, p, line, mask, soft, 'from the shelf in %.2fs' % (time.time() - t))
+                return self.end or self.keep(s, p, line, sharper(mask), soft, 'from the shelf in %.2fs' % (time.time() - t))
         if not self.server or time.time() < self.closed:
             self.bad[s] = time.time() + 3600
             return

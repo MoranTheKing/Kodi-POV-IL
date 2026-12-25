@@ -4,6 +4,7 @@ the ones of the look before (looks/onyx3.zip, one press away). What each test ke
 """
 import importlib.util
 import json
+import math
 import re
 import sys
 import tempfile
@@ -530,7 +531,7 @@ def script(name, **stand_ins):
 
 class Loop(unittest.TestCase):
     """The loop behind the stage, on a home that is nothing but a table of words: every moment is a line of the text box, a tenth of a second long."""
-    def play(self, lines, about='{}', more='{}', bye=None, full=False, first=(), later=None, button=lambda n: '', front=lambda n: (10000, 9999)):
+    def play(self, lines, about='{}', more='{}', bye=None, full=False, first=(), later=None, button=lambda n: '', front=lambda n: (10000, 9999), conditions=lambda c: False):
         import tempfile
         told, seen, said, clock = dict({'inf.seen': '1'}, **dict(first)), [], [], [100.]
         window = types.SimpleNamespace(getProperty=lambda k: told.get(k, ''), setProperty=lambda k, v: told.__setitem__(k, v), clearProperty=lambda k: told.pop(k, None))
@@ -548,14 +549,14 @@ class Loop(unittest.TestCase):
                 return self.abortRequested()
 
         class Later:
-            fine, lights, cards, tall = False, {}, {}, []
+            fine, lights, cards, tall, old = False, {}, {}, [], []
             __init__ = want = look = card = stop = take = log = lambda *a, **k: None
         Later = later or Later
         with tempfile.TemporaryDirectory() as root:
             Later.root = Path(root)
             for name, content in (('index', about), ('more', more)):
                 (Path(root) / (name + '.json')).write_text(content, encoding='utf-8')
-            loop = script('deep62', xbmc=types.SimpleNamespace(getInfoLabel=lambda k: lines[min(len(seen), len(lines) - 1)] if k == 'Control.GetLabel(7770)' else button(len(seen)) if k == 'System.CurrentControlID' else '', getCondVisibility=lambda c: False,
+            loop = script('deep62', xbmc=types.SimpleNamespace(getInfoLabel=lambda k: lines[min(len(seen), len(lines) - 1)] if k == 'Control.GetLabel(7770)' else button(len(seen)) if k == 'System.CurrentControlID' else '', getCondVisibility=conditions,
                                                                Monitor=Monitor, log=lambda t, level: said.append(t), LOGINFO=1, LOGWARNING=2, getGlobalIdleTime=lambda: 0),
                           xbmcgui=types.SimpleNamespace(Window=lambda n: window, getCurrentWindowId=lambda: front(len(seen))[0], getCurrentWindowDialogId=lambda: front(len(seen))[1]),
                           xbmcvfs=types.SimpleNamespace(translatePath=lambda p: root + '/'),
@@ -603,7 +604,7 @@ class Loop(unittest.TestCase):
         far, line, wanted = 'https://image.tmdb.org/t/p/w1280/far.jpg', 'L110A0B0C3-', []
 
         class Later:
-            fine, lights, cards, tall = False, {}, {}, []
+            fine, lights, cards, tall, old = False, {}, {}, [], []
             __init__ = look = card = stop = lambda *a, **k: None
 
             def want(self, p, side='', now=False, line=''):
@@ -657,6 +658,101 @@ class Loop(unittest.TestCase):
         for more in ('{"good": "L10', '\0' * 40, 'null', '[1, 2]', '"text"', '7', '{"good": 5, "other": null, "third": ["L"]}', '{"good": "short"}'):
             seen, said = self.play([line] * 4, json.dumps({'good': 'L000A0B0C3-'}), more)
             self.assertEqual((len(seen), said, seen[-1]['d.col']), (4, [], 'FF0A0B0C'), more)
+
+
+class Sharp(unittest.TestCase):
+    """A viewer of 4.0.0 wished the ones who step out were a little sharper. Two things blurred them: they moved a few pixels against the same person in the picture behind, who looked
+    out beside them as a second outline, and a picture 1280 wide was drawn 1920 wide."""
+    FILM, OTHER, OWN = ('https://image.tmdb.org/t/p/w1280/good.jpg', 'https://image.tmdb.org/t/p/w1280/more.jpg', 'special://skin/media/povil/deep/o_live.jpg')
+    FINE = 'https://image.tmdb.org/t/p/w1920/good.jpg'
+
+    def test_whoever_stands_in_front_moves_as_one_with_the_picture_behind(self):
+        home = ET.parse(SKIN / 'xml/Home.xml').getroot()
+        groups = {c.get('description'): c for c in home.iter('control') if c.get('description') in ('what passes', 'who steps out')}
+        still = {name: sorted((a.get('effect'), a.get('start'), a.get('end'), a.get('center'), a.get('time'), a.get('tween'), a.get('condition')) for a in g.findall('animation') if a.get('pulse') == 'true')
+                 for name, g in groups.items()}
+        self.assertEqual(len(still), 2)
+        self.assertGreater(len(still['what passes']), 1)
+        self.assertEqual(still['what passes'], still['who steps out'])
+        images = [c for c in groups['who steps out'].iter('control') if 'Property(d.q' in (c.findtext('texture') or '')]
+        self.assertGreaterEqual(len(images), 3)
+        for image in images:
+            for a in image.findall('animation'):
+                if a.get('pulse') == 'true':        # a thing of the skin's own has no second one behind it
+                    self.assertIn('Property(d.for),povil/deep/o_', a.get('condition'))
+            self.assertEqual(image.findtext('fadetime'), '1', 'the first picture stays until the finer one is there')
+
+    def new(self, may=True, **told):
+        window = types.SimpleNamespace(getProperty=lambda k: told.get(k, ''), setProperty=lambda k, v: told.__setitem__(k, v), clearProperty=lambda k: told.pop(k, None))
+        self.may = may
+        module = script('deep62', xbmc=types.SimpleNamespace(getCondVisibility=lambda c: self.may, getInfoLabel=lambda k: '', Monitor=object),
+                        xbmcgui=types.SimpleNamespace(Window=lambda n: window), xbmcvfs=types.SimpleNamespace(translatePath=lambda p: 'nowhere/'), later62=types.SimpleNamespace(Later=None, picture=None, LINE=None))
+        return module.Fine(), told
+
+    def test_once_the_eye_rests_the_picture_in_front_is_as_wide_as_the_screen(self):
+        fine, told = self.new(**{'d.k': '1', 'd.p1': self.FILM, 'd.q1': self.FILM, 'd.p0': self.OTHER, 'd.q0': self.OTHER})
+        fine.rest(self.FILM, False)
+        self.assertEqual((told['d.q1'], told['d.p1'], told['d.q0']), (self.FINE, self.FILM, self.OTHER))
+        self.assertNotIn('d.fo', told)
+        fine.leave(self.FILM)
+        self.assertEqual(told['d.q1'], self.FINE, 'it is still the same one')
+        fine.leave(self.OTHER)
+        self.assertEqual(told['d.q1'], self.FILM, 'whoever comes back to it sees at once what is at hand')
+        fine.rest(self.FILM, False)
+        self.assertEqual(told['d.q1'], self.FINE)
+
+    def test_a_film_nobody_steps_out_of_is_shown_so_as_a_whole(self):
+        fine, told = self.new()
+        fine.rest(self.FILM, True)
+        self.assertEqual((told['d.f'], told['d.fo']), (self.FINE, self.FILM))
+        fine.leave(self.OTHER)
+        self.assertNotIn('d.fo', told)
+        shown = next(c for c in ET.parse(SKIN / 'xml/Home.xml').getroot().iter('control') if 'Property(d.f)' in (c.findtext('texture') or ''))
+        self.assertIn('Property(d.fo)', shown.findtext('visible'))
+
+    def test_only_where_it_can_be_seen_and_paid_for(self):
+        for what, may, eco in (('a small device', True, '1'), ('little movement, or a small window', False, '')):
+            with self.subTest(what):
+                fine, told = self.new(may, **{'studio.eco': eco, 'd.k': '0', 'd.p0': self.FILM, 'd.q0': self.FILM})
+                fine.rest(self.FILM, False)
+                fine.rest(self.FILM, True)
+                self.assertEqual((told['d.q0'], told.get('d.fo')), (self.FILM, None))
+                told['studio.eco'], self.may = '', True
+                fine.rest(self.FILM, False)
+                self.assertEqual(told['d.q0'], self.FINE, 'it is looked at again')
+
+    def test_whoever_is_not_on_his_feet_yet_waits(self):
+        fine, told = self.new(**{'d.k': '', 'd.p2': self.FILM, 'd.q2': self.FILM})
+        fine.rest(self.FILM, False)
+        self.assertEqual(told['d.q2'], self.FILM)
+        told['d.k'] = '2'
+        fine.rest(self.FILM, False)
+        self.assertEqual(told['d.q2'], self.FINE)
+
+    def test_other_pictures_stay_as_they_are(self):
+        for p in (self.OWN, 'https://image.tmdb.org/t/p/original/good.jpg', 'https://example.org/w1280/good.jpg', 'special://home/w1280/good.jpg'):
+            fine, told = self.new(**{'d.k': '0', 'd.p0': p, 'd.q0': p})
+            fine.rest(p, False)
+            self.assertEqual(told['d.q0'], p)
+            fine, told = self.new()
+            fine.rest(p, True)
+            self.assertFalse(told.get('d.fo'), p)
+
+    def test_what_another_run_has_left_is_put_back(self):
+        fine, told = self.new(**{'d.p0': self.FILM, 'd.q0': self.FINE, 'd.fo': self.FILM, 'd.p1': self.OWN, 'd.q1': self.OWN.replace('/o_', '/f_')})
+        self.assertEqual((told['d.q0'], told['d.q1'], told.get('d.fo')), (self.FILM, self.OWN.replace('/o_', '/f_'), None))
+
+    def test_the_loop_asks_for_it_after_a_second_and_not_while_the_films_pass(self):
+        line = lambda p: '%s\u00a6\u00a6200|אחד\u00a6\u00a6\u00a6\u00a6' % p
+        known = json.dumps({'good': 'L000A0B0C3-', 'more': 'L000A0B0C3-'})
+        play = lambda lines: Loop.play(self, lines, known, conditions=lambda c: 'Onyx2LowMotion' in c and '870092' in c)
+        seen, said = play([line(self.FILM)] * 20 + [line(self.OTHER)] * 20)
+        at = [n for n, s in enumerate(seen) if s.get('d.fo') == self.FILM]
+        self.assertEqual(said, [])
+        self.assertTrue(9 <= at[0] <= 13 and 20 <= at[-1] <= 25, at)
+        self.assertEqual(seen[-1]['d.fo'], self.OTHER)
+        seen, said = play([line(p) for p in (self.FILM, self.OTHER) * 8 for _ in range(6)])
+        self.assertFalse([s for s in seen if s.get('d.fo')], 'somebody is walking along the row')
 
 
 class SwitchOff(unittest.TestCase):
@@ -903,6 +999,60 @@ class Press(unittest.TestCase):
             self.assertEqual(seen, gone, name)
 
 
+class OverATrailer(unittest.TestCase):
+    """While a video plays Kodi's own home takes Back for itself: it opens the full-screen player over the trailer, and no button of the skin
+    hears the key. What the key does then stands in the clock that brings the home back."""
+    NO_MAP, MAP = 'String.IsEmpty(Window(home).Property(inf.all))', '!String.IsEmpty(Window(home).Property(inf.all))'
+
+    @classmethod
+    def setUpClass(cls):
+        cls.clocks = {c.findtext('name'): c for c in ET.parse(SKIN / 'xml/Timers.xml').getroot().findall('timer')}
+
+    def test_no_trailer_plays_behind_the_map_of_places(self):
+        start, stop = self.clocks['povil_trailer'].findtext('start'), self.clocks['povil_trailer_stop'].findtext('start')
+        self.assertIn(' + %s + ' % self.NO_MAP, start, 'Back would do nothing on the map until the trailer has ended')
+        outside, inside = stop.split('[', 1)
+        self.assertNotIn('inf.all', outside)
+        self.assertRegex(inside, re.escape(' | ' + self.MAP) + r'[ \]]', 'one that was on its way comes after the map has opened')
+
+    def test_back_opens_the_map_over_a_trailer_as_it_does_without_one(self):
+        home, back = ET.parse(SKIN / 'xml/Home.xml').getroot(), self.clocks['povil_trailer_a_back'].findall('onstart')
+        self.assertEqual(back[0].text, 'Action(FullScreen)', 'the home comes back first')
+        at_the_top = [n for n in back if ' + Skin.TimerIsRunning(living_head) + ' in (n.get('condition') or '')]
+        for group in ('9000', '9100'):
+            own = [n for c in home.iter('control') if c.get('id') == group and c.get('type') == 'grouplist' for n in c.findall('onback')]
+            self.assertEqual([n.text for n in own], [n.text for n in at_the_top], group)
+            for ours, theirs in zip(own, at_the_top):
+                self.assertTrue(set(ours.get('condition').split(' + ')) - {'!Player.HasMedia'} <= set(theirs.get('condition').split(' + ')), group)
+        for n in at_the_top:
+            self.assertIn('!Skin.TimerIsRunning(povil_trailer_alone)', n.get('condition'), 'over a trailer that has the screen to itself Back brings the words back')
+            self.assertIn(' + ' + self.NO_MAP + ' + ', n.get('condition'))
+
+    def test_back_closes_the_map_while_the_trailer_is_still_on_its_way_out(self):
+        keys = [c for c in ET.parse(SKIN / 'xml/Home.xml').getroot().iter('control') if c.get('type') == 'button' and re.fullmatch('53..', c.get('id') or '') and c.findall('onback')]
+        self.assertGreater(len(keys), 8)
+        there = [n.text for n in self.clocks['povil_trailer_a_back'].findall('onstart') if n.get('condition') == 'Window.Previous(home) + ' + self.MAP]
+        for key in keys:
+            self.assertEqual([n.text for n in key.findall('onback')], there, key.get('id'))
+        late = self.clocks['living_map_back']                            # the trailer has let go of its name already, and povil_trailer_a_back does not start
+        self.assertEqual((late.findtext('start'), late.findtext('stop')), ('Window.IsActive(fullscreenvideo) + ' + self.MAP, 'Window.IsActive(home)'))
+        self.assertEqual([(n.get('condition'), n.text) for n in late.findall('onstop')], [(self.MAP, a) for a in there])
+        self.assertEqual(late.findall('onstart'), [], 'it may be a film that was started from a phone: that one stays on the screen')
+
+    def test_back_rises_from_a_row_over_a_trailer(self):
+        up = [n.get('condition').split(' + ') for n in self.clocks['povil_trailer_a_back'].findall('onstart') if n.text == 'SetFocus(9100)']
+        self.assertEqual(len(up), 1)
+        self.assertTrue({'Window.Previous(home)', '!Skin.TimerIsRunning(povil_trailer_alone)', '!Skin.TimerIsRunning(living_head)', self.NO_MAP} <= set(up[0]))
+
+    def test_where_the_focus_was_is_known_while_the_player_covers_the_home(self):
+        clock = self.clocks['living_head']
+        start, stop = clock.findtext('start'), clock.findtext('stop')
+        for group in ('9000', '9100'):
+            self.assertIn('ControlGroup(%s).HasFocus()' % group, start)
+            self.assertIn('!ControlGroup(%s).HasFocus()' % group, stop)
+        self.assertTrue(stop.startswith('Window.IsActive(home) + '), 'it would stop the moment the player opens, and Back would not know where it was')
+
+
 class Words(unittest.TestCase):
     """What deep62.py makes of a text so that it fits beside whoever stands in the picture."""
     @classmethod
@@ -921,6 +1071,39 @@ class Words(unittest.TestCase):
         self.assertEqual(sizes, sorted(sizes))
         self.assertEqual((sizes[0], self.d.large('200|')), (1, '1'))
         self.assertEqual(self.d.large('90|' + 'מילה ' * 40), '4', 'the smallest there is')
+
+    def test_a_name_that_is_let_into_its_box_is_drawn_whole(self):
+        """Kodi counts whole lines: one hair of a line too many, and it is counted as one less, drawn too low and cut in the middle. A line is the whole cell
+        of the letters (1.47 times their size), and at 720 lines it is rounded up to a whole dot."""
+        cell, more = 1.0478515625 + .4208984375, 10                      # (hhea of OnyxUI-Bold.ttf; what the box has over the height the loop is told)
+        fonts = {f.findtext('name'): int(f.findtext('size')) for f in ET.parse(SKIN / 'xml/Font.xml').getroot().find('fontset').findall('font')}
+        sizes, seen = {'lv_hero': 1, 'lv_h1': 2, 'dp_n3': 3, 'dp_n4': 4}, 0
+        self.assertEqual([fonts[n] for n in sizes], list(self.d.SIZES))
+        for path in ours():
+            if path.suffix != '.xml' or 'Property(d.n)' not in text(path):
+                continue
+            for box in ET.parse(path).getroot().iter('control'):
+                if box.get('type') != 'textbox' or box.findtext('aligny') != 'center' or box.findtext('font') not in sizes:
+                    continue
+                if 'Property(d.n)' not in ''.join(v.text or '' for v in box.findall('visible')):
+                    continue
+                px, high = fonts[box.findtext('font')], number(box, 'height')
+                told = max(map(int, re.findall(r'<label>[^\u00a6<]*\u00a6[^\u00a6<]*\u00a6(\d+)\|', text(path))), default=high - more)      # the height the window tells the loop
+                let_in, seen = int((min(told, high) + 4) // (px * 1.47)), seen + 1
+                for screen in (1, 2 / 3, 2):
+                    line = math.ceil(cell * px * screen - 1e-6) / screen
+                    self.assertGreaterEqual(int(high / line), let_in, '%s: %s in a box of %d' % (path.name, box.findtext('font'), high))
+        self.assertGreater(seen, 40)
+
+    def test_no_line_in_the_middle_of_a_box_is_taller_than_the_box(self):
+        fonts = {f.findtext('name'): float(f.findtext('size')) for f in ET.parse(SKIN / 'xml/Font.xml').getroot().find('fontset').findall('font')}
+        for path in ours():
+            if path.suffix != '.xml' or '<aligny>center</aligny>' not in text(path):
+                continue
+            for box in ET.parse(path).getroot().iter('control'):
+                if box.get('type') == 'textbox' and box.findtext('aligny') == 'center' and box.findtext('font') in fonts and (box.findtext('height') or '').isdigit():
+                    if 'Property(d.n)' not in ''.join(v.text or '' for v in box.findall('visible')):
+                        self.assertGreater(number(box, 'height'), 1.469 * fonts[box.findtext('font')], (path.name, box.findtext('label')))
 
     def test_the_line_of_details_loses_its_last_genres_first(self):
         line = '2024  \u2022  דרמה / מתח / מדע בדיוני / הרפתקאות  \u2022  2:46 שעות  \u2022  16+'

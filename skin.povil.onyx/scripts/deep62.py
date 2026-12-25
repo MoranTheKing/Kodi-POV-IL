@@ -265,6 +265,47 @@ class Slots:
         return k
 
 
+class Fine:
+    """Whoever stands in front, in the full width of a television. A film comes 1280 wide, and quickly; the big window shows it half as wide again. Once the eye has rested on it
+    for a second the same picture is asked for in 1920. Until Kodi has it, the first one stays (<fadetime> in the drawing); if it never comes, nothing changes.
+    Not on a device that has enough to do already, and not where the window is small."""
+    SIZE = re.compile(r'^(https?://image\.tmdb\.org/t/p/)w(?:780|1280)/')
+
+    def __init__(self):
+        self.p = None
+        for k in range(SLOTS):          # as another run of this script has left them
+            if '/w1920/' in home.getProperty('d.q%d' % k):
+                home.setProperty('d.q%d' % k, home.getProperty('d.p%d' % k))
+        home.clearProperty('d.fo')
+
+    def rest(self, p, whole):
+        """The eye still rests on this one. whole: nobody steps out of it, so the picture itself is meant."""
+        if p == self.p:
+            return
+        if home.getProperty('studio.eco') or not xbmc.getCondVisibility('!Skin.HasSetting(Onyx2LowMotion) + ![Window.IsActive(videos) | Control.IsVisible(870092) + !System.HasActiveModalDialog]'):
+            return
+        fine, n = self.SIZE.subn(r'\1w1920/', p)
+        if whole:
+            home.setProperty('d.f', fine if n else '')
+            home.setProperty('d.fo', p if n else '')
+        else:
+            k = home.getProperty('d.k')
+            if not k or home.getProperty('d.p' + k) != p:       # not on its feet yet
+                return
+            if n:
+                home.setProperty('d.q' + k, fine)
+        self.p = p
+
+    def leave(self, p):
+        """Another one has come. Whoever goes back to the last one sees it at once: the first picture is still at hand, the finer one would have to be fetched."""
+        if self.p and self.p != p:
+            for k in range(SLOTS):
+                if home.getProperty('d.p%d' % k) == self.p and '/w1920/' in home.getProperty('d.q%d' % k):
+                    home.setProperty('d.q%d' % k, self.p)
+            home.clearProperty('d.fo')
+            self.p = None
+
+
 class Deck:
     """The cards round the window, where somebody rises above the edge as well.  A list says which of its pictures have one, so nobody ever stands on another film's card."""
     def __init__(self, later, about):
@@ -397,6 +438,7 @@ def main():
     plain = xbmc.getCondVisibility('Skin.HasSetting(StudioNoTint)')         # the viewer asked for gold instead of the colours of the films
     later = Later(ROOT, SERVER, lambda t: xbmc.log('[Onyx] ' + t, xbmc.LOGINFO), SHELF, CARDS)      # for films nobody has prepared yet
     deck = Deck(later, about)
+    fine = Fine()
     posters = Posters()
     tuned = Tuned(CARDS, OWN, picture, lambda t: xbmc.log('[Onyx] ' + t, xbmc.LOGINFO))
     air = Air(home.setProperty, tuned, cut, bool(home.getProperty('studio.eco')) or xbmc.getCondVisibility('Skin.HasSetting(Onyx2LowMotion)'), guide)
@@ -490,6 +532,7 @@ def main():
                     later.want(p, home.getProperty('d.side'), True, about[stem(p)])
             elif p and not beside and now - since > .3 * slow:
                 beside = True
+                fine.leave(p)
                 for q in near():
                     r = about.get(stem(q))
                     if r and r[2] == '1' and not where(stem(q)):
@@ -498,6 +541,8 @@ def main():
                         later.look(q, False)
                     elif q in posters.known:
                         posters.put(q, p)
+            if p and not under and now - since > .95 * slow and p == shown:
+                fine.rest(p, (about.get(stem(p)) or '000')[2] != '1')
             if p and now - since > .8 * slow and now - looked > .4:
                 looked = now
                 deck.rest(rest != p)
@@ -509,6 +554,8 @@ def main():
                     threading.Thread(target=helper, args=(ahead, about, later.log), name='OnyxHelper', daemon=True).start()
                 if ahead:
                     ahead[0].look(on, p)
+            if later.old and now - born > 20 and p == shown:         # (it has work of its own, and nothing else has woken it)
+                later.go()
             posters.take(later.tall, p)
             new = later.take()
             while new:

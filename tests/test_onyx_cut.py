@@ -188,7 +188,7 @@ class Device(unittest.TestCase):
         self.fail('nothing came. %s' % self.said)
 
     def files(self, folder=None):
-        return sorted(f.name for f in (folder or self.root).iterdir() if f.name != 'asked.json')
+        return sorted(f.name for f in (folder or self.root).iterdir() if f.name not in ('asked.json', 'soft.json'))
 
     def kept(self):
         return json.loads((self.root / 'more.json').read_text())
@@ -418,7 +418,7 @@ class Shelf(Device):
             a = self.new('', self.at)
             a.want(address(1), 'R', True, LINE)
             self.wait(a.take)
-        self.assertEqual(order, [film(1) + 's.png', film(1) + '.png', 'more.json'])
+        self.assertEqual(order, ['soft.json', film(1) + 's.png', film(1) + '.png', 'more.json'])
 
     def test_what_it_may_take(self):
         self.assertLessEqual(later62.KEEP * 20, 20000, 'KB of a small device')
@@ -555,6 +555,131 @@ class Outline(unittest.TestCase):
             self.assertRegex(line, r'^[LR]00[0-9A-F]{6}0-$', 'the film stands whole in its window, in its own light')
             self.assertEqual((mask, soft), (None, None))
             self.assertTrue(why)
+
+
+class Edge(unittest.TestCase):
+    """cut62.crisp: whoever steps out has the edge a person has, not a blurred one; and nothing of the wall behind them comes along."""
+    @staticmethod
+    def side(ramp, high=255):
+        """Somebody on the left, nobody on the right, and between them so many pixels of both."""
+        im = Image.new('L', (960, 540), 0)
+        ImageDraw.Draw(im).rectangle((0, 0, 399, 540), fill=high)
+        for i in range(ramp):
+            ImageDraw.Draw(im).line((400 + i, 0, 400 + i, 540), fill=int(high * (ramp - i) / (ramp + 1.)))
+        return im
+
+    @staticmethod
+    def row(im, y=270):
+        return list(im.crop((380, y, 430, y + 1)).tobytes())
+
+    @staticmethod
+    def width(row):
+        """How far it is from somebody to nobody."""
+        high = max(row)
+        return sum(.08 * high < v < .92 * high for v in row)
+
+    def test_it_is_sharper_and_hardly_larger(self):
+        for ramp in (2, 3, 4):          # (of an outline's own pixels: two of a television's)
+            with self.subTest(ramp=ramp):
+                was, now = self.row(self.side(ramp)), self.row(cut62.crisp(self.side(ramp)))
+                self.assertLess(self.width(now), .72 * self.width(was))
+                self.assertGreaterEqual(self.width(now), 1, 'a stair is no edge either')
+                self.assertTrue(all(b == 0 for a, b in zip(was, now) if a == 0), 'where nobody was is still nobody')
+                half = lambda row: sum(v / 255. for v in row)
+                self.assertTrue(0 < half(now) - half(was) < 1.2, half(now) - half(was))
+
+    def test_whoever_goes_out_softly_still_does(self):
+        im = Image.new('L', (960, 540), 255)
+        for y in range(300, 400):
+            ImageDraw.Draw(im).line((0, y, 960, y), fill=int(255 * (400 - y) / 100.))
+        ImageDraw.Draw(im).rectangle((0, 400, 960, 540), fill=0)
+        a, b = im.crop((480, 280, 481, 420)).tobytes(), cut62.crisp(im).crop((480, 280, 481, 420)).tobytes()
+        self.assertLessEqual(max(abs(x - y) for x, y in zip(a, b)), 8)
+        self.assertEqual(sorted(b, reverse=True), list(b))
+
+    def test_no_bright_line_round_somebody_half_gone(self):
+        now = cut62.crisp(self.side(4, 120))
+        self.assertLessEqual(max(now.tobytes()), 120)
+        self.assertEqual(self.row(now)[0], 120)
+
+    def test_every_new_outline_gets_it(self):
+        with mock.patch.object(cut62, 'crisp', side_effect=cut62.crisp) as crisp:
+            mask = cut62.ready(outline(standing), photo())[1]
+        self.assertEqual(crisp.call_count, 1)
+        self.assertEqual(mask.size, (960, 540))
+
+    def test_the_ones_that_travel_with_the_skin_have_it_too(self):
+        there = [f for f in (SCRIPTS.parent / 'media/povil/deep/films').glob('*.png') if not f.stem.endswith('s') or not f.with_name(f.stem[:-1] + '.png').exists()]
+        self.assertGreater(len(there), 50)
+        wide = []
+        for f in there[::4]:
+            im = Image.open(f).getchannel('A')
+            for y in range(150, 400, 25):
+                row = im.crop((0, y, 960, y + 1)).tobytes()
+                for x in range(20, 940):
+                    if row[x] > 250 and row[x + 1] <= 250 and min(row[x + 1:x + 9]) < 5 and row[x - 8] > 250:
+                        wide.append(next(i for i in range(1, 9) if row[x + i] < 5))
+        self.assertGreater(len(wide), 100)
+        self.assertLessEqual(sorted(wide)[len(wide) // 2], 4, 'five or six before')
+
+
+class Kept(Device):
+    """The outlines on the shelf, and those a device has from the days of 4.0.0, were made with the softer edge."""
+    def soft_one(self, n):
+        im = Image.merge('LA', (Image.new('L', (960, 540), 255), Edge.side(5)))
+        (self.root / (film(n) + '.png')).write_bytes(png(im))
+        (self.root / (film(n) + 's.png')).write_bytes(png(Image.new('LA', (160, 90), (255, 60))))
+        return im
+
+    def alpha(self, n):
+        return Image.open(self.root / (film(n) + '.png')).getchannel('A').tobytes()
+
+    def test_one_from_the_shelf_gets_todays_edge(self):
+        soft = png(Image.merge('LA', (Image.new('L', (960, 540), 255), Edge.side(5))))
+        with mock.patch.dict(globals(), ON_SHELF=later62.packed(LINE, soft, png(Image.new('LA', (160, 90), (255, 60))))):
+            a = self.new('', shelf=self.at + '/shelf')
+            a.want(address(1), 'R', True)
+            self.wait(a.take)
+        self.assertEqual(self.alpha(1), cut62.crisp(Edge.side(5)).tobytes())
+
+    def test_those_already_here_are_drawn_again_once(self):
+        for n in (1, 2, 3):
+            self.soft_one(n)
+        (self.root / 'more.json').write_text(json.dumps({film(n): LINE for n in (1, 2, 3)}))
+        a = self.new('')
+        self.assertEqual(sorted(a.old), sorted(film(n) for n in (1, 2, 3)))
+        a.go()
+        self.wait(lambda: not a.old and self.alpha(3) == cut62.crisp(Edge.side(5)).tobytes())
+        time.sleep(.1)
+        a.stop()
+        now = [self.alpha(n) for n in (1, 2, 3)]
+        self.assertEqual(now, [cut62.crisp(Edge.side(5)).tobytes()] * 3)
+        b = self.new('')            # the next start of Kodi
+        self.assertEqual(b.old, [])
+        self.assertEqual([self.alpha(n) for n in (1, 2, 3)], now)
+
+    def test_what_comes_today_is_not_drawn_again_tomorrow(self):
+        a = self.new()
+        self.assertEqual(a.old, [])
+        a.want(address(1), 'R', True)
+        self.wait(a.take)
+        self.assertEqual(self.new().old, [])
+
+    def test_one_that_cannot_be_drawn_again_stays_as_it_is(self):
+        (self.root / (film(1) + '.png')).write_bytes(b'not a picture')
+        (self.root / (film(1) + 's.png')).write_bytes(b'nor this')
+        self.soft_one(2)
+        (self.root / 'more.json').write_text(json.dumps({film(n): LINE for n in (1, 2)}))
+        a = self.new('')
+        a.go()
+        self.wait(lambda: self.alpha(2) == cut62.crisp(Edge.side(5)).tobytes())
+        self.assertEqual((self.root / (film(1) + '.png')).read_bytes(), b'not a picture')
+        self.assertEqual((a.old, a.thread.is_alive()), ([], True))
+
+    def test_a_device_that_is_full_leaves_them_alone(self):
+        self.soft_one(1)
+        with mock.patch.object(later62, 'whole', side_effect=OSError(28, 'full')):
+            self.assertEqual(self.new('').old, [])
 
 
 if __name__ == '__main__':

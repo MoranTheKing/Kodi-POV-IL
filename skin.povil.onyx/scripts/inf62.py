@@ -244,8 +244,13 @@ class Dive(Window):
         return dict(bg=d['bg'], logo=logo if logo.startswith('http') else '', title=d['title'], meta='   ·   '.join(str(x) for x in facts if x), plot=str(own.get('plot') or '')[:420],
                     match='%d%% התאמה' % r[0] if r else '', till='מתחילים עכשיו, מסיימים ב־' + L.clock(time.time() + long) if long and d['kind'] == 'movie' else '', why=d.get('chosen') or L.spelled(r[1] if r else d.get('reason') or ''), go='לפרקים' if d['kind'] == 'tvshow' else 'ניגון')
 
+    def onAction(self, action):
+        if action.getId() in (511, 521) and self.getProperty('done'):     # a finger drawn to a side: not this one, another
+            return self.go()
+        Window.onAction(self, action)
+
     def onClick(self, control):
-        if control == 6155:
+        if control in (6155, 6156):
             self.skip.set()
         elif control == 6152:
             self.leave()
@@ -699,6 +704,8 @@ class Mosaic(Window):
         self.last = time.monotonic()
         if self.getProperty('calm') and not self.getProperty('done'):
             self.put(calm='')
+        if action.getId() in (531, 541):        # a finger drawn upwards uncovers what lies below, as the arrow down does
+            return self.onFocus(6191 if action.getId() == 531 else 6190)
         if not self.moving and getattr(self, 'cells', None):
             self.where()
 
@@ -930,6 +937,9 @@ class Puzzle(Window):
             self.leave()
         elif control == 6461:
             self.fresh()
+        elif 6470 <= control < 6482 and self.open_:       # a finger lies on the piece itself: there is no frame to move first
+            self.at = control - 6470
+            self.onClick(6455)
         elif control == 6455 and self.open_:
             if self.held is None:
                 self.held = self.at

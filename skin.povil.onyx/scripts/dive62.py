@@ -47,6 +47,15 @@ def empty(im, a, most=1):
     return Image.composite(out.resize(im.size, Image.BICUBIC), im, there.filter(ImageFilter.GaussianBlur(1)).resize(im.size, Image.BILINEAR))
 
 
+def wide():
+    """How much wider than a television this screen is (a phone held sideways: 1.25).  The stage keeps a film's picture in proportion there, so what is drawn here has to do the same."""
+    try:
+        k = xbmcgui.getScreenWidth() * 9. / (xbmcgui.getScreenHeight() * 16.)
+    except Exception:
+        return 1.
+    return k if .5 < k < 3 and abs(k - 1) > .02 else 1.
+
+
 def drawn(raw, outline, shadow, cam, end='', most=1):
     """The window with the film in it, the same window when nobody stands in it any more, and the one who stands in front (None, None: nobody). cam: how large the picture is and where its corner lies; end: the side on which it ends before the window does."""
     from PIL import Image, ImageChops
@@ -62,7 +71,16 @@ def drawn(raw, outline, shadow, cam, end='', most=1):
         w = h * 16 // 9
     im = im.crop(((im.width - w) // 2, 0, (im.width - w) // 2 + w, min(h, int(round(w * 9 / 16.)))))        # filled from its top, as on the stage
     full = int(round(960 * size)), int(round(540 * size))
-    im = im.resize(full, Image.BICUBIC)
+    k = wide()
+
+    def fitted(i, how):          # as Kodi fits a picture into the stage: it fills it, from its top and from its middle
+        if k > 1:
+            return i.resize((full[0], int(round(full[1] * k))), how).crop((0, 0) + full)
+        if k < 1:
+            n = int(round(full[0] / k))
+            return i.resize((n, full[1]), how).crop(((n - full[0]) // 2, 0, (n - full[0]) // 2 + full[0], full[1]))
+        return i.resize(full, how)
+    im = fitted(im, Image.BICUBIC)
     at = lambda box: (int(round((x - box[0]) / 2.)), int(round((y - box[1]) / 2.)))
     dark = None
     if end:                 # it goes dark towards its edge
@@ -75,14 +93,14 @@ def drawn(raw, outline, shadow, cam, end='', most=1):
         out = Image.new('RGB', (WINDOW[2] // 2, WINDOW[3] // 2), (5, 5, 8))
         out.paste(Image.composite(there, Image.new('RGB', full, (5, 5, 8)), dark) if dark else there, at(WINDOW))
         return out
-    a = Image.open(outline).convert('LA').getchannel('A').resize(full, Image.BILINEAR) if outline else None
+    a = fitted(Image.open(outline).convert('LA').getchannel('A'), Image.BILINEAR) if outline else None
     room = empty(im, a, most) if outline else None
     if not room:
         return window(im), None, None
     out = Image.new('RGBA', (AROUND[2] // 2, AROUND[3] // 2), (0, 0, 0, 0))
     place, black = at(AROUND), Image.new('RGB', full, 0)
     if shadow:
-        a = Image.open(shadow).convert('LA').getchannel('A').resize(full, Image.BILINEAR).point(lambda v: v * 200 // 255)
+        a = fitted(Image.open(shadow).convert('LA').getchannel('A'), Image.BILINEAR).point(lambda v: v * 200 // 255)
         s = black.copy()
         s.putalpha(a)
         out.paste(s, (place[0] - 4, place[1] + 7))

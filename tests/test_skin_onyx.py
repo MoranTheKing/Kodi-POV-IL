@@ -201,9 +201,11 @@ class GeneratedXmlTests(unittest.TestCase):
         xml = next(node.value.value for node in tree.body if isinstance(node, ast.Assign)
                    and getattr(node.targets[0], 'id', '') == 'TOUCH_KEYMAP_XML')
         swipes = {s.get('direction'): s.text for s in ET.fromstring(xml).find('home').find('touch')}
-        # a swipe only names itself: under any other skin it moves nothing
-        self.assertEqual(swipes, {'up': 'SetProperty(povil.swipe,down,home)',
-                                  'down': 'SetProperty(povil.swipe,up,home)'})
+        # a swipe gives the focus to a button nobody sees, which does the step at once (test_onyx_touch.py); no other
+        # skin has a control with such a number, and there it moves nothing
+        self.assertEqual(swipes, {'up': 'SetFocus(8691)', 'down': 'SetFocus(8692)',
+                                  'left': 'SetFocus(8693)', 'right': 'SetFocus(8694)'})
+        # the clock below still answers the keymap of a version before 4.0.1, until the new one is written
         home = (XML / 'Home.xml').read_text(encoding='utf-8')
         self.assertIn('System.Platform.Android', home.split('touchkeymap')[0].rsplit('<onload', 1)[1])
         self.assertIn('<onload>ClearProperty(povil.swipe,home)</onload>', home)
