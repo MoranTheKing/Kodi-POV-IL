@@ -302,7 +302,8 @@ def change(name, quiet, chose=True):
                 home.clearProperty('d.run')   # the loop behind the new look's stage ends (deep62.py)
             for k in ('state', 'par', 'A', 'B', 'tab'):
                 home.clearProperty('living.' + k)
-            home.clearProperty('povil.touchmap')     # every look has its own rules for a finger: its home writes them again
+            home.clearProperty('povil.touchmap')     # (3.0.2 and the look before)
+            home.clearProperty('povil.touch')        # every look has its own rules for a finger: its home writes them again
             guests(root, name != 'classic')
             seen()
             xbmc.sleep(250)

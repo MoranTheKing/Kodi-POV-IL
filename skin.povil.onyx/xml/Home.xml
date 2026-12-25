@@ -7,8 +7,10 @@
 	<onload>ClearProperty(povil.swipe,home)</onload>
 	<onload>ClearProperty(povil.chips.at,home)</onload>
 	<onload>ClearProperty(povil.hub.enter,home)</onload>
-	<onload condition="System.Platform.Android + String.IsEmpty(Window(home).Property(povil.touchmap))">RunScript(special://skin/scripts/onyx_tools.py,touchkeymap)</onload>
-	<onload condition="System.Platform.Android">SetProperty(povil.touchmap,1,home)</onload>
+	<onload condition="System.Platform.Android + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(povil.touch),all)">RunScript(special://skin/scripts/onyx_tools.py,touchkeymap)</onload>
+	<onload condition="System.Platform.Android + !Skin.HasSetting(POVILChild)">SetProperty(povil.touch,all,home)</onload>
+	<onload condition="System.Platform.Android + Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(povil.touch),child)">RunScript(special://skin/scripts/onyx_tools.py,touchkeymap,child)</onload>
+	<onload condition="System.Platform.Android + Skin.HasSetting(POVILChild)">SetProperty(povil.touch,child,home)</onload>
 	<onload condition="!Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.tab))">SetProperty(povil.tab,movies,home)</onload>
 	<onload condition="!Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.tab.movies)) + ![Skin.HasSetting(StudioResumeFirst) + !Skin.HasSetting(POVILHideTab_continue) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + [!Skin.HasSetting(POVILBarOrdered) | String.IsEqual(Skin.String(POVILBar_0),continue) | String.IsEqual(Skin.String(POVILBar_1),continue) | String.IsEqual(Skin.String(POVILBar_2),continue) | String.IsEqual(Skin.String(POVILBar_3),continue) | String.IsEqual(Skin.String(POVILBar_4),continue) | String.IsEqual(Skin.String(POVILBar_5),continue) | String.IsEqual(Skin.String(POVILBar_6),continue) | String.IsEqual(Skin.String(POVILBar_7),continue) | String.IsEqual(Skin.String(POVILBar_8),continue) | String.IsEqual(Skin.String(POVILBar_9),continue) | String.IsEqual(Skin.String(POVILBar_10),continue)]]">SetProperty(povil.tab.movies,1,home)</onload>
 	<onload condition="![!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + !Player.HasVideo + [Skin.HasSetting(StudioPreview) | Skin.HasSetting(Onyx2LowMotion) | [System.AddonIsEnabled(plugin.program.kodipovilwizard) + String.IsEmpty(Window(home).Property(povil.community.movie))]]]">RunScript(special://home/addons/plugin.program.kodipovilwizard/profile_bootstrap.py)</onload>

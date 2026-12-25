@@ -554,8 +554,10 @@ def main():
                     threading.Thread(target=helper, args=(ahead, about, later.log), name='OnyxHelper', daemon=True).start()
                 if ahead:
                     ahead[0].look(on, p)
-            if later.old and now - born > 20 and p == shown:         # (it has work of its own, and nothing else has woken it)
-                later.go()
+            if later.old:               # outlines of 4.0.0 to be drawn again: not before the home has settled, and never while something plays
+                later.calm = now - born > 20 and not under and not xbmc.getCondVisibility('Player.HasMedia')
+                if later.calm and not later.thread:
+                    later.go()
             posters.take(later.tall, p)
             new = later.take()
             while new:

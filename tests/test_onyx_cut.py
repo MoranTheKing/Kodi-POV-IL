@@ -625,6 +625,10 @@ class Edge(unittest.TestCase):
 
 class Kept(Device):
     """The outlines on the shelf, and those a device has from the days of 4.0.0, were made with the softer edge."""
+    def setUp(self):
+        super().setUp()
+        self.enterContext(mock.patch.object(later62, 'REST', .01))
+
     def soft_one(self, n):
         im = Image.merge('LA', (Image.new('L', (960, 540), 255), Edge.side(5)))
         (self.root / (film(n) + '.png')).write_bytes(png(im))
@@ -648,15 +652,41 @@ class Kept(Device):
         (self.root / 'more.json').write_text(json.dumps({film(n): LINE for n in (1, 2, 3)}))
         a = self.new('')
         self.assertEqual(sorted(a.old), sorted(film(n) for n in (1, 2, 3)))
+        soft, age = [self.alpha(n) for n in (1, 2, 3)], [os.path.getmtime(self.root / (film(n) + '.png')) for n in (1, 2, 3)]
         a.go()
+        time.sleep(.2)
+        self.assertEqual((len(a.old), [self.alpha(n) for n in (1, 2, 3)]), (3, soft), 'somebody is watching, or walking about')
+        a.calm = True
+        a.wake.set()
         self.wait(lambda: not a.old and self.alpha(3) == cut62.crisp(Edge.side(5)).tobytes())
         time.sleep(.1)
         a.stop()
         now = [self.alpha(n) for n in (1, 2, 3)]
         self.assertEqual(now, [cut62.crisp(Edge.side(5)).tobytes()] * 3)
+        self.assertEqual([os.path.getmtime(self.root / (film(n) + '.png')) for n in (1, 2, 3)], age, 'the oldest still go first when the device fills up')
         b = self.new('')            # the next start of Kodi
         self.assertEqual(b.old, [])
         self.assertEqual([self.alpha(n) for n in (1, 2, 3)], now)
+
+    def test_one_the_shelf_calls_sharp_is_taken_as_it_is(self):
+        """A second time the edge would eat into the figure. (The shelf may be filled again one day, with outlines as they are made now.)"""
+        sharp = png(Image.merge('LA', (Image.new('L', (960, 540), 255), cut62.crisp(Edge.side(5)))))
+        with mock.patch.dict(globals(), ON_SHELF=later62.packed(LINE, sharp, png(Image.new('LA', (160, 90), (255, 60))), True)):
+            a = self.new('', shelf=self.at + '/shelf')
+            a.want(address(1), 'R', True)
+            self.wait(a.take)
+        self.assertEqual((self.root / (film(1) + '.png')).read_bytes(), sharp)
+
+    def test_one_that_went_and_came_again_is_not_drawn_twice(self):
+        self.soft_one(1)
+        (self.root / 'more.json').write_text(json.dumps({film(1): LINE}))
+        a = self.new()
+        self.assertEqual(a.old, [film(1)])
+        for x in ('', 's'):
+            (self.root / (film(1) + x + '.png')).unlink()
+        a.want(address(1), 'R', True)
+        self.wait(a.take)
+        self.assertEqual((a.old, json.loads((self.root / 'soft.json').read_text())), ([], []))
 
     def test_what_comes_today_is_not_drawn_again_tomorrow(self):
         a = self.new()
@@ -671,6 +701,7 @@ class Kept(Device):
         self.soft_one(2)
         (self.root / 'more.json').write_text(json.dumps({film(n): LINE for n in (1, 2)}))
         a = self.new('')
+        a.calm = True
         a.go()
         self.wait(lambda: self.alpha(2) == cut62.crisp(Edge.side(5)).tobytes())
         self.assertEqual((self.root / (film(1) + '.png')).read_bytes(), b'not a picture')

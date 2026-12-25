@@ -84,8 +84,12 @@ class BarTests(unittest.TestCase):
         power = next(c for c in self.home.iter('control') if c.get('id') == '9099')
         self.assertGreaterEqual(int(self.bar.findtext('left')), int(power.findtext('left')) + int(power.findtext('width')),
                                 'nine tabs end right of the power button')
-        self.assertEqual(self.home.findtext('defaultcontrol'), next(c.get('id') for c in self.cells() if c.get('description') == 'tab movies'),
+        films = next(c.get('id') for c in self.cells() if c.get('description') == 'tab movies')
+        self.assertEqual([o.text for o in self.home.findall('onload') if o.text.startswith('SetFocus(') and o.get('condition').startswith('!Skin.HasSetting(POVILChild) + ![')], ['SetFocus(%s)' % films],
                          'the home opens on the films tab: a list asked to take the focus gives it to its first button, at the left')
+        # whoever comes back is not thrown to the films: after a finger nothing has the focus, and Kodi gives it to this one
+        first = next(c for c in self.home.iter('control') if c.get('id') == self.home.findtext('defaultcontrol'))
+        self.assertEqual(first.get('description'), 'the place the viewer was at')
 
     def test_continue_watching_has_everything_the_viewer_is_in_the_middle_of(self):
         text = (XML / 'Home.xml').read_text('utf-8') + (XML / 'Includes_POVIL_Home.xml').read_text('utf-8')

@@ -17,8 +17,9 @@ MOST, DAY = 15, 86400          # films one device may ask the service for in a d
 WAIT, LARGEST = 20, 400000     # an answer: at most this many seconds, however slowly it drips in, and this many bytes
 REACH, QUIET = 4, 8            # seconds until a server is reached, and between one piece of its answer and the next
 KEEP = 800                     # outlines that stay on the device, some 16 MB (all the rows of the home hold about 700 films); the ones that came first go first
+REST = 2                       # seconds between two outlines that are drawn again: a small box works a third of a second on each
 CARDS, FULLS = 500, 40          # small ones that stay: for cards some 8 KB each, for the wall of places some 100 KB
-MAGIC = b'ONX1'                # a film on the shelf: this, its line (12 letters), how long the outline is (4 bytes), the outline, its shadow
+MAGIC, SHARP = b'ONX1', b'ONX2'                # a film on the shelf: this, its line (12 letters), how long the outline is (4 bytes), the outline, its shadow
 
 
 def opener(met):
@@ -67,8 +68,9 @@ def opened(raw):
     return im
 
 
-def packed(line, mask, soft):
-    return MAGIC + line.encode().ljust(12) + len(mask).to_bytes(4, 'big') + mask + soft
+def packed(line, mask, soft, sharp=False):
+    """sharp: the outline has the edge crisp in cut62.py gives it (a second time it would eat into the figure). What the shelf holds today has not."""
+    return (SHARP if sharp else MAGIC) + line.encode().ljust(12) + len(mask).to_bytes(4, 'big') + mask + soft
 
 
 def whole_png(b):
@@ -80,7 +82,7 @@ def whole_png(b):
 def unpacked(raw):
     n = int.from_bytes(raw[16:20], 'big')
     line, mask, soft = raw[4:16].decode('ascii').strip(), raw[20:20 + n], raw[20 + n:]
-    if raw[:4] != MAGIC or not LINE.match(line) or not whole_png(mask) or not whole_png(soft):
+    if raw[:4] not in (MAGIC, SHARP) or not LINE.match(line) or not whole_png(mask) or not whole_png(soft):
         raise ValueError('not from the shelf')
     return line, mask, soft
 
@@ -112,7 +114,7 @@ class Later:
         self.line = self.opener = None
         self.eyes, self.ahead, self.lights, self.tall = [], [], {}, []
         self.small, self.cards, self.make = small, {}, []
-        self.old = self.soft()
+        self.old, self.calm = self.soft(), False       # calm: the home stands still and nothing plays (deep62.py says so)
         self.fine = bool(shelf)         # whether an outline can be expected in a moment
         for f, d in ((os.path.join(root, 'more.json'), self.more), (os.path.join(small, 'cards.json'), self.cards)):
             try:
@@ -144,9 +146,11 @@ class Later:
         s, f = self.old[0], os.path.join(self.root, self.old[0] + '.png')
         self.old = self.left(self.old[1:])          # written down first: one that was cut off in the middle is not done twice
         if s in self.more and os.path.exists(f):
+            at = os.stat(f)
             with open(f, 'rb') as x:
                 was = x.read()
-            whole(f, sharper(was))
+            whole(f, sharper(was), True)
+            os.utime(f, (at.st_atime, at.st_mtime))     # it is as old as it was (fewer)
 
     def want(self, p, side='', now=False, line=''):
         s = name(p)
@@ -245,12 +249,12 @@ class Later:
                     except Exception as e:
                         self.bad[y[0]] = time.time() + 600
                         self.log('card %s %s' % (y[0], type(e).__name__))
-                elif self.old:
+                elif self.old and self.calm:
                     try:
                         self.again()
                     except OSError as e:
                         self.log('again %s' % type(e).__name__)
-                self.wake.wait(min(2, 1.5 * (time.time() - t)) if self.make or self.old else 5)
+                self.wake.wait(min(2, 1.5 * (time.time() - t)) if self.make else max(REST, 6 * (time.time() - t)) if self.old else 5)
                 self.wake.clear()
                 continue
             try:
@@ -322,12 +326,14 @@ class Later:
         t = time.time()
         if self.shelf:                  # plain files, free however often they are asked for; the service only cuts what is not there
             try:
-                line, mask, soft = unpacked(self.load('%s/%s.onx' % (self.shelf, s)))
+                raw = self.load('%s/%s.onx' % (self.shelf, s))
+                line, mask, soft = unpacked(raw)
+                mask = mask if raw[:4] == SHARP else sharper(mask)
             except OSError as e:
                 if getattr(e, 'code', 0) != 404:
                     raise
             else:
-                return self.end or self.keep(s, p, line, sharper(mask), soft, 'from the shelf in %.2fs' % (time.time() - t))
+                return self.end or self.keep(s, p, line, mask, soft, 'from the shelf in %.2fs' % (time.time() - t))
         if not self.server or time.time() < self.closed:
             self.bad[s] = time.time() + 3600
             return
@@ -349,6 +355,8 @@ class Later:
             if b:
                 whole(os.path.join(self.root, s + a + '.png'), b)
         self.more[s] = line
+        if s in self.old:               # it had gone, and has come again as it is made today
+            self.old = self.left([x for x in self.old if x != s])
         self.fewer()
         whole(os.path.join(self.root, 'more.json'), json.dumps(self.more, separators=(',', ':')).encode())
         self.log('%s %s %s' % (s[:6], line, how))
@@ -379,8 +387,11 @@ def png(im):
     return b.getvalue()
 
 
-def whole(f, b):
-    """All of it or nothing: whoever reads meanwhile sees the file as it was."""
+def whole(f, b, down=False):
+    """All of it or nothing: whoever reads meanwhile sees the file as it was. down: it is on the disk before it takes the place of a good one, whatever happens to the power."""
     with open(f + '.new', 'wb') as o:
         o.write(b)
+        if down:
+            o.flush()
+            os.fsync(o.fileno())
     os.replace(f + '.new', f)

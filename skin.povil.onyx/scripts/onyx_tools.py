@@ -731,18 +731,28 @@ TOUCH_KEYMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def touch_keymap():
+def touch_rules(child):
+    if not child:
+        return TOUCH_KEYMAP_XML
+    # the children's home lies over ours, whose buttons are hidden with it: the swipe names itself, and Onyx's timer
+    # povil_swipe turns it into Down/Up
+    lines = [line for line in TOUCH_KEYMAP_XML.splitlines(True) if "SetFocus(8693)" not in line and "SetFocus(8694)" not in line]
+    return "".join(lines).replace("SetFocus(8691)", "SetProperty(povil.swipe,down,home)").replace("SetFocus(8692)", "SetProperty(povil.swipe,up,home)")
+
+
+def touch_keymap(child=False):
     path = xbmcvfs.translatePath(TOUCH_KEYMAP)
+    rules = touch_rules(child)
     try:
         with open(path, encoding="utf-8") as fh:
-            if fh.read() == TOUCH_KEYMAP_XML:
+            if fh.read() == rules:
                 return
     except OSError:
         pass
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write(TOUCH_KEYMAP_XML)
+            fh.write(rules)
     except OSError as exc:
         log("touch keymap not written: %s" % exc)
         return
@@ -752,7 +762,7 @@ def touch_keymap():
 def main():
     args = sys.argv[1:]
     if args and args[0].strip() == "touchkeymap":
-        touch_keymap()
+        touch_keymap("child" in args[1:])
         return
     if args and args[0].strip() == "color":
         pick_color()

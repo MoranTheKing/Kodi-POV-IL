@@ -8,6 +8,7 @@ import ast
 import importlib.util
 import re
 import sys
+import tempfile
 import types
 import unittest
 import xml.etree.ElementTree as ET
@@ -249,6 +250,57 @@ class Swipes(unittest.TestCase):
         for i in [*SWIPES.values(), BACK]:
             x0, y0, x1, y1 = place(Phone.ids[i])
             self.assertTrue(x1 < 0, 'nobody touches it by mistake')
+
+    def rules(self, there, *args):
+        """What the script writes for a finger, when this already lies in the viewer's own folder."""
+        with tempfile.TemporaryDirectory() as root:
+            path, said = Path(root) / 'keymaps/kodipovil_onyx_touch.xml', []
+            if there is not None:
+                path.parent.mkdir()
+                path.write_text(there, encoding='utf-8')
+            tools = script('onyx_tools', xbmc=types.SimpleNamespace(executebuiltin=said.append, log=lambda *a: None, LOGINFO=1, LOGWARNING=2, getCondVisibility=lambda c: False, getInfoLabel=lambda k: ''),
+                           xbmcgui=types.SimpleNamespace(Dialog=lambda: None), xbmcvfs=types.SimpleNamespace(translatePath=lambda p: str(path)), xbmcaddon=types.SimpleNamespace())
+            with mock.patch.object(sys, 'argv', ['onyx_tools.py', 'touchkeymap', *args]):
+                tools.main()
+            return path.read_text(encoding='utf-8'), said
+
+    def test_a_child_swipes_as_before(self):
+        """The children's home of the Wizard lies over ours, which is hidden with every button in it: there a swipe goes by its name, and the clock povil_swipe answers."""
+        ways = lambda xml: {s.get('direction'): s.text for s in ET.fromstring(xml.encode('utf-8')).iter('swipe')}
+        child, said = self.rules(None, 'child')
+        self.assertEqual(ways(child), {'up': 'SetProperty(povil.swipe,down,home)', 'down': 'SetProperty(povil.swipe,up,home)'})
+        self.assertEqual(said, ['Action(reloadkeymaps)'])
+        grown, said = self.rules(child)
+        self.assertEqual(ways(grown), {'up': 'SetFocus(8691)', 'down': 'SetFocus(8692)', 'left': 'SetFocus(8693)', 'right': 'SetFocus(8694)'})
+        self.assertEqual(said, ['Action(reloadkeymaps)'], 'what was there was another viewer\'s')
+        self.assertEqual(self.rules(grown), (grown, []), 'nothing to do')
+        self.assertEqual(self.rules(child, 'child'), (child, []))
+
+    def test_the_home_asks_for_the_rules_of_whoever_is_there(self):
+        """Behind the screen of the profiles Kodi may open the home once with the settings of the viewer before."""
+        loads = [(o.get('condition') or '', o.text) for o in ET.parse(SKIN / 'xml/Home.xml').getroot().findall('onload') if 'touch' in o.text]
+        self.assertEqual(len(loads), 4)
+
+        def opened(child, told):
+            """The home opens: every condition is looked at first, then the actions come."""
+            facts = {'System.Platform.Android': True, 'Skin.HasSetting(POVILChild)': child}
+
+            def one(term):
+                no, term = term.startswith('!'), term.lstrip('!')
+                same = re.match(r'String\.IsEqual\(Window\(home\)\.Property\(povil\.touch\),(\w+)\)$', term)
+                return (told[0] == same[1] if same else facts[term]) != no
+            runs = []
+            for condition, act in loads:                # (each line of a window's onload is looked at when its turn comes)
+                if all(one(t) for t in condition.split(' + ')):
+                    if act.startswith('SetProperty(povil.touch,'):
+                        told[0] = act.split(',')[1]
+                    else:
+                        runs.append(act.rstrip(')').split('touchkeymap')[1])
+            return runs
+        told = ['']
+        self.assertEqual([opened(False, told), opened(False, told), opened(True, told), opened(True, told), opened(False, told)], [[''], [], [',child'], [], ['']])
+        clock = next(t for t in ET.parse(SKIN / 'xml/Timers.xml').getroot() if t.findtext('name') == 'living_place_0')
+        self.assertIn('ClearProperty(povil.touch,home)', [a.text for a in clock.findall('onstart')], 'the next viewer has a folder of their own')
 
     def test_up_from_the_big_picture_uncovers_its_row(self):
         k = self.swipe('up', SCENE)

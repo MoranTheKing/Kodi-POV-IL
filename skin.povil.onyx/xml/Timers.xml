@@ -1396,6 +1396,7 @@
 		<description>whoever comes in through the screen of the profiles begins at the beginning (not in that screen itself: the Wizard keeps every onload it finds there and adds it to its own drawing, once more at every start)</description>
 		<start reset="true">Window.IsActive(loginscreen) + !String.IsEmpty(Window(home).Property(povil.been))</start>
 		<onstart>ClearProperty(povil.been,home)</onstart>
+		<onstart>ClearProperty(povil.touch,home)</onstart>
 		<stop>true</stop>
 	</timer>
 	<timer>

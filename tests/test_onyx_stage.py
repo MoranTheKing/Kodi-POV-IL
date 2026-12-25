@@ -109,7 +109,7 @@ class Home(unittest.TestCase):
         # the surprise falls through the films now, the wall of everything watched became a mosaic, five cards stand where nine slabs did
         replaced = {'RunScript(special://skin/scripts/living60.py,pick,movie)', 'RunScript(special://skin/scripts/living60.py,pick,tvshow)',
                     'RunScript(special://skin/scripts/living60.py,wall)', 'RunScript(special://skin/scripts/look60.py,living)'}
-        replaced |= {'Control.Move($VAR[LvCur],%d)' % n for n in (-4, -3, 3, 4)}
+        replaced |= {'Control.Move($VAR[LvCur],%d)' % n for n in (-4, -3, 3, 4)} | {'SetProperty(povil.touchmap,1,home)'}         # (the rules for a finger: a child has others, test_onyx_touch.py)
         self.assertEqual(actions(self.before) - actions(self.home) - replaced, set())
         for now in ('dive,movie', 'dive,tvshow', 'duel,movie', 'duel,tvshow', 'guess', 'mosaic', 'puzzle'):
             self.assertIn('RunScript(special://skin/scripts/inf62.py,%s)' % now, actions(self.home))
@@ -599,6 +599,33 @@ class Loop(unittest.TestCase):
                 if begins:
                     self.assertTrue(begins[0] <= begun[0] <= begins[1], begun)
 
+    def test_the_older_outlines_wait_until_the_home_stands_still(self):
+        """They are drawn again in the background: not in the first seconds, never under a film, and at the worker's own pace (it was woken ten times a second)."""
+        line = 'https://image.tmdb.org/t/p/w1280/good.jpg\u00a6\u00a6200|אחד\u00a6\u00a6\u00a6\u00a6'
+        calls = []
+
+        class Later:
+            fine, lights, cards, tall, old, thread, calm = False, {}, {}, [], ['one'], None, False
+            __init__ = want = look = card = stop = take = log = lambda *a, **k: None
+
+            def go(self):
+                calls.append(len(told))
+                self.thread = object()
+        for playing in (False, True):
+            told, state = [], []
+            calls.clear()
+
+            class Watched(Later):
+                def __setattr__(self, k, v):
+                    state.append((k, v))
+                    object.__setattr__(self, k, v)
+            seen, said = self.play([line] * 260, json.dumps({'good': 'L000A0B0C3-'}), later=Watched, conditions=lambda c: playing and c == 'Player.HasMedia')
+            self.assertEqual(said, [])
+            calm = [v for k, v in state if k == 'calm']
+            self.assertEqual((len(calls), calm[0], calm[-1]), (0, False, False) if playing else (1, False, True))
+            if not playing:
+                self.assertGreater(calm.index(True), 150, 'the first twenty seconds belong to the home')
+
     def test_what_another_window_waits_for_is_fetched(self):
         """"Guess the film" shows outlines of films nobody has stood on yet. It asks for them, and finds them where every other one lies."""
         far, line, wanted = 'https://image.tmdb.org/t/p/w1280/far.jpg', 'L110A0B0C3-', []
@@ -722,9 +749,11 @@ class Sharp(unittest.TestCase):
                 self.assertEqual(told['d.q0'], self.FINE, 'it is looked at again')
 
     def test_whoever_is_not_on_his_feet_yet_waits(self):
-        fine, told = self.new(**{'d.k': '', 'd.p2': self.FILM, 'd.q2': self.FILM})
-        fine.rest(self.FILM, False)
-        self.assertEqual(told['d.q2'], self.FILM)
+        fine, told = self.new(**{'d.k': '', 'd.p2': self.FILM, 'd.q2': self.FILM, 'd.p0': self.OTHER, 'd.q0': self.OTHER})
+        for k in ('', '0'):             # nobody stands there, or still the one of the film before
+            told['d.k'] = k
+            fine.rest(self.FILM, False)
+            self.assertEqual((told['d.q0'], told['d.q2']), (self.OTHER, self.FILM))
         told['d.k'] = '2'
         fine.rest(self.FILM, False)
         self.assertEqual(told['d.q2'], self.FINE)
