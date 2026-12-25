@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-25T14:39:07Z",
+  "generated": "2026-12-25T19:23:17Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -168,13 +168,13 @@
     "service.subtitles.kodipovilai": {
       "id": "service.subtitles.kodipovilai",
       "name": "MoranSubs",
-      "version": "0.3.128",
+      "version": "0.3.129",
       "type": "subtitle",
-      "filename": "service.subtitles.kodipovilai-0.3.128.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.128.zip",
-      "size": 4801588,
-      "sha256": "f51a33bd5d6117d4b623c9075267acacace1f7d7959525d05d25f75fda7e2f6f",
-      "updated": "2026-12-18T20:19:39Z"
+      "filename": "service.subtitles.kodipovilai-0.3.129.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.129.zip",
+      "size": 4818702,
+      "sha256": "cb76e7e411a4023231eb62fff342f93479b453e237d7820f8c328604fe72eb6c",
+      "updated": "2026-12-25T19:23:17Z"
     },
     "skin.estuary": {
       "id": "skin.estuary",
@@ -201,13 +201,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Onyx",
-      "version": "4.0.1",
+      "version": "4.0.2",
       "type": "skin",
-      "filename": "skin.povil.onyx-4.0.1.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-4.0.1.zip",
-      "size": 16793147,
-      "sha256": "6f997aeb895875f0430931e6e7bde8f8b7896b609c01f5eb8520ba7ab01a2180",
-      "updated": "2026-12-25T14:39:07Z"
+      "filename": "skin.povil.onyx-4.0.2.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-4.0.2.zip",
+      "size": 16805429,
+      "sha256": "311a4af2e33ea0065db2e1571cb86cae09453ce9bb2f31c9f139775bb405ec57",
+      "updated": "2026-12-25T19:23:17Z"
     }
   }
 }
