@@ -3,7 +3,9 @@
 Kodi keeps the loaded skin's texture bundle open and Windows refuses to rename a folder that holds an open
 file, so the staged swap of the active skin failed with "Access is denied" at every start.
 """
+import importlib.util
 import os
+import re
 import sys
 import tempfile
 import types
@@ -24,8 +26,15 @@ class Kodi:
 
     LOGINFO = 1
 
-    def __init__(self, skin=SKIN, calm=True, leaving=False):
+    def __init__(self, skin=SKIN, calm=True, leaving=False, version='21.3 (21.3.0) Git:x', shapes=()):
         self.skin, self.calm, self.leaving, self.calls = skin, calm, leaving, []
+        self.version, self.shapes = version, list(shapes)
+
+    def getInfoLabel(self, label):
+        if label == 'Skin.AspectRatio':
+            return self.shapes.pop(0)
+        assert label == 'System.BuildVersion', label
+        return self.version
 
     def getSkinDir(self):
         return self.skin
@@ -39,6 +48,16 @@ class Kodi:
 
     def Monitor(self):
         return types.SimpleNamespace(waitForAbort=lambda seconds: self.leaving)
+
+
+def loaded_skin(kodi, windows=True):
+    """The Wizard's own file, in this Kodi."""
+    spec = importlib.util.spec_from_file_location('loaded_skin', LIBS / 'loaded_skin.py')
+    module = importlib.util.module_from_spec(spec)
+    with mock.patch.dict(sys.modules, {'xbmc': kodi}):
+        spec.loader.exec_module(module)
+    module.windows = lambda: windows
+    return module
 
 
 def updater(kodi, install, activate, background=True, prepared=True, installed=lambda: '1.0.11', addons='addons'):
@@ -56,6 +75,7 @@ def updater(kodi, install, activate, background=True, prepared=True, installed=l
         setattr(this, name, types.MethodType(methods[name], this))
     receipts = []
     libs = types.ModuleType('resources.libs')
+    libs.loaded_skin = loaded_skin(kodi)
     libs.staged_addon_install = types.SimpleNamespace(
         install=install, activate_prepared=activate,
         prepared_matches=lambda addons_dir, addon_id, version, sha256: (
@@ -171,6 +191,62 @@ class LoadedSkinSwapTests(unittest.TestCase):
         self.assertEqual(run(), 209)
         self.assertEqual(kodi.calls, [])
         self.assertEqual(receipts, ['begin', 'complete'])
+
+
+class Kodi22Tests(unittest.TestCase):
+    """Kodi 22 forgets the skin it has unloaded: ReloadSkin() finds nothing and the screen stays black until Kodi is
+    closed (22.0-RC2, 25 Dec 2026). LoadSkin(id) brings it back; Kodi 21 has no such command (Wizard 0.5.105)."""
+
+    RC = '22.0-RC2 (21.90.902) Git:20261109-d686683a55d'
+
+    def test_it_is_asked_with_its_own_command(self):
+        for activate, error in ((lambda *a: 209, None), (refused, PermissionError)):
+            kodi = Kodi(version=self.RC)
+            run, _receipts = updater(kodi, refused, activate)
+            if error:
+                self.assertRaises(error, run)
+            else:
+                self.assertEqual(run(), 209)
+            self.assertEqual(kodi.calls, ['UnloadSkin()', 'LoadSkin(%s)' % SKIN])
+
+    def test_a_version_nobody_can_read_is_asked_as_before(self):
+        for version in ('', 'x', '21.3', '20.5 (20.5.0)'):
+            kodi = Kodi(version=version)
+            loaded_skin(kodi).load(SKIN)
+            self.assertEqual(kodi.calls, ['ReloadSkin()'], version)
+
+    def test_an_older_wizard_that_has_left_the_screen_black(self):
+        """It goes on running after its own files were replaced, and knows only ReloadSkin()."""
+        for version, shapes, calls in ((self.RC, ['', '', ''], ['LoadSkin(%s)' % SKIN]),
+                                       (self.RC, ['16:9'], []),
+                                       (self.RC, ['', '16:9'], []), (self.RC, ['', '', '16:9'], []),     # just being loaded
+                                       ('21.3', [], [])):
+            kodi, said = Kodi(version=version, shapes=shapes), []
+            self.assertEqual(loaded_skin(kodi).bring_back(said.append), bool(calls), (version, shapes))
+            self.assertEqual((kodi.calls, len(said), kodi.shapes), (calls, len(calls), []))
+        kodi = Kodi(version=self.RC, leaving=True, shapes=['', '', ''])
+        self.assertFalse(loaded_skin(kodi).bring_back())
+        self.assertEqual(kodi.calls, [], 'Kodi is closing')
+        kodi = Kodi(version=self.RC, shapes=['', '', ''])
+        self.assertFalse(loaded_skin(kodi, windows=False).bring_back())
+        self.assertEqual((kodi.calls, len(kodi.shapes)), ([], 3), 'nowhere else is a skin unloaded: a skin that names no shape is left alone')
+
+    def test_the_first_file_read_after_the_pass_looks_for_it(self):
+        spec = importlib.util.spec_from_file_location('origins_of_this_version', LIBS / 'addon_origins.py')
+        origins = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(origins)
+        kodi, said = Kodi(version=self.RC, shapes=['', '', '']), []
+        libs = types.ModuleType('resources.libs')
+        libs.loaded_skin = loaded_skin(kodi)
+        with mock.patch.dict(sys.modules, {'resources': types.ModuleType('resources'), 'resources.libs': libs}):
+            self.assertEqual(origins.repair('no such database', log=said.append), [])
+            self.assertEqual((kodi.calls, len(said)), (['LoadSkin(%s)' % SKIN], 1))
+            libs.loaded_skin = types.SimpleNamespace(bring_back=refused)
+            self.assertEqual(origins.repair('no such database', log=said.append), [], 'never raises')
+        startup = (LIBS.parents[1] / 'startup.py').read_text(encoding='utf-8')
+        after = startup.split('_mu.heal_missing_addons()')[1]
+        self.assertEqual(re.search(r'from resources\.libs\S* import (\w+)', after)[1], 'addon_origins')
+        self.assertNotIn('addon_origins', re.sub('#[^\n]*', '', startup.split('_mu.run_update_check()')[0]), 'read from the disk only then')
 
 
 class ForegroundTests(unittest.TestCase):

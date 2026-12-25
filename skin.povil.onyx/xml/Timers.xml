@@ -368,7 +368,7 @@
 	</timer>
 	<timer>
 		<name>povil_trailer</name>
-		<start reset="true">[Window.IsActive(home) | Window.IsActive(videos)] + !Skin.HasSetting(POVILNoTrailers) + !System.HasActiveModalDialog + !Window.IsVisible(extendedprogressdialog) + [[[String.IsEqual(Skin.String(POVILTrailerWait),1) | String.IsEmpty(Skin.String(POVILTrailerWait))] + System.IdleTime(1)] | [String.IsEqual(Skin.String(POVILTrailerWait),2) + System.IdleTime(2)] | [String.IsEqual(Skin.String(POVILTrailerWait),3) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerWait),5) + System.IdleTime(5)]] + !String.IsEmpty(Control.GetLabel(9809)) + !String.IsEqual(Control.GetLabel(9809),Window(home).Property(povil.tr.ask)) + [!Player.HasMedia | !String.IsEmpty(Window(home).Property(povil.tr.on))] + String.IsEmpty(Window(home).Property(living.hold)) + String.IsEmpty(Window(home).Property(living.look))</start>
+		<start reset="true">[Window.IsActive(home) | Window.IsActive(videos)] + !Skin.HasSetting(POVILNoTrailers) + !System.HasActiveModalDialog + !Window.IsVisible(extendedprogressdialog) + [[[String.IsEqual(Skin.String(POVILTrailerWait),1) | String.IsEmpty(Skin.String(POVILTrailerWait))] + System.IdleTime(1)] | [String.IsEqual(Skin.String(POVILTrailerWait),2) + System.IdleTime(2)] | [String.IsEqual(Skin.String(POVILTrailerWait),3) + System.IdleTime(3)] | [String.IsEqual(Skin.String(POVILTrailerWait),5) + System.IdleTime(5)]] + !String.IsEmpty(Control.GetLabel(9809)) + !String.IsEqual(Control.GetLabel(9809),Window(home).Property(povil.tr.ask)) + [!Player.HasMedia | !String.IsEmpty(Window(home).Property(povil.tr.on))] + String.IsEmpty(Window(home).Property(inf.all)) + String.IsEmpty(Window(home).Property(living.hold)) + String.IsEmpty(Window(home).Property(living.look))</start>
 		<onstart>Skin.TimerStop(povil_trailer_shown)</onstart>
 		<onstart>SetProperty(povil.tr.ask,$ESCINFO[Control.GetLabel(9809)],home)</onstart>
 		<onstart>NotifyAll(povil.trailer,ask)</onstart>
@@ -410,6 +410,14 @@
 		<onstart>Action(FullScreen)</onstart>
 		<onstart condition="Window.Previous(home) + String.IsEqual(Window(home).Property(povil.tab),hub) + !Skin.TimerIsRunning(povil_trailer_alone)">SetFocus(9000)</onstart>
 		<onstart condition="Skin.TimerIsRunning(povil_trailer_alone)">SetProperty(povil.tr.kept,$ESCINFO[Window(home).Property(povil.tr.ask)],home)</onstart>
+		<onstart condition="Window.Previous(home) + !Skin.TimerIsRunning(povil_trailer_alone) + !String.IsEqual(Window(home).Property(povil.tab),hub) + !Skin.TimerIsRunning(living_head) + String.IsEmpty(Window(home).Property(inf.all))">SetFocus(9100)</onstart>
+		<onstart condition="Window.Previous(home) + !Skin.TimerIsRunning(povil_trailer_alone) + Skin.TimerIsRunning(living_head) + String.IsEmpty(Window(home).Property(inf.all)) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + !String.IsEmpty(Window(home).Property(inf.cell.0))">SetProperty(inf.place,$VAR[InfAt],home)</onstart>
+		<onstart condition="Window.Previous(home) + !Skin.TimerIsRunning(povil_trailer_alone) + Skin.TimerIsRunning(living_head) + String.IsEmpty(Window(home).Property(inf.all)) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + !String.IsEmpty(Window(home).Property(inf.cell.0))">SetProperty(inf.all,1,home)</onstart>
+		<onstart condition="Window.Previous(home) + !Skin.TimerIsRunning(povil_trailer_alone) + Skin.TimerIsRunning(living_head) + String.IsEmpty(Window(home).Property(inf.all)) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + !String.IsEmpty(Window(home).Property(inf.cell.0))">SetFocus($VAR[InfKey])</onstart>
+		<onstart condition="Window.Previous(home) + !String.IsEmpty(Window(home).Property(inf.all))">SetProperty(inf.place,$VAR[InfAt],home)</onstart>
+		<onstart condition="Window.Previous(home) + !String.IsEmpty(Window(home).Property(inf.all))">SetProperty(inf.all,2,home)</onstart>
+		<onstart condition="Window.Previous(home) + !String.IsEmpty(Window(home).Property(inf.all))">SetFocus(9000)</onstart>
+		<onstart condition="Window.Previous(home) + !String.IsEmpty(Window(home).Property(inf.all))">ClearProperty(inf.all,home)</onstart>
 		<stop>true</stop>
 	</timer>
 	<timer>
@@ -421,7 +429,7 @@
 	</timer>
 	<timer>
 		<name>povil_trailer_stop</name>
-		<start reset="true">!String.IsEmpty(Window(home).Property(povil.tr.ask)) + String.IsEmpty(Window(home).Property(studio.zap43)) + [![[Window.IsActive(home) | Window.IsActive(videos)] | [Window.IsActive(fullscreenvideo) + !String.IsEmpty(Window(home).Property(povil.tr.on)) + String.IsEqual(Player.FilenameAndPath,Window(home).Property(povil.tr.file))]] | [System.HasActiveModalDialog + !Window.IsActive(busydialog) + !Window.IsActive(busydialognocancel)] | Window.IsVisible(extendedprogressdialog) | Skin.HasSetting(POVILNoTrailers) | [[Window.IsActive(home) | Window.IsActive(videos)] + [!Window.IsActive(busydialog) + !Window.IsActive(busydialognocancel) + !String.IsEqual(Control.GetLabel(9809),Window(home).Property(povil.tr.ask))]] | !String.IsEmpty(Window(home).Property(living.look))]</start>
+		<start reset="true">!String.IsEmpty(Window(home).Property(povil.tr.ask)) + String.IsEmpty(Window(home).Property(studio.zap43)) + [![[Window.IsActive(home) | Window.IsActive(videos)] | [Window.IsActive(fullscreenvideo) + !String.IsEmpty(Window(home).Property(povil.tr.on)) + String.IsEqual(Player.FilenameAndPath,Window(home).Property(povil.tr.file))]] | [System.HasActiveModalDialog + !Window.IsActive(busydialog) + !Window.IsActive(busydialognocancel)] | Window.IsVisible(extendedprogressdialog) | Skin.HasSetting(POVILNoTrailers) | [[Window.IsActive(home) | Window.IsActive(videos)] + [!Window.IsActive(busydialog) + !Window.IsActive(busydialognocancel) + !String.IsEqual(Control.GetLabel(9809),Window(home).Property(povil.tr.ask))]] | !String.IsEmpty(Window(home).Property(inf.all)) | !String.IsEmpty(Window(home).Property(living.look))]</start>
 		<onstart>Skin.TimerStop(povil_trailer_shown)</onstart>
 		<onstart>ClearProperty(povil.tr.ask,home)</onstart>
 		<onstart>ClearProperty(povil.tr.kept,home)</onstart>
@@ -430,7 +438,7 @@
 	</timer>
 	<timer>
 		<name>povil_chips_movies</name>
-		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),movies) + !String.IsEqual(Window(home).Property(povil.chips.at),movies)</start>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + !ControlGroup(8690).HasFocus() + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),movies) + !String.IsEqual(Window(home).Property(povil.chips.at),movies)</start>
 		<onstart>SetProperty(povil.chips.at,movies,home)</onstart>
 		<onstart>SetProperty(povil.chips.back,$INFO[System.CurrentControlId],home)</onstart>
 		<onstart>SetProperty(povil.chips.focus,$INFO[Window(home).Property(povil.focus)],home)</onstart>
@@ -441,7 +449,7 @@
 	</timer>
 	<timer>
 		<name>povil_chips_tv</name>
-		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),tv) + !String.IsEqual(Window(home).Property(povil.chips.at),tv)</start>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + !ControlGroup(8690).HasFocus() + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),tv) + !String.IsEqual(Window(home).Property(povil.chips.at),tv)</start>
 		<onstart>SetProperty(povil.chips.at,tv,home)</onstart>
 		<onstart>SetProperty(povil.chips.back,$INFO[System.CurrentControlId],home)</onstart>
 		<onstart>SetProperty(povil.chips.focus,$INFO[Window(home).Property(povil.focus)],home)</onstart>
@@ -452,7 +460,7 @@
 	</timer>
 	<timer>
 		<name>povil_chips_israeli</name>
-		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),israeli) + !String.IsEqual(Window(home).Property(povil.chips.at),israeli)</start>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + !ControlGroup(8690).HasFocus() + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),israeli) + !String.IsEqual(Window(home).Property(povil.chips.at),israeli)</start>
 		<onstart>SetProperty(povil.chips.at,israeli,home)</onstart>
 		<onstart>SetProperty(povil.chips.back,$INFO[System.CurrentControlId],home)</onstart>
 		<onstart>SetProperty(povil.chips.focus,$INFO[Window(home).Property(povil.focus)],home)</onstart>
@@ -463,7 +471,7 @@
 	</timer>
 	<timer>
 		<name>povil_chips_live</name>
-		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),live) + !String.IsEqual(Window(home).Property(povil.chips.at),live)</start>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + !ControlGroup(8690).HasFocus() + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),live) + !String.IsEqual(Window(home).Property(povil.chips.at),live)</start>
 		<onstart>SetProperty(povil.chips.at,live,home)</onstart>
 		<onstart>SetProperty(povil.chips.back,$INFO[System.CurrentControlId],home)</onstart>
 		<onstart>SetProperty(povil.chips.focus,$INFO[Window(home).Property(povil.focus)],home)</onstart>
@@ -474,7 +482,7 @@
 	</timer>
 	<timer>
 		<name>povil_chips_kids</name>
-		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),kids) + !String.IsEqual(Window(home).Property(povil.chips.at),kids)</start>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + !ControlGroup(8690).HasFocus() + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),kids) + !String.IsEqual(Window(home).Property(povil.chips.at),kids)</start>
 		<onstart>SetProperty(povil.chips.at,kids,home)</onstart>
 		<onstart>SetProperty(povil.chips.back,$INFO[System.CurrentControlId],home)</onstart>
 		<onstart>SetProperty(povil.chips.focus,$INFO[Window(home).Property(povil.focus)],home)</onstart>
@@ -485,7 +493,7 @@
 	</timer>
 	<timer>
 		<name>povil_chips_favourites</name>
-		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),favourites) + !String.IsEqual(Window(home).Property(povil.chips.at),favourites)</start>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + !ControlGroup(8690).HasFocus() + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),favourites) + !String.IsEqual(Window(home).Property(povil.chips.at),favourites)</start>
 		<onstart>SetProperty(povil.chips.at,favourites,home)</onstart>
 		<onstart>SetProperty(povil.chips.back,$INFO[System.CurrentControlId],home)</onstart>
 		<onstart>SetProperty(povil.chips.focus,$INFO[Window(home).Property(povil.focus)],home)</onstart>
@@ -496,7 +504,7 @@
 	</timer>
 	<timer>
 		<name>povil_chips_search</name>
-		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),search) + !String.IsEqual(Window(home).Property(povil.chips.at),search)</start>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + !ControlGroup(8690).HasFocus() + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),search) + !String.IsEqual(Window(home).Property(povil.chips.at),search)</start>
 		<onstart>SetProperty(povil.chips.at,search,home)</onstart>
 		<onstart>SetProperty(povil.chips.back,$INFO[System.CurrentControlId],home)</onstart>
 		<onstart>SetProperty(povil.chips.focus,$INFO[Window(home).Property(povil.focus)],home)</onstart>
@@ -507,7 +515,7 @@
 	</timer>
 	<timer>
 		<name>povil_chips_continue</name>
-		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),continue) + !String.IsEqual(Window(home).Property(povil.chips.at),continue)</start>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + !ControlGroup(8690).HasFocus() + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),continue) + !String.IsEqual(Window(home).Property(povil.chips.at),continue)</start>
 		<onstart>SetProperty(povil.chips.at,continue,home)</onstart>
 		<onstart>SetProperty(povil.chips.back,$INFO[System.CurrentControlId],home)</onstart>
 		<onstart>SetProperty(povil.chips.focus,$INFO[Window(home).Property(povil.focus)],home)</onstart>
@@ -1337,4 +1345,72 @@
         <onstop condition="Window.IsActive(1175)">SetProperty(living.count,2,home)</onstop>
         <onstop condition="Window.IsActive(1175)">ReplaceWindow(home)</onstop>
     </timer>
+	<timer>
+		<name>living_head</name>
+		<description>the focus is at the top of the home: the tabs or the buttons. It keeps running while the player stands over the home for a moment</description>
+		<start reset="true">Window.IsActive(home) + [ControlGroup(9000).HasFocus() | ControlGroup(9100).HasFocus()]</start>
+		<stop>Window.IsActive(home) + !ControlGroup(9000).HasFocus() + !ControlGroup(9100).HasFocus()</stop>
+	</timer>
+	<timer>
+		<name>living_map_back</name>
+		<description>Back was pressed on the map of places while a trailer was still ending: the player took the key. The map closes when the home is there again</description>
+		<start reset="true">Window.IsActive(fullscreenvideo) + !String.IsEmpty(Window(home).Property(inf.all))</start>
+		<onstop condition="!String.IsEmpty(Window(home).Property(inf.all))">SetProperty(inf.place,$VAR[InfAt],home)</onstop>
+		<onstop condition="!String.IsEmpty(Window(home).Property(inf.all))">SetProperty(inf.all,2,home)</onstop>
+		<onstop condition="!String.IsEmpty(Window(home).Property(inf.all))">SetFocus(9000)</onstop>
+		<onstop condition="!String.IsEmpty(Window(home).Property(inf.all))">ClearProperty(inf.all,home)</onstop>
+		<stop>Window.IsActive(home)</stop>
+	</timer>
+	<timer>
+		<name>living_place_1</name>
+		<description>a finger takes the focus away from everything: it goes back to where the viewer was, so the next key means what it means with a remote. Two of them, in turns: one look of the clocks may see the focus gone twice running (phone62.py)</description>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + !Skin.HasSetting(POVILChild) + !String.IsEmpty(Window(home).Property(povil.focus)) + [String.IsEmpty(System.CurrentControlId) | Control.HasFocus(8695)] + Skin.TimerIsRunning(living_place_2)</start>
+		<onstart>SetFocus($VAR[HomePlace])</onstart>
+		<onstart>SetProperty(povil.held,$INFO[System.CurrentControlId],home)</onstart>
+		<stop>true</stop>
+	</timer>
+	<timer>
+		<name>living_place_2</name>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + !Skin.HasSetting(POVILChild) + !String.IsEmpty(Window(home).Property(povil.focus)) + [String.IsEmpty(System.CurrentControlId) | Control.HasFocus(8695)] + !Skin.TimerIsRunning(living_place_1)</start>
+		<onstart>SetFocus($VAR[HomePlace])</onstart>
+		<onstart>SetProperty(povil.held,$INFO[System.CurrentControlId],home)</onstart>
+		<stop>true</stop>
+	</timer>
+	<timer>
+		<name>living_place_3</name>
+		<description>that place is not there any more (a row that has emptied): the tab that is open takes the focus</description>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + !Skin.HasSetting(POVILChild) + !String.IsEmpty(Window(home).Property(povil.focus)) + [String.IsEmpty(System.CurrentControlId) | Control.HasFocus(8695)] + [Skin.TimerIsRunning(living_place_1) | Skin.TimerIsRunning(living_place_2)] + [String.IsEmpty(Window(home).Property(povil.held)) | String.IsEqual(Window(home).Property(povil.held),8695)]</start>
+		<onstart>SetFocus($INFO[Window(home).Property(povil.tab.id)])</onstart>
+		<onstart>SetProperty(povil.held,$INFO[System.CurrentControlId],home)</onstart>
+		<stop>true</stop>
+	</timer>
+	<timer>
+		<name>living_place_4</name>
+		<description>nor is that tab: any of them</description>
+		<start reset="true">Window.IsActive(home) + !System.HasActiveModalDialog + !Skin.HasSetting(POVILChild) + !String.IsEmpty(Window(home).Property(povil.focus)) + [String.IsEmpty(System.CurrentControlId) | Control.HasFocus(8695)] + Skin.TimerIsRunning(living_place_3) + [Skin.TimerIsRunning(living_place_1) | Skin.TimerIsRunning(living_place_2)] + [String.IsEmpty(Window(home).Property(povil.held)) | String.IsEqual(Window(home).Property(povil.held),8695)]</start>
+		<onstart>SetFocus(9000)</onstart>
+		<stop>true</stop>
+	</timer>
+	<timer>
+		<name>living_place_0</name>
+		<description>whoever comes in through the screen of the profiles begins at the beginning (not in that screen itself: the Wizard keeps every onload it finds there and adds it to its own drawing, once more at every start)</description>
+		<start reset="true">Window.IsActive(loginscreen) + !String.IsEmpty(Window(home).Property(povil.been))</start>
+		<onstart>ClearProperty(povil.been,home)</onstart>
+		<onstart>ClearProperty(povil.touch,home)</onstart>
+		<stop>true</stop>
+	</timer>
+	<timer>
+		<name>living_tab_open</name>
+		<description>the tab whose picture has been on the screen for a moment: only then a tap on it opens its list</description>
+		<start reset="true">Window.IsActive(home) + !String.IsEqual(Window(home).Property(living.state),row) + !String.IsEqual(Window(home).Property(povil.tab),Window(home).Property(povil.tab.open))</start>
+		<onstart>SetProperty(povil.tab.open,$INFO[Window(home).Property(povil.tab)],home)</onstart>
+		<stop>true</stop>
+	</timer>
+	<timer>
+		<name>living_tab_row</name>
+		<description>among the rows a tap on the open tab goes back up to its picture</description>
+		<start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(living.state),row) + !String.IsEmpty(Window(home).Property(povil.tab.open))</start>
+		<onstart>ClearProperty(povil.tab.open,home)</onstart>
+		<stop>true</stop>
+	</timer>
 </timers>

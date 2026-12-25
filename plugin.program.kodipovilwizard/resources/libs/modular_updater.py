@@ -1268,7 +1268,7 @@ class ModularUpdater:
         renames happen while nothing is drawn, and the skin is loaded again
         whatever happens -- the new one, or the old one if the swap failed.
         """
-        from resources.libs import staged_addon_install
+        from resources.libs import loaded_skin, staged_addon_install
         monitor = xbmc.Monitor()
         logging.log('[ModularUpdater] {0} is the loaded skin: unloading it for the swap'
                     .format(addon_id), level=xbmc.LOGINFO)
@@ -1294,7 +1294,7 @@ class ModularUpdater:
             raise refused
         finally:
             if not leaving:
-                xbmc.executebuiltin('ReloadSkin()')
+                loaded_skin.load(addon_id)
 
     def _service_staged_for_restart(self, addon_id, mod, actual):
         """MoranSubs runs, and this manifest's MoranSubs is staged to replace it at

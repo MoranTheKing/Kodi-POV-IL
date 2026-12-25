@@ -323,6 +323,14 @@ def why_not(im, m):
     return ''
 
 
+def crisp(a):
+    """An outline goes from nobody to somebody over five pixels of a television, and lies two inside the true edge. In between, the same person in the picture behind looks out,
+    dark in the shadow: a second outline, and whoever stands in front looks blurred. Here the way takes less than four, and ends nearer to the edge. (Not on it: there the bright
+    wall behind somebody's hair would shine round the head.) It is measured against what stands beside it, so whoever goes out softly at the foot still does."""
+    m = a.filter(ImageFilter.MaxFilter(5))
+    return ImageChops.darker(ImageChops.subtract(a, m.point([int(v * .05 + .5) for v in range(256)])).point([min(255, int(v / .47 + .5)) for v in range(256)]), m)
+
+
 def ready(raw, im, stay=''):
     """raw: the outline as the server sends it, white or anything where somebody is, clear elsewhere; im: the film's picture"""
     m, im = (raw.getchannel('A') if 'A' in raw.getbands() else raw.convert('L')), im.convert('RGB')
@@ -354,6 +362,7 @@ def ready(raw, im, stay=''):
     foot = min(1116, Y + 1080 * S - 6)
     a = ImageChops.multiply(a, across((lambda x: 1 - ss(1000, 1130, X + S * 2 * x)) if side == 'R' else (lambda x: ss(790, 920, X + S * 2 * x))))
     a = ImageChops.multiply(a, down(lambda y: 1 - ss(foot - 196, foot, Y + S * 2 * y)))
+    a = crisp(a)
     soft = a.resize((160, 90), BOX).filter(ImageFilter.GaussianBlur(2.6))
     y0, y1 = max(0, int((300 - Y) / S / 2) + 1), min(H, int((840 - Y) / S / 2) + 1)
     c = [x for x, v in enumerate(a.crop((0, y0, W, y1)).resize((W, 1), BOX).tobytes()) if v > 7]

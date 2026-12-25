@@ -32,10 +32,11 @@ image     -> picks an image for a skin string (shelf images, backgrounds). Store
 folder    -> same for a folder of pictures (the custom slideshow).
 changelog -> loads changelog.txt for the Skin Settings > Changelog page
 parentdir -> toggles Kodi's own "Show parent folder items" (the ".." entry) setting.
-touchkeymap -> phones: writes special://profile/keymaps/kodipovil_onyx_touch.xml: a vertical
-             swipe on the home sets Window(home).Property(povil.swipe) (Kodi gives a skin no
-             swipe of its own); Onyx's timer povil_swipe turns it into Down/Up. Any other skin
-             ignores the property, so the keymap may stay when the skin changes.
+touchkeymap -> phones: writes special://profile/keymaps/kodipovil_onyx_touch.xml: a
+             swipe on the home gives the focus to a button nobody sees (8691-8694), whose
+             <onfocus> gives it back and does the step at once: Down/Up, or the next film of the
+             big picture. Any other skin has no such button and nothing happens there, so the
+             keymap may stay when the skin changes.
 
 Kept compatible with Kodi 21 and 22: only stable xbmc/xbmcgui/xbmcvfs calls are used.
 """
@@ -714,32 +715,47 @@ def toggle_parentdir():
 TOUCH_KEYMAP = "special://profile/keymaps/kodipovil_onyx_touch.xml"
 TOUCH_KEYMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <!-- Kodi POV IL - Onyx: on a touch screen a swipe up goes down a row of the home, a swipe
-     down goes back up. A swipe only names itself in a home property; the Onyx skin's timer
-     povil_swipe moves the focus, and any other skin ignores the property. Written by the
-     Onyx skin (scripts/onyx_tools.py touchkeymap). -->
+     down goes back up, one to the side brings the next film of the big picture. The buttons
+     named here are the Onyx skin's; in any other skin nothing happens. Written by the Onyx
+     skin (scripts/onyx_tools.py touchkeymap). -->
 <keymap>
   <home>
     <touch>
-      <swipe direction="up">SetProperty(povil.swipe,down,home)</swipe>
-      <swipe direction="down">SetProperty(povil.swipe,up,home)</swipe>
+      <swipe direction="up">SetFocus(8691)</swipe>
+      <swipe direction="down">SetFocus(8692)</swipe>
+      <swipe direction="left">SetFocus(8693)</swipe>
+      <swipe direction="right">SetFocus(8694)</swipe>
     </touch>
   </home>
 </keymap>
 """
 
 
-def touch_keymap():
+def touch_rules(child):
+    if not child:
+        return TOUCH_KEYMAP_XML
+    # the children's home lies over ours, whose buttons are hidden with it: the swipe names itself, and Onyx's timer
+    # povil_swipe turns it into Down/Up. To a side nothing happens, and that has to be said: Kodi reads the rules of
+    # the first profile before the child's, line by line
+    xml = TOUCH_KEYMAP_XML
+    for button, way in (("8691", "down"), ("8692", "up"), ("8693", "left"), ("8694", "right")):
+        xml = xml.replace("SetFocus(%s)" % button, "SetProperty(povil.swipe,%s,home)" % way)
+    return xml
+
+
+def touch_keymap(child=False):
     path = xbmcvfs.translatePath(TOUCH_KEYMAP)
+    rules = touch_rules(child)
     try:
         with open(path, encoding="utf-8") as fh:
-            if fh.read() == TOUCH_KEYMAP_XML:
+            if fh.read() == rules:
                 return
     except OSError:
         pass
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write(TOUCH_KEYMAP_XML)
+            fh.write(rules)
     except OSError as exc:
         log("touch keymap not written: %s" % exc)
         return
@@ -749,7 +765,7 @@ def touch_keymap():
 def main():
     args = sys.argv[1:]
     if args and args[0].strip() == "touchkeymap":
-        touch_keymap()
+        touch_keymap("child" in args[1:])
         return
     if args and args[0].strip() == "color":
         pick_color()
