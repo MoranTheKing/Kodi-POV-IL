@@ -7028,7 +7028,7 @@
 		<value condition="Control.HasFocus(7027)">רשימת ערוצים</value>
 		<value condition="Control.HasFocus(7010)">עצירה</value>
 		<value condition="Control.HasFocus(7011)">מידע</value>
-		<value condition="Control.HasFocus(7012)">הגדרות וידאו</value>
+		<value condition="Control.HasFocus(7012)">הגדרות וידאו</value><value condition="Control.HasFocus(7028)">הגדרות כתוביות</value>
 		<value condition="Control.HasFocus(7002)">10 שניות אחורה</value>
 		<value condition="Control.HasFocus(7003)">ניגון / השהיה</value>
 		<value condition="Control.HasFocus(7004)">30 שניות קדימה</value>
@@ -7207,7 +7207,7 @@
 			<control type="label" id="7915"><left>-2000</left><top>0</top><width>10</width><height>10</height><label>$VAR[POVIL_OSD_Res]</label></control>
 			<control type="label" id="7916"><left>-2000</left><top>0</top><width>10</width><height>10</height><label>$VAR[POVIL_OSD_Size]</label></control>
 			<control type="label"><left>90</left><top>628</top><width>640</width><height>42</height><font>povil_hero_meta_bold</font><textcolor>FFFFD799</textcolor><shadowcolor>B3000000</shadowcolor><aligny>center</aligny><label>$VAR[POVIL_OSD_Focused]</label><animation effect="slide" start="0,0" end="0,116" time="260" tween="cubic" easing="out" condition="String.IsEmpty(Window(home).Property(living.slot))">Conditional</animation></control>
-			<control type="grouplist" id="7006"><left>66</left><top>883</top><width>532</width><height>124</height>
+			<control type="grouplist" id="7006"><left>66</left><top>883</top><width>640</width><height>124</height>
 				<orientation>horizontal</orientation><align>left</align><itemgap>14</itemgap><usecontrolcoords>true</usecontrolcoords>
 				<onleft>noop</onleft>
 				<onright condition="Player.SeekEnabled">7002</onright>
@@ -7270,11 +7270,19 @@
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
 					<onclick>ActivateWindow(OSDVideoSettings)</onclick>
 				</control>
+				<control type="button" id="7028">
+					<width>84</width><height>84</height><top>20</top>
+					<texturenofocus>povil/osd/subset_nf.png</texturenofocus>
+					<texturefocus>povil/osd/subset_fo.png</texturefocus>
+					<label />
+					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
+					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
+				<onclick>ActivateWindow(OSDSubtitleSettings)</onclick><visible>VideoPlayer.HasSubtitles</visible></control>
 				<control type="image" id="7091"><width>10</width><height>124</height><texture /></control>
 			<onup condition="!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + Player.SeekEnabled + !VideoPlayer.Content(LiveTV) + String.IsEmpty(Window(home).Property(povil.tr.on)) + !String.IsEmpty(Window(home).Property(living.ready)) + !String.IsEmpty(Window(home).Property(living.afterat))">6070</onup><onup condition="!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + Player.SeekEnabled + !VideoPlayer.Content(LiveTV) + String.IsEmpty(Window(home).Property(povil.tr.on)) + !String.IsEmpty(Window(home).Property(living.ready))">6071</onup><onup condition="!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + Player.SeekEnabled + !VideoPlayer.Content(LiveTV) + String.IsEmpty(Window(home).Property(povil.tr.on))">7878</onup><onup>noop</onup></control>
 			<control type="grouplist" id="7000"><left>772</left><top>883</top><width>376</width><height>124</height>
 				<orientation>horizontal</orientation><align>center</align><itemgap>14</itemgap><usecontrolcoords>true</usecontrolcoords>
-				<onleft>7012</onleft>
+				<onleft condition="Control.IsVisible(7028)">7028</onleft><onleft>7012</onleft>
 				<onright condition="!VideoPlayer.Content(LiveTV) | VideoPlayer.HasSubtitles">7024</onright>
 				<onright condition="VideoPlayer.Content(episodes) + !VideoPlayer.Content(LiveTV)">7020</onright>
 				<onright condition="[VideoPlayer.Content(movies) | VideoPlayer.Content(episodes)] + !VideoPlayer.Content(LiveTV) + !String.Contains(Player.Folderpath,plugin.video.idanplus) + !String.Contains(Player.Folderpath,plugin.video.supertv) + !String.Contains(Player.Folderpath,plugin.video.flashstream)">7021</onright>
@@ -7322,7 +7330,7 @@
 				<onleft condition="Player.SeekEnabled">7004</onleft>
 				<onleft condition="Player.PauseEnabled">7003</onleft>
 				<onleft condition="Player.SeekEnabled">7002</onleft>
-				<onleft>7012</onleft>
+				<onleft condition="Control.IsVisible(7028)">7028</onleft><onleft>7012</onleft>
 				<onright>noop</onright>
 				<onup condition="Control.HasFocus(7023) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)">RunScript(special://skin/scripts/onyx21.py,align32)</onup><ondown condition="Player.SeekEnabled">7001</ondown><ondown>noop</ondown>
 				<control type="image" id="7094"><width>10</width><height>124</height><texture /></control>
@@ -7600,7 +7608,7 @@
 			<control type="progress"><left>90</left><top>904</top><width>1740</width><height>8</height><info>Player.ProgressCache</info><reveal>false</reveal><lefttexture /><righttexture /><overlaytexture /><texturebg border="4" colordiffuse="38FFFFFF">povil/progress.png</texturebg><midtexture border="4" colordiffuse="47FFFFFF">povil/progress.png</midtexture></control>
 			<control type="progress"><left>90</left><top>904</top><width>1740</width><height>8</height><info>Player.Progress</info><reveal>false</reveal><lefttexture /><righttexture /><overlaytexture /><texturebg border="4" colordiffuse="00FFFFFF">povil/progress.png</texturebg><midtexture border="4" colordiffuse="FFD9B77E">povil/progress.png</midtexture></control>
 			<control type="label"><left>1160</left><top>940</top><width>670</width><height>80</height><font>povil_meta</font><textcolor>FFFFD799</textcolor><shadowcolor>B3000000</shadowcolor><align>right</align><aligny>center</aligny><label>$INFO[System.CurrentControl]</label></control>
-			<control type="grouplist" id="7141"><left>70</left><top>940</top><width>1060</width><height>80</height><orientation>horizontal</orientation><align>left</align><itemgap>10</itemgap><usecontrolcoords>true</usecontrolcoords>
+			<control type="grouplist" id="7141"><left>70</left><top>940</top><width>1080</width><height>80</height><orientation>horizontal</orientation><align>left</align><itemgap>6</itemgap><usecontrolcoords>true</usecontrolcoords>
 				<onleft>noop</onleft>
 				<onright>noop</onright>
 				<onup condition="Control.HasFocus(7158) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)">RunScript(special://skin/scripts/onyx21.py,align32)</onup><onup>noop</onup><ondown>noop</ondown>
@@ -7715,6 +7723,13 @@
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
 					<onclick>ActivateWindow(OSDAudioSettings)</onclick>
 				</control>
+				<control type="button" id="7164">
+					<width>64</width><height>64</height><top>8</top>
+					<texturenofocus>povil/osd/subset_nf.png</texturenofocus><texturefocus>povil/osd/subset_fo.png</texturefocus>
+					<label>הגדרות כתוביות</label><font>povil_small</font><textcolor>00FFFFFF</textcolor><focusedcolor>00FFFFFF</focusedcolor>
+					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
+					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
+				<onclick>ActivateWindow(OSDSubtitleSettings)</onclick><visible>VideoPlayer.HasSubtitles</visible></control>
 				<control type="button" id="7161">
 					<width>64</width><height>64</height><top>8</top>
 					<texturenofocus>povil/osd/source_nf.png</texturenofocus><texturefocus>povil/osd/source_fo.png</texturefocus>
@@ -7984,6 +7999,13 @@
 					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
 					<onclick>ActivateWindow(OSDAudioSettings)</onclick>
 				</control>
+				<control type="button" id="7216">
+					<width>68</width><height>68</height><top>8</top>
+					<texturenofocus>povil/osd/subset_nf.png</texturenofocus><texturefocus>povil/osd/subset_fo.png</texturefocus>
+					<label>הגדרות כתוביות</label><font>povil_small</font><textcolor>00FFFFFF</textcolor><focusedcolor>00FFFFFF</focusedcolor>
+					<animation effect="zoom" start="100" end="112" center="auto" time="130" tween="cubic" easing="out">Focus</animation>
+					<animation effect="zoom" start="112" end="100" center="auto" time="130" tween="cubic" easing="out">Unfocus</animation>
+				<onclick>ActivateWindow(OSDSubtitleSettings)</onclick><visible>VideoPlayer.HasSubtitles</visible></control>
 				<control type="button" id="7213">
 					<width>68</width><height>68</height><top>8</top>
 					<texturenofocus>povil/osd/settings_nf.png</texturenofocus><texturefocus>povil/osd/settings_fo.png</texturefocus>
@@ -8049,25 +8071,25 @@
 			<control type="label" id="7936"><left>-2000</left><top>0</top><width>10</width><height>10</height><label>$VAR[POVIL_OSD_Size]</label></control>
 			<control type="progress"><left>90</left><top>830</top><width>1740</width><height>10</height><info>Player.ProgressCache</info><reveal>false</reveal><lefttexture /><righttexture /><overlaytexture /><texturebg border="4" colordiffuse="38FFFFFF">povil/progress.png</texturebg><midtexture border="4" colordiffuse="47FFFFFF">povil/progress.png</midtexture></control>
 			<control type="progress"><left>90</left><top>830</top><width>1740</width><height>10</height><info>Player.Progress</info><reveal>false</reveal><lefttexture /><righttexture /><overlaytexture /><texturebg border="4" colordiffuse="00FFFFFF">povil/progress.png</texturebg><midtexture border="4" colordiffuse="FFD9B77E">povil/progress.png</midtexture></control>
-			<control type="image"><left>62</left><top>856</top><width>1796</width><height>126</height><texture border="29,29,29,29">povil/studio/glass.png</texture></control><control type="grouplist" id="7241"><left>90</left><top>870</top><width>1740</width><height>96</height><orientation>horizontal</orientation><align>center</align><itemgap>20</itemgap><usecontrolcoords>true</usecontrolcoords>
+			<control type="image"><left>62</left><top>856</top><width>1796</width><height>126</height><texture border="29,29,29,29">povil/studio/glass.png</texture></control><control type="grouplist" id="7241"><left>90</left><top>870</top><width>1740</width><height>96</height><orientation>horizontal</orientation><align>center</align><itemgap>13</itemgap><usecontrolcoords>true</usecontrolcoords>
 				<onleft>noop</onleft>
 				<onright>noop</onright>
 				<onup condition="Control.HasFocus(7254) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)">RunScript(special://skin/scripts/onyx21.py,align32)</onup><onup>noop</onup><ondown>noop</ondown>
 				<control type="button" id="7250"><width>auto</width><height>80</height><top>8</top><font>povil_meta_bold</font>
-					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>34</textoffsetx>
+					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
 					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
 					<label>עצירה</label>
 					<onclick>PlayerControl(Stop)</onclick>
 				</control>
 				<control type="button" id="7251"><width>auto</width><height>80</height><top>8</top><font>povil_meta_bold</font>
-					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>34</textoffsetx>
+					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
 					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
 					<label>$VAR[POVIL_PS_Play]</label>
 					<onclick>PlayerControl(Play)</onclick>
 					<visible>Player.PauseEnabled</visible>
 				</control>
 				<control type="button" id="7256"><width>auto</width><height>80</height><top>8</top><font>povil_meta_bold</font>
-					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>34</textoffsetx>
+					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
 					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
 					<label>רשימת ערוצים</label>
 					<onclick>Dialog.Close(VideoOSD,true)</onclick>
@@ -8076,28 +8098,33 @@
 					<visible>VideoPlayer.Content(LiveTV) | System.HasAddon(plugin.video.idanplus)</visible>
 				</control>
 				<control type="button" id="7252"><width>auto</width><height>80</height><top>8</top><font>povil_meta_bold</font>
-					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>34</textoffsetx>
+					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
 					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
 					<label>חיפוש כתובית</label>
 					<onclick>RunScript(service.subtitles.kodipovilai,action=choose_subs)</onclick>
 					<visible>!VideoPlayer.Content(LiveTV) | VideoPlayer.HasSubtitles</visible>
 				</control>
 				<control type="button" id="7253"><width>auto</width><height>80</height><top>8</top><font>povil_meta_bold</font>
-					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>34</textoffsetx>
+					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
 					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
 					<label>החלפת מקור</label>
 					<onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_change_source)</onclick>
 					<visible>[VideoPlayer.Content(movies) | VideoPlayer.Content(episodes)] + !VideoPlayer.Content(LiveTV) + !String.Contains(Player.Folderpath,plugin.video.idanplus) + !String.Contains(Player.Folderpath,plugin.video.supertv) + !String.Contains(Player.Folderpath,plugin.video.flashstream)</visible>
 				</control>
 				<control type="button" id="7254"><width>auto</width><height>80</height><top>8</top><font>povil_meta_bold</font>
-					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>34</textoffsetx>
+					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
 					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
 					<label>$VAR[POVIL_PS_Subs]</label>
 					<onclick>ShowSubtitles</onclick>
 					<visible>VideoPlayer.HasSubtitles</visible>
 				</control>
+				<control type="button" id="7257"><width>auto</width><height>80</height><top>8</top><font>povil_meta_bold</font>
+					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
+					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
+					<label>הגדרות כתוביות</label>
+				<onclick>ActivateWindow(OSDSubtitleSettings)</onclick><visible>VideoPlayer.HasSubtitles</visible></control>
 				<control type="button" id="7255"><width>auto</width><height>80</height><top>8</top><font>povil_meta_bold</font>
-					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>34</textoffsetx>
+					<textcolor>povil_white</textcolor><focusedcolor>FF17130D</focusedcolor><align>center</align><aligny>center</aligny><textoffsetx>28</textoffsetx>
 					<texturenofocus border="24" colordiffuse="40FFFFFF">povil/pill48.png</texturenofocus><texturefocus border="24" colordiffuse="FFD9B77E">povil/pill48.png</texturefocus>
 					<label>החלפת נגן</label>
 					<onclick condition="System.AddonIsEnabled(plugin.program.kodipovilwizard)">RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=player_style)</onclick>

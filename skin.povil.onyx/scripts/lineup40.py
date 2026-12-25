@@ -109,7 +109,10 @@ def kodi_shows(profile):
             continue
         query = parse_qs(url.group(1))
         ids = query.get('tmdb_id', [])
-        if query.get('mode') == ['build_season_list'] and len(ids) == 1:
+        # a first season opens straight on its episodes: just the series people wait for
+        whole = query.get('mode') in (['build_season_list'], ['smart_play_media']) or (
+            query.get('mode') == ['build_episode_list'] and query.get('season') == ['all'])
+        if whole and len(ids) == 1:
             yield ids[0], node.get('name')
 
 

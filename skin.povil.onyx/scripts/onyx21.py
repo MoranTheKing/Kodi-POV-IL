@@ -93,8 +93,10 @@ def query(label):
 def title(label,seen=None,kind=None):
  q=query(label)
  mode=q.get('mode')
- if mode not in ('play_media','build_season_list'):return
- typ='tvshow' if mode=='build_season_list' else q.get('mediatype','movie')
+ # POV opens a series of one season straight on its episodes, and with its own smart play on the next one.
+ whole=mode in ('build_season_list','smart_play_media') or mode=='build_episode_list' and q.get('season')=='all'
+ if mode!='play_media' and not whole:return
+ typ='tvshow' if whole else q.get('mediatype','movie')
  if typ not in ('tvshow','movie','episode'):return
  num=q.get('tmdb_id','')
  if not re.fullmatch('[0-9]{1,10}',num):return

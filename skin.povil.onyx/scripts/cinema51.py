@@ -30,15 +30,23 @@ def home(u, kind):
         d = u.title(label)
         if not d or d['kind'] != kind:
             continue
+        place = u.get(label+'Property(povil_rank)')
         d.update(text=u.clean(u.get(label+'Plot')), logo=u.get(label+'Art(clearlogo)'),
-                 rank=u.get(label+'Property(povil_rank)') if u.p('povil.community.'+('movie' if slot == 5011 else 'tv')) == '1' else '')
+                 place=int(place) if place.isdigit() else 0,
+                 rank=place if u.p('povil.community.'+('movie' if slot == 5011 else 'tv')) == '1' else '')
         d['own'] = d.get('rating')
         items.append(d)
     if items:
         from badges23 import select
         select(u, items, {}, 0, False, u.allowed)
-    if items and all(str(d['rank']).isdigit() for d in items):
-        items.sort(key=lambda d:int(d['rank']))
+    if all(d['place'] for d in items):
+        items.sort(key=lambda d:d['place'])
+    else:
+        # A row the viewer chose has no places; what comes first in it stands at its right end.
+        for d in items:
+            d['place'] = 0
+        if u.get(u.prefix(slot, 0)+'Property(povil_rtl)') == '1':
+            items.reverse()
     return items
 
 
@@ -110,6 +118,10 @@ class Cinema(xbmcgui.WindowXMLDialog):
         self.offline = False
         if draw:
             self.paint()
+
+    def number(self, j):
+        """A poster in the hall carries its place in the chart, also when another title of the chart could not be shown."""
+        return (self.items[j].get('place') if self.mode == 'home' else 0) or j+1
 
     def back(self):
         if not self.stack:
@@ -302,7 +314,7 @@ class Cinema(xbmcgui.WindowXMLDialog):
         put('portrait', d['poster'] if self.mode == 'cast' else self.context[0]['poster'] if self.mode == 'works' else '')
         safe = self.items[0].get('bg', '') if self.mode == 'route' else ''
         put('scene', safe if self.hidden(self.index) else d.get('bg'))
-        put('counter', '%02d   /   %02d' % (self.index+1, len(self.items)))
+        put('counter', '%02d   /   %02d' % (self.number(self.index), max(len(self.items), self.number(len(self.items)-1))))
         put('status', 'מידע מקומי' if self.offline else 'TMDB')
         if self.button is not None:
             hint = 'אישור לבחירה   ·   למטה לכרזות'
@@ -329,7 +341,7 @@ class Cinema(xbmcgui.WindowXMLDialog):
             put('sealed'+key, '1' if hidden else '')
             put('image'+key, '' if hidden else item.get('poster'))
             put('label'+key, ('עונה' if item.get('season') and not item.get('episode') else 'פרק' if item.get('episode') else 'סרט')+' בהמשך' if hidden else fit33(clean(item['title']), 946, 2))
-            put('number'+key, '%02d' % (j+1))
+            put('number'+key, '%02d' % self.number(j))
             put('year'+key, item.get('aired',item.get('year')) if self.mode == 'route' and not hidden else '')
             tag = ''
             if self.mode == 'route':
