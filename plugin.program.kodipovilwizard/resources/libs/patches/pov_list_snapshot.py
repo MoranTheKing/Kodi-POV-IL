@@ -556,6 +556,19 @@ MENU_MODULES = ('menus.movies', 'menus.tvshows')
 
 
 PREBUILD_PROPERTY = 'povil.prebuild'
+_named = set()
+
+
+def _name(xbmc, question):
+    """Kodi 21 can fall over a question nobody has asked it before (safe_labels.py), and the home's first rows are built before
+    the Wizard's service has named what POV asks (known_labels.py): so this one is named here, once."""
+    if question not in _named:
+        _named.add(question)
+        try:
+            xbmc.getCondVisibility('String.IsEmpty(%s)' % question)
+        except Exception:
+            pass
+    return question
 
 
 def _labels(xbmc, argv=None, consume=False):
@@ -571,7 +584,7 @@ def _labels(xbmc, argv=None, consume=False):
     A list built ahead of its first visit (prebuild) is built for the screen
     it will be opened from, which the Wizard names in PREBUILD_PROPERTY."""
     if argv is not None:
-        mark = xbmc.getInfoLabel('Window(10000).Property(%s)' % PREBUILD_PROPERTY)
+        mark = xbmc.getInfoLabel(_name(xbmc, 'Window(10000).Property(%s)' % PREBUILD_PROPERTY))
         if mark:
             parts = mark.split('\x1f')
             try:

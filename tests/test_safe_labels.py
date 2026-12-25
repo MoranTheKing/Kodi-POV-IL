@@ -13,6 +13,7 @@ from unittest import mock
 
 WIZARD = Path(__file__).resolve().parents[1] / 'plugin.program.kodipovilwizard'
 SAFE = 'resources/libs/common/safe_labels.py'
+MORANSUBS = WIZARD.parent / 'service.subtitles.kodipovilai'
 
 
 class SafeLabels(unittest.TestCase):
@@ -82,6 +83,49 @@ class SafeLabels(unittest.TestCase):
         for name in sorted(started):
             if self.reads(name, set()):
                 self.assertEqual(self.loaded(name)[0], SAFE[:-3], name)
+
+
+class MoranSubs(unittest.TestCase):
+    """The subtitles add-on has the same file (0.3.130), and both files Kodi starts of it load it before they do anything."""
+
+    def setUp(self):
+        self.xbmc = mock.MagicMock()
+        self.xbmc.getInfoLabel = lambda question: 'x'
+        fresh = {n: m for n, m in sys.modules.items() if n.split('.')[0] not in ('resources', 'xbmc')}
+        fresh.update({n: mock.MagicMock() for n in ('xbmcaddon', 'xbmcgui', 'xbmcplugin', 'xbmcvfs')}, xbmc=self.xbmc)
+        for change in (mock.patch.dict(sys.modules, fresh, clear=True), mock.patch.object(sys, 'path', [str(MORANSUBS)] + sys.path),
+                       mock.patch.object(sys, 'dont_write_bytecode', True)):
+            change.start()
+            self.addCleanup(change.stop)
+
+    def run_file(self, name):
+        spec = importlib.util.spec_from_file_location('moransubs_' + name, MORANSUBS / (name + '.py'))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def safe(self):
+        return getattr(self.xbmc.getInfoLabel, '__name__', '') == 'label'
+
+    def test_it_is_the_wizards_own_file(self):
+        code = [ast.parse(p.read_text('utf-8')).body[1:] for p in (WIZARD / SAFE, MORANSUBS / 'resources/lib/safe_labels.py')]
+        self.assertEqual(*[[ast.dump(line) for line in lines] for lines in code])
+
+    def test_default_py_loads_it_first(self):
+        module, seen = self.run_file('default'), []
+        self.assertFalse(self.safe(), 'only when Kodi runs it, not when a test reads it')
+        with mock.patch.object(module, '_parse_query', side_effect=lambda: seen.append(self.safe()) or {'action': 'nothing of this name'}):
+            module.main()
+        self.assertEqual([True], seen)
+
+    def test_the_service_loads_it_first(self):
+        seen = []
+        handoff = types.SimpleNamespace(maybe_yield=lambda: seen.append(self.safe()) or True)      # (True: the service itself does not start)
+        with mock.patch.dict(sys.modules, {'resources.lib.modular_service_handoff': handoff}):
+            import resources.lib
+            with mock.patch.object(resources.lib, 'modular_service_handoff', handoff, create=True):
+                self.run_file('service')
+        self.assertEqual([True], seen)
 
 
 if __name__ == '__main__':

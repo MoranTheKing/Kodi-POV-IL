@@ -4564,6 +4564,10 @@ def main():
 # here -- the `if __name__ == '__main__':` guard would skip main()
 # entirely. Call it directly.
 try:
+    from resources.lib import safe_labels       # before anything is read: Kodi 21 can fall over a new question
+except Exception:
+    pass
+try:
     from resources.lib import modular_service_handoff
     _modular_service_yield = modular_service_handoff.maybe_yield()
 except Exception:

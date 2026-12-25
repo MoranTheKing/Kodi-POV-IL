@@ -83,7 +83,9 @@ STANDALONE_LIB_FILES = (
        "double_part.py",
        # a subtitle made for another copy, act by act (0.3.129): subsync imports it inside a try -- absent, the
        # standalone would silently check the timing the old way
-       "sync_stairs.py"}
+       "sync_stairs.py",
+       # Kodi 21 can fall over a new question (0.3.130): default.py and service.py load it inside a try
+       "safe_labels.py"}
 )
 
 # default.py actions only the build has, and the helpers only they use.
@@ -107,6 +109,8 @@ def include(rel: Path) -> bool:
         return True     # the QR drawn on the device (0.3.112), its LICENSE with it
     if rel.as_posix() == "resources/lib/vendor/telethon_bundle.zip":
         return True     # Telegram's library (0.3.118): subs_engine's Telegram source imports it, DarkSubs gone
+    if parts[:2] == ("resources", "art"):
+        return True     # the card and the line of the box over the film (until 0.3.129 its words stood there without a card)
     if len(parts) >= 3 and parts[:2] == ("resources", "lib") and parts[2] not in ("subs_engine", "icons"):
         return False
     saved = legacy.STANDALONE_LIB_FILES

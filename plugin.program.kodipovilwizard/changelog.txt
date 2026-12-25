@@ -1,3 +1,6 @@
+0.5.106
+- Kodi 21 and a question nobody has asked it before (0.5.104): the Wizard, MoranSubs (0.3.130) and Onyx ask in a way that cannot bring it down, but POV, Umbrella, YouTube and the other add-ons do not. The list of questions is one for the whole of Kodi, and what stands in it once is never new again. So the Wizard names everything they are known to ask as soon as its service starts.
+
 0.5.105
 - Kodi 22 on Windows: an update of the skin that is on the screen left it black until Kodi was closed. On Windows the skin has to be unloaded while its files are swapped, and Kodi 22 forgets a skin it has unloaded: the ReloadSkin() that brought it back in Kodi 21 does nothing there. The Wizard now asks Kodi 22 with its own command, LoadSkin(). Found with Kodi 22.0-RC2 when Onyx 4.0.0 arrived; also when the Wizard itself is replaced in the same start.
 
