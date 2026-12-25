@@ -115,8 +115,19 @@ def register(db_path, sources, log=None, timeout=2.0):
                   'recorded where they were installed from')
 
 
+def _skin_back(log):
+    """Not about origins: see loaded_skin.bring_back() for why it is called from here."""
+    try:
+        from resources.libs import loaded_skin
+        loaded_skin.bring_back(log)
+    except Exception as exc:
+        if log:
+            log('[LoadedSkin] skipped: {0}'.format(exc))
+
+
 def repair(db_path, owned=(), log=None, timeout=2.0):
     """Fill empty origins per plan(). Never raises; returns what was set."""
+    _skin_back(log)
     return _write(db_path, None, log, timeout,
                   'registered to their repositories', owned)
 
