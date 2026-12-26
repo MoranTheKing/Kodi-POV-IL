@@ -205,6 +205,7 @@ def sort_key(item, quality):
 # Wizard 0.5.77: the episode's own part of the file (see the module's doc)
 
 META = 'povil_double'               # on POV's meta: {'first', 'last', 'episode'} of the file that plays, + the play's own
+PLACE = 'povil_place'               # on POV's meta: where "change source" goes on (source_place)
 PROPERTY = 'povil.play.window'      # Window(10000): the part that plays, for the subtitles
 LEAD = 3.0                          # percent of the file started before a later part's estimated start
 SNAP_EARLY, SNAP_LATE = 6.0, 1.0    # a chapter this many percent before .. after the estimate is the part's start
@@ -300,13 +301,58 @@ def part(d):
     return float(k) / n, float(k + 1) / n
 
 
+class _Item(object):
+    """POV's list item, but for the property POV sets on it next: StartPercent. Kodi takes whole percents of it only (up to
+    a hundredth of the film before the place), and where it stands, even as 0, Kodi does not look at StartOffset."""
+
+    def __init__(self, item):
+        self._item = item
+
+    def __getattr__(self, name):
+        return getattr(self._item, name)
+
+    def setProperty(self, key, value):
+        if key != 'StartPercent':
+            self._item.setProperty(key, value)
+
+
+def begin(player, bookmark, item):
+    """POVPlayer.run, right before it sets StartPercent and plays: the two POV goes on with. A film whose source was
+    changed opens at the very second (StartOffset), everything else as start() says."""
+    bookmark = start(player.meta, bookmark)
+    place = player.meta.get(PLACE)
+    if not place:
+        return bookmark, item
+    play = player.play
+
+    def real(path, _item, *more):
+        player.play = play
+        return play(path, item, *more)              # (Kodi takes nothing but its own kind of list item)
+    player.play = real
+    item.setProperty('StartOffset', '%.1f' % place[0])
+    return bookmark, _Item(item)
+
+
 def start(meta, bookmark):
     """player.POVPlayer.run, before POV sets StartPercent: a resume point (the episode's own percent) is put inside the
-    episode's part; without one a later part starts LEAD percent before its estimated start. Else POV's value."""
+    episode's part; without one a later part starts LEAD percent before its estimated start. Else POV's value.
+    A source picked for "change source" starts where the film stood (Wizard 0.5.108, source_place)."""
+    place = None
+    try:
+        import source_place
+        place = source_place.asked(meta.get('tmdb_id'), meta.get('season'), meta.get('episode'))
+        if place:
+            bookmark = str(source_place.percent(place))
+            _log('change source: goes on at %d of %d s' % place)
+    except Exception:
+        pass
     try:
         d = meta.get(META)
         if not d:
+            if place:
+                meta[PLACE] = place
             return bookmark
+        d['handed'] = bool(place)
         # the subtitles may look before the part is placed: the file's episodes now, its part's times once known
         _publish(_identity(meta, d, pending=1))
         a, b = part(d)
@@ -389,7 +435,7 @@ def _place(player, d, total):
         began = float(d.get('start_percent') or 0) / 100.0 * total
         if s < began - 2:
             target = s
-    elif d.get('resumed') and (s_snap or e_snap):
+    elif d.get('resumed') and (s_snap or e_snap or d.get('handed')):
         target = s + d['resume'] / 100.0 * (e - s)
     if target is not None:
         try:
@@ -422,10 +468,16 @@ def window(player):
     already taken): the times of an episode played from a file holding more than one become its part's -- POV's
     progress, 80% watched mark and resume point, and the Wizard's periodic one, count within the part."""
     try:
-        d = (getattr(player, 'meta', None) or {}).get(META)
+        meta = getattr(player, 'meta', None) or {}
+        total = float(player.total_time or 0)
+        if total > 0 and meta.get(PLACE):
+            import source_place
+            moved = source_place.go_on(player, meta.pop(PLACE), total)
+            if moved is not None:
+                _log('change source: moved to %d of %d s' % (moved, total))
+        d = meta.get(META)
         if not d:
             return
-        total = float(player.total_time or 0)
         if total <= 0:
             return
         w = d.get('window')

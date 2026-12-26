@@ -29,6 +29,15 @@ def playing_addon(win=None):
     return ''
 
 
+def _place(params):
+    """Where the film stands, for the request: what is picked goes on from there (patches/source_place.py)."""
+    try:
+        from resources.libs.patches import source_place
+        return source_place.here(params.get('tmdb_id') or params.get('tmdb'), params.get('season'), params.get('episode'))
+    except Exception:
+        return {}
+
+
 def change_source():
     """Route through the add-on that plays (else the selected search provider) with current playing-item IDs. A
     viewer, Nov 2026, playing through Umbrella: "with change source it goes back to POV and not to Umbrella" --
@@ -69,6 +78,7 @@ def change_source():
                       episode=xbmc.getInfoLabel('VideoPlayer.Episode'))
         if provider == 'umbrella':
             params['tvshowtitle'] = xbmc.getInfoLabel('VideoPlayer.TVShowTitle')
+    params.update(_place(params))
     if xbmc.getCondVisibility('Player.Playing'):
         xbmc.executebuiltin('PlayerControl(Play)')
     # Umbrella resolves a plugin media handle; RunPlugin supplies handle -1.
