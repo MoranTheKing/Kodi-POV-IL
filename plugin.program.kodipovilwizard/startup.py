@@ -713,8 +713,13 @@ else:
     logging.log("[Auto Update Wizard] Not Enabled", level=xbmc.LOGINFO)
 
 # KODI-RD-IL - Auto force addon updates on Kodi startup
+def _ask_for_updates():
+    from resources.libs import update_question
+    update_question.run()
+
+
 if getattr(CONFIG, 'FORCEUPDATEFAST_ONSTARTUP', 'false') == "true":
-    db.forceUpdate(startup=True)
+    _start_watch('POVILUpdates', _ask_for_updates)
 
 # KODI-POV-IL - Clean APK/IPK/Windows/wizard first launch hydration.
 # This is intentionally before notifications and quick_update: a clean profile
