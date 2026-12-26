@@ -2,7 +2,8 @@
 
 A viewer wrote on 26 December 2026: "It is not clear with the arrows. One stands on the tabs at the top; Down should bring you to
 the main row of that tab, and that is not what happens. Every screen is full of buttons. It is critical to know where you stand."
-Since 5.0.1 the way is: the tab, its main row, the buttons, the second row and so on, and the same way back up."""
+Since 5.0.1 the way is: the tab, its main row, the buttons, the second row and so on, and the same way back up.
+A room of a streaming service has no tab, its buttons are its head: the buttons, the first row, the second row and so on."""
 import re
 import unittest
 import xml.etree.ElementTree as ET
@@ -40,11 +41,7 @@ class Arrows(unittest.TestCase):
 
     def test_from_a_tab_to_its_main_row_to_the_buttons_to_the_next_row_and_back_up(self):
         for tab, full, home in self.homes():
-            if tab == 'hub':                                # (a room of a streaming service has no tab of its own: one comes in on a row)
-                home.place(str(full[0]))
-                way = [full[0], 'buttons', *full[1:]]
-            else:
-                way = ['tab', full[0], 'buttons', *full[1:]]
+            way = ['buttons', *full] if tab == 'hub' else ['tab', full[0], 'buttons', *full[1:]]
             with self.subTest(tab, full=full):
                 down = self.go(home, 'Down', len(way) + 1)
                 self.assertEqual(down, way + way[-1:] * 2)  # (at the end the eye stays where it is)
@@ -54,8 +51,6 @@ class Arrows(unittest.TestCase):
         for tab, full, home in self.homes():
             for much in range(1, len(full) + 2):
                 home = Home(self.skin, tab, full)
-                if tab == 'hub':
-                    home.place(str(full[0]))
                 self.go(home, 'Down', much)
                 self.assertNotEqual(home.where(), 'tab')
                 home.press('Back')
@@ -65,7 +60,7 @@ class Arrows(unittest.TestCase):
         for tab, full, home in self.homes():
             for key, much in (('', 1), ('Down', len(full) + 1), ('Up', len(full) + 1), ('Down', 3), ('Back', 1)):
                 for _ in range(much):
-                    if key and not (tab == 'hub' and key != 'Down'):
+                    if key and not (tab == 'hub' and (key == 'Back' or key == 'Up' and home.where() == 'buttons')):          # (that leaves the room)
                         home.press(key)
                     if home.where() in ('tab', 'buttons'):
                         self.assertEqual(home.shown(), str(full[0]), (tab, full, key))
@@ -74,13 +69,11 @@ class Arrows(unittest.TestCase):
 
     def test_the_last_line_says_what_down_brings(self):
         for tab, full, home in self.homes():
-            if tab == 'hub':
-                continue
             for _ in range(len(full) + 1):
                 here, said = home.where(), home.text('$VAR[F5down]')
-                if here == full[0]:
+                if here == full[0] and tab != 'hub':
                     self.assertEqual(said, 'עוד אפשרויות')
-                elif here == 'tab':
+                elif here == ('buttons' if tab == 'hub' else 'tab'):
                     self.assertEqual(said, home.text('$VAR[LvTitle]'), (tab, full))
                 else:
                     self.assertEqual(said, home.text('$VAR[LvNextTitle]'), (tab, full, here))
@@ -89,7 +82,12 @@ class Arrows(unittest.TestCase):
     def test_where_nothing_is_there_the_buttons_are(self):
         for tab in ROWS:
             home = Home(self.skin, tab, (), empty=True)
-            if tab != 'hub':
+            if tab == 'hub':
+                home.place('9211')                          # (another service: the eye stays there until something comes)
+                self.assertTrue(home.seen('871029'))
+                home.press('Down')
+                self.assertEqual(home.eye, '9211')
+            else:
                 self.assertTrue(home.seen('871029'), tab)   # they are to be seen at once
                 home.press('Down')
                 self.assertEqual(home.where(), 'buttons', tab)
@@ -107,14 +105,47 @@ class Arrows(unittest.TestCase):
 
     def test_on_a_wide_phone_the_buttons_stay_under_the_finger_and_nothing_leads_through_them(self):
         for tab, full, home in self.homes(PHONE):
-            if tab == 'hub':
-                home.place(str(full[0]))
-                way = list(full)
-            else:
-                way = ['tab', *full]
-                self.assertTrue(home.seen('871029'), tab)
+            way = ['buttons' if tab == 'hub' else 'tab', *full]
+            self.assertTrue(home.seen('871029'), tab)
             self.assertEqual(self.go(home, 'Down', len(way) - 1), way, tab)
             self.assertEqual(self.go(home, 'Up', len(way) - 1), way[::-1], tab)
+
+    def test_a_room_of_a_streaming_service_as_one_comes_in(self):
+        # (at first the new way led from its buttons to the second row, and nowhere as long as only the first one had come)
+        rows = list(ROWS['hub'])
+        for kind, button in (('all', '9208'), ('movie', '9209'), ('tv', '9210')):
+            for full in (rows[:1], rows[:3], rows, rows[1:]):
+                home = Home(self.skin, 'hub', full)
+                home.enter(kind)
+                self.assertEqual((home.eye, home.text('$VAR[F5down]')), (button, home.text('$VAR[LvTitle]')))
+                self.assertEqual(self.go(home, 'Down', len(full)), ['buttons', *full], kind)
+                self.go(home, 'Up', len(full))
+                self.assertEqual(home.eye, button, (kind, full))    # the button of what is open
+                self.assertEqual(self.go(home, 'Up', 1)[-1], 'tab')
+        # and from the button of another service, too
+        home = Home(self.skin, 'hub', rows[:1])
+        home.place('9212')
+        self.assertEqual(self.go(home, 'Down', 2), ['buttons', rows[0], rows[0]])
+
+    def test_an_empty_tab_shows_that_it_has_buttons(self):
+        for tab in ('continue', 'favourites'):
+            home = Home(self.skin, tab, ())
+            self.assertTrue(home.seen('871029'), tab)
+            home.press('Down')
+            self.assertEqual(home.where(), 'buttons', tab)
+            home = Home(self.skin, tab, list(ROWS[tab])[:1])
+            self.assertFalse(home.seen('871029'), tab)
+
+    def test_favourites_whose_buttons_were_all_hidden(self):
+        hidden = ['Skin.HasSetting(POVILHideChip_favourites_%d)' % k for k in range(9)]
+        own = ['String.IsEmpty(Skin.String(POVILChip_favourites_%d_%s))' % (k, what) for k in range(1, 7) for what in ('path', 'cmd')]
+        for full in filled(ROWS['favourites']):
+            home = Home(self.skin, 'favourites', full, hidden + own)
+            self.assertNotEqual(home.text('$VAR[F5down]') if len(full) > 1 else 'x', 'עוד אפשרויות')
+            self.assertEqual(self.go(home, 'Down', len(full) + 1), ['tab', *full, full[-1]], full)
+            self.assertEqual(self.go(home, 'Up', len(full)), ['tab', *full][::-1], full)
+            home = Home(self.skin, 'favourites', full, hidden[1:] + own)
+            self.assertEqual(self.go(home, 'Down', 2), ['tab', full[0], 'buttons'], full)
 
     def test_the_live_tab_in_an_order_of_ones_own(self):
         rows = list(ROWS['live'])

@@ -97,6 +97,13 @@ class Home:
         self.props, self.eye, self.known = {'povil.tab': tab}, '', {}
         self.tab = tab
         self.place('9000' if tab == 'hub' else self.text('$VAR[POVIL_TabButton_%s]' % tab))
+        if tab == 'hub':
+            self.enter('movie')
+
+    def enter(self, kind):
+        """A room of a streaming service: Timers.xml (povil_hub_enter) puts the eye on the button of what was asked for."""
+        self.props.update({'povil.hub.type': kind, 'povil.hub.name': 'Netflix'})
+        self.place({'all': '9208', 'movie': '9209', 'tv': '9210'}[kind])
 
     # ---- what Kodi would answer
     def true(self, condition):
@@ -130,8 +137,8 @@ class Home:
         return atom == 'true' or atom in self.extra
 
     def seen(self, i):
-        if i == '870097':                       # nothing is there and nothing comes any more
-            return self.empty
+        if i == '870097':                       # nothing is there and nothing comes any more (it knows nothing of these two tabs)
+            return self.empty and self.tab not in ('continue', 'favourites')
         if i not in self.known:
             self.known[i] = False               # (one that asks for itself)
             c = self.skin.controls.get(i)

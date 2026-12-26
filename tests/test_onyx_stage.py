@@ -131,7 +131,7 @@ class Home(unittest.TestCase):
                     self.assertEqual((a.text, a.attrib), (b.text, b.attrib))
                     now, then = ways(self.home, rid), ways(self.before, rid)
                     self.assertEqual(now['onclick'], then['onclick'])
-                    self.assertTrue(now['onup'] and now['ondown'], '(Onyx 5.0.1: tab, row, its buttons, next row. Every press is walked through in test_onyx5_arrows.py)')
+                    self.assertTrue(now['onup'] and (now['ondown'] or not then['ondown']), '(Onyx 5.0.1: tab, row, its buttons, next row. Every press is walked through in test_onyx5_arrows.py)')
 
     def test_a_pointer_finds_the_cards_and_nothing_else_opens_by_itself(self):
         """Passing over a button gives it the focus: what opens a row must be pressed."""
