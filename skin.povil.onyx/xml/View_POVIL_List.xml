@@ -597,7 +597,7 @@
                 <effect type="slide" start="0,70" end="0,0" time="950" delay="0" tween="cubic" easing="out"/>
               </animation>
               <animation effect="slide" start="15,0" end="-15,0" time="9000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(885094) + !System.IdleTime(90)">Conditional</animation>
-              <animation type="Conditional" condition="Control.IsVisible(885093)">
+              <animation type="Conditional" condition="Control.IsVisible(885092)">
                 <effect type="zoom" start="100" end="103" center="960,700" time="700" delay="0" tween="cubic" easing="inout"/>
               </animation>
               <control type="group" description="its own picture">
@@ -1115,8 +1115,8 @@
                 <animation type="Conditional" condition="!Control.IsVisible(886110)" reversible="false">
                   <effect type="slide" start="0,0" end="0,980" time="420" delay="0" tween="cubic" easing="in"/>
                 </animation>
-                <animation type="Conditional" condition="Control.IsVisible(885093)">
-                  <effect type="zoom" start="100" end="104" center="960,700" time="560" delay="0" tween="cubic" easing="inout"/>
+                <animation type="Conditional" condition="Control.IsVisible(885092)">
+                  <effect type="zoom" start="100" end="104" center="960,240" time="560" delay="0" tween="cubic" easing="inout"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886002) + Control.IsVisible(886001)" reversible="false">
                   <effect type="slide" start="520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
@@ -3093,7 +3093,7 @@
                 <effect type="slide" start="0,70" end="0,0" time="950" delay="0" tween="cubic" easing="out"/>
               </animation>
               <animation effect="slide" start="15,0" end="-15,0" time="9000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(885094) + !System.IdleTime(90)">Conditional</animation>
-              <animation type="Conditional" condition="Control.IsVisible(885093)">
+              <animation type="Conditional" condition="Control.IsVisible(885092)">
                 <effect type="zoom" start="100" end="103" center="960,700" time="700" delay="0" tween="cubic" easing="inout"/>
               </animation>
               <control type="group" description="its own picture">
@@ -3611,8 +3611,8 @@
                 <animation type="Conditional" condition="!Control.IsVisible(886110)" reversible="false">
                   <effect type="slide" start="0,0" end="0,980" time="420" delay="0" tween="cubic" easing="in"/>
                 </animation>
-                <animation type="Conditional" condition="Control.IsVisible(885093)">
-                  <effect type="zoom" start="100" end="104" center="960,700" time="560" delay="0" tween="cubic" easing="inout"/>
+                <animation type="Conditional" condition="Control.IsVisible(885092)">
+                  <effect type="zoom" start="100" end="104" center="960,240" time="560" delay="0" tween="cubic" easing="inout"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886002) + Control.IsVisible(886001)" reversible="false">
                   <effect type="slide" start="520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>

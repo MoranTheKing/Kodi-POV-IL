@@ -190,11 +190,13 @@ class GeneratedXmlTests(unittest.TestCase):
         lists = {c.get('id'): c for c in home.iter('control') if c.get('type') == 'list'}
         downs = [(n.get('condition'), n.text) for n in lists['5063'].findall('ondown')]
         # (then the viewer's own rows, 5066-5068, Onyx 1.0.25: empty unless set, skipped the same way)
-        self.assertEqual([t for _c, t in downs], ['5064', '5065', '5066', '5067', '5068'])
-        self.assertIn('!Integer.IsGreater(Container(5064).NumItems,0)', downs[1][0])
+        # (Onyx 5.0.1: the buttons of the row come first)
+        self.assertEqual([t for _c, t in downs], ['SetFocus($VAR[F5strip])', '5064', '5065', '5066', '5067', '5068'])
+        self.assertIn('!Integer.IsGreater(Container(5064).NumItems,0)', downs[2][0])
         ups = [(n.get('condition'), n.text) for n in lists['5065'].findall('onup')]
         # (the screen's first chip on the screen, wherever the viewer's chips stand -- Onyx 1.0.28)
-        self.assertEqual([t for _c, t in ups], ['5064', '5063', '5062', '5061', 'SetFocus($VAR[POVIL_FirstChip_favourites])'])
+        # (5.0.1: the way back is the way there: the buttons of the row above, then the row; from the first one the tab)
+        self.assertEqual([t for _c, t in ups if 'F5strip' not in t], ['5064', '5063', '5062', '5061', 'SetFocus($VAR[F5tab])'])
 
     def test_the_touch_keymap_swipes_between_home_rows(self):
         import ast

@@ -7234,7 +7234,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),movies)</usealttexture>
         <font>povil_tab</font>
@@ -7243,7 +7243,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_movies]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_movies]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),tv) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),israeli) | String.IsEqual(Window(home).Property(povil.tab),live) | String.IsEqual(Window(home).Property(povil.tab),kids) | String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),search) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="!String.IsEqual(Window(home).Property(povil.tab),movies) + String.IsEmpty(Window(home).Property(povil.hub.enter))">ClearProperty(povil.top.used.5011,home)</onfocus>
@@ -7261,11 +7261,11 @@
         <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main&amp;action=MovieList&amp;name=%D7%A1%D7%A8%D7%98%D7%99%D7%9D",return)</onclick>
         <onup condition="[!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)] + String.IsEmpty(Window(home).Property(d.wait))">RunScript(special://skin/scripts/onyx21.py,cinema51,movie)</onup>
         <onup condition="[!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)] + String.IsEmpty(Window(home).Property(d.wait))">SetProperty(d.wait,$INFO[System.Time(hh:mm:ss)] cinema51.movie,home)</onup>
-        <ondown>SetFocus($VAR[POVIL_FirstChip_movies])</ondown>
+        <ondown>SetFocus($VAR[F5first])</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),movies)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),movies)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),movies)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,movies,home)</onfocus>
       </control>
     </definition>
@@ -7280,7 +7280,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),tv)</usealttexture>
         <font>povil_tab</font>
@@ -7289,7 +7289,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_tv]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_tv]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),israeli) | String.IsEqual(Window(home).Property(povil.tab),live) | String.IsEqual(Window(home).Property(povil.tab),kids) | String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),search) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies)">SetProperty(inf.dir,L,home)</onfocus>
@@ -7308,11 +7308,11 @@
         <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=navigator.main&amp;action=TVShowList&amp;name=%D7%A1%D7%93%D7%A8%D7%95%D7%AA",return)</onclick>
         <onup condition="[!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)] + String.IsEmpty(Window(home).Property(d.wait))">RunScript(special://skin/scripts/onyx21.py,cinema51,tvshow)</onup>
         <onup condition="[!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)] + String.IsEmpty(Window(home).Property(d.wait))">SetProperty(d.wait,$INFO[System.Time(hh:mm:ss)] cinema51.tvshow,home)</onup>
-        <ondown>SetFocus($VAR[POVIL_FirstChip_tv])</ondown>
+        <ondown>SetFocus($VAR[F5first])</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),tv)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),tv)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),tv)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,tv,home)</onfocus>
       </control>
     </definition>
@@ -7327,7 +7327,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),continue)</usealttexture>
         <font>povil_tab</font>
@@ -7336,7 +7336,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_continue]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_continue]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),israeli) | String.IsEqual(Window(home).Property(povil.tab),live) | String.IsEqual(Window(home).Property(povil.tab),kids) | String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),search) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies) | String.IsEqual(Window(home).Property(povil.tab),tv)">SetProperty(inf.dir,L,home)</onfocus>
@@ -7345,11 +7345,11 @@
         <onfocus>SetProperty(povil.focus,$PARAM[id],home)</onfocus>
         <onfocus>SetProperty(povil.tab.id,$PARAM[id],home)</onfocus>
         <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_next_episode&amp;name=%D7%94%D7%9E%D7%A9%D7%9A%20%D7%A6%D7%A4%D7%99%D7%99%D7%94",return)</onclick>
-        <ondown>SetFocus($VAR[POVIL_FirstChip_continue])</ondown>
+        <ondown>SetFocus($VAR[F5first])</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),continue)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),continue)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),continue)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,continue,home)</onfocus>
       </control>
     </definition>
@@ -7364,7 +7364,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),israeli)</usealttexture>
         <font>povil_tab</font>
@@ -7373,7 +7373,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_israeli]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_israeli]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),live) | String.IsEqual(Window(home).Property(povil.tab),kids) | String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),search) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies) | String.IsEqual(Window(home).Property(povil.tab),tv) | String.IsEqual(Window(home).Property(povil.tab),continue)">SetProperty(inf.dir,L,home)</onfocus>
@@ -7385,11 +7385,11 @@
         <onfocus condition="String.IsEqual(Window(home).Property(povil.retry.5032),2) + !Integer.IsGreater(Container(5032).NumItems,0)">ClearProperty(povil.retry.5032,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.retry.5033),2) + !Integer.IsGreater(Container(5033).NumItems,0)">ClearProperty(povil.retry.5033,home)</onfocus>
         <onclick>ActivateWindow(Videos,"plugin://plugin.video.idanplus/",return)</onclick>
-        <ondown>SetFocus($VAR[POVIL_FirstChip_israeli])</ondown>
+        <ondown>SetFocus($VAR[F5first])</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),israeli)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),israeli)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),israeli)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,israeli,home)</onfocus>
       </control>
     </definition>
@@ -7404,7 +7404,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),live)</usealttexture>
         <font>povil_tab</font>
@@ -7413,7 +7413,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_live]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_live]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),kids) | String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),search) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies) | String.IsEqual(Window(home).Property(povil.tab),tv) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),israeli)">SetProperty(inf.dir,L,home)</onfocus>
@@ -7424,11 +7424,11 @@
         <onfocus condition="String.IsEqual(Window(home).Property(povil.retry.5041),2) + !Integer.IsGreater(Container(5041).NumItems,0)">ClearProperty(povil.retry.5041,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.retry.5042),2) + !Integer.IsGreater(Container(5042).NumItems,0)">ClearProperty(povil.retry.5042,home)</onfocus>
         <onclick>ActivateWindow(Videos,"plugin://plugin.video.idanplus/?iconimage=&amp;mode=1&amp;module&amp;moredata&amp;name=%5bB%5d%d7%a9%d7%99%d7%93%d7%95%d7%a8%d7%99%d7%9d%20%d7%97%d7%99%d7%99%d7%9d%5b%2fB%5d&amp;url",return)</onclick>
-        <ondown>SetFocus($VAR[POVIL_FirstChip_live])</ondown>
+        <ondown>SetFocus($VAR[F5first])</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),live)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),live)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),live)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,live,home)</onfocus>
       </control>
     </definition>
@@ -7443,7 +7443,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),kids)</usealttexture>
         <font>povil_tab</font>
@@ -7452,7 +7452,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_kids]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_kids]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),search) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies) | String.IsEqual(Window(home).Property(povil.tab),tv) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),israeli) | String.IsEqual(Window(home).Property(povil.tab),live)">SetProperty(inf.dir,L,home)</onfocus>
@@ -7467,11 +7467,11 @@
         <onfocus condition="String.IsEqual(Window(home).Property(povil.retry.5055),2) + !Integer.IsGreater(Container(5055).NumItems,0)">ClearProperty(povil.retry.5055,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.retry.5056),2) + !Integer.IsGreater(Container(5056).NumItems,0)">ClearProperty(povil.retry.5056,home)</onfocus>
         <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?mode=build_movie_list&amp;action=tmdb_movies_genres&amp;genre_id=10751&amp;name=%D7%99%D7%9C%D7%93%D7%99%D7%9D",return)</onclick>
-        <ondown>SetFocus($VAR[POVIL_FirstChip_kids])</ondown>
+        <ondown>SetFocus($VAR[F5first])</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),kids)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),kids)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),kids)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,kids,home)</onfocus>
       </control>
     </definition>
@@ -7486,7 +7486,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),favourites)</usealttexture>
         <font>povil_tab</font>
@@ -7495,7 +7495,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_favourites]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_favourites]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),search) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies) | String.IsEqual(Window(home).Property(povil.tab),tv) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),israeli) | String.IsEqual(Window(home).Property(povil.tab),live) | String.IsEqual(Window(home).Property(povil.tab),kids)">SetProperty(inf.dir,L,home)</onfocus>
@@ -7504,11 +7504,11 @@
         <onfocus>SetProperty(povil.focus,$PARAM[id],home)</onfocus>
         <onfocus>SetProperty(povil.tab.id,$PARAM[id],home)</onfocus>
         <onclick>ActivateWindow(favouritesbrowser)</onclick>
-        <ondown>SetFocus($VAR[POVIL_FirstChip_favourites])</ondown>
+        <ondown>SetFocus($VAR[F5first])</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),favourites)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),favourites)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),favourites)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,favourites,home)</onfocus>
       </control>
     </definition>
@@ -7523,7 +7523,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),search)</usealttexture>
         <font>povil_tab</font>
@@ -7532,7 +7532,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_search]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_search]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies) | String.IsEqual(Window(home).Property(povil.tab),tv) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),israeli) | String.IsEqual(Window(home).Property(povil.tab),live) | String.IsEqual(Window(home).Property(povil.tab),kids) | String.IsEqual(Window(home).Property(povil.tab),favourites)">SetProperty(inf.dir,L,home)</onfocus>
@@ -7545,9 +7545,9 @@
         <ondown>8831</ondown>
         <onfocus>ClearProperty(five.q,home)</onfocus>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),search)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),search)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),search)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,search,home)</onfocus>
       </control>
     </definition>
@@ -7562,7 +7562,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),settings)</usealttexture>
         <font>povil_tab</font>
@@ -7571,7 +7571,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_settings]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_settings]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies) | String.IsEqual(Window(home).Property(povil.tab),tv) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),israeli) | String.IsEqual(Window(home).Property(povil.tab),live) | String.IsEqual(Window(home).Property(povil.tab),kids) | String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),search)">SetProperty(inf.dir,L,home)</onfocus>
@@ -7582,9 +7582,9 @@
         <onclick>ActivateWindow(Settings)</onclick>
         <ondown>5081</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),settings)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),settings)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),settings)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,settings,home)</onfocus>
       </control>
     </definition>
@@ -7599,7 +7599,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),own1)</usealttexture>
         <font>povil_tab</font>
@@ -7608,7 +7608,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_own1]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_own1]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),own2)">SetProperty(inf.dir,R,home)</onfocus>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies) | String.IsEqual(Window(home).Property(povil.tab),tv) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),israeli) | String.IsEqual(Window(home).Property(povil.tab),live) | String.IsEqual(Window(home).Property(povil.tab),kids) | String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),search) | String.IsEqual(Window(home).Property(povil.tab),settings)">SetProperty(inf.dir,L,home)</onfocus>
@@ -7620,9 +7620,9 @@
         <onclick condition="String.IsEmpty(Skin.String(POVILTabOwn_1_cmd))">ActivateWindow(Videos,$ESCINFO[Skin.String(POVILTabOwn_1_path)],return)</onclick>
         <ondown>noop</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),own1)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),own1)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),own1)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,own1,home)</onfocus>
       </control>
     </definition>
@@ -7637,7 +7637,7 @@
         <visible>$PARAM[visible]</visible>
         <texturefocus/>
         <texturenofocus/>
-        <alttexturefocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturefocus>
+        <alttexturefocus border="20">povil/five/keyf.png</alttexturefocus>
         <alttexturenofocus colordiffuse="povil_gold">povil/finish/tab.png</alttexturenofocus>
         <usealttexture>String.IsEqual(Window(home).Property(povil.tab),own2)</usealttexture>
         <font>povil_tab</font>
@@ -7646,7 +7646,7 @@
         <textoffsetx>0</textoffsetx>
         <textoffsety>-2</textoffsety>
         <textcolor>$VAR[POVIL_TabColor_own2]</textcolor>
-        <focusedcolor>povil_white</focusedcolor>
+        <focusedcolor>FF1A1109</focusedcolor>
         <label>$VAR[POVIL_TabLabel_own2]</label>
         <onfocus condition="String.IsEqual(Window(home).Property(povil.tab),movies) | String.IsEqual(Window(home).Property(povil.tab),tv) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),israeli) | String.IsEqual(Window(home).Property(povil.tab),live) | String.IsEqual(Window(home).Property(povil.tab),kids) | String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),search) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1)">SetProperty(inf.dir,L,home)</onfocus>
         <onfocus condition="String.IsEmpty(Window(home).Property(povil.hub.enter))">SetProperty(povil.tab,own2,home)</onfocus>
@@ -7657,9 +7657,9 @@
         <onclick condition="String.IsEmpty(Skin.String(POVILTabOwn_2_cmd))">ActivateWindow(Videos,$ESCINFO[Skin.String(POVILTabOwn_2_path)],return)</onclick>
         <ondown>noop</ondown>
         <onfocus>SetProperty(living.state,top,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),own2)">ClearProperty(living.par,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),own2)">ClearProperty(living.A,home)</onfocus>
-        <onfocus condition="!String.IsEqual(Window(home).Property(living.tab),own2)">ClearProperty(living.B,home)</onfocus>
+        <onfocus>ClearProperty(living.par,home)</onfocus>
+        <onfocus>ClearProperty(living.A,home)</onfocus>
+        <onfocus>ClearProperty(living.B,home)</onfocus>
         <onfocus>SetProperty(living.tab,own2,home)</onfocus>
       </control>
     </definition>
@@ -13384,14 +13384,14 @@
     <value condition="Control.IsVisible(870130) + Control.IsVisible(870090) + Integer.IsGreater(Container(5101).NumItems,0)">5101</value>
     <value condition="Control.IsVisible(870098) + Control.IsVisible(870091) + Integer.IsGreater(Container(5102).NumItems,0)">5102</value>
     <value condition="Control.IsVisible(870098) + Control.IsVisible(870091) + Integer.IsGreater(Container(5101).NumItems,0)">5101</value>
-    <value condition="String.IsEqual(Window(home).Property(povil.tab),movies)">$VAR[POVIL_FirstChip_movies]</value>
-    <value condition="String.IsEqual(Window(home).Property(povil.tab),tv)">$VAR[POVIL_FirstChip_tv]</value>
-    <value condition="String.IsEqual(Window(home).Property(povil.tab),israeli)">9136</value>
-    <value condition="String.IsEqual(Window(home).Property(povil.tab),live)">9148</value>
-    <value condition="String.IsEqual(Window(home).Property(povil.tab),kids)">$VAR[POVIL_FirstChip_kids]</value>
-    <value condition="String.IsEqual(Window(home).Property(povil.tab),favourites)">$VAR[POVIL_FirstChip_favourites]</value>
-    <value condition="String.IsEqual(Window(home).Property(povil.tab),hub)">9208</value>
-    <value condition="String.IsEqual(Window(home).Property(povil.tab),continue)">9220</value>
+    <value condition="String.IsEqual(Window(home).Property(povil.tab),movies)">$VAR[POVIL_TabButton_movies]</value>
+    <value condition="String.IsEqual(Window(home).Property(povil.tab),tv)">$VAR[POVIL_TabButton_tv]</value>
+    <value condition="String.IsEqual(Window(home).Property(povil.tab),israeli)">$VAR[POVIL_TabButton_israeli]</value>
+    <value condition="String.IsEqual(Window(home).Property(povil.tab),live)">$VAR[POVIL_TabButton_live]</value>
+    <value condition="String.IsEqual(Window(home).Property(povil.tab),kids)">$VAR[POVIL_TabButton_kids]</value>
+    <value condition="String.IsEqual(Window(home).Property(povil.tab),favourites)">$VAR[POVIL_TabButton_favourites]</value>
+    <value condition="String.IsEqual(Window(home).Property(povil.tab),hub)">9000</value>
+    <value condition="String.IsEqual(Window(home).Property(povil.tab),continue)">$VAR[POVIL_TabButton_continue]</value>
   </variable>
   <variable name="LvStopLabel">
     <value condition="[!String.IsEmpty(Window(home).Property(living.stop))] + !String.IsEqual(Window(home).Property(living.stop),near)">נעצור ב־$INFO[Window(home).Property(living.stop)]</value>
@@ -18340,6 +18340,11 @@
   <variable name="F5end">
     <value condition="Control.IsVisible(871674) + !String.IsEmpty(Window(home).Property(studio.remain)) + !String.IsEmpty(Window(home).Property(studio.eta))">$INFO[Window(home).Property(studio.remain)]$INFO[Window(home).Property(studio.eta),  ·  ]</value>
     <value>$VAR[F5nowet_9,ממשיכים עכשיו$COMMA מסיימים ב־]</value>
+  </variable>
+  <variable name="F5down">
+    <value condition="Control.IsVisible(871078)">עוד אפשרויות</value>
+    <value condition="Control.IsVisible(870092) | Control.IsVisible(871030)">$VAR[LvNextTitle]</value>
+    <value>$VAR[LvTitle]</value>
   </variable>
   <variable name="F5w875005">
     <value condition="String.IsEqual(Window(home).Property(povil.tab),movies)">$INFO[Container(5011).ListItem(-4).Art(fanart)]</value>
@@ -27413,4 +27418,9 @@
     <value condition="String.StartsWith(ListItem.Title,פרק) + String.EndsWith(ListItem.Title,ListItem.Episode)"/>
     <value>$INFO[ListItem.Title,  ·  ]</value>
   </variable>
+<variable name="F5tab"><value condition="String.IsEqual(Window(home).Property(povil.tab),movies)">$VAR[POVIL_TabButton_movies]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),tv)">$VAR[POVIL_TabButton_tv]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),continue)">$VAR[POVIL_TabButton_continue]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),israeli)">$VAR[POVIL_TabButton_israeli]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),live)">$VAR[POVIL_TabButton_live]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),kids)">$VAR[POVIL_TabButton_kids]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),favourites)">$VAR[POVIL_TabButton_favourites]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),hub)">9000</value><value>$VAR[POVIL_TabButton_search]</value></variable>
+<variable name="F5strip"><value condition="String.IsEqual(Window(home).Property(povil.tab),movies)">$VAR[POVIL_FirstChip_movies]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),tv)">$VAR[POVIL_FirstChip_tv]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),continue)">$VAR[POVIL_FirstChip_continue]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),israeli)">$VAR[POVIL_FirstChip_israeli]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),live)">$VAR[POVIL_FirstChip_live]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),kids)">$VAR[POVIL_FirstChip_kids]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),favourites)">$VAR[POVIL_FirstChip_favourites]</value><value condition="String.IsEqual(Window(home).Property(povil.tab),hub)">9208</value><value>9184</value></variable>
+<variable name="F5first"><value condition="Control.IsVisible(870097)">$VAR[F5strip]</value><value condition="Control.IsVisible(870000) + [Integer.IsGreater(Container(5011).NumItems,0) | Container(5011).IsUpdating]">5011</value><value condition="Control.IsVisible(870001) + [Integer.IsGreater(Container(5012).NumItems,0) | Container(5012).IsUpdating]">5012</value><value condition="Control.IsVisible(870002) + [Integer.IsGreater(Container(5013).NumItems,0) | Container(5013).IsUpdating]">5013</value><value condition="Control.IsVisible(870003) + [Integer.IsGreater(Container(5014).NumItems,0) | Container(5014).IsUpdating]">5014</value><value condition="Control.IsVisible(870004) + [Integer.IsGreater(Container(5015).NumItems,0) | Container(5015).IsUpdating]">5015</value><value condition="Control.IsVisible(870005) + [Integer.IsGreater(Container(5016).NumItems,0) | Container(5016).IsUpdating]">5016</value><value condition="Control.IsVisible(870006) + [Integer.IsGreater(Container(5017).NumItems,0) | Container(5017).IsUpdating]">5017</value><value condition="Control.IsVisible(870007) + [Integer.IsGreater(Container(5021).NumItems,0) | Container(5021).IsUpdating]">5021</value><value condition="Control.IsVisible(870008) + [Integer.IsGreater(Container(5022).NumItems,0) | Container(5022).IsUpdating]">5022</value><value condition="Control.IsVisible(870009) + [Integer.IsGreater(Container(5023).NumItems,0) | Container(5023).IsUpdating]">5023</value><value condition="Control.IsVisible(870010) + [Integer.IsGreater(Container(5024).NumItems,0) | Container(5024).IsUpdating]">5024</value><value condition="Control.IsVisible(870011) + [Integer.IsGreater(Container(5025).NumItems,0) | Container(5025).IsUpdating]">5025</value><value condition="Control.IsVisible(870012) + [Integer.IsGreater(Container(5026).NumItems,0) | Container(5026).IsUpdating]">5026</value><value condition="Control.IsVisible(870013) + [Integer.IsGreater(Container(5027).NumItems,0) | Container(5027).IsUpdating]">5027</value><value condition="Control.IsVisible(870043) + [Integer.IsGreater(Container(5101).NumItems,0) | Container(5101).IsUpdating]">5101</value><value condition="Control.IsVisible(870044) + [Integer.IsGreater(Container(5102).NumItems,0) | Container(5102).IsUpdating]">5102</value><value condition="Control.IsVisible(870045) + [Integer.IsGreater(Container(5103).NumItems,0) | Container(5103).IsUpdating]">5103</value><value condition="Control.IsVisible(870014) + [Integer.IsGreater(Container(5031).NumItems,0) | Container(5031).IsUpdating]">5031</value><value condition="Control.IsVisible(870015) + [Integer.IsGreater(Container(5032).NumItems,0) | Container(5032).IsUpdating]">5032</value><value condition="Control.IsVisible(870016) + [Integer.IsGreater(Container(5033).NumItems,0) | Container(5033).IsUpdating]">5033</value><value condition="Control.IsVisible(870017) + [Integer.IsGreater(Container(5041).NumItems,0) | Container(5041).IsUpdating]">5041</value><value condition="Control.IsVisible(870018) + [Integer.IsGreater(Container(5042).NumItems,0) | Container(5042).IsUpdating]">5042</value><value condition="Control.IsVisible(870019) + [Integer.IsGreater(Container(5043).NumItems,0) | Container(5043).IsUpdating]">5043</value><value condition="Control.IsVisible(870020) + [Integer.IsGreater(Container(5051).NumItems,0) | Container(5051).IsUpdating]">5051</value><value condition="Control.IsVisible(870021) + [Integer.IsGreater(Container(5052).NumItems,0) | Container(5052).IsUpdating]">5052</value><value condition="Control.IsVisible(870022) + [Integer.IsGreater(Container(5053).NumItems,0) | Container(5053).IsUpdating]">5053</value><value condition="Control.IsVisible(870023) + [Integer.IsGreater(Container(5054).NumItems,0) | Container(5054).IsUpdating]">5054</value><value condition="Control.IsVisible(870024) + [Integer.IsGreater(Container(5055).NumItems,0) | Container(5055).IsUpdating]">5055</value><value condition="Control.IsVisible(870025) + [Integer.IsGreater(Container(5056).NumItems,0) | Container(5056).IsUpdating]">5056</value><value condition="Control.IsVisible(870026) + [Integer.IsGreater(Container(5061).NumItems,0) | Container(5061).IsUpdating]">5061</value><value condition="Control.IsVisible(870027) + [Integer.IsGreater(Container(5062).NumItems,0) | Container(5062).IsUpdating]">5062</value><value condition="Control.IsVisible(870028) + [Integer.IsGreater(Container(5063).NumItems,0) | Container(5063).IsUpdating]">5063</value><value condition="Control.IsVisible(870029) + [Integer.IsGreater(Container(5064).NumItems,0) | Container(5064).IsUpdating]">5064</value><value condition="Control.IsVisible(870030) + [Integer.IsGreater(Container(5065).NumItems,0) | Container(5065).IsUpdating]">5065</value><value condition="Control.IsVisible(870031) + [Integer.IsGreater(Container(5066).NumItems,0) | Container(5066).IsUpdating]">5066</value><value condition="Control.IsVisible(870032) + [Integer.IsGreater(Container(5067).NumItems,0) | Container(5067).IsUpdating]">5067</value><value condition="Control.IsVisible(870033) + [Integer.IsGreater(Container(5068).NumItems,0) | Container(5068).IsUpdating]">5068</value><value condition="Control.IsVisible(870034) + [Integer.IsGreater(Container(5091).NumItems,0) | Container(5091).IsUpdating]">5091</value><value condition="Control.IsVisible(870035) + [Integer.IsGreater(Container(5092).NumItems,0) | Container(5092).IsUpdating]">5092</value><value condition="Control.IsVisible(870036) + [Integer.IsGreater(Container(5093).NumItems,0) | Container(5093).IsUpdating]">5093</value><value condition="Control.IsVisible(870037) + [Integer.IsGreater(Container(5094).NumItems,0) | Container(5094).IsUpdating]">5094</value><value condition="Control.IsVisible(870038) + [Integer.IsGreater(Container(5095).NumItems,0) | Container(5095).IsUpdating]">5095</value><value condition="Control.IsVisible(870039) + [Integer.IsGreater(Container(5096).NumItems,0) | Container(5096).IsUpdating]">5096</value><value condition="Control.IsVisible(870040) + [Integer.IsGreater(Container(5097).NumItems,0) | Container(5097).IsUpdating]">5097</value><value condition="Control.IsVisible(870041) + [Integer.IsGreater(Container(5098).NumItems,0) | Container(5098).IsUpdating]">5098</value><value condition="Control.IsVisible(870042) + [Integer.IsGreater(Container(5099).NumItems,0) | Container(5099).IsUpdating]">5099</value><value>$VAR[F5strip]</value></variable>
+<variable name="F5above"><value condition="String.IsEqual(Skin.String(Wide5),b)">$VAR[F5tab]</value><value condition="Control.IsVisible(870000) + [Integer.IsGreater(Container(5011).NumItems,0) | Container(5011).IsUpdating]">5011</value><value condition="Control.IsVisible(870001) + [Integer.IsGreater(Container(5012).NumItems,0) | Container(5012).IsUpdating]">5012</value><value condition="Control.IsVisible(870002) + [Integer.IsGreater(Container(5013).NumItems,0) | Container(5013).IsUpdating]">5013</value><value condition="Control.IsVisible(870003) + [Integer.IsGreater(Container(5014).NumItems,0) | Container(5014).IsUpdating]">5014</value><value condition="Control.IsVisible(870004) + [Integer.IsGreater(Container(5015).NumItems,0) | Container(5015).IsUpdating]">5015</value><value condition="Control.IsVisible(870005) + [Integer.IsGreater(Container(5016).NumItems,0) | Container(5016).IsUpdating]">5016</value><value condition="Control.IsVisible(870006) + [Integer.IsGreater(Container(5017).NumItems,0) | Container(5017).IsUpdating]">5017</value><value condition="Control.IsVisible(870007) + [Integer.IsGreater(Container(5021).NumItems,0) | Container(5021).IsUpdating]">5021</value><value condition="Control.IsVisible(870008) + [Integer.IsGreater(Container(5022).NumItems,0) | Container(5022).IsUpdating]">5022</value><value condition="Control.IsVisible(870009) + [Integer.IsGreater(Container(5023).NumItems,0) | Container(5023).IsUpdating]">5023</value><value condition="Control.IsVisible(870010) + [Integer.IsGreater(Container(5024).NumItems,0) | Container(5024).IsUpdating]">5024</value><value condition="Control.IsVisible(870011) + [Integer.IsGreater(Container(5025).NumItems,0) | Container(5025).IsUpdating]">5025</value><value condition="Control.IsVisible(870012) + [Integer.IsGreater(Container(5026).NumItems,0) | Container(5026).IsUpdating]">5026</value><value condition="Control.IsVisible(870013) + [Integer.IsGreater(Container(5027).NumItems,0) | Container(5027).IsUpdating]">5027</value><value condition="Control.IsVisible(870043) + [Integer.IsGreater(Container(5101).NumItems,0) | Container(5101).IsUpdating]">5101</value><value condition="Control.IsVisible(870044) + [Integer.IsGreater(Container(5102).NumItems,0) | Container(5102).IsUpdating]">5102</value><value condition="Control.IsVisible(870045) + [Integer.IsGreater(Container(5103).NumItems,0) | Container(5103).IsUpdating]">5103</value><value condition="Control.IsVisible(870014) + [Integer.IsGreater(Container(5031).NumItems,0) | Container(5031).IsUpdating]">5031</value><value condition="Control.IsVisible(870015) + [Integer.IsGreater(Container(5032).NumItems,0) | Container(5032).IsUpdating]">5032</value><value condition="Control.IsVisible(870016) + [Integer.IsGreater(Container(5033).NumItems,0) | Container(5033).IsUpdating]">5033</value><value condition="Control.IsVisible(870017) + [Integer.IsGreater(Container(5041).NumItems,0) | Container(5041).IsUpdating]">5041</value><value condition="Control.IsVisible(870018) + [Integer.IsGreater(Container(5042).NumItems,0) | Container(5042).IsUpdating]">5042</value><value condition="Control.IsVisible(870019) + [Integer.IsGreater(Container(5043).NumItems,0) | Container(5043).IsUpdating]">5043</value><value condition="Control.IsVisible(870020) + [Integer.IsGreater(Container(5051).NumItems,0) | Container(5051).IsUpdating]">5051</value><value condition="Control.IsVisible(870021) + [Integer.IsGreater(Container(5052).NumItems,0) | Container(5052).IsUpdating]">5052</value><value condition="Control.IsVisible(870022) + [Integer.IsGreater(Container(5053).NumItems,0) | Container(5053).IsUpdating]">5053</value><value condition="Control.IsVisible(870023) + [Integer.IsGreater(Container(5054).NumItems,0) | Container(5054).IsUpdating]">5054</value><value condition="Control.IsVisible(870024) + [Integer.IsGreater(Container(5055).NumItems,0) | Container(5055).IsUpdating]">5055</value><value condition="Control.IsVisible(870025) + [Integer.IsGreater(Container(5056).NumItems,0) | Container(5056).IsUpdating]">5056</value><value condition="Control.IsVisible(870026) + [Integer.IsGreater(Container(5061).NumItems,0) | Container(5061).IsUpdating]">5061</value><value condition="Control.IsVisible(870027) + [Integer.IsGreater(Container(5062).NumItems,0) | Container(5062).IsUpdating]">5062</value><value condition="Control.IsVisible(870028) + [Integer.IsGreater(Container(5063).NumItems,0) | Container(5063).IsUpdating]">5063</value><value condition="Control.IsVisible(870029) + [Integer.IsGreater(Container(5064).NumItems,0) | Container(5064).IsUpdating]">5064</value><value condition="Control.IsVisible(870030) + [Integer.IsGreater(Container(5065).NumItems,0) | Container(5065).IsUpdating]">5065</value><value condition="Control.IsVisible(870031) + [Integer.IsGreater(Container(5066).NumItems,0) | Container(5066).IsUpdating]">5066</value><value condition="Control.IsVisible(870032) + [Integer.IsGreater(Container(5067).NumItems,0) | Container(5067).IsUpdating]">5067</value><value condition="Control.IsVisible(870033) + [Integer.IsGreater(Container(5068).NumItems,0) | Container(5068).IsUpdating]">5068</value><value condition="Control.IsVisible(870034) + [Integer.IsGreater(Container(5091).NumItems,0) | Container(5091).IsUpdating]">5091</value><value condition="Control.IsVisible(870035) + [Integer.IsGreater(Container(5092).NumItems,0) | Container(5092).IsUpdating]">5092</value><value condition="Control.IsVisible(870036) + [Integer.IsGreater(Container(5093).NumItems,0) | Container(5093).IsUpdating]">5093</value><value condition="Control.IsVisible(870037) + [Integer.IsGreater(Container(5094).NumItems,0) | Container(5094).IsUpdating]">5094</value><value condition="Control.IsVisible(870038) + [Integer.IsGreater(Container(5095).NumItems,0) | Container(5095).IsUpdating]">5095</value><value condition="Control.IsVisible(870039) + [Integer.IsGreater(Container(5096).NumItems,0) | Container(5096).IsUpdating]">5096</value><value condition="Control.IsVisible(870040) + [Integer.IsGreater(Container(5097).NumItems,0) | Container(5097).IsUpdating]">5097</value><value condition="Control.IsVisible(870041) + [Integer.IsGreater(Container(5098).NumItems,0) | Container(5098).IsUpdating]">5098</value><value condition="Control.IsVisible(870042) + [Integer.IsGreater(Container(5099).NumItems,0) | Container(5099).IsUpdating]">5099</value><value>$VAR[F5tab]</value></variable>
+<variable name="F5below"><value condition="String.IsEqual(Skin.String(Wide5),b)">$VAR[F5first]</value><value condition="!String.IsEmpty(Control.GetLabel(871076))">$VAR[LvNextId]</value><value>$INFO[Window(home).Property(povil.focus)]</value></variable>
 </includes>

@@ -75,7 +75,8 @@ class BarTests(unittest.TestCase):
             # the line under the chosen tab is drawn at the button's own width: one file per width
             file_name = 'finish/tab.png'
             for texture in ('alttexturefocus', 'alttexturenofocus'):
-                self.assertEqual(button.findtext(texture), 'povil/' + file_name, name)
+                # (Onyx 5.0.1: gold all over while one stands on it, a line while one is further down)
+                self.assertEqual(button.findtext(texture), 'povil/five/keyf.png' if texture == 'alttexturefocus' else 'povil/' + file_name, name)
                 self.assertFalse(button.findtext(texture.replace('alt', '')), 'nothing behind a tab that is not the chosen one')
             self.assertEqual(button.findtext('usealttexture'), 'String.IsEqual(Window(home).Property(povil.tab),%s)' % name)
             self.assertTrue((ROOT / 'skin.povil.onyx/media/povil' / file_name).is_file(), file_name)

@@ -110,7 +110,8 @@ class Home(unittest.TestCase):
             return {re.sub(r'\s+', ' ', n.text or '') for t in ('onclick', 'onload', 'onunload', 'onback', 'onfocus') for n in root.iter(t)}
         # the surprise falls through the films now, the wall of everything watched became a mosaic, five cards stand where nine slabs did
         replaced = {'RunScript(special://skin/scripts/living60.py,pick,movie)', 'RunScript(special://skin/scripts/living60.py,pick,tvshow)',
-                    'RunScript(special://skin/scripts/living60.py,wall)', 'RunScript(special://skin/scripts/look60.py,living)'}
+                    'RunScript(special://skin/scripts/living60.py,wall)', 'RunScript(special://skin/scripts/look60.py,living)',
+                    '9000'}                               # (Back from a button: the bar itself then, the tab one stands on since 5.0.1)
         replaced |= {'Control.Move($VAR[LvCur],%d)' % n for n in (-4, -3, 3, 4)} | {'SetProperty(povil.touchmap,1,home)'}         # (the rules for a finger: a child has others, test_onyx_touch.py)
         self.assertEqual(actions(self.before) - actions(self.home) - replaced, set())
         for now in ('dive,movie', 'dive,tvshow', 'duel,movie', 'duel,tvshow', 'guess', 'mosaic', 'puzzle'):
@@ -129,9 +130,8 @@ class Home(unittest.TestCase):
                     a, b = (r.find(".//control[@id='%d']/content" % rid) for r in (self.home, self.before))
                     self.assertEqual((a.text, a.attrib), (b.text, b.attrib))
                     now, then = ways(self.home, rid), ways(self.before, rid)
-                    if rid in (5041, 5042, 5043):         # (Onyx 5.0.1: the live tab's rows stand in the viewer's own order. Where their keys lead, with one and without: test_onyx5_live.py)
-                        now, then = now['onclick'], then['onclick']
-                    self.assertEqual(now, then)
+                    self.assertEqual(now['onclick'], then['onclick'])
+                    self.assertTrue(now['onup'] and now['ondown'], '(Onyx 5.0.1: tab, row, its buttons, next row. Every press is walked through in test_onyx5_arrows.py)')
 
     def test_a_pointer_finds_the_cards_and_nothing_else_opens_by_itself(self):
         """Passing over a button gives it the focus: what opens a row must be pressed."""
@@ -143,7 +143,12 @@ class Home(unittest.TestCase):
             self.assertTrue(right <= 640 or left >= 1280, 'the film in the middle belongs to the list itself: open, long press, wheel')
         for i in (8596, 8597, 8609):
             self.assertEqual(self.ids[str(i)].findall('onfocus'), [], i)
-            self.assertEqual(len(self.ids[str(i)].findall('onclick')), 1, i)
+            does = [(n.get('condition') or '', n.text) for n in self.ids[str(i)].findall('onclick')]
+            self.assertEqual({t for _c, t in does} - {'SetFocus($VAR[%s])' % n for n in ('LvNextId', 'LvPrevId', 'LvCur', 'F5strip')}, set(), i)
+            # (5.0.1: the line under a row leads to its buttons, and theirs to the next row: one press, one way)
+            self.assertEqual(len(does), 1 if i == 8597 else 2, i)
+            if len(does) == 2:
+                self.assertEqual(len([c for c, _t in does if c.startswith('!Control.IsVisible(')]), 1, i)
 
     def test_the_rows_are_away_while_one_film_fills_the_window(self):
         """Their lists lay behind the big window, and a pointer on its way from the tabs to the buttons opened them."""
@@ -1053,7 +1058,10 @@ class OverATrailer(unittest.TestCase):
         home, back = ET.parse(SKIN / 'xml/Home.xml').getroot(), self.clocks['povil_trailer_a_back'].findall('onstart')
         self.assertEqual(back[0].text, 'Action(FullScreen)', 'the home comes back first')
         at_the_top = [n for n in back if ' + Skin.TimerIsRunning(living_head) + ' in (n.get('condition') or '')]
-        for group in ('9000', '9100'):
+        # (5.0.1: from the buttons Back leads to the tab first, as it does from a row)
+        chips = next(c for c in home.iter('control') if c.get('id') == '9100' and c.get('type') == 'grouplist')
+        self.assertEqual([(n.get('condition'), n.text) for n in chips.findall('onback')], [('!Player.HasMedia', 'SetFocus($VAR[F5tab])')])
+        for group in ('9000',):
             own = [n for c in home.iter('control') if c.get('id') == group and c.get('type') == 'grouplist' for n in c.findall('onback')]
             self.assertEqual([n.text for n in own], [n.text for n in at_the_top], group)
             for ours, theirs in zip(own, at_the_top):
@@ -1074,14 +1082,14 @@ class OverATrailer(unittest.TestCase):
         self.assertEqual(late.findall('onstart'), [], 'it may be a film that was started from a phone: that one stays on the screen')
 
     def test_back_rises_from_a_row_over_a_trailer(self):
-        up = [n.get('condition').split(' + ') for n in self.clocks['povil_trailer_a_back'].findall('onstart') if n.text == 'SetFocus(9100)']
+        up = [n.get('condition').split(' + ') for n in self.clocks['povil_trailer_a_back'].findall('onstart') if n.text == 'SetFocus($VAR[F5tab])']
         self.assertEqual(len(up), 1)
         self.assertTrue({'Window.Previous(home)', '!Skin.TimerIsRunning(povil_trailer_alone)', '!Skin.TimerIsRunning(living_head)', self.NO_MAP} <= set(up[0]))
 
     def test_where_the_focus_was_is_known_while_the_player_covers_the_home(self):
         clock = self.clocks['living_head']
         start, stop = clock.findtext('start'), clock.findtext('stop')
-        for group in ('9000', '9100'):
+        for group in ('9000',):                           # (5.0.1: the buttons are no longer the head of the page)
             self.assertIn('ControlGroup(%s).HasFocus()' % group, start)
             self.assertIn('!ControlGroup(%s).HasFocus()' % group, stop)
         self.assertTrue(stop.startswith('Window.IsActive(home) + '), 'it would stop the moment the player opens, and Back would not know where it was')

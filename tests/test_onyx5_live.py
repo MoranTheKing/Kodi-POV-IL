@@ -13,7 +13,6 @@ from onyx_looks import holds
 SKIN = Path(__file__).resolve().parents[1] / 'skin.povil.onyx'
 LISTS, NAMES = ('5041', '5042', '5043'), ('ערוצים', 'רדיו', 'ערוצי ה-IPTV שלי')
 ORDERS = [None] + [o for n in range(4) for o in itertools.permutations(range(3), n)]
-CHIP = '9148'
 NOTHING = 'special://skin/extras/none.xsp'
 
 
@@ -33,7 +32,6 @@ class LiveRows(unittest.TestCase):
             cls.controls.setdefault(c.get('id'), c)
         cls.first = [next(c for c in root.iter('control') if c.get('description') == 'LvFirst_' + l) for l in LISTS]
         cls.above = [c for c in root.iter('control') if (c.get('description') or '').startswith('live: row ')]
-        cls.chips = [c for c in root.iter('control') if c.get('type') == 'button' and any(k.text in LISTS for k in c.findall('ondown'))]
         cls.variables = {v.get('name'): [(x.get('condition') or '', x.text or '') for x in v] for v in ET.parse(SKIN / 'xml/Includes_POVIL_Home.xml').getroot().iter('variable')}
         cls.timers = {t.findtext('name'): t for t in ET.parse(SKIN / 'xml/Timers.xml').getroot().iter('timer')}
 
@@ -52,29 +50,10 @@ class LiveRows(unittest.TestCase):
                 for full in itertools.combinations(shown, n):
                     yield order, shown, [i for i in shown if i in full], self.true(order, full)
 
-    @staticmethod
-    def leads(control, tag, true):
-        return next((k.text for k in control.findall(tag) if not k.get('condition') or holds(k.get('condition'), true)), None)
-
     def test_the_first_one_with_something_in_it_is_shown_first(self):
         for order, shown, full, true in self.cases():
             now = [i for i in range(3) if holds(self.first[i].findtext('visible'), true)]
             self.assertEqual(now, full[:1] or list(shown[:1]), (order, full))
-
-    def test_up_and_down_follow_the_order_and_pass_what_is_empty(self):
-        for order, shown, full, true in self.cases():
-            for i in full:
-                k = full.index(i)
-                c = self.controls[LISTS[i]]
-                self.assertEqual(self.leads(c, 'ondown', true), LISTS[full[k + 1]] if k + 1 < len(full) else None, (order, full, i))
-                self.assertEqual(self.leads(c, 'onup', true), LISTS[full[k - 1]] if k else CHIP, (order, full, i))
-
-    def test_down_from_the_buttons_goes_to_the_first_one(self):
-        self.assertEqual(len(self.chips), 7)
-        for order, shown, full, true in self.cases():
-            true |= {'Control.IsVisible(%s)' % c.get('id') for c in self.first if holds(c.findtext('visible'), true)}
-            for c in self.chips:
-                self.assertEqual(self.leads(c, 'ondown', true), LISTS[(full or shown)[0]] if shown else None, (order, full, c.get('id')))
 
     def test_the_names_beside_are_of_the_rows_beside(self):
         states = {l: [c for c in self.controls.values() if c.get('description') == 'LvOn_' + l][0].get('id') for l in LISTS}

@@ -786,7 +786,7 @@
         </control>
       </control>
       <control type="image">
-        <left>1406</left>
+        <left>1423</left>
         <top>882</top>
         <width>12</width>
         <height>12</height>
@@ -795,7 +795,7 @@
         <texture colordiffuse="59FFFFFF">povil/five/dot.png</texture>
       </control>
       <control type="image">
-        <left>1403</left>
+        <left>1420</left>
         <top>879</top>
         <width>18</width>
         <height>18</height>
@@ -808,7 +808,7 @@
         </animation>
       </control>
       <control type="image">
-        <left>1372</left>
+        <left>1389</left>
         <top>882</top>
         <width>12</width>
         <height>12</height>
@@ -817,7 +817,7 @@
         <texture colordiffuse="59FFFFFF">povil/five/dot.png</texture>
       </control>
       <control type="image">
-        <left>1369</left>
+        <left>1386</left>
         <top>879</top>
         <width>18</width>
         <height>18</height>
@@ -830,7 +830,7 @@
         </animation>
       </control>
       <control type="image">
-        <left>1338</left>
+        <left>1355</left>
         <top>882</top>
         <width>12</width>
         <height>12</height>
@@ -839,7 +839,7 @@
         <texture colordiffuse="59FFFFFF">povil/five/dot.png</texture>
       </control>
       <control type="image">
-        <left>1335</left>
+        <left>1352</left>
         <top>879</top>
         <width>18</width>
         <height>18</height>
@@ -852,7 +852,7 @@
         </animation>
       </control>
       <control type="image">
-        <left>1304</left>
+        <left>1321</left>
         <top>882</top>
         <width>12</width>
         <height>12</height>
@@ -861,7 +861,7 @@
         <texture colordiffuse="59FFFFFF">povil/five/dot.png</texture>
       </control>
       <control type="image">
-        <left>1301</left>
+        <left>1318</left>
         <top>879</top>
         <width>18</width>
         <height>18</height>
@@ -874,7 +874,7 @@
         </animation>
       </control>
       <control type="image">
-        <left>1270</left>
+        <left>1287</left>
         <top>882</top>
         <width>12</width>
         <height>12</height>
@@ -883,7 +883,7 @@
         <texture colordiffuse="59FFFFFF">povil/five/dot.png</texture>
       </control>
       <control type="image">
-        <left>1267</left>
+        <left>1284</left>
         <top>879</top>
         <width>18</width>
         <height>18</height>
@@ -896,7 +896,7 @@
         </animation>
       </control>
       <control type="image">
-        <left>1236</left>
+        <left>1253</left>
         <top>882</top>
         <width>12</width>
         <height>12</height>
@@ -905,7 +905,7 @@
         <texture colordiffuse="59FFFFFF">povil/five/dot.png</texture>
       </control>
       <control type="image">
-        <left>1233</left>
+        <left>1250</left>
         <top>879</top>
         <width>18</width>
         <height>18</height>
@@ -918,7 +918,7 @@
         </animation>
       </control>
       <control type="image">
-        <left>1202</left>
+        <left>1219</left>
         <top>882</top>
         <width>12</width>
         <height>12</height>
@@ -927,7 +927,7 @@
         <texture colordiffuse="59FFFFFF">povil/five/dot.png</texture>
       </control>
       <control type="image">
-        <left>1199</left>
+        <left>1216</left>
         <top>879</top>
         <width>18</width>
         <height>18</height>
@@ -935,6 +935,28 @@
         <fadetime>0</fadetime>
         <texture colordiffuse="FFF6CF8B">povil/five/dot.png</texture>
         <visible>String.IsEqual(Window.Property(page),7)</visible>
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="200" delay="0" tween="cubic" easing="out" />
+        </animation>
+      </control>
+      <control type="image">
+        <left>1185</left>
+        <top>882</top>
+        <width>12</width>
+        <height>12</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture colordiffuse="59FFFFFF">povil/five/dot.png</texture>
+      </control>
+      <control type="image">
+        <left>1182</left>
+        <top>879</top>
+        <width>18</width>
+        <height>18</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture colordiffuse="FFF6CF8B">povil/five/dot.png</texture>
+        <visible>String.IsEqual(Window.Property(page),8)</visible>
         <animation type="Visible">
           <effect type="fade" start="0" end="100" time="200" delay="0" tween="cubic" easing="out" />
         </animation>

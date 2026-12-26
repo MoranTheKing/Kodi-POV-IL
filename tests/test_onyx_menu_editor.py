@@ -60,10 +60,11 @@ class BarTests(unittest.TestCase):
         button = variable('POVIL_TabButton_movies')
         for p in range(H.BAR_PLACES):
             self.assertIn('<value condition="%s">%d</value>' % (H.bar_shows(p, 'movies'), H.bar_button(p, 'movies')), button)
-        # a chip goes up to its tab's button ($VAR in an action: QA Kodi 21, a probe on the power button)
+        # a row goes up to its tab's button ($VAR in an action: QA Kodi 21, a probe on the power button), and a chip to its row (Onyx 5.0.1)
         home = (SKIN / 'xml/Home.xml').read_text(encoding='utf-8')
         chip = home.split('<control type="button" id="9112">')[1].split('</control>')[0]
-        self.assertIn('<onup>SetFocus($VAR[POVIL_TabButton_movies])</onup>', chip)
+        self.assertIn('<onup>SetFocus($VAR[F5above])</onup>', chip)
+        self.assertRegex(variable('F5tab'), r'<value condition="[^"]*povil\.tab\),movies\)[^"]*">\$VAR\[POVIL_TabButton_movies\]</value>')
         # Kodi's start with the films elsewhere: the first place's button
         self.assertIn('SetFocus($VAR[POVIL_BarFirst])</onload>', home)
         self.assertIn('<onright>SetFocus($VAR[POVIL_BarLast])</onright>', home)
@@ -77,7 +78,7 @@ class BarTests(unittest.TestCase):
         self.assertIn('<control type="togglebutton" id="$PARAM[id]" description="tab tv">', tv)
         self.assertIn('<visible>$PARAM[visible]</visible>', tv)
         self.assertIn('<label>$VAR[POVIL_TabLabel_tv]</label>', tv)
-        self.assertIn('<ondown>SetFocus($VAR[POVIL_FirstChip_tv])</ondown>', tv)
+        self.assertIn('<ondown>SetFocus($VAR[F5first])</ondown>', tv, 'Down from a tab is its first row that has something in it (Onyx 5.0.1)')
         own = includes.split('<include name="POVIL_Tab_own1">')[1].split('</include>')[0]
         self.assertIn('<onclick condition="!String.IsEmpty(Skin.String(POVILTabOwn_1_cmd))">$INFO[Skin.String(POVILTabOwn_1_cmd)]</onclick>', own)
 
