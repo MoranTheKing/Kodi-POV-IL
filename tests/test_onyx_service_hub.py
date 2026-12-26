@@ -56,9 +56,9 @@ class HubTests(unittest.TestCase):
         self.assertEqual(len(set(buttons)), 11)
         self.assertNotIn('POVIL_Tab_hub', buttons)
         for chip in self.chips('hub'):
-            self.assertEqual((chip.findtext('onup'), chip.findtext('onback')), ('9000', '9000'), chip.findtext('label'))
+            self.assertEqual((chip.findtext('onup'), chip.findtext('onback')), ('SetFocus($VAR[F5above])', None), chip.findtext('label'))       # (Back: the list's own)
         for rid in ROWS:
-            self.assertEqual(self.controls[rid].findtext('onback'), '9000')
+            self.assertEqual(self.controls[rid].findtext('onback'), 'SetFocus($VAR[F5tab])')
         # the power button still sits beside the leftmost tab -- the settings in the build's bar; on the viewer's,
         # the last place's (POVIL_BarLast)
         self.assertEqual(self.controls['9099'].findtext('onright'), 'SetFocus($VAR[POVIL_BarLast])')

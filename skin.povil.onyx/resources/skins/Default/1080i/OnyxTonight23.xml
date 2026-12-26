@@ -180,9 +180,12 @@
             <effect type="slide" start="-626,0" end="-626,0" time="0" delay="0" tween="cubic" easing="out" />
           </animation>
           <control type="group" description="tower">
-            <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.IsEmpty(Window(home).Property(five.gs)) + String.IsEmpty(Window(home).Property(five.gb)) + !String.IsEmpty(Window.Property(fiveq))</visible>
+            <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.IsEmpty(Window(home).Property(five.gb)) + !String.IsEmpty(Window.Property(fiveq))</visible>
             <animation type="Visible">
               <effect type="fade" start="0" end="100" time="300" delay="900" tween="cubic" easing="out" />
+            </animation>
+            <animation type="Hidden" condition="!String.IsEmpty(Window(home).Property(five.gb))">
+              <effect type="fade" start="100" end="0" time="300" delay="0" tween="cubic" easing="out" />
             </animation>
             <animation type="Conditional" condition="true">
               <effect type="rotatey" start="-15" end="-15" center="960,0" time="0" delay="0" tween="cubic" easing="out" />
@@ -235,21 +238,6 @@
             </control>
           </control>
           <control type="group" description="whoever is in it">
-            <control type="group" description="small">
-              <visible>String.IsEmpty(Window(home).Property(five.gb))</visible>
-              <animation type="Hidden">
-                <effect type="fade" start="100" end="0" time="60" delay="300" tween="cubic" easing="out" />
-              </animation>
-              <control type="image">
-                <left>340</left>
-                <top>0</top>
-                <width>1240</width>
-                <height>850</height>
-                <aspectratio>stretch</aspectratio>
-                <fadetime>240</fadetime>
-                <texture background="true">$INFO[Window(home).Property(five.gs)]</texture>
-              </control>
-            </control>
             <control type="image">
               <left>340</left>
               <top>0</top>
@@ -881,7 +869,7 @@
           <left>930</left>
           <top>386</top>
           <width>890</width>
-          <height>150</height>
+          <height>153</height>
           <font>povil_meta</font>
           <textcolor>FFE2E6EE</textcolor>
           <shadowcolor>B0000000</shadowcolor>
@@ -961,7 +949,7 @@
         <left>640</left>
         <top>490</top>
         <width>260</width>
-        <height>58</height>
+        <height>77</height>
         <font>povil_meta</font>
         <textcolor>E6FFFFFF</textcolor>
         <align>center</align>
@@ -1594,7 +1582,7 @@
             <left>1583</left>
             <top>713</top>
             <width>196</width>
-            <height>146</height>
+            <height>153</height>
             <visible>!String.IsEmpty(Window.Property(item0))</visible>
             <font>povil_meta_bold</font>
             <textcolor>FFFFD799</textcolor>
@@ -1680,7 +1668,7 @@
             <left>1520</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!String.IsEmpty(Window.Property(hot0)) + !String.IsEmpty(Window.Property(wrap0))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFD799</textcolor>
@@ -1704,7 +1692,7 @@
             <left>1520</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!!String.IsEmpty(Window.Property(hot0)) + !String.IsEmpty(Window.Property(wrap0))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFF7ED</textcolor>
@@ -1753,7 +1741,7 @@
             <left>1229</left>
             <top>713</top>
             <width>196</width>
-            <height>146</height>
+            <height>153</height>
             <visible>!String.IsEmpty(Window.Property(item1))</visible>
             <font>povil_meta_bold</font>
             <textcolor>FFFFD799</textcolor>
@@ -1839,7 +1827,7 @@
             <left>1166</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!String.IsEmpty(Window.Property(hot1)) + !String.IsEmpty(Window.Property(wrap1))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFD799</textcolor>
@@ -1863,7 +1851,7 @@
             <left>1166</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!!String.IsEmpty(Window.Property(hot1)) + !String.IsEmpty(Window.Property(wrap1))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFF7ED</textcolor>
@@ -1912,7 +1900,7 @@
             <left>875</left>
             <top>713</top>
             <width>196</width>
-            <height>146</height>
+            <height>153</height>
             <visible>!String.IsEmpty(Window.Property(item2))</visible>
             <font>povil_meta_bold</font>
             <textcolor>FFFFD799</textcolor>
@@ -1998,7 +1986,7 @@
             <left>812</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!String.IsEmpty(Window.Property(hot2)) + !String.IsEmpty(Window.Property(wrap2))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFD799</textcolor>
@@ -2022,7 +2010,7 @@
             <left>812</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!!String.IsEmpty(Window.Property(hot2)) + !String.IsEmpty(Window.Property(wrap2))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFF7ED</textcolor>
@@ -2071,7 +2059,7 @@
             <left>521</left>
             <top>713</top>
             <width>196</width>
-            <height>146</height>
+            <height>153</height>
             <visible>!String.IsEmpty(Window.Property(item3))</visible>
             <font>povil_meta_bold</font>
             <textcolor>FFFFD799</textcolor>
@@ -2157,7 +2145,7 @@
             <left>458</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!String.IsEmpty(Window.Property(hot3)) + !String.IsEmpty(Window.Property(wrap3))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFD799</textcolor>
@@ -2181,7 +2169,7 @@
             <left>458</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!!String.IsEmpty(Window.Property(hot3)) + !String.IsEmpty(Window.Property(wrap3))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFF7ED</textcolor>
@@ -2230,7 +2218,7 @@
             <left>167</left>
             <top>713</top>
             <width>196</width>
-            <height>146</height>
+            <height>153</height>
             <visible>!String.IsEmpty(Window.Property(item4))</visible>
             <font>povil_meta_bold</font>
             <textcolor>FFFFD799</textcolor>
@@ -2316,7 +2304,7 @@
             <left>104</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!String.IsEmpty(Window.Property(hot4)) + !String.IsEmpty(Window.Property(wrap4))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFD799</textcolor>
@@ -2340,7 +2328,7 @@
             <left>104</left>
             <top>950</top>
             <width>321</width>
-            <height>64</height>
+            <height>68</height>
             <visible>!!String.IsEmpty(Window.Property(hot4)) + !String.IsEmpty(Window.Property(wrap4))</visible>
             <font>povil_chip</font>
             <textcolor>FFFFF7ED</textcolor>

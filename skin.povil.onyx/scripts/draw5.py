@@ -70,6 +70,24 @@ def matrix(sat, k=1.):
     return (a, b, b, 0, b, a, b, 0, b, b, a, 0)
 
 
+def stone(im):
+    """Whoever is not chosen: a giant of grey stone. Colour is only for the one who is. (A viewer, 26 Dec 2026: 'the one I am on is not set apart enough from the others, and all those figures confuse the eye'.)"""
+    out = im.convert('RGB').convert('RGB', matrix(0)).point(curve(lambda v: v * .92 - 22) * 3)
+    out.putalpha(im.getchannel('A'))
+    return out
+
+
+def over(im):
+    """im: a small picture. Beside whoever stands on the slope the names of others are written over their heads: which of those would be written on somebody in here -> 'a' 'b' (it stands left, right of the middle: the one behind it on that side), 'c' 'd' (it stands in the middle: the one on its left, its right)"""
+    k, al = SW / float(CW), im.getchannel('A')
+    o = ''
+    for n, (x0, y0, x1, y1) in (('a', (197, 157, 483, 257)), ('b', (757, 157, 1043, 257)), ('c', (0, 98, 225, 176)), ('d', (1015, 98, 1240, 176))):
+        z = al.crop((int(x0 * k), int(y0 * k), int(x1 * k), int(y1 * k))).tobytes()
+        if sum(v > 70 for v in z) > .05 * len(z):
+            o += n
+    return o
+
+
 def crisp(a):
     """An outline goes from nobody to somebody within a few pixels, and lies on the edge (see cut62.py)."""
     m = a.filter(ImageFilter.MaxFilter(5))
@@ -499,17 +517,7 @@ class Film:
         e = ImageChops.multiply(e, down((SW, SH), lambda y: .60 * max(0., min(1., 1.15 - 1.1 * y / SH))))
         im = Image.composite(Image.new('RGB', im.size, ints(min(255, v * .55 + 92) for v in self.c)), im, e)
         im.putalpha(al)
-        return im
-
-    def over(self, im):
-        """im: its small picture. Beside whoever stands on the slope the names of others are written over their heads: which of those would be written on somebody in here -> 'a' 'b' (it stands left, right of the middle), 'c' 'd' (it stands in the middle)"""
-        k, al = SW / float(CW), im.getchannel('A')
-        o = ''
-        for n, (x0, y0, x1, y1) in (('a', (140, 152, 400, 242)), ('b', (840, 152, 1100, 242)), ('c', (40, 98, 290, 176)), ('d', (950, 98, 1200, 176))):
-            z = al.crop((int(x0 * k), int(y0 * k), int(x1 * k), int(y1 * k))).tobytes()
-            if sum(v > 70 for v in z) > .05 * len(z):
-                o += n
-        return o
+        return stone(im)
 
     def giant(self):
         self.big = im, al, e = self.body(CW, CH) if self.mask else self.slab()

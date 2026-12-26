@@ -262,10 +262,38 @@ def unpublish():
         pass
 
 
+def playing_part(tmdb_id, season, episode):
+    """The part of a merged episode that plays now, by the release numbers publish() said (none said: they are TMDb's own),
+    or None. For "change source" (player_styles): the same part is looked for again, also one that was picked by hand or
+    is just being noted as watched."""
+    try:
+        parts = release(tmdb_id, season, episode) or ()
+        if len(parts) < 2:
+            return None
+        import xbmcgui
+        said = [_int(x) for x in xbmcgui.Window(10000).getProperty(RELEASE_PROPERTY).split('|')]
+        title = [int(tmdb_id), int(season), int(episode)]
+        return parts.index(tuple(said[3:]) if said[:3] == title else tuple(title[1:])) + 1
+    except Exception:
+        return None
+
+
+def _handed_over(meta):
+    try:
+        import source_place
+        return source_place.asked(meta.get('tmdb_id'), meta.get('season'), meta.get('episode'),
+                                  meta.get('povil_part')) is not None
+    except Exception:
+        return False
+
+
 def no_resume(meta, state=None):
     """Player.check_bookmarks: the episode's resume point belongs to the part under way -- another part starts from
-    its beginning."""
+    its beginning. And a source picked for "change source" starts where the film stood (source_place, by way of
+    pov_double_episode.start): POV's own place is an older one, and there is nothing to ask."""
     try:
+        if _handed_over(meta):
+            return True
         part = _meta_part(meta)
         if not part:
             return False

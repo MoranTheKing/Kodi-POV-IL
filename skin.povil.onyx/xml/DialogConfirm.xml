@@ -31,7 +31,7 @@
 			<left>436</left>
 			<top>453</top>
 			<width>1048</width>
-			<height>192</height>
+			<height>206</height>
 			<align>center</align>
 			<font>povil_plot</font>
 			<autoscroll time="2000" delay="8000" repeat="5000">[!Skin.HasSetting(_AutoScrollOff) + !System.ScreenSaverActive] + !System.IdleTime(90)</autoscroll>

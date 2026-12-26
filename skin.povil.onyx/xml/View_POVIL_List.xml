@@ -597,7 +597,7 @@
                 <effect type="slide" start="0,70" end="0,0" time="950" delay="0" tween="cubic" easing="out"/>
               </animation>
               <animation effect="slide" start="15,0" end="-15,0" time="9000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(885094) + !System.IdleTime(90)">Conditional</animation>
-              <animation type="Conditional" condition="Control.IsVisible(885093)">
+              <animation type="Conditional" condition="Control.IsVisible(885092)">
                 <effect type="zoom" start="100" end="103" center="960,700" time="700" delay="0" tween="cubic" easing="inout"/>
               </animation>
               <control type="group" description="its own picture">
@@ -806,7 +806,7 @@
               <effect type="zoom" start="80" end="80" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
             </animation>
             <control type="group" description="tower">
-              <visible>!Control.IsVisible(886100)</visible>
+              <visible>!Control.IsVisible(886100) + !Control.IsVisible(886104)</visible>
               <animation type="Hidden" condition="!Control.IsVisible(886006)" reversible="false">
                 <effect type="rotatex" start="0" end="62" center="850,0" time="520" delay="0" tween="cubic" easing="in"/>
                 <effect type="fade" start="100" end="0" time="260" delay="260" tween="cubic" easing="out"/>
@@ -936,26 +936,26 @@
                   <effect type="slide" start="0,0" end="0,980" time="420" delay="0" tween="cubic" easing="in"/>
                 </animation>
                 <animation type="Conditional" condition="true">
-                  <effect type="slide" start="-470,-110" end="-470,-110" time="0" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,-110" end="-520,-110" time="0" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886002) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="470,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="129.03" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="142.86" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886003) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="470,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="129.03" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="142.86" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886004) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-272,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="80.65" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-270,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="78.57" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886005) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-272,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="80.65" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-270,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="78.57" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="true">
-                  <effect type="zoom" start="77.5" end="77.5" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70" end="70" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886111)" reversible="false">
                   <effect type="zoom" start="84" end="84" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
@@ -1026,26 +1026,26 @@
                   <effect type="slide" start="0,0" end="0,980" time="420" delay="0" tween="cubic" easing="in"/>
                 </animation>
                 <animation type="Conditional" condition="true">
-                  <effect type="slide" start="470,-110" end="470,-110" time="0" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,-110" end="520,-110" time="0" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886002) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="272,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="80.65" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="270,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="78.57" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886003) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="272,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="80.65" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="270,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="78.57" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886004) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-470,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="129.03" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="142.86" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886005) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-470,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="129.03" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="142.86" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="true">
-                  <effect type="zoom" start="77.5" end="77.5" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70" end="70" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886116)" reversible="false">
                   <effect type="zoom" start="84" end="84" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
@@ -1115,24 +1115,24 @@
                 <animation type="Conditional" condition="!Control.IsVisible(886110)" reversible="false">
                   <effect type="slide" start="0,0" end="0,980" time="420" delay="0" tween="cubic" easing="in"/>
                 </animation>
-                <animation type="Conditional" condition="Control.IsVisible(885093)">
-                  <effect type="zoom" start="100" end="104" center="960,700" time="560" delay="0" tween="cubic" easing="inout"/>
+                <animation type="Conditional" condition="Control.IsVisible(885092)">
+                  <effect type="zoom" start="100" end="104" center="960,240" time="560" delay="0" tween="cubic" easing="inout"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886002) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="470,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="77.50" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70.00" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886003) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="470,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="77.50" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70.00" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886004) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-470,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="77.50" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70.00" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886005) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-470,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="77.50" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70.00" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation effect="zoom" start="100" end="101.2" center="960,700" time="7000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(885094) + !System.IdleTime(90)">Conditional</animation>
                 <animation type="Conditional" condition="Control.IsVisible(886118)" reversible="false">
@@ -2240,7 +2240,7 @@
               <left>60</left>
               <top>890</top>
               <width>820</width>
-              <height>106</height>
+              <height>115</height>
               <align>center</align>
               <font>povil_meta</font>
               <textcolor>FFE2E6EE</textcolor>
@@ -2282,7 +2282,7 @@
               <left>60</left>
               <top>842</top>
               <width>820</width>
-              <height>180</height>
+              <height>191</height>
               <align>center</align>
               <font>povil_meta</font>
               <textcolor>FFE2E6EE</textcolor>
@@ -3093,7 +3093,7 @@
                 <effect type="slide" start="0,70" end="0,0" time="950" delay="0" tween="cubic" easing="out"/>
               </animation>
               <animation effect="slide" start="15,0" end="-15,0" time="9000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(885094) + !System.IdleTime(90)">Conditional</animation>
-              <animation type="Conditional" condition="Control.IsVisible(885093)">
+              <animation type="Conditional" condition="Control.IsVisible(885092)">
                 <effect type="zoom" start="100" end="103" center="960,700" time="700" delay="0" tween="cubic" easing="inout"/>
               </animation>
               <control type="group" description="its own picture">
@@ -3302,7 +3302,7 @@
               <effect type="zoom" start="66" end="66" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
             </animation>
             <control type="group" description="tower">
-              <visible>!Control.IsVisible(886100)</visible>
+              <visible>!Control.IsVisible(886100) + !Control.IsVisible(886104)</visible>
               <animation type="Hidden" condition="!Control.IsVisible(886006)" reversible="false">
                 <effect type="rotatex" start="0" end="62" center="850,0" time="520" delay="0" tween="cubic" easing="in"/>
                 <effect type="fade" start="100" end="0" time="260" delay="260" tween="cubic" easing="out"/>
@@ -3432,26 +3432,26 @@
                   <effect type="slide" start="0,0" end="0,980" time="420" delay="0" tween="cubic" easing="in"/>
                 </animation>
                 <animation type="Conditional" condition="true">
-                  <effect type="slide" start="-470,-110" end="-470,-110" time="0" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,-110" end="-520,-110" time="0" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886002) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="470,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="129.03" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="142.86" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886003) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="470,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="129.03" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="142.86" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886004) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-272,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="80.65" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-270,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="78.57" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886005) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-272,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="80.65" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-270,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="78.57" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="true">
-                  <effect type="zoom" start="77.5" end="77.5" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70" end="70" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886111)" reversible="false">
                   <effect type="zoom" start="84" end="84" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
@@ -3522,26 +3522,26 @@
                   <effect type="slide" start="0,0" end="0,980" time="420" delay="0" tween="cubic" easing="in"/>
                 </animation>
                 <animation type="Conditional" condition="true">
-                  <effect type="slide" start="470,-110" end="470,-110" time="0" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,-110" end="520,-110" time="0" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886002) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="272,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="80.65" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="270,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="78.57" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886003) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="272,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="80.65" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="270,0" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="78.57" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886004) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-470,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="129.03" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="142.86" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886005) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-470,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="129.03" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="142.86" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="true">
-                  <effect type="zoom" start="77.5" end="77.5" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70" end="70" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886116)" reversible="false">
                   <effect type="zoom" start="84" end="84" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
@@ -3611,24 +3611,24 @@
                 <animation type="Conditional" condition="!Control.IsVisible(886110)" reversible="false">
                   <effect type="slide" start="0,0" end="0,980" time="420" delay="0" tween="cubic" easing="in"/>
                 </animation>
-                <animation type="Conditional" condition="Control.IsVisible(885093)">
-                  <effect type="zoom" start="100" end="104" center="960,700" time="560" delay="0" tween="cubic" easing="inout"/>
+                <animation type="Conditional" condition="Control.IsVisible(885092)">
+                  <effect type="zoom" start="100" end="104" center="960,240" time="560" delay="0" tween="cubic" easing="inout"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886002) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="470,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="77.50" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70.00" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886003) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="470,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="77.50" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70.00" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886004) + Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-470,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="77.50" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70.00" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation type="Conditional" condition="Control.IsVisible(886005) + !Control.IsVisible(886001)" reversible="false">
-                  <effect type="slide" start="-470,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
-                  <effect type="zoom" start="77.50" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="slide" start="-520,-110" end="0,0" time="660" delay="0" tween="cubic" easing="out"/>
+                  <effect type="zoom" start="70.00" end="100" center="960,850" time="660" delay="0" tween="cubic" easing="out"/>
                 </animation>
                 <animation effect="zoom" start="100" end="101.2" center="960,700" time="7000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(885094) + !System.IdleTime(90)">Conditional</animation>
                 <animation type="Conditional" condition="Control.IsVisible(886118)" reversible="false">
@@ -4736,7 +4736,7 @@
               <left>60</left>
               <top>890</top>
               <width>820</width>
-              <height>106</height>
+              <height>115</height>
               <align>center</align>
               <font>povil_meta</font>
               <textcolor>FFE2E6EE</textcolor>
@@ -4778,7 +4778,7 @@
               <left>60</left>
               <top>842</top>
               <width>820</width>
-              <height>180</height>
+              <height>191</height>
               <align>center</align>
               <font>povil_meta</font>
               <textcolor>FFE2E6EE</textcolor>

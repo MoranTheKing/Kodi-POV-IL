@@ -25,11 +25,13 @@ names are pov_double_episode's own:
 Not where Umbrella maps a show's numbers (episode_mapping: Monster, Bake Off, ...): a part there is not one episode.
 """
 import json
+import sys
 import time
 
 import pov_double_episode as de
 
 ATTR = '_povil_double'
+PLACE = '_povil_place'                                # where "change source" goes on (source_place)
 OVERLAY = 'plugin.video.umbrella.player.overlay'      # keepAlive's "marked watched" flag (Home window)
 CLOCK = ('getTime', 'getTotalTime', 'seekTime')
 
@@ -68,8 +70,43 @@ def _picked(url):
     return ''
 
 
+def _hand_over(player):
+    """play_source() for a source picked for "change source" (Wizard 0.5.108, source_place): the film goes on where it
+    stood. Umbrella reads `argv` right after this: with resume:true it asks nothing (its own place is an older one)."""
+    try:
+        import source_place
+        place = source_place.asked(getattr(player, 'tmdb', None), getattr(player, 'season', None),
+                                   getattr(player, 'episode', None))
+        setattr(player, PLACE, place)
+        if place:
+            sys.argv[3:4] = ['resume:true']
+            de._log('Umbrella: change source: goes on at %d of %d s' % place)
+    except Exception as exc:
+        de._log('Umbrella change source failed: %s' % exc)
+
+
+def _go_on(player):
+    """onAVStarted, before Umbrella's own resume: that one seeks to this place of the file's real length."""
+    place = getattr(player, PLACE, None)
+    if not place:
+        return
+    setattr(player, PLACE, None)
+    import source_place
+    value = source_place.percent(place)
+    try:
+        total = float(player.getTotalTime() or 0)
+        if total > 0 and not getattr(player, ATTR, None):       # (a file of several episodes: percent of the part)
+            value = 100.0 * source_place.within(place, total) / total
+    except Exception:
+        pass
+    player.trakt_resume_percent = player.mdblist_resume_percent = player.resume_percent = value
+    if str(getattr(player, 'offset', '0') or '0') in ('0', '0.0'):
+        player.offset = '1'             # (anything but its '0': there is a place)
+
+
 def stamp(player, url):
     """play_source(), before the resume point is read (see the module's doc)."""
+    _hand_over(player)
     try:
         _reset(player)
         if getattr(player, 'media_type', None) != 'episode':
@@ -179,6 +216,7 @@ def _reset(player):
 
 def started(player, wait=lambda: __import__('xbmc').sleep(200)):
     """onAVStarted, before Umbrella's own resume (see the module's doc)."""
+    _go_on(player)
     d = getattr(player, ATTR, None)
     if not d or d.get('spans'):
         return

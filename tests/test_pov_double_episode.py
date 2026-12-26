@@ -964,7 +964,7 @@ class PlayerHooks(unittest.TestCase):
 
     def test_the_hooks_stand_where_they_must(self):
         text = self.patched()
-        self.assertLess(text.index('pov_double_episode.start(self.meta, bookmark)'),
+        self.assertLess(text.index('pov_double_episode.begin(self, bookmark, listitem)'),
                         text.index("listitem.setProperty('StartPercent', str(bookmark))"))
         # the part's times before the Wizard's periodic resume point reads them, after the remaining time
         self.assertLess(text.index('self.remaining_time = round('), text.index('pov_double_episode.window(self)'))

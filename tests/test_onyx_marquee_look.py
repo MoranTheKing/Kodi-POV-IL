@@ -306,9 +306,8 @@ class HeroButtons(unittest.TestCase):
                     cond = click.get('condition') or ''
                     self.assertTrue(cond.startswith('Integer.IsGreater(Container(%s).NumItems,0) + '
                                                     '!Container(%s).IsUpdating + ![' % (row, row)), button)
-            for button in (play, info):
-                self.assertEqual(self.by_id[button].findtext('ondown'), row)
-                self.assertIn('POVIL_TabButton_%s' % tab['id'], self.by_id[button].findtext('onup'))
+            for button in (play, info):                   # (Onyx 5.0.1: they stand between their row and the next one -- test_onyx5_arrows.py)
+                self.assertEqual((self.by_id[button].findtext('onup'), self.by_id[button].findtext('ondown')), ('SetFocus($VAR[F5above])', 'SetFocus($VAR[F5below])'))
             # XML order is left to right: the information button, then play -- the last of the screen's controls
             self.assertEqual(order.index(play), order.index(info) + 1)
             mine = [o for o in order if (self.by_id[o].findtext('visible') or '').startswith(H.tab_cond(tab))]
@@ -339,7 +338,7 @@ class HeroButtons(unittest.TestCase):
                              'RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=tonight&kind=%s)' % H.TONIGHT[tab['id']])
             self.assertTrue(button.findtext('visible').endswith(' + System.AddonIsEnabled(plugin.program.kodipovilwizard)'))
             self.assertEqual(order.index(cid) + 1, order.index(str(H.hero_button(ti, 1))))
-            self.assertEqual(button.findtext('ondown'), str(H.row_id(ti, 0)))
+            self.assertEqual(button.findtext('ondown'), 'SetFocus($VAR[F5below])')
 
     def test_the_ids_are_the_buttons_alone(self):
         ids = [c.get('id') for c in self.home.iter('control') if c.get('id')]
