@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="View_55" description="All Video Views">
 		<control type="group" description="Banner wall">
@@ -35,7 +35,7 @@
 							<height>144</height>
 							<texture background="true">$VAR[Banner]</texture>
 							<aspectratio>keep</aspectratio>
-						</control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="448.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 						<control type="group" description="Unwatched count">
 							<control type="image">
 								<visible>Integer.IsGreater(ListItem.Property(UnwatchedEpisodes),0)</visible>
@@ -43,7 +43,7 @@
 								<right>73</right>
 								<height>23</height>
 								<width>51</width>
-								<texture border="0" colordiffuse="b0b0b0b0">HUD/HUDBackground.png</texture>
+								<texture border="20">povil/five/key.png</texture>
 								<bordersize>1</bordersize>
 							</control>	
 							<control type="image">
@@ -54,7 +54,7 @@
 								<width>59</width>
 								<aspectratio>keep</aspectratio>
 								<texture>img/UnwatchedBadgeNF.png</texture>						
-							</control>						
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="29.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>						
 							<control type="label" description="Label2">
 								<selectedcolor>$VAR[HighlightColor]</selectedcolor>
 								<visible>Integer.IsGreater(ListItem.Property(UnwatchedEpisodes),0)</visible>
@@ -94,7 +94,7 @@
 							<height>144</height>
 							<texture background="true">$VAR[Banner]</texture>
 							<aspectratio>keep</aspectratio>
-						</control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="448.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 						<control type="label">
 							<animation effect="fade" start="0" end="100" time="300" delay="200">Focus</animation>
 							<posx>75</posx>
@@ -114,7 +114,7 @@
 								<right>73</right>
 								<height>23</height>
 								<width>51</width>
-								<texture border="0" colordiffuse="b0b0b0b0">HUD/HUDBackground.png</texture>
+								<texture border="20">povil/five/key.png</texture>
 								<bordersize>1</bordersize>
 							</control>						
 							<control type="image">
@@ -125,7 +125,7 @@
 								<width>59</width>
 								<aspectratio>keep</aspectratio>
 								<texture colordiffuse="White">img/UnwatchedBadgeFO.png</texture>						
-								<animation effect="fade" time="300" delay="100">Focus</animation>
+								<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="29.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="fade" time="300" delay="100">Focus</animation>
 							</control> 
 							<control type="label" description="Label2">
 								<visible>Integer.IsGreater(ListItem.Property(UnwatchedEpisodes),0)</visible>
@@ -151,8 +151,17 @@
 							<bordertexture border="3">img/ThumbBorder3.png</bordertexture>
 							<bordersize>1</bordersize>
 							<aspectratio>keep</aspectratio>
-						</control>
-					</itemlayout>
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+					<control type="image">
+							<posx>136.245</posx>
+							<posy>24</posy>
+							<width>624.51</width>
+							<height>144</height>
+							<texture fallback="DefaultFolder.png" background="true">$INFO[ListItem.Thumb]</texture>
+							<bordertexture border="3">img/ThumbBorder3.png</bordertexture>
+							<bordersize>1</bordersize>
+							<aspectratio>keep</aspectratio>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="448.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></itemlayout>
 					<focusedlayout height="225" width="900">
 						<control type="image" description="Selection frame (part of the focused item, no animation)">
 							<posx>36</posx>
@@ -172,8 +181,17 @@
 							<bordertexture border="3">img/ThumbBorder3.png</bordertexture>
 							<bordersize>1</bordersize>
 							<aspectratio>keep</aspectratio>
-						</control>
-						<control type="label">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+							<posx>136.245</posx>
+							<posy>24</posy>
+							<width>624.51</width>
+							<height>144</height>
+							<texture fallback="DefaultFolder.png" background="true">$INFO[ListItem.Thumb]</texture>
+							<bordertexture border="3">img/ThumbBorder3.png</bordertexture>
+							<bordersize>1</bordersize>
+							<aspectratio>keep</aspectratio>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="448.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
 							<animation effect="fade" start="0" end="100" time="300" delay="200">Focus</animation>
 							<posx>450</posx>
 							<posy>180</posy>

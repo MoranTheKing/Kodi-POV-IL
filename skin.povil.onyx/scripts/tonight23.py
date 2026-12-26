@@ -7,6 +7,7 @@ from catalog22 import key,merge,text,he,local_ids,route,clean,GENRES,MOOD_IDS,Ca
 from discover_local22 import read,MOODS
 from discover21 import Discover,summary
 from studio_core21 import fit33,width33,history,load,availability,finish,seconds,digest
+from five_about import about
 
 LENGTHS=(0,30,45,60,90,105,120,150,180)
 SCORES=(0,6,6.5,7,7.5,8,8.5)
@@ -325,6 +326,7 @@ class Tonight(Discover):
   put('special','בודקים עברית…' if self.checking else 'רשימה שמורה' if self.failed and cur else 'עמוד  '+str(self.page))
   bg=cur.get('bg','')
   if self.u.p('studio.eco'):bg=bg.replace('/w1280/','/w780/').replace('/original/','/w780/')
+  about(put,dict(cur,bg=bg) if cur else None,[self.items[k] for k in (self.idx+1,self.idx-1,self.idx+2) if 0<=k<len(self.items)])
   title=cur.get('title')or ('בוחרים מה לראות…'if self.pending else 'אין כרגע התאמה')
   reason=cur.get('reason') or ('ההמלצה להערב' if self.idx==0 else 'עוד אפשרות')
   if not cur:reason='רגע, מחפשים'if self.pending else 'אפשר לשנות את הסינון'

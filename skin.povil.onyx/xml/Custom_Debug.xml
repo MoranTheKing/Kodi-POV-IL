@@ -1,12 +1,12 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window type="dialog" id="1150">
 	<zorder>2</zorder>
 	<visible>!Window.IsVisible(startup)</visible>
 	<controls>
-		<include>Weather</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>Weather</include>
 		<include>SystemClock</include>
 		<include>MuteIcon</include>
-		<control type="image"><!-- Global debug grid -->
+		<control type="image">
 			<visible>Skin.HasSetting(_DebugGrid)</visible>
 			<left>0</left>
 			<top>0</top>
@@ -14,7 +14,7 @@
 			<height>100%</height>
 			<texture>debuggrid1080.png</texture>
 		</control>
-		<control type="group"><!-- Window/Dialog debug -->
+		<control type="group">
 			<visible>Skin.HasSetting(DebugInfo)</visible>
 			<control type="grouplist">
 				<left>22</left>
@@ -22,13 +22,13 @@
 				<width>930</width>
 				<height>675</height>
 				<itemgap>18</itemgap>
-				<!-- Custom Window labels -->
+				
 				<control type="label">
 					<textcolor>red</textcolor>
 					<label>CustomDialogOK.xml</label>
 					<visible>Window.IsVisible(CustomDialogOK.xml)</visible>
 				</control>
-				<!-- Window labels -->
+				
 				<control type="label">
 					<textcolor>red</textcolor>
 					<label>AddonBrowser.xml</label>
@@ -188,7 +188,7 @@
 					<textcolor>red</textcolor>
 					<label>DialogFullScreenInfo.xml</label>
 					<visible>Window.IsVisible(DialogFullScreenInfo.xml)</visible>
-				</control>				<!-- Dialog labels -->
+				</control>				
 				<control type="label">
 					<textcolor>red</textcolor>
 					<label>DialogAddonInfo.xml</label>
@@ -430,7 +430,7 @@
 					<visible>Window.IsVisible(DialogSettings.xml)</visible>
 				</control>
 			</control>
-			<!-- Control label -->
+			
 			<control type="label">
 				<left>968</left>
 				<top>22</top>
@@ -440,7 +440,7 @@
 				<align>right</align>
 				<label>$INFO[System.CurrentControl]</label>
 			</control>
-			<!-- Path label -->
+			
 			<control type="label">
 				<left>968</left>
 				<top>72</top>
@@ -451,5 +451,5 @@
 				<label>[COLOR=FF00FF00]$INFO[Container.FolderName,, - ][/COLOR]$INFO[Container.FolderPath]</label>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

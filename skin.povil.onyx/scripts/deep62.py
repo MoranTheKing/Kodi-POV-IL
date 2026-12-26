@@ -107,7 +107,7 @@ def cut(line, room, px):
 
 def episode(line, room):
     """Season, episode, its name: without the date, the series and the number which some add-ons write into the name once more."""
-    line = re.sub(r'\[/?(?:COLOR|B|I)\b[^\]]*\]', '', line).strip()
+    line = re.sub(r'\[/?(?:COLOR[^\]]*|B|I)\]', '', line).strip()          # (Kodi hands it over without the blank: [COLORcyan])
     head, dot, name = line.lstrip('*').partition('  \u00b7  ')
     if line[:1] == '*':                 # its details are hidden
         dot, line = '', head
@@ -171,6 +171,7 @@ class Mon(xbmc.Monitor):
     def onNotification(self, sender, method, data):
         if method in ('System.OnQuit', 'System.OnRestart'):
             self.end = True
+            xbmcgui.Window(10000).setProperty('five.quit', '1')
 
 
 def where(s):
@@ -434,7 +435,7 @@ def main():
     seen, away, looked, rest, wished = None, 0, 0, None, {}
     stood, ahead, helped, born = 0, [], False, time.monotonic()
     press = '', None, 0
-    under, p, odd = True, None, []
+    under, p, odd, old = True, None, [], False
     plain = xbmc.getCondVisibility('Skin.HasSetting(StudioNoTint)')         # the viewer asked for gold instead of the colours of the films
     later = Later(ROOT, SERVER, lambda t: xbmc.log('[Onyx] ' + t, xbmc.LOGINFO), SHELF, CARDS)      # for films nobody has prepared yet
     deck = Deck(later, about)
@@ -445,7 +446,7 @@ def main():
     if door:
         home.setProperty('inf.out', '1')
     home.setProperty('d.on', '1')
-    while not mon.abortRequested() and not mon.end and home.getProperty('d.run') == me:
+    while not mon.abortRequested() and not mon.end and home.getProperty('d.run') == me and not home.getProperty('five.quit'):
         n += 1
         home.setProperty('d.t', str(n))
         try:
@@ -495,15 +496,17 @@ def main():
             if p != last or line != ep and (line or not under):         # (back on the buttons there may be nothing to say)
                 ep = line
                 home.setProperty('d.ep', episode(*room(ep, about.get(stem(p)))))
+                home.setProperty('five.en', '' if ep[:1] == '*' else re.sub(r'^(?:פרק|Episode)\s*\d+$', '', episode(ep, 1180).partition('  \u00b7  ')[2]))          # (the name alone: Onyx 5 writes season and number in gold before it, and many have no other name than their number)
             if p != last:                   # at once: on which side there is room, and the colour of the light
                 last, since = p, now
                 r = about.get(stem(p))
-                if not r and p not in later.lights:         # nobody has cut it yet: a short look, so that the words begin on the quieter side and the light is its own
+                old = False
+                if old and not r and p not in later.lights:         # nobody has cut it yet: a short look, so that the words begin on the quieter side and the light is its own
                     later.look(p)
                     for _ in range(10):
                         if p in later.lights or mon.waitForAbort(.01):
                             break
-                first = later.lights.get(p) if not r else None
+                first = later.lights.get(p) if not r and old else None
                 posters.take(later.tall, p)
                 if p in posters.known:
                     posters.put(p)
@@ -514,8 +517,11 @@ def main():
                 home.setProperty('d.m', r[9:10] or '0' if here else '0')
                 home.setProperty('d.cu', r[10:11].strip('-') if here else '')
                 home.setProperty('d.for', p)
-                asked, beside, dark = False, False, not r and p not in later.lights
-                deck.say()
+                asked, beside, dark = not old, not old, old and not r and p not in later.lights
+                if old:
+                    deck.say()
+                else:
+                    shown = p
             elif dark and p in later.lights:            # its own light comes on
                 dark = False
                 if later.lights[p] and stem(p) not in about and not plain:
@@ -541,9 +547,9 @@ def main():
                         later.look(q, False)
                     elif q in posters.known:
                         posters.put(q, p)
-            if p and not under and now - since > .95 * slow and p == shown:
+            if old and p and not under and now - since > .95 * slow and p == shown:
                 fine.rest(p, (about.get(stem(p)) or '000')[2] != '1')
-            if p and now - since > .8 * slow and now - looked > .4:
+            if old and p and now - since > .8 * slow and now - looked > .4:
                 looked = now
                 deck.rest(rest != p)
                 rest = p
@@ -554,7 +560,7 @@ def main():
                     threading.Thread(target=helper, args=(ahead, about, later.log), name='OnyxHelper', daemon=True).start()
                 if ahead:
                     ahead[0].look(on, p)
-            if later.old:               # outlines of 4.0.0 to be drawn again: not before the home has settled, and never while something plays
+            if old and later.old:       # outlines of 4.0.0 to be drawn again: not before the home has settled, and never while something plays
                 later.calm = now - born > 20 and not under and not xbmc.getCondVisibility('Player.HasMedia')
                 if later.calm and not later.thread:
                     later.go()

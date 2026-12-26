@@ -4,6 +4,7 @@ import re
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from onyx_looks import of_the_look_before
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
@@ -74,6 +75,11 @@ class DarkNotBlackTests(unittest.TestCase):
         self.assertGreaterEqual(int(colors['povil_faint'][:2], 16), 0xA0)
         self.assertLess(int(colors['povil_faint'][:2], 16), int(colors['povil_dim'][:2], 16))
         self.assertGreaterEqual(int(colors['White'][2:4], 16), 0xE0)
+
+
+of_the_look_before(globals(),
+                   'DarkNotBlackTests.test_a_full_page_gets_a_faint_veil_over_its_background',
+                   'InfoPanelTests.test_the_plot_starts_under_what_is_over_it')
 
 
 if __name__ == '__main__':

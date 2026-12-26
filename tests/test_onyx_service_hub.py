@@ -10,6 +10,7 @@ import sys
 import types
 import unittest
 import xml.etree.ElementTree as ET
+from onyx_looks import opened
 from onyx_windows import classic
 from pathlib import Path
 from unittest import mock
@@ -97,9 +98,9 @@ class HubTests(unittest.TestCase):
         for label, kind in ((first.findtext('label'), 'all'), ('סרטים', 'movie'), ('סדרות', 'tv')):
             chip = by_label[label]
             self.assertEqual([n.text for n in chip.findall('onclick')], ['SetProperty(povil.hub.type,%s,home)' % kind])
-            fill = self.variables['POVIL_ChipFill_%s' % chip.get('id')]
-            self.assertEqual(fill.find('value').get('condition'), 'String.IsEqual(Window(home).Property(povil.hub.type),%s)' % kind)
-            self.assertIn('$VAR[POVIL_ChipFill_%s]' % chip.get('id'), chip.find('texturenofocus').get('colordiffuse'))
+            plate = self.variables['F5chip_%s' % chip.get('id')].findall('value')
+            self.assertEqual([(v.get('condition'), v.text) for v in plate], [('[String.IsEqual(Window(home).Property(povil.hub.type),%s)]' % kind, 'povil/five/keya.png'), (None, 'povil/five/key.png')])
+            self.assertEqual(chip.findtext('texturenofocus'), '$VAR[F5chip_%s]' % chip.get('id'))
         # another service from the page itself: the same rows, another service's lists
         disney = by_label['דיסני+']
         self.assertEqual([n.text for n in disney.findall('onclick')][0], 'SetProperty(povil.hub.id,337,home)')
@@ -181,7 +182,7 @@ class HubTests(unittest.TestCase):
             item.setProperty.assert_any_call('povil_rank', str(rank))
             self.assertFalse(any(call[0][0] in ('povil_change', 'povil_arrow') for call in item.setProperty.call_args_list))
         # a poster's shape everywhere else: the hero treats the row as a row of posters
-        ambient = self.variables['POVIL_HeroAmbient']
+        ambient = ET.parse(opened('onyx4') / 'xml/Includes_POVIL_Home.xml').find("variable[@name='POVIL_HeroAmbient']")          # (the new home paints its sky from the picture itself)
         self.assertTrue(any('Container(5091)' in (v.get('condition') or '') and 'Art(fanart)' in (v.get('condition') or '')
                             for v in ambient.findall('value')))
 

@@ -10,6 +10,7 @@ steps it passes, an Up runs them back, never one against another; in and out ali
 import re
 import unittest
 from pathlib import Path
+from onyx_looks import of_the_look_before
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = (ROOT / 'skin.povil.onyx/xml/Home.xml').read_text(encoding='utf-8')
@@ -60,6 +61,10 @@ class RowSlide(unittest.TestCase):
                 rows = sorted(focused(cond))
                 self.assertEqual(rows, list(range(rows[0], last + 1)), name)
                 self.assertEqual(rows[0], min(focused(slides[0][4])) + k, '%s: the steps in order' % name)
+
+
+of_the_look_before(globals(),
+                   'RowSlide.test_every_screen_slides_in_and_out_alike')
 
 
 if __name__ == '__main__':

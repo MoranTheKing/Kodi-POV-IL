@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="View_57" description="57">
 		<control type="group" description="Fanart 1">
@@ -10,7 +10,7 @@
 				<width>1920</width>
 				<height>1080</height>
 				<fadetime>300</fadetime>
-				<animation effect="fade" time="300">Visible</animation>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="fade" time="300">Visible</animation>
 				<animation effect="fade" time="300">Hidden</animation>
 				<aspectratio>stretch</aspectratio>
 				<texture background="true">$INFO[ListItem.Property(Fanart_Image)]</texture>
@@ -21,7 +21,7 @@
 				<posy>330</posy>
 				<width>100%</width>
 				<height>750</height>
-				<texture colordiffuse="a0a0a0a0">OSD/OSDBackground.png</texture>
+				<texture border="20">povil/five/key.png</texture>
 			</control>
 			<control type="group" description="Faded Info thumbs">
 				<animation effect="fade" delay="100" time="300">Visible</animation>
@@ -37,8 +37,16 @@
 						<include>Icon_Fade</include>
 						<texture background="true" diffuse="img/Round_330x480.png">$VAR[Thumb]</texture>
 						<aspectratio scalediffuse="false">scale</aspectratio>
-					</control>
-				</control>
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image" description="Thumb">
+						<posx>31.35</posx>
+						<posy>0</posy>
+						<width>267.3</width>
+						<height>480</height>
+						<include>Icon_Fade</include>
+						<texture background="true" diffuse="img/Round_330x480.png">$VAR[Thumb]</texture>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="165,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 			</control>
 			<control type="group" description="Media info">
 				<animation effect="fade" delay="100" time="300">Visible</animation>
@@ -63,12 +71,12 @@
 						<width>470</width>
 						<height>466</height>
 						<include>Plot51Commons</include>
-						<autoscroll delay="8000" time="4300" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+						<autoscroll delay="8000" time="4300" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 						<label>$VAR[Plots]</label>
 					</control>
 				</control>
 				<control type="group" description="Right">
-					<visible>[!ListItem.IsFolder | Container.Content(tvshows) | Container.Content(seasons)]</visible><!-- TV shows and seasons are folders but still get genre and details -->
+					<visible>[!ListItem.IsFolder | Container.Content(tvshows) | Container.Content(seasons)]</visible>
 					<posx>0</posx>
 					<posy>782</posy>
 					<control type="label" description="Genre">
@@ -118,9 +126,9 @@
 					<width>802</width>
 					<height>648</height>
 					<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>
-					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"></onleft>
+					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"/>
 					<onright condition="$EXP[isEnabledScrollbar]">9001</onright>
-					<onright condition="!$EXP[isEnabledScrollbar]"></onright>
+					<onright condition="!$EXP[isEnabledScrollbar]"/>
 					<onup>57</onup>
 					<ondown>57</ondown>
 					<pagecontrol>60</pagecontrol>
@@ -205,14 +213,7 @@
 				<width>832</width>
 				<texture>img/DefaultGradient.png</texture>
 				<aspectratio>stretch</aspectratio>
-			</control> <!--
-			<control type="scrollbar" id="60">
-				<posx>39r</posx>
-				<posy>399</posy>
-				<height>630</height>
-				<onleft>57</onleft>
-				<onright>noop</onright>
-			</control> -->
+			</control> 
 		</control>
 	</include>
 </includes>

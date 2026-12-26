@@ -97,7 +97,7 @@ class StyleTests(unittest.TestCase):
 
     def test_the_variables_the_players_read_are_defined(self):
         includes = (SKIN / 'xml/Includes_POVIL_Home.xml').read_text(encoding='utf-8')
-        for name in set(re.findall(r'\$VAR\[([A-Za-z_]+)', window_text(OSD))):
+        for name in set(re.findall(r'\$VAR\[(\w+)', window_text(OSD))):
             self.assertIn('<variable name="%s">' % name, includes)
 
 

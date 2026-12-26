@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<variable name="POVIL_Fav_sort">
 		<value condition="!String.IsEmpty(Container.ListItemAbsolute(0).Property(povil_fav_sort))">$INFO[Container.ListItemAbsolute(0).Property(povil_fav_sort)]</value>
@@ -168,11 +168,11 @@
 		<value>HL</value>
 	</variable>
 	<variable name="FocusTextColor" description="Text color of a focused row or button that can have the focus box behind it: the focus color, or plain white while the box is shown and 'Plain text in the focus box' is on (the box marks the focus)">
-		<value condition="[Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="[Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="DialogFocusTextColor" description="FocusTextColor for the select dialogs, where the OSD pickers and the color pickers always show the box">
-		<value condition="[[Skin.HasSetting(NoFocusBox) + !Window.IsVisible(VideoFullScreen.xml) + String.IsEmpty(Window(Home).Property(onyx.boxalways))] | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="[[Skin.HasSetting(Bars5Off) + !Window.IsVisible(VideoFullScreen.xml) + String.IsEmpty(Window(Home).Property(onyx.boxalways))] | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="FocusColorLabel" description="Label2 of the focus color setting: the name of the picked color, else Sand (default)">
@@ -196,27 +196,27 @@
 		<value>ffffffff</value>
 	</variable>
 	<variable name="RowFocusFileStacking" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="Control.HasFocus(450) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(450) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="RowFocusMediaSource" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="Control.HasFocus(10) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(10) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="RowFocusPictureInfo" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="Control.HasFocus(5) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(5) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="RowFocusEventLog" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="Control.HasFocus(570) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(570) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="RowFocusFileManagerLeft" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="Control.HasFocus(20) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(20) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="RowFocusFileManagerRight" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="Control.HasFocus(21) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(21) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="DebugUpdating" description="Debug overlay (Custom_Debug.xml): yes/no for Container.IsUpdating">
@@ -240,36 +240,36 @@
 		<value>no</value>
 	</variable>
 	<variable name="RowFocusAddonBrowser" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="Control.HasFocus(50) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(50) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="RowFocusAddonBrowserLabel2" description="Right-hand label (Enabled, version etc.) of the cursor row: focus color only while its list has focus, else the same grey as the other rows">
-		<value condition="Control.HasFocus(50) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(50) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>Grey</value>
 	</variable>
 	<variable name="RowFocusPVRTimers" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="Control.HasFocus(50) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(50) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="RowFocusMenuTransparency" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="ControlGroup(3303).HasFocus() + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="ControlGroup(3303).HasFocus() + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="RowFocusOSDTransparency" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="ControlGroup(3305).HasFocus() + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="ControlGroup(3305).HasFocus() + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="RowFocusSmartPlaylist" description="Text color of the cursor row: focus color only while its list has focus, unless the focus box is shown with 'Plain text in the focus box' on (a skin draws the cursor row with the focused layout even when the list is not focused)">
-		<value condition="Control.HasFocus(10) + [Skin.HasSetting(NoFocusBox) | !Skin.HasSetting(FocusBoxPlainText)]">$VAR[FocusColor]</value>
+		<value condition="Control.HasFocus(10) + [Skin.HasSetting(Bars5Off) | Skin.HasSetting(Bars5Gold)]">$VAR[FocusColor]</value>
 		<value>White</value>
 	</variable>
 	<variable name="FocusBoxColor" description="Color of the focus box behind text rows and buttons in menus and settings: invisible when 'Hide focus box in lists and menus' is on. Buttons cannot take a variable as a texture, so the box is hidden by making it transparent.">
-		<value condition="Skin.HasSetting(NoFocusBox)">00FFFFFF</value>
+		<value condition="Skin.HasSetting(Bars5Off)">00FFFFFF</value>
 		<value>FFFFFFFF</value>
 	</variable>
 	<variable name="FocusListLabel" description="Focused list label. Only while the focus color is in use; with plain text in the focus box the label is left as it is. A plain copy of the name in the PlainLabel property wins (the skin's own picker dialogs set it). Else, if the label has [COLOR] formatting but the item has a clean title, show the title so the focus color shows. Items with no clean title are handled by the FocusColorOverride label instead (a skin cannot strip the formatting).">
-		<value condition="!String.IsEmpty(ListItem.Property(PlainLabel)) + [[Skin.HasSetting(NoFocusBox) + !Window.IsVisible(VideoFullScreen.xml) + String.IsEmpty(Window(Home).Property(onyx.boxalways))] | !Skin.HasSetting(FocusBoxPlainText)]">$INFO[ListItem.Property(PlainLabel)]</value>
-		<value condition="[[Skin.HasSetting(NoFocusBox) + !Window.IsVisible(VideoFullScreen.xml) + String.IsEmpty(Window(Home).Property(onyx.boxalways))] | !Skin.HasSetting(FocusBoxPlainText)] + [String.Contains(ListItem.Label,COLOR) | String.Contains(ListItem.Label,color) | String.Contains(ListItem.Label,Color)] + !String.IsEmpty(ListItem.Title) + ![[String.Contains(ListItem.Title,COLOR) | String.Contains(ListItem.Title,color) | String.Contains(ListItem.Title,Color)]]">$INFO[ListItem.Title]</value>
+		<value condition="!String.IsEmpty(ListItem.Property(PlainLabel)) + [[Skin.HasSetting(Bars5Off) + !Window.IsVisible(VideoFullScreen.xml) + String.IsEmpty(Window(Home).Property(onyx.boxalways))] | Skin.HasSetting(Bars5Gold)]">$INFO[ListItem.Property(PlainLabel)]</value>
+		<value condition="[[Skin.HasSetting(Bars5Off) + !Window.IsVisible(VideoFullScreen.xml) + String.IsEmpty(Window(Home).Property(onyx.boxalways))] | Skin.HasSetting(Bars5Gold)] + [String.Contains(ListItem.Label,COLOR) | String.Contains(ListItem.Label,color) | String.Contains(ListItem.Label,Color)] + !String.IsEmpty(ListItem.Title) + ![[String.Contains(ListItem.Title,COLOR) | String.Contains(ListItem.Title,color) | String.Contains(ListItem.Title,Color)]]">$INFO[ListItem.Title]</value>
 		<value>$INFO[ListItem.Label]</value>
 	</variable>
 	<variable name="ShelfTitleMovies" description="Centred shelf title: Name • Year • Rating">
@@ -304,7 +304,7 @@
 		<value condition="Integer.IsGreater(Container(317).ListItem.Rating,0)">$INFO[Container(317).ListItem.Label] • $INFO[Container(317).ListItem.Rating]</value>
 		<value>$INFO[Container(317).ListItem.Label]</value>
 	</variable>
-	<!-- Custom 1/2/3 add-on widget content paths: blank until that widget's slot (see Timers.xml / Includes.xml HomeStageCustomSec*) and only while its Add-on widget option is on. -->
+	
 	<variable name="GateCustomSec1Addon">
 		<value condition="$EXP[HomeStageCustomSec1Addon] + $EXP[WidgetAddonCustomSec1]">$INFO[Skin.String(CustomSec1Shelf.Path)]</value>
 	</variable>
@@ -362,51 +362,30 @@
 		<value condition="container.content(tags)">DefaultTags.png</value>	
 		<value condition="container.content(roles)">DefaultMusicRoles.png</value>
 		<value condition="container.content(playlists)">DefaultPlaylist.png</value>
-		<value condition="Window.IsActive(MyMusicNav.xml) + !ListItem.IsFolder"></value>	  
-		<value condition="Window.IsActive(MyVideoNav.xml) + !ListItem.IsFolder"></value>
-		<value condition="Window.IsActive(AddonBrowser.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,My add-ons)">DefaultAddonsInstalled.png</value>
-		<value condition="Window.IsActive(AddonBrowser.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Recently updated)">DefaultAddonsRecentlyUpdated.png</value>
-		<value condition="Window.IsActive(AddonBrowser.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Install from repository)">DefaultAddonsRepo.png</value>
-		<value condition="Window.IsActive(AddonBrowser.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Search)">DefaultAddonsSearch.png</value>
-		<value condition="Window.IsActive(AddonBrowser.xml) 
-		+ String.IsEqual(ListItem.Label,Install from zip file)">DefaultAddonsZip.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Genres)">DefaultGenre.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Titles)">DefaultMovieTitle.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Years)">DefaultYear.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Actors)">DefaultActor.png</value>		
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Directors)">DefaultDirector.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Studios)">DefaultStudios.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Sets)">DefaultSets.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Countries)">DefaultCountry.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Tags)">DefaultTags.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Recently added)">DefaultRecentlyAddedMovies.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,In progress)">DefaultInProgressShows.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Recently added episodes)">DefaultRecentlyAddedEpisodes.png</value>
-		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Add videos...)">DefaultAddSource.png</value>
+		<value condition="Window.IsActive(MyMusicNav.xml) + !ListItem.IsFolder"/>	  
+		<value condition="Window.IsActive(MyVideoNav.xml) + !ListItem.IsFolder"/>
+		<value condition="Window.IsActive(AddonBrowser.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,My add-ons)">DefaultAddonsInstalled.png</value>
+		<value condition="Window.IsActive(AddonBrowser.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Recently updated)">DefaultAddonsRecentlyUpdated.png</value>
+		<value condition="Window.IsActive(AddonBrowser.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Install from repository)">DefaultAddonsRepo.png</value>
+		<value condition="Window.IsActive(AddonBrowser.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Search)">DefaultAddonsSearch.png</value>
+		<value condition="Window.IsActive(AddonBrowser.xml)    + String.IsEqual(ListItem.Label,Install from zip file)">DefaultAddonsZip.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Genres)">DefaultGenre.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Titles)">DefaultMovieTitle.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Years)">DefaultYear.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Actors)">DefaultActor.png</value>		
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Directors)">DefaultDirector.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Studios)">DefaultStudios.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Sets)">DefaultSets.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Countries)">DefaultCountry.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Tags)">DefaultTags.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Recently added)">DefaultRecentlyAddedMovies.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,In progress)">DefaultInProgressShows.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Recently added episodes)">DefaultRecentlyAddedEpisodes.png</value>
+		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Add videos...)">DefaultAddSource.png</value>
 		<value condition="Window.IsActive(MyVideoNav.xml) + ListItem.IsFolder">DefaultMovies.png</value>
-		<value condition="Window.IsActive(MyPics.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Add pictures...)">DefaultAddSource.png</value>
-		<value condition="Window.IsActive(MyMusicNav.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Add music...)">DefaultAddSource.png</value>
-		<value condition="Window.IsActive(MyGames.xml) + ListItem.IsFolder
-		+ String.IsEqual(ListItem.Label,Add games...)">DefaultAddSource.png</value>
+		<value condition="Window.IsActive(MyPics.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Add pictures...)">DefaultAddSource.png</value>
+		<value condition="Window.IsActive(MyMusicNav.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Add music...)">DefaultAddSource.png</value>
+		<value condition="Window.IsActive(MyGames.xml) + ListItem.IsFolder   + String.IsEqual(ListItem.Label,Add games...)">DefaultAddSource.png</value>
 		<value condition="Window.IsActive(MyMusicNav.xml) + ListItem.IsFolder">DefaultMusicSongs.png</value>
 		<value condition="Window.IsActive(MyPics.xml) + ListItem.IsFolder">DefaultPicture.png</value>
 		<value>DefaultFolder.png</value>
@@ -517,33 +496,26 @@
 	</variable>
 	<variable name="Overlay" description="Overlay watched/unwatched indicators">
 		<value condition="Skin.HasSetting(_ShowUnwatched) + ListItem.IsResumable">$INFO[ListItem.Overlay,overlay/1/]</value>
-		<!-- Add-ons such as Red Light zero Kodi's resume point on purpose and publish progress as
-			ListItem.Property(WatchedProgress) instead. Treat a value above 0 as resumable too (fixed
-			texture, ListItem.Overlay may say watched for a re-watch). The value must be tested as a
-			number: Red Light's TV shows publish 0 when nothing, or everything, is watched, and a
-			plain "not empty" test would count that 0 as progress. Library items never set it. -->
+		
 		<value condition="Skin.HasSetting(_ShowUnwatched) + !ListItem.IsResumable + Integer.IsGreater(ListItem.Property(WatchedProgress),0)">overlay/1/OverlayUnwatched.png</value>
-		<value condition="Skin.HasSetting(_ShowUnwatched) + Skin.HasSetting(_ShowWatched) 
-			+ !ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0)">$INFO[ListItem.Overlay,overlay/2/]</value>
-		<value condition="Skin.HasSetting(_ShowUnwatched) + !Skin.HasSetting(_ShowWatched)  
-			+ !ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0)">$INFO[ListItem.Overlay,overlay/3/]</value>
-		<value condition="!Skin.HasSetting(_ShowUnwatched) + Skin.HasSetting(_ShowWatched)  
-			+ !ListItem.IsResumable">$INFO[ListItem.Overlay,overlay/4/]</value>
-		<value></value>
+		<value condition="Skin.HasSetting(_ShowUnwatched) + Skin.HasSetting(_ShowWatched)     + !ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0)">$INFO[ListItem.Overlay,overlay/2/]</value>
+		<value condition="Skin.HasSetting(_ShowUnwatched) + !Skin.HasSetting(_ShowWatched)      + !ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0)">$INFO[ListItem.Overlay,overlay/3/]</value>
+		<value condition="!Skin.HasSetting(_ShowUnwatched) + Skin.HasSetting(_ShowWatched)      + !ListItem.IsResumable">$INFO[ListItem.Overlay,overlay/4/]</value>
+		<value/>
 	</variable>
 	<variable name="WatchedPercent" description="Percent watched, for in-progress items (add-on property first, Kodi's own value second)">
 		<value condition="Integer.IsGreater(ListItem.Property(WatchedProgress),0)">$INFO[ListItem.Property(WatchedProgress),,%]</value>
 		<value condition="Integer.IsGreater(ListItem.PercentPlayed,0)">$INFO[ListItem.PercentPlayed,,%]</value>
-		<value></value>
+		<value/>
 	</variable>
 	<variable name="OverlayPercent" description="Overlay for the poster views (Icons, Big Icons, Panel, FanArt3, Home shelf): blank while the percent label is showing (same condition as the label), otherwise OverlayNoUnwatched">
-		<value condition="Skin.HasSetting(_ShowUnwatched) + [Integer.IsGreater(ListItem.Property(WatchedProgress),0) | Integer.IsGreater(ListItem.PercentPlayed,0)]"></value>
+		<value condition="Skin.HasSetting(_ShowUnwatched) + [Integer.IsGreater(ListItem.Property(WatchedProgress),0) | Integer.IsGreater(ListItem.PercentPlayed,0)]"/>
 		<value>$VAR[OverlayNoUnwatched]</value>
 	</variable>
 	<variable name="OverlayNoUnwatched" description="Overlay without the full circle on plain unwatched items: blank when unwatched, check mark when watched (play count is used too, since add-on items may not carry ListItem.Overlay, and so is a TV show or season with every episode watched - AllEpisodesWatched), otherwise the normal Overlay (in-progress pie)">
 		<value condition="Skin.HasSetting(_ShowUnwatched) + Skin.HasSetting(_ShowWatched) + !ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0) + $EXP[AllEpisodesWatched]">overlay/2/OverlayWatched.png</value>
 		<value condition="!Skin.HasSetting(_ShowUnwatched) + Skin.HasSetting(_ShowWatched) + !ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0) + $EXP[AllEpisodesWatched]">overlay/4/OverlayWatched.png</value>
-		<value condition="!ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0) + String.IsEqual(ListItem.Overlay,OverlayUnwatched.png)"></value>
+		<value condition="!ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0) + String.IsEqual(ListItem.Overlay,OverlayUnwatched.png)"/>
 		<value condition="Skin.HasSetting(_ShowUnwatched) + Skin.HasSetting(_ShowWatched) + !ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0) + Integer.IsGreater(ListItem.PlayCount,0)">overlay/2/OverlayWatched.png</value>
 		<value condition="!Skin.HasSetting(_ShowUnwatched) + Skin.HasSetting(_ShowWatched) + !ListItem.IsResumable + !Integer.IsGreater(ListItem.Property(WatchedProgress),0) + Integer.IsGreater(ListItem.PlayCount,0)">overlay/4/OverlayWatched.png</value>
 		<value>$VAR[Overlay]</value>
@@ -609,7 +581,7 @@
 	</variable>
 	<variable name="Plots" description="Plots and descriptions">
 		<value condition="Container.content(addons) + !String.IsEmpty(ListItem.Property(Addon.Description))">$INFO[ListItem.Property(Addon.Description)]</value>
-		<!--<value condition="String.Contains(ListItem.Path,videodb://movies/sets/)">$LOCALIZE[20457]</value>-->
+		
 		<value condition="[Container.Content(Movies) | Container.Content(TVShows) | Container.Content(Episodes)] + !String.IsEmpty(ListItem.Plot)">$INFO[ListItem.Plot]</value>
 		<value condition="Container.Content(Seasons) + !String.IsEmpty(Container.ShowPlot)">$INFO[Container.ShowPlot]</value>
 		<value condition="Container.Content(albums) + !String.IsEmpty(ListItem.Property(Album_Description))">$INFO[ListItem.Property(Album_Description)]</value>
@@ -701,7 +673,7 @@
 		<value condition="Control.HasFocus(3807)">$LOCALIZE[31194] $LOCALIZE[31199]</value>
 		<value condition="Control.HasFocus(3820)">$LOCALIZE[31118]</value>
 	</variable>
-	<!-- Home widget content paths, blank until that widget's slot (see Timers.xml home_widgets and HomeStage* in Includes.xml). A blank path loads nothing, so a widget that is not in use is never loaded: the section is hidden, the mode is not the add-on mode, no path is set, the library is empty, or (Live TV) there is no PVR add-on. -->
+	
 	<variable name="GateMovieShelfPop">
 		<value condition="$EXP[HomeStageLib] + !Skin.HasSetting(MoviesSectionHide) + Library.HasContent(Movies)">$VAR[MovieShelfPop]</value>
 	</variable>

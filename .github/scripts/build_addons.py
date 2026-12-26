@@ -99,7 +99,9 @@ def build_zip(addon: Addon) -> str:
     # Keep CI packages within the staged installer's explicit Kodi limits.
     # A larger future skin must fail before the manifest points users at it.
     sizes = [os.path.getsize(path) for path, _arc in files]
-    if (len(files) > 2000 or sum(sizes) > 30 * 1024 * 1024 or
+    # 4,000 files, 60 MB, a package of 40 MB: Wizard 0.5.104 and later. An older one refuses a larger
+    # skin, takes its own update in the same round and gets the skin at the next start.
+    if (len(files) > 4000 or sum(sizes) > 60 * 1024 * 1024 or
             any(size > 16 * 1024 * 1024 for size in sizes)):
         raise ValueError(f'{addon.id} exceeds staged installer file/size limit')
     with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
@@ -114,7 +116,7 @@ def build_zip(addon: Addon) -> str:
                 payload = _with_carried_pool_key(payload)
             zf.writestr(info, payload)
     size = os.path.getsize(out_path)
-    if size > 25 * 1024 * 1024:
+    if size > 40 * 1024 * 1024:
         raise ValueError(f'{addon.id} ZIP exceeds staged installer compressed size limit')
     print(f"  + {addon.zip_name}  ({len(files)} files, {size:,} bytes)")
     return out_path

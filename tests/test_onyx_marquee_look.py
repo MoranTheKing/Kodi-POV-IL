@@ -15,6 +15,7 @@ import re
 import sys
 import types
 import unittest
+from onyx_looks import of_the_look_before
 from onyx_windows import classic
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -439,6 +440,13 @@ class ListScreens(unittest.TestCase):
         body = directory.split('def add_separator(')[1].split('def add_file(')[0]
         self.assertIn("if middle == '':\n            return".replace('\n', '\n'), body.replace('\r\n', '\n'))
         self.assertNotIn('char * 40', body)
+
+
+of_the_look_before(globals(),
+                   'BoldAndDark.test_the_place_of_a_ranked_title_under_its_name',
+                   'BoldAndDark.test_the_picture_is_darker_where_the_words_and_the_rows_stand',
+                   'InnerScreens.test_the_add_on_browser_uses_the_list_view_and_the_home_s_buttons',
+                   'TopTen.test_the_numeral_ends_inside_its_items_own_room')
 
 
 if __name__ == '__main__':

@@ -1,9 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">20</defaultcontrol>
 	<include>OpenClose</include>
 	<controls>
-		<include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
 		<control type="label">
 			<description>header label</description>
 			<posx>320</posx>
@@ -53,8 +53,15 @@
 						<width>180</width>
 						<texture>$INFO[ListItem.Thumb]</texture>
 						<aspectratio align="right">keep</aspectratio>
-					</control>
-					<control type="label" description="Main Label">
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+					<control type="image" description="Logo">
+						<posx>632.1</posx>
+						<posy>12</posy>
+						<height>38</height>
+						<width>145.8</width>
+						<texture>$INFO[ListItem.Thumb]</texture>
+						<aspectratio align="right">keep</aspectratio>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="705,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
 						<selectedcolor>$VAR[HighlightColor]</selectedcolor>
 						<visible>!String.IsEmpty(ListItem.Icon)</visible>
 						<posx>30</posx>
@@ -95,14 +102,21 @@
 						<width>180</width>
 						<texture>$INFO[ListItem.Thumb]</texture>
 						<aspectratio align="right">keep</aspectratio>
-					</control>
-					<control type="image">
-						<visible>!Skin.HasSetting(NoFocusBox)</visible>
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+					<control type="image" description="Logo">
+						<posx>632.1</posx>
+						<posy>12</posy>
+						<height>38</height>
+						<width>145.8</width>
+						<texture>$INFO[ListItem.Thumb]</texture>
+						<aspectratio align="right">keep</aspectratio>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="705,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
+						<visible>!Skin.HasSetting(Bars5Off)</visible>
 						<left>0</left>
 						<top>0</top>
 						<width>810</width>
 						<height>110</height>
-						<texture  border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
+						<texture border="20">povil/five/keya.png</texture>
 						<visible>Control.HasFocus(20)</visible>
 					</control>
 					<control type="label" description="Main Label">
@@ -195,8 +209,8 @@
 						<shadowcolor>black</shadowcolor>
 						<align>left</align>
 						<aligny>center</aligny>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<pulseonselect>no</pulseonselect>
 						<label>19074</label>
 						<onleft>20</onleft>
@@ -214,8 +228,8 @@
 						<textcolor>white</textcolor>
 						<focusedcolor>white</focusedcolor>
 						<shadowcolor>black</shadowcolor>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<label>19201</label>
 						<onright>20</onright>
 						<onleft>20</onleft>
@@ -229,8 +243,8 @@
 						<width>570</width>
 						<height>52</height>
 						<font>size18</font>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<label>19202</label>
 						<onleft>20</onleft>
 						<onright>20</onright>
@@ -245,7 +259,7 @@
 						<height>45</height>
 						<aspectratio>keep</aspectratio>
 						<info>ListItem.Property(Icon)</info>
-					</control>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="540.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 					<control type="radiobutton" id="12">
 						<description>EPG activated</description>
 						<posx>0</posx>
@@ -258,8 +272,8 @@
 						<shadowcolor>black</shadowcolor>
 						<align>left</align>
 						<aligny>center</aligny>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<pulseonselect>no</pulseonselect>
 						<label>19206</label>
 						<onleft>20</onleft>
@@ -274,8 +288,8 @@
 						<width>570</width>
 						<height>52</height>
 						<font>size18</font>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<label>19200</label>
 						<onright>20</onright>
 						<onleft>20</onleft>
@@ -294,8 +308,8 @@
 						<shadowcolor>black</shadowcolor>
 						<align>left</align>
 						<aligny>center</aligny>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<pulseonselect>no</pulseonselect>
 						<label>19267</label>
 						<onleft>20</onleft>
@@ -326,8 +340,8 @@
 						<width>285</width>
 						<height>52</height>
 						<font>size18</font>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<align>center</align>
 						<label>19205</label>
 						<onleft>20</onleft>
@@ -344,8 +358,8 @@
 						<height>52</height>
 						<font>size18</font>
 						<visible>String.IsEmpty(Window.Property(IsRadio))</visible>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<align>center</align>
 						<label>19024</label>
 						<onleft>30</onleft>
@@ -361,8 +375,8 @@
 						<height>52</height>
 						<font>size18</font>
 						<visible>!String.IsEmpty(Window.Property(IsRadio))</visible>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<align>center</align>
 						<label>19023</label>
 						<onleft>30</onleft>
@@ -377,8 +391,8 @@
 						<width>570</width>
 						<height>52</height>
 						<font>size18</font>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<align>center</align>
 						<label>19203</label>
 						<onleft>20</onleft>
@@ -393,8 +407,8 @@
 						<width>570</width>
 						<height>52</height>
 						<font>size18</font>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<align>center</align>
 						<label>19211</label>
 						<onleft>20</onleft>
@@ -409,8 +423,8 @@
 						<width>570</width>
 						<height>52</height>
 						<font>size18</font>
-						<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-						<texturenofocus border="5">img/ListNF.png</texturenofocus>
+						<texturefocus border="20">povil/five/keya.png</texturefocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						<align>center</align>
 						<label>19204</label>
 						<onleft>20</onleft>
@@ -470,5 +484,5 @@
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

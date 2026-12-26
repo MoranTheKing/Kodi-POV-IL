@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="DefaultDialogSelectLayout">
 		<control type="group"> 
@@ -6,14 +6,14 @@
 			<visible>!Window.IsVisible(VideoFullScreen.xml)</visible> 
 		</control>
 		<control type="group" description="Content">
-			<control type="group"><control type="image"><left>276</left><top>128</top><width>1368</width><height>801</height><texture border="29,29,29,29">povil/studio/slate.png</texture></control><control type="image"><left>280</left><top>132</top><width>1360</width><height>793</height><texture border="29,29,29,29">povil/studio/slate.png</texture></control><control type="image"><left>793</left><top>194</top><width>1</width><height>675</height><texture colordiffuse="49ECCDA5">povil/white.png</texture></control><control type="image"><left>862</left><top>259</top><width>686</width><height>1</height><texture colordiffuse="40FFFFFF">povil/white.png</texture></control><control type="image"><left>862</left><top>825</top><width>686</width><height>1</height><texture colordiffuse="40FFFFFF">povil/white.png</texture></control><control type="label"><left>888</left><top>831</top><width>625</width><height>69</height><visible>Control.IsVisible(3)</visible><font>povil_meta_bold</font><label>$INFO[Container(3).CurrentItem]   /   $INFO[Container(3).NumItems]</label><align>right</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor></control><control type="label"><left>888</left><top>831</top><width>625</width><height>69</height><visible>Control.IsVisible(6)</visible><font>povil_meta_bold</font><label>$INFO[Container(6).CurrentItem]   /   $INFO[Container(6).NumItems]</label><align>right</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor></control></control><control type="label" id="1" description="Header label">
+			<control type="group"><control type="group"><left>276</left><top>128</top><width>1368</width><height>801</height><control type="image"><top>3</top><left>3</left><width>1362</width><height>795</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>1368</width><height>801</height><texture border="30">povil/five/rim.png</texture></control></control><control type="group"><left>280</left><top>132</top><width>1360</width><height>793</height><control type="image"><top>3</top><left>3</left><width>1354</width><height>787</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>1360</width><height>793</height><texture border="30">povil/five/rim.png</texture></control></control><control type="image"><left>793</left><top>194</top><width>1</width><height>675</height><texture colordiffuse="49ECCDA5">povil/white.png</texture></control><control type="image"><left>862</left><top>259</top><width>686</width><height>1</height><texture colordiffuse="40FFFFFF">povil/white.png</texture></control><control type="image"><left>862</left><top>825</top><width>686</width><height>1</height><texture colordiffuse="40FFFFFF">povil/white.png</texture></control><control type="label"><left>888</left><top>831</top><width>625</width><height>69</height><visible>Control.IsVisible(3)</visible><font>povil_meta_bold</font><label>$INFO[Container(3).CurrentItem]   /   $INFO[Container(3).NumItems]</label><align>right</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor></control><control type="label"><left>888</left><top>831</top><width>625</width><height>69</height><visible>Control.IsVisible(6)</visible><font>povil_meta_bold</font><label>$INFO[Container(6).CurrentItem]   /   $INFO[Container(6).NumItems]</label><align>right</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor></control></control><control type="label" id="1" description="Header label">
 				<left>860</left>
 				<posy>157</posy>
 				<width>680</width>
 				<align>right</align>
 				<textcolor>FFFFF7ED</textcolor>
-				<!--<include>Heading</include>-->
-				<!--<label>13406</label>-->
+				
+				
 			<height>92</height><font>povil_tab</font></control>
 			<control type="panel" id="3">
 				<left>860</left>
@@ -23,7 +23,7 @@
 				<onleft condition="!Control.IsVisible(5)">7</onleft>
 				<onleft condition="Control.IsVisible(5)">5</onleft>
 				<itemlayout width="700" height="75">
-					<control type="label" description="Main Label"><align>right</align><posy>0</posy>
+					<control type="image"><left>0</left><top>3</top><width>685</width><height>69</height><texture border="20" colordiffuse="C8FFFFFF">povil/five/key.png</texture></control><control type="label" description="Main Label"><align>right</align><posy>0</posy>
 						<height>75</height>
 						<width>604</width>
 						<selectedcolor>$VAR[HighlightColor]</selectedcolor>
@@ -32,28 +32,18 @@
 					<posx>23</posx><aligny>center</aligny><textcolor>FFEEEAE6</textcolor></control>
 				<control type="image"><left>636</left><top>23</top><width>28</width><height>28</height><visible>ListItem.IsSelected</visible><texture>povil/check.png</texture></control></itemlayout>
 				<focusedlayout width="700" height="75">
-					<control type="image" description="Button">
-						<!-- Always shown during video playback (OSD track pickers) and in the color pickers, whatever 'Hide focus box' says, so the focused row is always clear there (the current/selected item is drawn in the highlight color, the focused row in the focus color) -->
-						<visible>!Skin.HasSetting(NoFocusBox) | Window.IsVisible(VideoFullScreen.xml) | !String.IsEmpty(Window(Home).Property(onyx.boxalways))</visible>
-						<posx>0</posx>
-						<posy>3</posy>
-						<height>69</height>
-						<width>685</width>
-						<texture border="29">povil/studio/halo.png</texture>
-					</control>
-					<control type="group" description="Name (hidden while the focus-color override is shown)">
-						<!-- Hides an add-on-colored name while the row is focused (FocusColorOverrideDialog draws it in the focus color instead). Rows with a plain copy of the name are not hidden. -->
+					<control type="image"><left>0</left><top>3</top><width>685</width><height>69</height><texture border="20">povil/five/keya.png</texture></control><control type="group" description="Name (hidden while the focus-color override is shown)">
+						
 						<animation effect="fade" start="100" end="0" time="0" condition="$EXP[DialogRowColorTagged]">Focus</animation>
 						<control type="label" description="Main Label"><align>right</align><posy>0</posy>
 							<height>75</height>
 							<width>604</width>
-							<textcolor>$VAR[DialogFocusTextColor]</textcolor>
-							<selectedcolor>$VAR[DialogFocusTextColor]</selectedcolor>
+							<textcolor>FFFFF6E0</textcolor>
 							<font>povil_hero_meta_bold</font>
 							<label>$VAR[FocusListLabel]</label>
 						<posx>23</posx><aligny>center</aligny></control>
 					</control>
-				<control type="image"><left>670</left><top>18</top><width>5</width><height>39</height><texture colordiffuse="$VAR[FocusColor]">povil/white.png</texture></control><control type="image"><left>636</left><top>23</top><width>28</width><height>28</height><visible>ListItem.IsSelected</visible><texture>povil/check.png</texture></control></focusedlayout>
+				<control type="image"><left>636</left><top>23</top><width>28</width><height>28</height><visible>ListItem.IsSelected</visible><texture>povil/check.png</texture></control></focusedlayout>
 			</control>
 			<include content="FocusColorOverrideDialog">
 				<param name="list_id">3</param>
@@ -66,7 +56,7 @@
 				<onleft condition="!Control.IsVisible(5)">7</onleft>
 				<onleft condition="Control.IsVisible(5)">5</onleft>
 				<itemlayout width="700" height="75">
-					<control type="label" description="Main Label"><align>right</align><posy>0</posy>
+					<control type="image"><left>0</left><top>3</top><width>685</width><height>69</height><texture border="20" colordiffuse="C8FFFFFF">povil/five/key.png</texture></control><control type="label" description="Main Label"><align>right</align><posy>0</posy>
 						<height>75</height>
 						<width>604</width>
 						<selectedcolor>$VAR[HighlightColor]</selectedcolor>
@@ -75,28 +65,18 @@
 					<posx>23</posx><aligny>center</aligny><textcolor>FFEEEAE6</textcolor></control>
 				<control type="image"><left>636</left><top>23</top><width>28</width><height>28</height><visible>ListItem.IsSelected</visible><texture>povil/check.png</texture></control></itemlayout>
 				<focusedlayout width="700" height="75">
-					<control type="image" description="Button">
-						<!-- Always shown during video playback (OSD track pickers) and in the color pickers, whatever 'Hide focus box' says, so the focused row is always clear there (the current/selected item is drawn in the highlight color, the focused row in the focus color) -->
-						<visible>!Skin.HasSetting(NoFocusBox) | Window.IsVisible(VideoFullScreen.xml) | !String.IsEmpty(Window(Home).Property(onyx.boxalways))</visible>
-						<posx>0</posx>
-						<posy>3</posy>
-						<height>69</height>
-						<width>685</width>
-						<texture border="29">povil/studio/halo.png</texture>
-					</control>
-					<control type="group" description="Name (hidden while the focus-color override is shown)">
-						<!-- Hides an add-on-colored name while the row is focused (FocusColorOverrideDialog draws it in the focus color instead). Rows with a plain copy of the name are not hidden. -->
+					<control type="image"><left>0</left><top>3</top><width>685</width><height>69</height><texture border="20">povil/five/keya.png</texture></control><control type="group" description="Name (hidden while the focus-color override is shown)">
+						
 						<animation effect="fade" start="100" end="0" time="0" condition="$EXP[DialogRowColorTagged]">Focus</animation>
 						<control type="label" description="Main Label"><align>right</align><posy>0</posy>
 							<height>75</height>
 							<width>604</width>
-							<textcolor>$VAR[DialogFocusTextColor]</textcolor>
-							<selectedcolor>$VAR[DialogFocusTextColor]</selectedcolor>
+							<textcolor>FFFFF6E0</textcolor>
 							<font>povil_hero_meta_bold</font>
 							<label>$VAR[FocusListLabel]</label>
 						<posx>23</posx><aligny>center</aligny></control>
 					</control>
-				<control type="image"><left>670</left><top>18</top><width>5</width><height>39</height><texture colordiffuse="$VAR[FocusColor]">povil/white.png</texture></control><control type="image"><left>636</left><top>23</top><width>28</width><height>28</height><visible>ListItem.IsSelected</visible><texture>povil/check.png</texture></control></focusedlayout>
+				<control type="image"><left>636</left><top>23</top><width>28</width><height>28</height><visible>ListItem.IsSelected</visible><texture>povil/check.png</texture></control></focusedlayout>
 			</control>
 			<include content="FocusColorOverrideDialog">
 				<param name="list_id">6</param>
@@ -107,10 +87,10 @@
 					<posy>798</posy>
 					<width>405</width>
 					<height>70</height>
-					<texturenofocus border="29">povil/studio/slate.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<font>povil_meta_bold</font>
 					<label>$LOCALIZE[222]</label>
-					<texturefocus border="24" colordiffuse="FFFFD799">povil/pill48.png</texturefocus>
+					<texturefocus border="20">povil/five/keyf.png</texturefocus>
 					<onleft condition="!Control.IsVisible(3)">6</onleft>
 					<onleft condition="Control.IsVisible(3)">3</onleft>
 					<onright condition="!Control.IsVisible(3)">6</onright>
@@ -124,9 +104,9 @@
 					<posy>712</posy>
 					<width>405</width>
 					<height>70</height>
-					<texturenofocus border="29">povil/studio/slate.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<font>povil_meta_bold</font>
-					<texturefocus border="24" colordiffuse="FFFFD799">povil/pill48.png</texturefocus>
+					<texturefocus border="20">povil/five/keyf.png</texturefocus>
 					<onleft condition="!Control.IsVisible(3)">6</onleft>
 					<onleft condition="Control.IsVisible(3)">3</onleft>
 					<onright condition="!Control.IsVisible(3)">6</onright>
@@ -134,7 +114,7 @@
 					<ondown>7</ondown>
 					<onup>7</onup>
 				<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF151011</focusedcolor></control>
-				<control type="group"><visible>Control.IsVisible(6)</visible><control type="image"><left>4</left><top>184</top><width>396</width><height>350</height><texture fallback="povil/studio/mark.png" background="true">$INFO[Container(6).ListItem.Thumb]</texture><fadetime>120</fadetime><aspectratio>keep</aspectratio></control><control type="label"><left>-9</left><top>562</top><width>426</width><height>113</height><font>povil_meta</font><label>$INFO[Container(6).ListItem.Label2]</label><align>center</align><aligny>center</aligny><textcolor>FFE7DACE</textcolor><shadowcolor>C3000000</shadowcolor><wrapmultiline>true</wrapmultiline></control></control><control type="group"><visible>Control.IsVisible(3)</visible><control type="image"><left>3</left><top>184</top><width>398</width><height>398</height><texture>povil/studio/orbit16.png</texture></control><control type="image"><left>154</left><top>334</top><width>97</width><height>97</height><texture>povil/studio/mark.png</texture></control><control type="label"><left>-10</left><top>584</top><width>425</width><height>100</height><font>povil_row_title</font><label>$INFO[Container(3).ListItem.Label]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor><wrapmultiline>true</wrapmultiline></control></control></control>
+				<control type="group"><visible>Control.IsVisible(6)</visible><control type="image"><left>4</left><top>184</top><width>396</width><height>350</height><texture fallback="povil/studio/mark.png" background="true">$INFO[Container(6).ListItem.Thumb]</texture><fadetime>120</fadetime><aspectratio>keep</aspectratio><visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image"><left>41.62</left><top>184</top><width>320.76</width><height>350</height><texture fallback="povil/studio/mark.png" background="true">$INFO[Container(6).ListItem.Thumb]</texture><fadetime>120</fadetime><aspectratio>keep</aspectratio><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="202,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label"><left>-9</left><top>562</top><width>426</width><height>113</height><font>povil_meta</font><label>$INFO[Container(6).ListItem.Label2]</label><align>center</align><aligny>center</aligny><textcolor>FFE7DACE</textcolor><shadowcolor>C3000000</shadowcolor><wrapmultiline>true</wrapmultiline></control></control><control type="group"><visible>Control.IsVisible(3)</visible><control type="image"><left>3</left><top>184</top><width>398</width><height>398</height><texture>povil/studio/orbit16.png</texture></control><control type="image"><left>154</left><top>334</top><width>97</width><height>97</height><texture>povil/studio/mark.png</texture></control><control type="label"><left>-10</left><top>584</top><width>425</width><height>100</height><font>povil_row_title</font><label>$INFO[Container(3).ListItem.Label]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor><wrapmultiline>true</wrapmultiline></control></control></control>
 		</control>
 
 	</include>
@@ -156,7 +136,7 @@
 			<control type="image">
 				<animation effect="fade" start="0" end="100" time="300">WindowOpen</animation>
 				<animation effect="fade" start="100" end="0" time="300">WindowClose</animation>
-				<texture colordiffuse="$VAR[OSDTransperancy]">OSD/OSDBackground.png</texture>
+				<texture border="20">povil/five/key.png</texture>
 			</control>
 			<control type="panel" id="11">
 				<top>50</top>
@@ -174,8 +154,15 @@
 							<texture border="4">DefaultVideo.png</texture>
 							<bordertexture>colors/black.png</bordertexture>
 							<bordersize>4</bordersize>
-						</control>
-						<control type="gamewindow">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+							<width>359.64</width>
+							<height>250</height>
+							<aspectratio>scale</aspectratio>
+							<texture border="4">DefaultVideo.png</texture>
+							<bordertexture>colors/black.png</bordertexture>
+							<bordersize>4</bordersize>
+						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
 							<width>444</width>
 							<height>250</height>
 							<videofilter>$INFO[ListItem.Property(game.videofilter)]</videofilter>
@@ -205,8 +192,15 @@
 							<texture border="4">DefaultVideo.png</texture>
 							<bordertexture>colors/black.png</bordertexture>
 							<bordersize>4</bordersize>
-						</control>
-						<control type="gamewindow">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+							<width>359.64</width>
+							<height>250</height>
+							<aspectratio>scale</aspectratio>
+							<texture border="4">DefaultVideo.png</texture>
+							<bordertexture>colors/black.png</bordertexture>
+							<bordersize>4</bordersize>
+						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
 							<width>444</width>
 							<height>250</height>
 							<videofilter>$INFO[ListItem.Property(game.videofilter)]</videofilter>
@@ -227,7 +221,7 @@
 							<top>-31</top>
 							<width>510</width>
 							<height>314</height>
-							<visible>!Skin.HasSetting(NoFocusBox)</visible>
+							<visible>!Skin.HasSetting(Bars5Off)</visible>
 							<texture border="36">focus/FrameFO.png</texture>
 							<visible>Control.HasFocus(11)</visible>
 						</control>
@@ -243,7 +237,7 @@
 				<font>size18</font>
 				<align>justify</align>
 				<textcolor>$VAR[HighlightColor]</textcolor>
-				<autoscroll time="3000" delay="5000" repeat="5000">true</autoscroll>
+				<autoscroll time="3000" delay="5000" repeat="5000">!System.IdleTime(90)</autoscroll>
 			</control>
 		</control>
 	</include>
@@ -265,7 +259,7 @@
 			<control type="image">
 				<animation effect="fade" start="0" end="100" time="300">WindowOpen</animation>
 				<animation effect="fade" start="100" end="0" time="300">WindowClose</animation>
-				<texture colordiffuse="$VAR[OSDTransperancy]">OSD/OSDBackground.png</texture>
+				<texture border="20">povil/five/key.png</texture>
 			</control>
 			<control type="panel" id="11">
 				<top>50</top>
@@ -283,8 +277,15 @@
 							<texture border="4">DefaultVideo.png</texture>
 							<bordertexture>colors/black.png</bordertexture>
 							<bordersize>4</bordersize>
-						</control>
-						<control type="gamewindow">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+							<width>359.64</width>
+							<height>250</height>
+							<aspectratio>scale</aspectratio>
+							<texture border="4">DefaultVideo.png</texture>
+							<bordertexture>colors/black.png</bordertexture>
+							<bordersize>4</bordersize>
+						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
 							<width>444</width>
 							<height>250</height>
 							<videofilter>$INFO[ListItem.Property(game.videofilter)]</videofilter>
@@ -315,8 +316,15 @@
 							<texture border="4">DefaultVideo.png</texture>
 							<bordertexture>colors/black.png</bordertexture>
 							<bordersize>4</bordersize>
-						</control>
-						<control type="gamewindow">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+							<width>359.64</width>
+							<height>250</height>
+							<aspectratio>scale</aspectratio>
+							<texture border="4">DefaultVideo.png</texture>
+							<bordertexture>colors/black.png</bordertexture>
+							<bordersize>4</bordersize>
+						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
 							<width>444</width>
 							<height>250</height>
 							<videofilter>$INFO[ListItem.Property(game.videofilter)]</videofilter>
@@ -337,7 +345,7 @@
 							<top>-31</top>
 							<width>510</width>
 							<height>314</height>
-							<visible>!Skin.HasSetting(NoFocusBox)</visible>
+							<visible>!Skin.HasSetting(Bars5Off)</visible>
 							<texture border="36">focus/FrameFO.png</texture>
 							<visible>Control.HasFocus(11)</visible>
 						</control>

@@ -64,10 +64,10 @@ class GenericStagedInstallTests(unittest.TestCase):
             self.assertFalse(installer._paths(addons, package, addon_id)[2].exists())
 
     def test_a_skin_may_grow_past_what_the_packer_allows_today(self):
-        """Up to 0.5.103 more than 30 MB was refused on every device. The packer still keeps to that: an older Wizard would never take the add-on."""
+        """Up to 0.5.103 more than 30 MB was refused on every device. Since Onyx 5 the packer allows as much as Wizard 0.5.104 takes; an older one refuses the skin once and updates itself first."""
         addon_id = 'skin.povil.onyx'
         packer = (SOURCE.parents[3] / '.github/scripts/build_addons.py').read_text(encoding='utf-8')
-        self.assertIn('len(files) > 2000 or sum(sizes) > 30 * 1024 * 1024', packer)
+        self.assertIn('len(files) > 4000 or sum(sizes) > 60 * 1024 * 1024', packer)
         with tempfile.TemporaryDirectory() as root:
             root = Path(root)
             addons = root / 'addons'

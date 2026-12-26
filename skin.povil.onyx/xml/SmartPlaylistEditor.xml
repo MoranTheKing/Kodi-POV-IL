@@ -1,14 +1,14 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">22</defaultcontrol>
 	<controls>
-		<include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
 		<control type="group" description="Content">
 			<include>OpenClose</include>
 			<control type="label" id="2" description="Header label">
 				<include>Heading</include>
-				<!-- <label>21432</label>  -->
-				<label></label>
+				
+				<label/>
 			</control>
 			<control type="group">
 				<posx>390</posx>
@@ -25,7 +25,7 @@
 					<onup>9001</onup>
 					<ondown>12</ondown>
 					<height>63</height>
-					<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 				</control>
 				<control type="button" id="12">
 					<description>Name Button</description>
@@ -46,7 +46,7 @@
 					<description>Find items where</description>
 					<posx>15</posx>
 					<posy>246</posy>
-					<!--<posy>312</posy>-->
+					
 					<width>1110</width>
 					<align>left</align>
 					<label>21434</label>
@@ -60,7 +60,7 @@
 						<description>Rules List Control</description>
 						<posx>20</posx>
 						<posy>312</posy>
-						<!--<posy>381</posy>-->
+						
 						<width>840</width>
 						<height>210</height>
 						<onup>12</onup>
@@ -73,7 +73,7 @@
 								<posy>0</posy>
 								<width>840</width>
 								<height>63</height>
-								<texture border="8">img/SettingsButtonNF.png</texture>
+								<texture border="20">povil/five/key.png</texture>
 							</control>
 							<control type="label">
 								<selectedcolor>$VAR[HighlightColor]</selectedcolor>
@@ -86,12 +86,12 @@
 						</itemlayout>
 						<focusedlayout width="840" height="70">
 							<control type="image">
-								<visible>!Skin.HasSetting(NoFocusBox)</visible>
+								<visible>!Skin.HasSetting(Bars5Off)</visible>
 								<posx>0</posx>
 								<posy>0</posy>
 								<width>840</width>
 								<height>63</height>
-								<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
+								<texture border="20">povil/five/keya.png</texture>
 							</control>
 							<control type="label">
 								<textcolor>$VAR[RowFocusSmartPlaylist]</textcolor>
@@ -116,13 +116,13 @@
 							<onright>10</onright>
 							<ondown>14</ondown>
 							<align>center</align>
-							<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+							<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						</control>
 						<control type="button" id="14">
 							<description>Remove Rule Button</description>
 							<posx>870</posx>
 							<posy>381</posy>
-							<!--<posy>451</posy>-->
+							
 							<width>255</width>
 							<height>63</height>
 							<label>1210</label>
@@ -131,13 +131,13 @@
 							<onright>10</onright>
 							<ondown>15</ondown>
 							<align>center</align>
-							<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+							<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						</control>
 						<control type="button" id="15">
 							<description>Edit Rule Button</description>
 							<posx>870</posx>
 							<posy>451</posy>
-							<!--<posy>521</posy>-->
+							
 							<width>255</width>
 							<height>63</height>
 							<label>21435</label>
@@ -146,14 +146,14 @@
 							<onright>10</onright>
 							<ondown>16</ondown>
 							<align>center</align>
-							<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+							<texturenofocus border="20">povil/five/key.png</texturenofocus>
 						</control>
 					</control>
 					<control type="label">
 						<description>Playlist options</description>
 						<posx>15</posx>
 						<posy>521</posy>
-						<!--<posy>624</posy>-->
+						
 						<width>1110</width>
 						<label>31325</label>
 											<font>size20</font>
@@ -165,7 +165,7 @@
 					<control type="button" id="16">
 						<posx>15</posx>
 						<posy>576</posy>
-						<!--<posy>657</posy>-->
+						
 						<width>1110</width>
 						<height>63</height>
 						<label>21424</label>
@@ -174,12 +174,12 @@
 						<onup>10</onup>
 						<ondown>17</ondown>
 						<height>63</height>
-						<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					</control>
 					<control type="button" id="17">
 						<posx>15</posx>
 						<posy>657</posy>
-						<!--<posy>735</posy>-->
+						
 						<width>1110</width>
 						<height>63</height>
 						<label>21427</label>
@@ -188,12 +188,12 @@
 						<onup>16</onup>
 						<ondown>18</ondown>
 						<height>63</height>
-						<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					</control>
 					<control type="button" id="18">
 						<posx>15</posx>
 						<posy>735</posy>
-						<!--<posy>813</posy>-->
+						
 						<width>854</width>
 						<height>63</height>
 						<label>21429</label>
@@ -202,25 +202,25 @@
 						<onup>17</onup>
 						<ondown>23</ondown>
 						<height>63</height>
-						<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					</control>
 					<control type="button" id="19">
 						<posx>872</posx>
 						<posy>735</posy>
 						<width>254</width>
 						<height>63</height>
-						<!--<altlabel>21430</altlabel>-->
+						
 						<onright>18</onright>
 						<onleft>18</onleft>
 						<onup>17</onup>
 						<ondown>23</ondown>
-						<!--<align>center</align>-->
-						<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+						
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					</control>
 					<control type="button" id="23">
 						<posx>15</posx>
 						<posy>813</posy>
-						<!--<posy>813</posy>-->
+						
 						<width>854</width>
 						<height>63</height>
 						<label>21458</label>
@@ -230,7 +230,7 @@
 						<ondown>9001</ondown>
 						<height>63</height>
 						<label>21458</label>
-						<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					</control>
 					<control type="button" id="24">
 						<posx>872</posx>
@@ -243,7 +243,7 @@
 						<ondown>9001</ondown>
 						<align>center</align>
 						<label>21459</label>
-						<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					</control>
 				</control>
 				
@@ -262,7 +262,7 @@
 						<onright>21</onright>
 						<ondown>22</ondown>
 						<align>center</align>
-						<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					</control>
 					<control type="button" id="21">
 						<description>Cancel Button</description>
@@ -276,10 +276,10 @@
 						<onright>20</onright>
 						<ondown>22</ondown>
 						<align>center</align>
-						<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+						<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					</control>
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

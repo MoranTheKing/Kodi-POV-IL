@@ -14,6 +14,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
+from onyx_looks import of_the_look_before
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
@@ -266,13 +267,13 @@ class Swipes(unittest.TestCase):
 
     def test_a_child_swipes_as_before(self):
         """The children's home of the Wizard lies over ours, which is hidden with every button in it: there a swipe goes by its name, and the clock povil_swipe answers."""
-        ways = lambda xml: {s.get('direction'): s.text for s in ET.fromstring(xml.encode('utf-8')).iter('swipe')}
+        ways = lambda xml: {s.get('direction'): s.text for s in ET.fromstring(xml.encode('utf-8')).find('home').iter('swipe')}
         child, said = self.rules(None, 'child')
         self.assertEqual(ways(child), {'up': 'SetProperty(povil.swipe,down,home)', 'down': 'SetProperty(povil.swipe,up,home)',
                                        'left': 'SetProperty(povil.swipe,left,home)', 'right': 'SetProperty(povil.swipe,right,home)'},
                          'all four: Kodi reads the rules of the first profile before these, and what is not said here would still be SetFocus')
         clock = next(t for t in ET.parse(SKIN / 'xml/Timers.xml').getroot() if t.findtext('name') == 'povil_swipe')
-        self.assertEqual([a.text for a in clock.findall('onstart') if 'povil.swipe),' in (a.get('condition') or '')], ['Action(Down)', 'Action(Up)'], 'to a side nothing moves')
+        self.assertEqual([a.text for a in clock.findall('onstart') if 'povil.swipe),' in (a.get('condition') or '')], ['Action(Down)', 'Action(Up)', 'Action(Right)', 'Action(Left)'], 'the toys of the children stand side by side')
         self.assertEqual(said, ['Action(reloadkeymaps)'])
         grown, said = self.rules(child)
         self.assertEqual(ways(grown), {'up': 'SetFocus(8691)', 'down': 'SetFocus(8692)', 'left': 'SetFocus(8693)', 'right': 'SetFocus(8694)'})
@@ -575,6 +576,13 @@ class Light(unittest.TestCase):
         self.assertEqual(sorted(parts), ['bokeh', 'glow'])
         self.assertLess(parts['bokeh'], .4)
         self.assertLess(parts['glow'], .6)
+
+
+of_the_look_before(globals(),
+                   'Areas.test_the_two_films_of_this_or_that',
+                   'Light.test_a_frame_whose_middle_is_left_out_has_nothing_there',
+                   'Light.test_the_light_on_the_wall_and_the_floating_ones_are_where_something_is',
+                   'Wide.test_whoever_steps_out_fits_their_picture')
 
 
 if __name__ == '__main__':

@@ -11,7 +11,7 @@ import re
 import sys
 import types
 import unittest
-from onyx_windows import classic
+from onyx_windows import classic, plain
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -40,7 +40,7 @@ def variable(name):
 class BarTests(unittest.TestCase):
     def test_every_place_holds_a_button_of_every_tab_shown_only_while_it_holds_it(self):
         H = gen_home()
-        home = (SKIN / 'xml/Home.xml').read_text(encoding='utf-8')
+        home = plain(SKIN / 'xml/Home.xml')
         bar = home.split('<control type="grouplist" id="9000" description="tabs">')[1].split('</control>')[0]
         places = re.findall(r'<include content="POVIL_Tab_(\w+)"><param name="id" value="(\d+)"/>', bar)
         self.assertEqual(len(places), H.BAR_PLACES * len(H.BAR_IDS))
@@ -51,7 +51,7 @@ class BarTests(unittest.TestCase):
         ids = [int(i) for _t, i in places]
         self.assertEqual(len(ids), len(set(ids)))
         # a button of the viewer's own: shown only with something to do, and never if he took it off
-        own = [line for line in bar.split('\n') if 'POVIL_Tab_own1' in line][0]
+        own = re.findall(r'<include content="POVIL_Tab_own1">.*?</include>', bar)[0]
         self.assertIn('!Skin.HasSetting(POVILHideTab_own1)', own)
         self.assertIn('!String.IsEmpty(Skin.String(POVILTabOwn_1_path))', own)
 

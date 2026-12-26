@@ -77,7 +77,7 @@ class SyncPanel(unittest.TestCase):
         # povil/panel.png fades out over its outer ~25 px: what shows of it starts below MoranSubs' status line
         # (y 35-183), and every label and button sits inside it (the second hint line spilled out at 300 high)
         self.assertGreaterEqual(top, 60)
-        for c in group.findall('control')[1:]:
+        for c in (c for c in group.findall('control') if c.get('type') != 'image'):
             y, h = int(c.findtext('top')), int(c.findtext('height'))
             self.assertGreaterEqual(y, 24, c.findtext('label'))
             self.assertLessEqual(y + h, height - 30, c.findtext('label'))

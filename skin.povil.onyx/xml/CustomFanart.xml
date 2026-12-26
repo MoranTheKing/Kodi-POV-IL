@@ -1,10 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window type="dialog" id="1104">
 	<defaultcontrol always="true">3000</defaultcontrol>
 	<animation effect="fade" start="0" end="100" time="400">WindowOpen</animation>
 	<animation effect="fade" start="100" end="0" time="300">WindowClose</animation>
 	<controls>
-		<control type="image">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="image">
 			<include>Dimensions_Fullscreen</include>
 			<aspectratio>stretch</aspectratio>
 			<texture>img/BlackDot.png</texture>
@@ -18,5 +18,5 @@
 			<include>HiddenButton</include>
 			<onclick>Action(close)</onclick>
 		</control>
-	</controls>
+	</control></controls>
 </window>

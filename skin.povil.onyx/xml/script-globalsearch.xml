@@ -1,8 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<views>50</views>
 	<controls>
-		<include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
         <control type="button" id="990">
             <onright>9000</onright>
             <onleft>noop</onleft>
@@ -43,14 +43,14 @@
 					</itemlayout>
 					<focusedlayout height="75" width="190">
 						<control type="image">
-							<visible>!Skin.HasSetting(NoFocusBox)</visible>
+							<visible>!Skin.HasSetting(Bars5Off)</visible>
 							<top>3</top>
 							<left>10</left>
 							<width>190</width>
 							<height>69</height>
 							<aligny>center</aligny>
 							<visible>Control.HasFocus(9000)</visible>
-							<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
+							<texture border="20">povil/five/keya.png</texture>
 						</control>
 						<control type="label">
 							<left>10</left>
@@ -102,7 +102,7 @@
 					<onup>50</onup>
 					<ondown>50</ondown>
 					<viewtype label="535">List</viewtype>
-					<scrolltime>0</scrolltime><!-- rows change instantly when the list scrolls (Kodi animates it over 200 ms by default, so the text slid from line to line) -->
+					<scrolltime>0</scrolltime>
 					<focusposition>4</focusposition>
 					<movement>5</movement>
 					<preloaditems>4</preloaditems>
@@ -136,7 +136,7 @@
 			<centertop>840</centertop>
 			<width>201</width>
 			<height>210</height>
-			<texturenofocus></texturenofocus>
+			<texturenofocus/>
 			<texturefocus colordiffuse="$VAR[MenuTransperancy]" border="12">HUD/ScrollVertical.png</texturefocus>
 			<label>$INFO[ListItem.SortLetter]</label>
 			<font>Scroll</font>
@@ -155,5 +155,5 @@
 			<onleft>50</onleft>
 			<onright>noop</onright>
 		</control>
-	</controls>
+	</control></controls>
 </window>

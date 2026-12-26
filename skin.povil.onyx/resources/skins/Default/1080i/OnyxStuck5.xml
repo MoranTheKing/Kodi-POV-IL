@@ -1,0 +1,742 @@
+<?xml version='1.0' encoding='utf-8'?>
+<window>
+  <defaultcontrol always="true">5003</defaultcontrol>
+  <controls>
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="image">
+      <left>-40</left>
+      <top>-40</top>
+      <width>2000</width>
+      <height>1160</height>
+      <aspectratio>stretch</aspectratio>
+      <fadetime>0</fadetime>
+      <texture colordiffuse="C4000000">povil/white.png</texture>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation type="Visible">
+        <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowOpen">
+        <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+      </animation>
+    </control>
+    <control type="group" description="the stone">
+      <animation type="Visible">
+        <effect type="fade" start="0" end="100" time="200" delay="0" tween="cubic" easing="out" />
+        <effect type="slide" start="0,120" end="0,0" time="380" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowOpen">
+        <effect type="fade" start="0" end="100" time="200" delay="0" tween="cubic" easing="out" />
+        <effect type="slide" start="0,120" end="0,0" time="380" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowClose">
+        <effect type="fade" start="100" end="0" time="160" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <control type="image">
+        <left>233</left>
+        <top>153</top>
+        <width>1454</width>
+        <height>820</height>
+        <aspectratio>scale</aspectratio>
+        <fadetime>0</fadetime>
+        <texture background="true">povil/five/marble_d.jpg</texture>
+      </control>
+      <control type="image">
+        <left>230</left>
+        <top>150</top>
+        <width>1460</width>
+        <height>826</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture border="30">povil/five/rim.png</texture>
+      </control>
+      <control type="image">
+        <left>256</left>
+        <top>153</top>
+        <width>1408</width>
+        <height>1</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture colordiffuse="70FFE6B0">povil/white.png</texture>
+      </control>
+      <control type="label">
+        <left>226</left>
+        <top>181</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF2E1C08</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>226</left>
+        <top>180</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF3C260C</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>227</left>
+        <top>179</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF4A3111</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>227</left>
+        <top>178</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF593C16</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>227</left>
+        <top>177</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF67471B</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>228</left>
+        <top>176</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF765220</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>228</left>
+        <top>175</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF845D25</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>229</left>
+        <top>174</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF93682A</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>229</left>
+        <top>173</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FFA1732F</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>230</left>
+        <top>171</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FFFFFFFF</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>230</left>
+        <top>172</top>
+        <width>1460</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FFFFF7E6</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>נתקע? בודקים מה קורה</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="group" description="net">
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="220" delay="120" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="120" tween="cubic" easing="out" />
+        </animation>
+        <animation type="WindowOpen">
+          <effect type="fade" start="0" end="100" time="220" delay="120" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="120" tween="cubic" easing="out" />
+        </animation>
+        <control type="image">
+          <left>1200</left>
+          <top>286</top>
+          <width>400</width>
+          <height>330</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture border="20">povil/five/key.png</texture>
+        </control>
+        <control type="image">
+          <left>1270</left>
+          <top>288</top>
+          <width>260</width>
+          <height>178</height>
+          <aspectratio>keep</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true">povil/five/t/net_i260.png</texture>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1400,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation type="Conditional" condition="String.IsEqual(Window.Property(s1),dim)">
+            <effect type="fade" start="100" end="45" time="200" delay="0" tween="cubic" easing="out" />
+          </animation>
+        </control>
+        <control type="label">
+          <left>1200</left>
+          <top>462</top>
+          <width>400</width>
+          <height>40</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_meta</font>
+          <textcolor>D4F5F2EC</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>האינטרנט שלכם</label>
+        </control>
+        <control type="label">
+          <left>1200</left>
+          <top>500</top>
+          <width>400</width>
+          <height>70</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero_small</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(n1)]</label>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="200" delay="0" tween="cubic" easing="out" />
+            <effect type="zoom" start="70" end="100" center="1400,535" time="260" delay="0" tween="back" easing="out" />
+          </animation>
+          <visible>!String.IsEmpty(Window.Property(n1))</visible>
+        </control>
+        <control type="group" description="fine">
+          <visible>String.IsEqual(Window.Property(s1),good)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>1196</left>
+            <top>282</top>
+            <width>408</width>
+            <height>338</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture border="30">povil/five/rim.png</texture>
+          </control>
+          <control type="label">
+            <left>1200</left>
+            <top>570</top>
+            <width>400</width>
+            <height>34</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>povil_meta_bold</font>
+            <textcolor>FFF6CF8B</textcolor>
+            <shadowcolor>B0000000</shadowcolor>
+            <label>תקין</label>
+          </control>
+        </control>
+        <control type="group" description="here it is">
+          <visible>String.IsEqual(Window.Property(s1),bad)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>1196</left>
+            <top>282</top>
+            <width>408</width>
+            <height>338</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture border="30" colordiffuse="FFFF7A5C">povil/five/rim.png</texture>
+          </control>
+          <control type="image">
+            <left>1140</left>
+            <top>230</top>
+            <width>520</width>
+            <height>440</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" colordiffuse="48FF5A36">povil/five/flash.png</texture>
+          </control>
+          <control type="label">
+            <left>1200</left>
+            <top>570</top>
+            <width>400</width>
+            <height>34</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>povil_meta_bold</font>
+            <textcolor>FFFF7A5C</textcolor>
+            <shadowcolor>B0000000</shadowcolor>
+            <label>כאן הבעיה</label>
+          </control>
+        </control>
+        <control type="group" description="being looked at">
+          <visible>String.IsEqual(Window.Property(s1),wait) + !!String.IsEmpty(Window.Property(n1))</visible>
+          <control type="image">
+            <left>1350</left>
+            <top>506</top>
+            <width>100</width>
+            <height>100</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture>povil/osd/play_fo.png</texture>
+            <animation effect="rotatey" start="0" end="360" center="1400,0" time="1500" tween="linear" loop="true" condition="true">Conditional</animation>
+          </control>
+        </control>
+      </control>
+      <control type="group" description="reel">
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="220" delay="180" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="180" tween="cubic" easing="out" />
+        </animation>
+        <animation type="WindowOpen">
+          <effect type="fade" start="0" end="100" time="220" delay="180" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="180" tween="cubic" easing="out" />
+        </animation>
+        <control type="image">
+          <left>760</left>
+          <top>286</top>
+          <width>400</width>
+          <height>330</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture border="20">povil/five/key.png</texture>
+        </control>
+        <control type="image">
+          <left>830</left>
+          <top>288</top>
+          <width>260</width>
+          <height>178</height>
+          <aspectratio>keep</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true">povil/five/t/reel_i260.png</texture>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation type="Conditional" condition="String.IsEqual(Window.Property(s2),dim)">
+            <effect type="fade" start="100" end="45" time="200" delay="0" tween="cubic" easing="out" />
+          </animation>
+        </control>
+        <control type="label">
+          <left>760</left>
+          <top>462</top>
+          <width>400</width>
+          <height>40</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_meta</font>
+          <textcolor>D4F5F2EC</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>המקור של הקובץ</label>
+        </control>
+        <control type="label">
+          <left>760</left>
+          <top>500</top>
+          <width>400</width>
+          <height>70</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero_small</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(n2)]</label>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="200" delay="0" tween="cubic" easing="out" />
+            <effect type="zoom" start="70" end="100" center="960,535" time="260" delay="0" tween="back" easing="out" />
+          </animation>
+          <visible>!String.IsEmpty(Window.Property(n2))</visible>
+        </control>
+        <control type="group" description="fine">
+          <visible>String.IsEqual(Window.Property(s2),good)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>756</left>
+            <top>282</top>
+            <width>408</width>
+            <height>338</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture border="30">povil/five/rim.png</texture>
+          </control>
+          <control type="label">
+            <left>760</left>
+            <top>570</top>
+            <width>400</width>
+            <height>34</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>povil_meta_bold</font>
+            <textcolor>FFF6CF8B</textcolor>
+            <shadowcolor>B0000000</shadowcolor>
+            <label>תקין</label>
+          </control>
+        </control>
+        <control type="group" description="here it is">
+          <visible>String.IsEqual(Window.Property(s2),bad)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>756</left>
+            <top>282</top>
+            <width>408</width>
+            <height>338</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture border="30" colordiffuse="FFFF7A5C">povil/five/rim.png</texture>
+          </control>
+          <control type="image">
+            <left>700</left>
+            <top>230</top>
+            <width>520</width>
+            <height>440</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" colordiffuse="48FF5A36">povil/five/flash.png</texture>
+          </control>
+          <control type="label">
+            <left>760</left>
+            <top>570</top>
+            <width>400</width>
+            <height>34</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>povil_meta_bold</font>
+            <textcolor>FFFF7A5C</textcolor>
+            <shadowcolor>B0000000</shadowcolor>
+            <label>כאן הבעיה</label>
+          </control>
+        </control>
+        <control type="group" description="being looked at">
+          <visible>String.IsEqual(Window.Property(s2),wait) + !!String.IsEmpty(Window.Property(n2))</visible>
+          <control type="image">
+            <left>910</left>
+            <top>506</top>
+            <width>100</width>
+            <height>100</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture>povil/osd/play_fo.png</texture>
+            <animation effect="rotatey" start="0" end="360" center="960,0" time="1500" tween="linear" loop="true" condition="true">Conditional</animation>
+          </control>
+        </control>
+      </control>
+      <control type="group" description="tablet">
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="220" delay="240" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="240" tween="cubic" easing="out" />
+        </animation>
+        <animation type="WindowOpen">
+          <effect type="fade" start="0" end="100" time="220" delay="240" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="240" tween="cubic" easing="out" />
+        </animation>
+        <control type="image">
+          <left>320</left>
+          <top>286</top>
+          <width>400</width>
+          <height>330</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture border="20">povil/five/key.png</texture>
+        </control>
+        <control type="image">
+          <left>390</left>
+          <top>288</top>
+          <width>260</width>
+          <height>178</height>
+          <aspectratio>keep</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true">povil/five/t/tablet_i260.png</texture>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="520,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation type="Conditional" condition="String.IsEqual(Window.Property(s3),dim)">
+            <effect type="fade" start="100" end="45" time="200" delay="0" tween="cubic" easing="out" />
+          </animation>
+        </control>
+        <control type="label">
+          <left>320</left>
+          <top>462</top>
+          <width>400</width>
+          <height>40</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_meta</font>
+          <textcolor>D4F5F2EC</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>הסטרימר</label>
+        </control>
+        <control type="label">
+          <left>320</left>
+          <top>500</top>
+          <width>400</width>
+          <height>70</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero_small</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(n3)]</label>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="200" delay="0" tween="cubic" easing="out" />
+            <effect type="zoom" start="70" end="100" center="520,535" time="260" delay="0" tween="back" easing="out" />
+          </animation>
+          <visible>!String.IsEmpty(Window.Property(n3))</visible>
+        </control>
+        <control type="group" description="fine">
+          <visible>String.IsEqual(Window.Property(s3),good)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>316</left>
+            <top>282</top>
+            <width>408</width>
+            <height>338</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture border="30">povil/five/rim.png</texture>
+          </control>
+          <control type="label">
+            <left>320</left>
+            <top>570</top>
+            <width>400</width>
+            <height>34</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>povil_meta_bold</font>
+            <textcolor>FFF6CF8B</textcolor>
+            <shadowcolor>B0000000</shadowcolor>
+            <label>תקין</label>
+          </control>
+        </control>
+        <control type="group" description="here it is">
+          <visible>String.IsEqual(Window.Property(s3),bad)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>316</left>
+            <top>282</top>
+            <width>408</width>
+            <height>338</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture border="30" colordiffuse="FFFF7A5C">povil/five/rim.png</texture>
+          </control>
+          <control type="image">
+            <left>260</left>
+            <top>230</top>
+            <width>520</width>
+            <height>440</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" colordiffuse="48FF5A36">povil/five/flash.png</texture>
+          </control>
+          <control type="label">
+            <left>320</left>
+            <top>570</top>
+            <width>400</width>
+            <height>34</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>povil_meta_bold</font>
+            <textcolor>FFFF7A5C</textcolor>
+            <shadowcolor>B0000000</shadowcolor>
+            <label>כאן הבעיה</label>
+          </control>
+        </control>
+        <control type="group" description="being looked at">
+          <visible>String.IsEqual(Window.Property(s3),wait) + !!String.IsEmpty(Window.Property(n3))</visible>
+          <control type="image">
+            <left>470</left>
+            <top>506</top>
+            <width>100</width>
+            <height>100</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture>povil/osd/play_fo.png</texture>
+            <animation effect="rotatey" start="0" end="360" center="520,0" time="1500" tween="linear" loop="true" condition="true">Conditional</animation>
+          </control>
+        </control>
+      </control>
+      <control type="label">
+        <left>330</left>
+        <top>640</top>
+        <width>1260</width>
+        <height>40</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero_meta</font>
+        <textcolor>FFF6CF8B</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Window.Property(need)]</label>
+        <visible>!String.IsEmpty(Window.Property(need))</visible>
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+        </animation>
+      </control>
+      <control type="group" description="what it is">
+        <visible>!String.IsEmpty(Window.Property(say))</visible>
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="260" delay="0" tween="cubic" easing="out" />
+          <effect type="slide" start="0,24" end="0,0" time="340" delay="0" tween="cubic" easing="out" />
+        </animation>
+        <control type="label">
+          <left>330</left>
+          <top>688</top>
+          <width>1260</width>
+          <height>72</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero_small</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(say)]</label>
+        </control>
+        <control type="textbox">
+          <left>400</left>
+          <top>762</top>
+          <width>1120</width>
+          <height>84</height>
+          <align>center</align>
+          <font>povil_hero_meta</font>
+          <textcolor>E6F5F2EC</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(why)]</label>
+          <autoscroll delay="0" time="0">false</autoscroll>
+        </control>
+      </control>
+      <control type="group" description="a moment">
+        <visible>!!String.IsEmpty(Window.Property(say))</visible>
+        <control type="label">
+          <left>330</left>
+          <top>700</top>
+          <width>1260</width>
+          <height>60</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero_meta</font>
+          <textcolor>A6F5F2EC</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>רגע אחד, זה לוקח כמה שניות</label>
+        </control>
+      </control>
+      <control type="grouplist" id="5000">
+        <left>270</left>
+        <top>868</top>
+        <width>1380</width>
+        <height>80</height>
+        <orientation>horizontal</orientation>
+        <align>center</align>
+        <itemgap>14</itemgap>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <control type="button" id="5004">
+          <width>auto</width>
+          <height>76</height>
+          <textoffsetx>34</textoffsetx>
+          <label>לבדוק שוב</label>
+          <font>povil_hero_meta_bold</font>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>F2FFFFFF</textcolor>
+          <focusedcolor>FF1A1109</focusedcolor>
+          <texturefocus border="20">povil/five/keyf.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+          <visible>!String.IsEmpty(Window.Property(done))</visible>
+        </control>
+        <control type="button" id="5003">
+          <width>auto</width>
+          <height>76</height>
+          <textoffsetx>34</textoffsetx>
+          <label>$VAR[Stuck5Back]</label>
+          <font>povil_hero_meta_bold</font>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>F2FFFFFF</textcolor>
+          <focusedcolor>FF1A1109</focusedcolor>
+          <texturefocus border="20">povil/five/keyf.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+        </control>
+        <control type="button" id="5002">
+          <width>auto</width>
+          <height>76</height>
+          <textoffsetx>34</textoffsetx>
+          <label>לבחור מקור אחר</label>
+          <font>povil_hero_meta_bold</font>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>F2FFFFFF</textcolor>
+          <focusedcolor>FF1A1109</focusedcolor>
+          <texturefocus border="20">povil/five/keyf.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+          <visible>!String.IsEmpty(Window.Property(light))</visible>
+        </control>
+        <control type="button" id="5001">
+          <width>auto</width>
+          <height>76</height>
+          <textoffsetx>34</textoffsetx>
+          <label>קובץ קל יותר, מאותה דקה</label>
+          <font>povil_hero_meta_bold</font>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>F2FFFFFF</textcolor>
+          <focusedcolor>FF1A1109</focusedcolor>
+          <texturefocus border="20">povil/five/keyf.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+          <visible>!String.IsEmpty(Window.Property(light))</visible>
+        </control>
+      </control>
+    </control>
+  </control></controls>
+</window>

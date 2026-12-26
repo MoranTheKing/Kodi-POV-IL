@@ -1,26 +1,25 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">300</defaultcontrol>
 	<controls>
-		<control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<visible>!Window.IsVisible(numericinput)</visible>
 			<control type="image">
 				<left>0</left><top>0</top><width>1920</width><height>1080</height>
 				<texture colordiffuse="CD070606">povil/white.png</texture>
-			</control>
-			<control type="image">
+			<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+			<control type="group">
 				<centerleft>960</centerleft>
 				<centertop>660</centertop>
 				<width>1444</width>
 				<height>700</height>
-				<texture>povil/studio/type18.png</texture>
-			</control>
+				<control type="image"><top>3</top><left>3</left><width>1438</width><height>694</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>1444</width><height>700</height><texture border="30">povil/five/rim.png</texture></control></control>
 			<control type="image">
 				<centerleft>960</centerleft>
 				<top>408</top>
 				<width>1336</width>
 				<height>82</height>
-				<texture border="29">povil/studio/halo.png</texture>
+				<texture border="20">povil/five/keyo.png</texture>
 			</control>
 			<control type="group" description="content">
 				<control type="label" id="311" description="Heading">
@@ -63,81 +62,81 @@
 								<label>&lt;</label>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">309</onup>
 								<ondown>304</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="306">
 								<description>next button</description>
 								<label>&gt;</label>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">309</onup>
 								<ondown>304</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="8">
 								<description>BACKSPACE button</description>
 								<label>$LOCALIZE[31905]</label>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">309</onup>
 								<ondown>304</ondown>
 								<width>160</width>
-								<font>povil_meta_bold</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF3E3839" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_meta_bold</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="100">
 								<description>(0,0) key button</description>
 								<label>&gt;</label>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>120</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="101">
 								<description>(0,1) key button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>121</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="102">
 								<description>(0,2) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>122</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="103">
 								<description>(0,3) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>123</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="104">
 								<description>(0,4) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>124</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="105">
 								<description>(0,5) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>125</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="106">
 								<description>(0,6) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>126</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="107">
 								<description>(0,7) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>127</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="108">
 								<description>(0,8) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>128</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="109">
 								<description>(0,9) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>129</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="110">
 								<description>(0,10) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>130</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="111">
 								<description>(0,11) button</description>
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>131</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 						<width>1336</width><height>74</height><top>0</top></control>
 						<control type="grouplist">
 							<description>2nd Row</description>
@@ -152,7 +151,7 @@
 								<onup>305</onup>
 								<ondown>303</ondown>
 								<font>povil_meta_bold</font>
-								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF3E3839" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx><alttexturefocus border="23" colordiffuse="FFFFD799">povil/pill48.png</alttexturefocus><alttexturenofocus border="23" colordiffuse="FF51412E">povil/pill48.png</alttexturenofocus></control>
+								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx><alttexturefocus border="20">povil/five/keyf.png</alttexturefocus><alttexturenofocus border="20">povil/five/key.png</alttexturenofocus></control>
 							<control type="button" id="307">
 								<description>IP Input button</description>
 								<width>160</width>
@@ -160,67 +159,67 @@
 								<font>povil_meta_bold</font>
 								<onup>8</onup>
 								<ondown>303</ondown>
-								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF3E3839" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
+								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="120">
 								<description>(1,0) button</description>
 								<onup>100</onup>
 								<ondown>140</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="121">
 								<description>(1,1) button</description>
 								<onup>101</onup>
 								<ondown>141</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="122">
 								<description>(1,2) button</description>
 								<onup>102</onup>
 								<ondown>142</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="123">
 								<description>(1,3) button</description>
 								<onup>103</onup>
 								<ondown>143</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="124">
 								<description>(1,4) button</description>
 								<onup>104</onup>
 								<ondown>144</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="125">
 								<description>(1,5) button</description>
 								<onup>105</onup>
 								<ondown>145</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="126">
 								<description>(1,6) button</description>
 								<onup>106</onup>
 								<ondown>146</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="127">
 								<description>(1,7) button</description>
 								<onup>107</onup>
 								<ondown>147</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="128">
 								<description>(1,8) button</description>
 								<onup>108</onup>
 								<ondown>148</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="129">
 								<description>(1,9) button</description>
 								<onup>109</onup>
 								<ondown>149</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="130">
 								<description>(1,10) button</description>
 								<onup>110</onup>
 								<ondown>150</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="131">
 								<description>(1,11) button</description>
 								<onup>111</onup>
 								<ondown>151</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 						<width>1336</width><height>74</height></control>
 						<control type="grouplist">
 							<description>3rd Row</description>
@@ -235,67 +234,67 @@
 								<font>povil_meta_bold</font>
 								<label>20179</label>
 								<altlabel>[COLOR=$VAR[FocusColor]][UPPERCASE]$LOCALIZE[20179][/UPPERCASE][/COLOR]</altlabel>
-								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF3E3839" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx><alttexturefocus border="23" colordiffuse="FFFFD799">povil/pill48.png</alttexturefocus><alttexturenofocus border="23" colordiffuse="FF51412E">povil/pill48.png</alttexturenofocus></control>
+								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx><alttexturefocus border="20">povil/five/keyf.png</alttexturefocus><alttexturenofocus border="20">povil/five/key.png</alttexturenofocus></control>
 							<control type="button" id="140">
 								<description>(2,0) button</description>
 								<onup>120</onup>
 								<ondown>160</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="141">
 								<description>(2,1) button</description>
 								<onup>121</onup>
 								<ondown>161</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="142">
 								<description>(2,2) button</description>
 								<onup>122</onup>
 								<ondown>162</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="143">
 								<description>(2,3) button</description>
 								<onup>123</onup>
 								<ondown>163</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="144">
 								<description>(2,4) button</description>
 								<onup>124</onup>
 								<ondown>164</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="145">
 								<description>(2,5) button</description>
 								<onup>125</onup>
 								<ondown>165</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="146">
 								<description>(2,6) button</description>
 								<onup>126</onup>
 								<ondown>166</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="147">
 								<description>(2,7) button</description>
 								<onup>127</onup>
 								<ondown>167</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="148">
 								<description>(2,8) button</description>
 								<onup>128</onup>
 								<ondown>168</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="149">
 								<description>(2,9) button</description>
 								<onup>129</onup>
 								<ondown>169</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="150">
 								<description>(2,10) button</description>
 								<onup>130</onup>
 								<ondown>170</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="151">
 								<description>(2,11) button</description>
 								<onup>131</onup>
 								<ondown>171</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 						<width>1336</width><height>74</height></control>
 						<control type="grouplist">
 							<description>4th Row</description>
@@ -310,67 +309,67 @@
 								<font>povil_meta_bold</font>
 								<label>20178</label>
 								<altlabel>[COLOR=$VAR[FocusColor]][UPPERCASE]$LOCALIZE[20178][/UPPERCASE][/COLOR]</altlabel>
-								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF3E3839" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx><alttexturefocus border="23" colordiffuse="FFFFD799">povil/pill48.png</alttexturefocus><alttexturenofocus border="23" colordiffuse="FF51412E">povil/pill48.png</alttexturenofocus></control>
+								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx><alttexturefocus border="20">povil/five/keyf.png</alttexturefocus><alttexturenofocus border="20">povil/five/key.png</alttexturenofocus></control>
 							<control type="button" id="160">
 								<description>(3,0) button</description>
 								<onup>140</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="161">
 								<description>(3,1) button</description>
 								<onup>141</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="162">
 								<description>(3,2) button</description>
 								<onup>142</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="163">
 								<description>(3,3) button</description>
 								<onup>143</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="164">
 								<description>(3,4) button</description>
 								<onup>144</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="165">
 								<description>(3,5) button</description>
 								<onup>145</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="166">
 								<description>(3,6) button</description>
 								<onup>146</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="167">
 								<description>(3,7) button</description>
 								<onup>147</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="168">
 								<description>(3,8) button</description>
 								<onup>148</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="169">
 								<description>(3,9) button</description>
 								<onup>149</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="170">
 								<description>(3,10) button</description>
 								<onup>150</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="171">
 								<description>(3,11) button</description>
 								<onup>151</onup>
 								<ondown>32</ondown>
-								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2F2A2B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
+								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
 						<width>1336</width><height>74</height></control>
 						<control type="grouplist">
 							<description>5th Row</description>
@@ -384,7 +383,7 @@
 								<onup>302</onup>
 								<ondown>8</ondown>
 								<font>povil_meta_bold</font>
-								<align>center</align><aligny>center</aligny><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF322F36" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
+								<align>center</align><aligny>center</aligny><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="3010" description="Voice search">
 								<width>210</width>
 								<label>חיפוש קולי</label>
@@ -393,7 +392,7 @@
 								<onup>302</onup>
 								<font>povil_meta_bold</font>
 								<visible>System.Platform.Android</visible>
-								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF322F36" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
+								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="3011" description="Phone keyboard">
 								<width>190</width>
 								<label>מהטלפון</label>
@@ -402,7 +401,7 @@
 								<ondown>8</ondown>
 								<font>povil_meta_bold</font>
 								<visible>!System.HasHiddenInput + [String.Contains(Window(home).Property(povil.wizard.modes),phone_remote)]</visible>
-								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF322F36" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
+								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="32">
 								<description>SPACE button</description>
 								<width>224</width>
@@ -410,14 +409,14 @@
 								<onup>162</onup>
 								<ondown>105</ondown>
 								<font>povil_meta_bold</font>
-								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF3E3839" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
+								<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
 							<control type="button" id="300" description="DONE button">
 								<width>344</width>
 								<label>[UPPERCASE]$LOCALIZE[20177][/UPPERCASE]</label>
 								<onup>129</onup>
 								<ondown>8</ondown>
 								<font>povil_meta_bold</font>
-								<align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF55432B" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
+								<align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
 						<width>1336</width><height>74</height></control>
 						<control type="label" description="Keyboard language"><left>0</left><top>328</top><width>336</width><height>74</height><font>povil_meta_bold</font><align>center</align><aligny>center</aligny><textcolor>povil_white</textcolor><label>$VAR[POVIL_KbLang]</label><visible>!Control.HasFocus(309)</visible></control>
 						<control type="label" description="Keyboard language"><left>0</left><top>328</top><width>336</width><height>74</height><font>povil_meta_bold</font><align>center</align><aligny>center</aligny><textcolor>povil_ink</textcolor><label>$VAR[POVIL_KbLang]</label><visible>Control.HasFocus(309)</visible></control>
@@ -430,9 +429,9 @@
 			<visible>!System.HasHiddenInput + [!String.IsEmpty(Window(home).Property(povil.phone.qr)) + !Window.IsVisible(numericinput)]</visible>
 			<animation effect="fade" start="0" end="100" time="260">Visible</animation>
 			<animation effect="slide" start="0,-24" end="0,0" time="320" tween="cubic" easing="out">Visible</animation>
-			<control type="image"><left>0</left><top>0</top><width>800</width><height>272</height><texture border="30" colordiffuse="F2141416">povil/rounded_fill.png</texture></control>
+			<control type="group"><left>0</left><top>0</top><width>800</width><height>272</height><control type="image"><top>3</top><left>3</left><width>794</width><height>266</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>800</width><height>272</height><texture border="30">povil/five/rim.png</texture></control></control>
 			<control type="image"><left>548</left><top>20</top><width>232</width><height>232</height><texture border="20" colordiffuse="FFFFFFFF">povil/rounded_fill.png</texture></control>
-			<control type="image"><left>556</left><top>28</top><width>216</width><height>216</height><texture>$INFO[Window(home).Property(povil.phone.qr)]</texture><aspectratio>keep</aspectratio></control>
+			<control type="image"><left>556</left><top>28</top><width>216</width><height>216</height><texture>$INFO[Window(home).Property(povil.phone.qr)]</texture><aspectratio>keep</aspectratio><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="664,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="label"><left>36</left><top>36</top><width>480</width><height>50</height><font>size28</font><textcolor>povil_gold</textcolor><align>right</align><aligny>center</aligny><label>הקלדה מהטלפון</label></control>
 			<control type="textbox"><left>36</left><top>98</top><width>480</width><height>88</height><font>size20</font><textcolor>povil_white</textcolor><align>right</align><label>סרקו את הקוד בטלפון שבאותה רשת: מה שתקלידו שם יופיע כאן.</label></control>
 			<control type="label"><left>36</left><top>206</top><width>480</width><height>36</height><font>size20</font><textcolor>88FFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[Window(home).Property(povil.phone.url)]</label></control>
@@ -444,16 +443,16 @@
 			<animation effect="fade" start="100" end="0" time="0" condition="!Container(9010).IsUpdating + Integer.IsGreater(Container(9010).NumItems,1) + Integer.IsEqual(Container(9010).CurrentItem,1) + String.IsEqual(Container(9010).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(9010).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.9010))">Conditional</animation>
 			<visible>!System.HasHiddenInput + [!Window.IsVisible(numericinput)]</visible>
 			<itemlayout width="334" height="66">
-				<control type="image"><left>0</left><top>6</top><width>326</width><height>54</height><texture border="23" colordiffuse="FF262223">povil/pill48.png</texture></control>
+				<control type="image"><left>0</left><top>6</top><width>326</width><height>54</height><texture border="20">povil/five/key.png</texture></control>
 				<control type="label"><left>10</left><top>6</top><width>306</width><height>54</height><font>povil_chip</font><textcolor>povil_white</textcolor><align>center</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
 			</itemlayout>
 			<focusedlayout width="334" height="66">
-				<control type="image"><left>0</left><top>6</top><width>326</width><height>54</height><texture border="23" colordiffuse="FFFFD799">povil/pill48.png</texture><visible>Control.HasFocus(9010)</visible></control>
-				<control type="image"><left>0</left><top>6</top><width>326</width><height>54</height><texture border="23" colordiffuse="FF262223">povil/pill48.png</texture><visible>!Control.HasFocus(9010)</visible></control>
+				<control type="image"><left>0</left><top>6</top><width>326</width><height>54</height><texture border="20">povil/five/keyf.png</texture><visible>Control.HasFocus(9010)</visible></control>
+				<control type="image"><left>0</left><top>6</top><width>326</width><height>54</height><texture border="20">povil/five/key.png</texture><visible>!Control.HasFocus(9010)</visible></control>
 				<control type="label"><left>10</left><top>6</top><width>306</width><height>54</height><font>povil_chip</font><textcolor>povil_ink</textcolor><align>center</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label><visible>Control.HasFocus(9010)</visible></control>
 				<control type="label"><left>10</left><top>6</top><width>306</width><height>54</height><font>povil_chip</font><textcolor>povil_white</textcolor><align>center</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(9010)</visible></control>
 			</focusedlayout>
 			<content>$VAR[POVIL_AutoComplete]</content>
 		</control>
-	</controls>
+	</control></controls>
 </window>

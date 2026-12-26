@@ -1,9 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">2</defaultcontrol>
 	<include>DialogOpenClose</include>
 	<controls>
-		<control type="button">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="button">
 			<description>background close area</description>
 			<left>0</left>
 			<top>0</top>
@@ -23,7 +23,7 @@
 				<height>370</height>
 				<animation effect="fade" start="0" end="100" time="300">WindowOpen</animation>
 				<animation effect="fade" start="100" end="0" time="300">WindowClose</animation>
-				<texture colordiffuse="$VAR[OSDTransperancy]">OSD/OSDBackground.png</texture>
+				<texture border="20">povil/five/key.png</texture>
 			</control>
 			<control type="label">
 				<top>58</top>
@@ -65,21 +65,21 @@
 					<label>294</label>
 					<width>375</width>
 					<align>center</align>
-					<texturenofocus border="8">img/ListNF.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 				</control>
 				<control type="button" id="3">
 					<description>Clear Bookmark button</description>
 					<label>296</label>
 					<width>375</width>
 					<align>center</align>
-					<texturenofocus border="8">img/ListNF.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 				</control>
 				<control type="button" id="4">
 					<description>Clear Bookmark button</description>
 					<label>20406</label>
 					<width>375</width>
 					<align>center</align>
-					<texturenofocus border="8">img/ListNF.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<visible>Control.IsEnabled(4)</visible>
 				</control>
 			</control>
@@ -104,8 +104,16 @@
 							<aspectratio>scale</aspectratio>
 							<texture border="4" fallback="DefaultVideos.png">$INFO[ListItem.Art(thumb)]</texture>
 							<bordersize>4</bordersize>
-						</control>
-						<control type="label">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+							<left>31.35</left>
+							<top>45</top>
+							<width>267.3</width>
+							<height>210</height>
+							<aspectratio>scale</aspectratio>
+							<texture border="4" fallback="DefaultVideos.png">$INFO[ListItem.Art(thumb)]</texture>
+							<bordersize>4</bordersize>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="165,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
 							<selectedcolor>$VAR[HighlightColor]</selectedcolor>
 							<left>5</left>
 							<top>258</top>
@@ -129,8 +137,16 @@
 							<aspectratio>scale</aspectratio>
 							<texture border="4" fallback="DefaultVideos.png">$INFO[ListItem.Art(thumb)]</texture>
 							<bordersize>4</bordersize>
-						</control>
-						<control type="label">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+							<left>31.35</left>
+							<top>45</top>
+							<width>267.3</width>
+							<height>210</height>
+							<aspectratio>scale</aspectratio>
+							<texture border="4" fallback="DefaultVideos.png">$INFO[ListItem.Art(thumb)]</texture>
+							<bordersize>4</bordersize>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="165,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
 							<left>5</left>
 							<top>258</top>
 							<width>320</width>
@@ -153,5 +169,5 @@
 				</focusedlayout>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

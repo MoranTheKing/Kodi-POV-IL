@@ -170,9 +170,8 @@ class BothOfThem(unittest.TestCase):
     def test_the_words_and_the_film(self):
         for path in (OURS, KodisOwnSearch.WINDOW):
             window = ET.parse(path).getroot()
-            labels = {c.get('id'): c.findtext('label') for c in window.iter('control') if c.get('id') in ('7760', '7770')}
-            self.assertEqual({'7760', '7770'}, set(labels), path.name)
-            self.assertTrue(all(v.startswith('$VAR[DeepPaused]') for v in labels.values()), path.name)
+            labels = {c.get('id'): c.findtext('label') for c in window.iter('control') if c.get('id') in ('871011', '871990')}
+            self.assertEqual({'871011': 'film\u00a68894\u00a6see\u00a6$VAR[DeepPausedName]\u00a6$VAR[DeepPaused]\u00a6$VAR[SubsPoster]', '871990': '$VAR[DeepPausedName]\u00a6$VAR[DeepPaused]'}, labels, path.name)
             self.assertNotIn('System.IdleTime(', re.sub(r'!System\.IdleTime\((?:40|90)\)', '', text(path)))
             for c in window.iter('control'):                        # what a rest of the text cannot be read in is not left to chance
                 if c.get('type') == 'textbox' and c.get('id') is None:

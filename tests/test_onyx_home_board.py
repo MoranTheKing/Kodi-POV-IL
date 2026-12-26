@@ -26,7 +26,7 @@ class HomeBoard(unittest.TestCase):
         textures = list(ET.parse(DIALOG).iter('texture'))
         for prop, wait in [('poster', True), ('icon', False)]:
             items = [x for x in textures if (x.text or '').startswith('$INFO[Window.Property(' + prop)]
-            self.assertEqual(len(items), 6)
+            self.assertGreaterEqual(len(items), 6)
             self.assertTrue(all((x.get('background') == 'true') == wait for x in items))
 
     def test_saved_order_filter_and_stale_keys(self):

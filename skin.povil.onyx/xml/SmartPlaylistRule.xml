@@ -1,15 +1,14 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">9001</defaultcontrol>
 	<include>DialogOpenClose</include>
 	<controls>
-		<control type="image">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<centerleft>960</centerleft>
 			<centertop>530</centertop>
 			<width>1360</width>
 			<height>610</height>
-			<texture colordiffuse="$VAR[MenuTransperancy]" border="128">povil/panel.png</texture>
-		</control>
+			<control type="image"><top>3</top><left>3</left><width>1354</width><height>604</height><aspectratio>scale</aspectratio><texture background="true" colordiffuse="$VAR[MenuTransperancy]">povil/five/marble_d.jpg</texture></control><control type="image"><width>1360</width><height>610</height><texture border="30">povil/five/rim.png</texture></control></control>
 		<control type="group">
 			<posx>360</posx>
 			<posy>330</posy>
@@ -37,12 +36,12 @@
 					<posx>15</posx>
 					<posy>150</posy>
 					<width>600</width>
-					<font></font>
+					<font/>
 					<onright>16</onright>
 					<onleft>16</onleft>
 					<onup>9000</onup>
 					<ondown>17</ondown>
-					<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 				</control>
 				<control type="label">
 					<description>Rule Field label</description>
@@ -56,12 +55,12 @@
 					<posx>622</posx>
 					<posy>150</posy>
 					<width>570</width>
-					<font></font>
+					<font/>
 					<onright>15</onright>
 					<onleft>15</onleft>
 					<onup>9000</onup>
 					<ondown>17</ondown>
-					<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 				</control>
 				<control type="label">
 					<description>Rule Field label</description>
@@ -76,13 +75,13 @@
 				<posx>15</posx>
 				<posy>234</posy>
 				<width>918</width>
-				<label></label>
+				<label/>
 				<onup>9001</onup>
 				<onleft>20</onleft>
 				<onright>20</onright>
 				<ondown>9000</ondown>
 				<align>left</align>
-				<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+				<texturenofocus border="20">povil/five/key.png</texturenofocus>
 			</control>
 			<control type="button" id="20">
 				<description>Browse Button</description>
@@ -95,7 +94,7 @@
 				<onright>17</onright>
 				<ondown>9000</ondown>
 				<align>center</align>
-				<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+				<texturenofocus border="20">povil/five/key.png</texturenofocus>
 			</control>
 			<control type="group" id="9000">
 				<control type="button" id="18">
@@ -109,7 +108,7 @@
 					<onright>19</onright>
 					<ondown>9001</ondown>
 					<align>center</align>
-					<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 				</control>
 				<control type="button" id="19">
 					<description>Cancel Button</description>
@@ -122,9 +121,9 @@
 					<onright>19</onright>
 					<ondown>9001</ondown>
 					<align>center</align>
-					<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

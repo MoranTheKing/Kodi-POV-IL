@@ -1,16 +1,20 @@
 # -*- coding: utf-8 -*-
 """One film opens out of another, for as long as you like; Back rises through the same films."""
 import json, sys
-import xbmc, xbmcgui
+import xbmc, xbmcgui, xbmcvfs
 import ask62
 import povil_ranked as pr
-from urllib.parse import parse_qsl, quote, urlsplit
+from urllib.parse import parse_qsl, quote, unquote, urlsplit
 home = xbmcgui.Window(10000); SLOW = int(home.getProperty('inf.slow') or 1); get = xbmc.getInfoLabel; vis = xbmc.getCondVisibility
 def like(kind, n):
     return pr.POV + 'mode=build_%s_list&action=tmdb_%s_recommendations&tmdb_id=%s&name=inf' % (kind, 'movies' if kind == 'movie' else 'tv', n)
+def bare(d):
+    """The addresses of its pictures as the rows have them: what was drawn for a row is there on the page at once."""
+    plain = lambda v: unquote(v[8:-1]) if isinstance(v, str) and v.startswith('image://http') and v.endswith('/') else v
+    return dict(d, art={k: plain(v) for k, v in (d.get('art') or {}).items()}, **{k: plain(d[k]) for k in ('fanart', 'thumbnail') if k in d})
 def pick(kind, n, want):
     for d in pr.directory(xbmc, like(kind, n)):
-        if str((d.get('uniqueid') or {}).get('tmdb') or '') == want: return d
+        if str((d.get('uniqueid') or {}).get('tmdb') or '') == want: return bare(d)
 def shut():
     xbmc.executebuiltin('Dialog.Close(movieinformation,true)')
     for _ in range(80):
@@ -18,6 +22,8 @@ def shut():
         xbmc.sleep(10)
 def show(d, kind):
     li = pr.tile(xbmcgui, d, 1, kind)[1]; li.clearProperty('povil_rank') if hasattr(li, 'clearProperty') else li.setProperty('povil_rank', ''); li.setPath(d['file'])
+    at = '%s%s' % (kind, (d.get('uniqueid') or {}).get('tmdb') or '')
+    home.setProperty('five.cov', at if all(xbmcvfs.exists('special://temp/onyx5/' + at + x) for x in ('_w.jpg', '_h.png', '_b.png')) else '')
     home.setProperty('inf.cover', (d.get('art') or {}).get('fanart') or d.get('fanart') or ''); shut(); home.clearProperty('inf.go')
     import threading
     def lift():

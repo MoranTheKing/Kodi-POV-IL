@@ -1,22 +1,21 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window type="dialog" id="1112">
 	<defaultcontrol always="true">9001</defaultcontrol>
 	<controls>
-		<control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<include>OpenClose</include>
-			<control type="image">
+			<control type="group">
 				<centerleft>956</centerleft>
 				<centertop>748</centertop>
 				<width>890</width>
 				<height>340</height>
-				<texture colordiffuse="$VAR[MenuTransperancy]" border="128">povil/panel.png</texture>
-			</control>
+				<control type="image"><top>3</top><left>3</left><width>884</width><height>334</height><aspectratio>scale</aspectratio><texture background="true" colordiffuse="$VAR[MenuTransperancy]">povil/five/marble_d.jpg</texture></control><control type="image"><width>890</width><height>340</height><texture border="30">povil/five/rim.png</texture></control></control>
 			<control type="image">
 				<posx>630</posx>
 				<posy>664</posy>
 				<width>660</width>
 				<height>75</height>
-				<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
+				<texture border="20">povil/five/keya.png</texture>
 				<animation condition="Container(9001).Position(0)" effect="slide" start="0,0" end="0,0" time="0" easing="inout" reversible="true">Conditional</animation>
 				<animation condition="Container(9001).Position(1)" effect="slide" start="0,0" end="0,96" time="0" easing="inout" reversible="true">Conditional</animation>
 			</control>
@@ -41,8 +40,15 @@
 							<height>96</height>
 							<texture>$INFO[ListItem.Icon]</texture>
 							<aspectratio aligny="center">keep</aspectratio>
-						</control>
-						<control type="label">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+							<posx>22.56</posx>
+							<posy>3</posy>
+							<width>38.88</width>
+							<height>96</height>
+							<texture>$INFO[ListItem.Icon]</texture>
+							<aspectratio aligny="center">keep</aspectratio>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="42,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
 							<selectedcolor>$VAR[HighlightColor]</selectedcolor>
 							<posx>105</posx>
 							<posy>0</posy>
@@ -61,8 +67,15 @@
 							<height>96</height>
 							<texture>$INFO[ListItem.Icon]</texture>
 							<aspectratio aligny="center">keep</aspectratio>
-						</control>
-						<control type="label">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+							<posx>22.56</posx>
+							<posy>3</posy>
+							<width>38.88</width>
+							<height>96</height>
+							<texture>$INFO[ListItem.Icon]</texture>
+							<aspectratio aligny="center">keep</aspectratio>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="42,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
 							<posx>105</posx>
 							<posy>0</posy>
 							<width>465</width>
@@ -94,5 +107,5 @@
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

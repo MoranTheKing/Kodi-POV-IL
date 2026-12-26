@@ -10,6 +10,7 @@ import rooms43 as room
 import evidence43 as he
 import engine43
 import expand43
+from five_about import about
 
 PAGESIZE=6
 class Board(xbmcgui.WindowXMLDialog):
@@ -348,6 +349,7 @@ class Board(xbmcgui.WindowXMLDialog):
             p('night'+str(j),'')
             p('hit'+str(j),0)
         p('tag',fit33(tag,2990))
+        about(p,d,[self.items[k] for k in (self.pos+1,self.pos-1,self.pos+2) if 0<=k<len(self.items)],'' if d and heading==fit33(d['title'],1830) else heading)
         p('heading',heading)
         p('meta',fit33(meta,3680))
         p('desc',fit33(desc,3700))

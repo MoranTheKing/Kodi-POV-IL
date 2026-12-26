@@ -1,20 +1,19 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">6</defaultcontrol>
 	<include>DialogOpenClose</include>
 	<controls>		
-		<control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<centertop>50%</centertop>
 			<centerleft>50%</centerleft>
 			<height>870</height>
 			<width>1220</width>
-			<control type="image">
+			<control type="group">
 				<left>0</left>
 				<top>84</top>
 				<width>1220</width>
 				<height>690</height>
-				<texture colordiffuse="$VAR[MenuTransperancy]" border="128">povil/panel.png</texture>
-			</control>
+				<control type="image"><top>3</top><left>3</left><width>1214</width><height>684</height><aspectratio>scale</aspectratio><texture background="true" colordiffuse="$VAR[MenuTransperancy]">povil/five/marble_d.jpg</texture></control><control type="image"><width>1220</width><height>690</height><texture border="30">povil/five/rim.png</texture></control></control>
 			<control type="label" description="Header">
 				<left>64</left>
 				<top>126</top>
@@ -74,5 +73,5 @@
 				<label>$VAR[FcColorPicker1] $INFO[Container(6).ListItem.Label2,]</label>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

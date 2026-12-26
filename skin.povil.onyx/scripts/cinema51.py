@@ -13,6 +13,7 @@ def join(*values):
 
 
 from deep62 import short
+from five_about import about
 
 
 def locator(d):
@@ -310,10 +311,13 @@ class Cinema(xbmcgui.WindowXMLDialog):
         put('meta', short(clean(meta)))
         put('body', clean(text))
         put('side', side)
-        put('ink', 'FF'+color)
+        put('ink', 'FFF6CF8B')
         put('portrait', d['poster'] if self.mode == 'cast' else self.context[0]['poster'] if self.mode == 'works' else '')
         safe = self.items[0].get('bg', '') if self.mode == 'route' else ''
         put('scene', safe if self.hidden(self.index) else d.get('bg'))
+        gone = self.hidden(self.index)
+        about(put, dict(d, bg=safe if gone else d.get('bg'), title=clean(title), poster='' if gone else d.get('poster')),
+              [dict(self.items[k], title=clean(self.items[k]['title'])) for k in (self.index+1, self.index-1, self.index+2) if 0 <= k < len(self.items) and not self.hidden(k)])
         put('counter', '%02d   /   %02d' % (self.number(self.index), max(len(self.items), self.number(len(self.items)-1))))
         put('status', 'מידע מקומי' if self.offline else 'TMDB')
         if self.button is not None:

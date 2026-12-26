@@ -1,0 +1,818 @@
+<?xml version='1.0' encoding='utf-8'?>
+<window>
+  <defaultcontrol always="true">6301</defaultcontrol>
+  <controls>
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group" description="living state">
+      <control type="image" id="870094" description="LvRich">
+        <left>-4000</left>
+        <top>0</top>
+        <width>1</width>
+        <height>1</height>
+        <texture />
+        <visible>!Skin.HasSetting(Onyx2LowMotion) + String.IsEmpty(Window(home).Property(studio.eco))</visible>
+      </control>
+      <control type="image" id="870093" description="LvTop">
+        <left>-4000</left>
+        <top>0</top>
+        <width>1</width>
+        <height>1</height>
+        <texture />
+        <visible>false</visible>
+      </control>
+      <control type="image" id="871007" description="its name stands">
+        <left>-4000</left>
+        <top>0</top>
+        <width>1</width>
+        <height>1</height>
+        <texture />
+        <visible>String.IsEqual(Window(home).Property(five.at),Control.GetLabel(871011)) + !String.IsEmpty(Window(home).Property(five.at))</visible>
+      </control>
+      <control type="textbox" id="871011">
+        <left>-9000</left>
+        <top>0</top>
+        <width>6000</width>
+        <height>60</height>
+        <font>povil_badge</font>
+        <label>film¦8894¦draw¦$INFO[Window.Property(five)]¦$INFO[Window.Property(five3)]</label>
+      </control>
+      <control type="textbox" id="871990">
+        <left>-9000</left>
+        <top>0</top>
+        <width>6000</width>
+        <height>60</height>
+        <font>povil_badge</font>
+        <label>$INFO[Window.Property(five)]</label>
+      </control>
+    </control>
+    <control type="group" description="behind it">
+      <animation type="WindowOpen">
+        <effect type="fade" start="0" end="100" time="260" delay="0" tween="cubic" easing="out" />
+        <effect type="zoom" start="106" end="100" center="440,700" time="800" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowClose">
+        <effect type="fade" start="100" end="0" time="160" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>1080</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture colordiffuse="FF06070A">povil/white.png</texture>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <control type="group" description="the world">
+        <animation type="Conditional" condition="true">
+          <effect type="slide" start="0,0" end="0,0" time="0" delay="0" tween="cubic" easing="out" />
+        </animation>
+        <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+          <effect type="slide" start="0,0" end="0,6" time="45" delay="230" tween="cubic" easing="out" />
+          <effect type="slide" start="0,0" end="0,-9" time="65" delay="275" tween="cubic" easing="out" />
+          <effect type="slide" start="0,0" end="0,5" time="70" delay="340" tween="cubic" easing="out" />
+          <effect type="slide" start="0,0" end="0,-1" time="70" delay="410" tween="cubic" easing="out" />
+        </animation>
+        <control type="group" description="its sky">
+          <animation effect="slide" start="15,0" end="-15,0" time="9000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(870094) + !System.IdleTime(90)">Conditional</animation>
+          <control type="group" description="its own picture">
+            <visible>String.IsEmpty(Window(home).Property(five.gw))</visible>
+            <animation type="Hidden">
+              <effect type="fade" start="100" end="0" time="60" delay="560" tween="cubic" easing="out" />
+            </animation>
+            <control type="image">
+              <left>-60</left>
+              <top>-60</top>
+              <width>2040</width>
+              <height>1148</height>
+              <aspectratio>scale</aspectratio>
+              <fadetime>400</fadetime>
+              <texture background="true" colordiffuse="FF77777F">$INFO[Window.Property(fivep)]</texture>
+            <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>1920</width>
+              <height>700</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture>povil/five/air0.png</texture>
+            <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+          </control>
+          <control type="image">
+            <left>-60</left>
+            <top>-45</top>
+            <width>2040</width>
+            <height>745</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>420</fadetime>
+            <texture background="true">$INFO[Window(home).Property(five.gw)]</texture>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        </control>
+        <control type="image">
+          <left>-320</left>
+          <top>-60</top>
+          <width>1520</width>
+          <height>1180</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true" colordiffuse="$INFO[Window(home).Property(five.c)]">povil/five/flash.png</texture>
+          <animation type="Conditional" condition="true">
+            <effect type="fade" start="30" end="30" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>700</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>420</fadetime>
+          <texture background="true">$INFO[Window(home).Property(five.gh)]</texture>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        <control type="group" description="he">
+          <animation type="Conditional" condition="true">
+            <effect type="zoom" start="108" end="108" center="960,850" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <animation effect="zoom" start="100" end="101.2" center="960,700" time="7000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(870094) + !System.IdleTime(90)">Conditional</animation>
+          <animation type="Conditional" condition="true">
+            <effect type="slide" start="-520,0" end="-520,0" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="group" description="tower">
+            <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.IsEmpty(Window(home).Property(five.gs)) + String.IsEmpty(Window(home).Property(five.gb)) + !String.IsEmpty(Window.Property(fiveq))</visible>
+            <animation type="Visible">
+              <effect type="fade" start="0" end="100" time="300" delay="900" tween="cubic" easing="out" />
+            </animation>
+            <animation type="Conditional" condition="true">
+              <effect type="rotatey" start="-15" end="-15" center="960,0" time="0" delay="0" tween="cubic" easing="out" />
+            </animation>
+            <control type="image">
+              <left>722</left>
+              <top>136</top>
+              <width>476</width>
+              <height>714</height>
+              <aspectratio>scale</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true" colordiffuse="FFD8D8E0">$INFO[Window.Property(fiveq)]</texture>
+              <aligny>top</aligny>
+            <visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+            <control type="image">
+              <left>767.22</left>
+              <top>136</top>
+              <width>385.56</width>
+              <height>714</height>
+              <aspectratio>scale</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true" colordiffuse="FFD8D8E0">$INFO[Window.Property(fiveq)]</texture>
+              <aligny>top</aligny>
+            <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
+              <left>1198</left>
+              <top>136</top>
+              <width>26</width>
+              <height>714</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture>povil/five/side0.png</texture>
+            </control>
+            <control type="image">
+              <left>1195</left>
+              <top>136</top>
+              <width>3</width>
+              <height>714</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture colordiffuse="66FFFFFF">povil/white.png</texture>
+            </control>
+            <control type="image">
+              <left>722</left>
+              <top>136</top>
+              <width>476</width>
+              <height>2</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture colordiffuse="55FFFFFF">povil/white.png</texture>
+            </control>
+          </control>
+          <control type="group" description="whoever is in it">
+            <control type="group" description="small">
+              <visible>String.IsEmpty(Window(home).Property(five.gb))</visible>
+              <animation type="Hidden">
+                <effect type="fade" start="100" end="0" time="60" delay="300" tween="cubic" easing="out" />
+              </animation>
+              <control type="image">
+                <left>340</left>
+                <top>0</top>
+                <width>1240</width>
+                <height>850</height>
+                <aspectratio>stretch</aspectratio>
+                <fadetime>240</fadetime>
+                <texture background="true">$INFO[Window(home).Property(five.gs)]</texture>
+              </control>
+            </control>
+            <control type="image">
+              <left>340</left>
+              <top>0</top>
+              <width>1240</width>
+              <height>850</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>240</fadetime>
+              <texture background="true">$INFO[Window(home).Property(five.gb)]</texture>
+            </control>
+          </control>
+        </control>
+        <control type="image">
+          <left>-30</left>
+          <top>700</top>
+          <width>1980</width>
+          <height>380</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture>povil/five/floor0.jpg</texture>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        <control type="image">
+          <left>-580</left>
+          <top>438</top>
+          <width>2040</width>
+          <height>560</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true" colordiffuse="$INFO[Window(home).Property(five.c)]">povil/five/flash.png</texture>
+          <animation type="Conditional" condition="true">
+            <effect type="fade" start="46" end="46" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+        </control>
+        <control type="group" description="the crowd">
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,15" time="120" delay="240" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,-15" time="140" delay="360" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm0.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm0.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,-27" time="120" delay="240" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,27" time="140" delay="360" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd0.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd0.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,15" time="120" delay="300" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,-15" time="140" delay="420" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm1.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm1.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,-27" time="120" delay="300" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,27" time="140" delay="420" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd1.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd1.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,15" time="120" delay="355" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,-15" time="140" delay="475" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm2.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm2.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,-27" time="120" delay="355" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,27" time="140" delay="475" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd2.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd2.png</texture>
+            </control>
+          </control>
+        </control>
+      </control>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>190</height>
+      <aspectratio>stretch</aspectratio>
+      <fadetime>0</fadetime>
+      <texture colordiffuse="E6FFFFFF">povil/grad_top.png</texture>
+    <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+    <control type="group" description="the stone">
+      <animation type="WindowOpen">
+        <effect type="fade" start="0" end="100" time="300" delay="200" tween="cubic" easing="out" />
+        <effect type="slide" start="0,300" end="0,0" time="560" delay="200" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowClose">
+        <effect type="fade" start="100" end="0" time="160" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <control type="image">
+        <left>793</left>
+        <top>375</top>
+        <width>1034</width>
+        <height>594</height>
+        <aspectratio>scale</aspectratio>
+        <fadetime>0</fadetime>
+        <texture background="true">povil/five/marble_d.jpg</texture>
+      </control>
+      <control type="image">
+        <left>790</left>
+        <top>372</top>
+        <width>1040</width>
+        <height>600</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture border="30">povil/five/rim.png</texture>
+      </control>
+      <control type="image">
+        <left>816</left>
+        <top>375</top>
+        <width>988</width>
+        <height>1</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture colordiffuse="70FFE6B0">povil/white.png</texture>
+      </control>
+      <control type="label">
+        <left>830</left>
+        <top>438</top>
+        <width>960</width>
+        <height>50</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero_meta_bold</font>
+        <textcolor>FFF6CF8B</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Window.Property(head)]</label>
+      </control>
+      <control type="label">
+        <left>830</left>
+        <top>494</top>
+        <width>960</width>
+        <height>56</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_row_title</font>
+        <textcolor>FFFFFFFF</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Window.Property(part)]</label>
+      </control>
+      <control type="group" description="the line of time">
+        <visible>String.IsEmpty(Window.Property(next))</visible>
+        <control type="image">
+          <left>860</left>
+          <top>622</top>
+          <width>900</width>
+          <height>4</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture colordiffuse="4DFFFFFF">povil/white.png</texture>
+        </control>
+        <control type="image" id="6310">
+          <left>860</left>
+          <top>622</top>
+          <width>6</width>
+          <height>4</height>
+          <texture background="true">povil/white.png</texture>
+          <colordiffuse>FFFFC860</colordiffuse>
+        </control>
+        <control type="group" id="6311">
+          <left>860</left>
+          <top>560</top>
+          <width>40</width>
+          <height>64</height>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>40</width>
+            <height>64</height>
+            <aspectratio>keep</aspectratio>
+            <fadetime>0</fadetime>
+            <texture>povil/five/walk.png</texture>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="20,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        </control>
+      </control>
+      <control type="group" description="the next one">
+        <visible>!String.IsEmpty(Window.Property(next))</visible>
+        <control type="label">
+          <left>826</left>
+          <top>565</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FF2E1C08</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>826</left>
+          <top>564</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FF3C260C</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>827</left>
+          <top>563</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FF4A3111</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>827</left>
+          <top>562</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FF593C16</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>827</left>
+          <top>561</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FF67471B</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>828</left>
+          <top>560</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FF765220</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>828</left>
+          <top>559</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FF845D25</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>829</left>
+          <top>558</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FF93682A</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>829</left>
+          <top>557</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FFA1732F</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>830</left>
+          <top>555</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>830</left>
+          <top>556</top>
+          <width>960</width>
+          <height>96</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero</font>
+          <textcolor>FFFFF7E6</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(next)]</label>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+      </control>
+      <control type="label">
+        <left>830</left>
+        <top>656</top>
+        <width>960</width>
+        <height>50</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero_meta</font>
+        <textcolor>E6F5F2EC</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Window.Property(left)]</label>
+        <animation type="Conditional" condition="true">
+          <effect type="slide" start="0,0" end="0,0" time="0" delay="0" tween="cubic" easing="out" />
+        </animation>
+      </control>
+      <control type="grouplist" id="6300">
+        <left>830</left>
+        <top>764</top>
+        <width>960</width>
+        <height>80</height>
+        <orientation>horizontal</orientation>
+        <align>center</align>
+        <itemgap>14</itemgap>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <control type="button" id="6302">
+          <left>0</left>
+          <top>0</top>
+          <width>auto</width>
+          <height>76</height>
+          <textoffsetx>34</textoffsetx>
+          <label>לעמוד הבית</label>
+          <font>povil_hero_meta_bold</font>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>F2FFFFFF</textcolor>
+          <focusedcolor>FF1A1109</focusedcolor>
+          <texturefocus border="20">povil/five/keyf.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+        </control>
+        <control type="button" id="6301">
+          <left>0</left>
+          <top>0</top>
+          <width>auto</width>
+          <height>76</height>
+          <textoffsetx>34</textoffsetx>
+          <label>ממשיכים</label>
+          <font>povil_hero_meta_bold</font>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>F2FFFFFF</textcolor>
+          <focusedcolor>FF1A1109</focusedcolor>
+          <texturefocus border="20">povil/five/keyf.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+        </control>
+      </control>
+      <control type="label">
+        <left>830</left>
+        <top>882</top>
+        <width>960</width>
+        <height>40</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_small</font>
+        <textcolor>A6F5F2EC</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>חץ למטה פותח את עמוד הבית</label>
+      </control>
+    </control>
+    <control type="group" description="its name">
+      <control type="group" description="the name">
+        <visible>Control.IsVisible(871007)</visible>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="100" time="60" delay="0" tween="cubic" easing="out" />
+          <effect type="slide" start="0,-620" end="0,0" time="230" delay="0" tween="quadratic" easing="in" />
+          <effect type="zoom" start="128" end="100" center="1310,375" time="230" delay="0" tween="quadratic" easing="in" />
+          <effect type="slide" start="0,0" end="0,-9" time="80" delay="230" tween="quadratic" easing="out" />
+          <effect type="slide" start="0,0" end="0,9" time="90" delay="310" tween="quadratic" easing="in" />
+        </animation>
+        <animation type="Hidden">
+          <effect type="fade" start="100" end="0" time="200" delay="0" tween="cubic" easing="out" />
+        </animation>
+        <control type="image">
+          <left>810.8</left>
+          <top>164.92</top>
+          <width>998.4000000000001</width>
+          <height>249.60000000000002</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true">$INFO[Window(home).Property(five.t)]</texture>
+        </control>
+      </control>
+      <control type="group" description="dust">
+        <visible>Control.IsVisible(871007)</visible>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="80" time="50" delay="230" tween="cubic" easing="out" />
+          <effect type="fade" start="100" end="0" time="700" delay="320" tween="sine" easing="out" />
+          <effect type="zoom" start="50" end="150" center="1310,375" time="860" delay="230" tween="cubic" easing="out" />
+          <effect type="slide" start="-110,0" end="-300,0" time="860" delay="230" tween="cubic" easing="out" />
+        </animation>
+        <animation effect="fade" start="100" end="0" time="1" delay="1090" condition="Control.IsVisible(871007)" reversible="false">Conditional</animation>
+        <control type="image">
+          <left>980</left>
+          <top>245</top>
+          <width>660</width>
+          <height>165</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true" colordiffuse="$INFO[Window(home).Property(five.p)]">povil/five/puff.png</texture>
+        </control>
+      </control>
+      <control type="group" description="dust">
+        <visible>Control.IsVisible(871007)</visible>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="80" time="50" delay="230" tween="cubic" easing="out" />
+          <effect type="fade" start="100" end="0" time="700" delay="320" tween="sine" easing="out" />
+          <effect type="zoom" start="50" end="150" center="1310,375" time="860" delay="230" tween="cubic" easing="out" />
+          <effect type="slide" start="110,0" end="300,0" time="860" delay="230" tween="cubic" easing="out" />
+        </animation>
+        <animation effect="fade" start="100" end="0" time="1" delay="1090" condition="Control.IsVisible(871007)" reversible="false">Conditional</animation>
+        <control type="image">
+          <left>980</left>
+          <top>245</top>
+          <width>660</width>
+          <height>165</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true" flipx="true" colordiffuse="$INFO[Window(home).Property(five.p)]">povil/five/puff.png</texture>
+        </control>
+      </control>
+      <control type="group" description="the name in plain letters">
+        <visible>!Control.IsVisible(871007) + !String.IsEqual(Window(home).Property(five.n1),1)</visible>
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="220" delay="500" tween="cubic" easing="out" />
+        </animation>
+        <animation type="Hidden">
+          <effect type="fade" start="100" end="0" time="120" delay="0" tween="cubic" easing="out" />
+        </animation>
+        <control type="textbox" id="879136"><left>820</left><top>245</top><width>980</width><height>144</height><font>lv_h1</font><textcolor>00FFFFFF</textcolor><shadowcolor>00000000</shadowcolor><label>$INFO[Window.Property(title5)]</label></control><control type="label">
+          <left>820</left>
+          <top>245</top>
+          <width>980</width>
+          <height>140</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>lv_h1</font>
+          <textcolor>povil_white</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(title5)]</label>
+        <visible>!Integer.IsGreater(Container(879136).NumPages,1)</visible><visible>String.IsEmpty(Window(home).Property(five.odd))</visible></control>
+      <control type="label">
+          <left>964.9</left>
+          <top>253.7</top>
+          <width>690.1</width>
+          <height>98.6</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>five_any</font>
+          <textcolor>povil_white</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(title5)]</label>
+        <animation effect="zoom" start="142" end="142" center="1310,315" time="0" condition="true">Conditional</animation><visible>!String.IsEmpty(Window(home).Property(five.odd))</visible></control>
+      <control type="label">
+          <left>820</left>
+          <top>245</top>
+          <width>980</width>
+          <height>140</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>dp_n3</font>
+          <textcolor>povil_white</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>$INFO[Window.Property(title5)]</label>
+        <wrapmultiline>true</wrapmultiline><visible>Integer.IsGreater(Container(879136).NumPages,1)</visible><visible>String.IsEmpty(Window(home).Property(five.odd))</visible></control>
+      </control>
+    </control>
+  </control></controls>
+</window>

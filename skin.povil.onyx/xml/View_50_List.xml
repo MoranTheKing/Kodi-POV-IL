@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="View_50" description="50">
 		<control type="group" description="List 50 base">
@@ -20,7 +20,7 @@
 					<onup>50</onup>
 					<ondown>50</ondown>
 					<viewtype label="535">List</viewtype>
-					<scrolltime>0</scrolltime><!-- rows change instantly when the list scrolls (Kodi animates it over 200 ms by default, so the text slid from line to line) -->
+					<scrolltime>0</scrolltime>
 					<focusposition>5</focusposition>
 					<movement>5</movement>
 					<preloaditems>4</preloaditems>
@@ -33,7 +33,7 @@
 					</itemlayout>
 					<focusedlayout condition="String.Contains(Container.FolderPath,plugin://,left)" width="802" height="81">
 						<control type="group" description="Name (hidden while the focus-color override is shown)">
-							<!-- Focus animation: hides the add-on-colored name while this row is focused, and brings it back the instant focus leaves (no blank gap). Pair with FocusColorOverride. -->
+							
 							<animation effect="fade" start="100" end="0" time="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
 							<control type="label" description="Main Label">
 								<width>720</width>
@@ -80,7 +80,7 @@
 						<include>3D_Badge</include>
 						<include>ArrowFO</include>
 						<control type="group" description="Name (hidden while the focus-color override is shown)">
-							<!-- Focus animation: hides the add-on-colored name while this row is focused, and brings it back the instant focus leaves (no blank gap). Pair with FocusColorOverride. -->
+							
 							<animation effect="fade" start="100" end="0" time="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
 							<control type="label" description="Main Label">
 								<visible>$EXP[IsVideoHD] | ListItem.IsFolder</visible>

@@ -1,187 +1,540 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version='1.0' encoding='utf-8'?>
 <window type="dialog" id="1172">
-	<defaultcontrol always="true">100</defaultcontrol>
-	<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
-	<animation effect="fade" start="100" end="0" time="160">WindowClose</animation>
-	<controls>
-		<control type="group">
-			<left>358</left><top>72</top>
-			<control type="image"><left>0</left><top>0</top><width>1204</width><height>326</height><texture colordiffuse="$VAR[OSDTransperancy]">povil/studio/sound18.png</texture></control><control type="button" id="100">
-				<left>410</left><top>118</top><width>384</width><height>146</height>
-				<texturefocus/><texturenofocus/><label/>
-				<onright>Action(subtitledelayplus)</onright>
-				<onleft>Action(subtitledelayminus)</onleft>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-
-                <onclick>Dialog.Close(1172)</onclick>
-			</control>
-			<control type="button" id="101">
-				<left>50</left><top>186</top><width>164</width><height>80</height>
-				<font>povil_menu</font><label>-1</label><align>right</align><aligny>center</aligny>
-				<textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor>
-				<texturenofocus colordiffuse="A0342F30" border="23">povil/pill48.png</texturenofocus>
-				<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
-				<onright>Action(subtitledelayplus)</onright>
-				<onleft>Action(subtitledelayminus)</onleft>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<onclick>Action(subtitledelayminus)</onclick>
-				<onclick>Action(subtitledelayminus)</onclick>
-				<onclick>Action(subtitledelayminus)</onclick>
-				<onclick>Action(subtitledelayminus)</onclick>
-				<onclick>Action(subtitledelayminus)</onclick>
-				<onclick>Action(subtitledelayminus)</onclick>
-				<onclick>Action(subtitledelayminus)</onclick>
-				<onclick>Action(subtitledelayminus)</onclick>
-				<onclick>Action(subtitledelayminus)</onclick>
-				<onclick>Action(subtitledelayminus)</onclick>
-			<shadowcolor>00000000</shadowcolor><textoffsetx>29</textoffsetx></control>
-			<control type="button" id="102">
-				<left>226</left><top>186</top><width>164</width><height>80</height>
-				<font>povil_menu</font><label>-0.1</label><align>right</align><aligny>center</aligny>
-				<textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor>
-				<texturenofocus colordiffuse="A0342F30" border="23">povil/pill48.png</texturenofocus>
-				<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
-				<onright>Action(subtitledelayplus)</onright>
-				<onleft>Action(subtitledelayminus)</onleft>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<onclick>Action(subtitledelayminus)</onclick>
-			<shadowcolor>00000000</shadowcolor><textoffsetx>29</textoffsetx></control>
-			<control type="button" id="103">
-				<left>814</left><top>186</top><width>164</width><height>80</height>
-				<font>povil_menu</font><label>+0.1</label><align>right</align><aligny>center</aligny>
-				<textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor>
-				<texturenofocus colordiffuse="A0342F30" border="23">povil/pill48.png</texturenofocus>
-				<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
-				<onright>Action(subtitledelayplus)</onright>
-				<onleft>Action(subtitledelayminus)</onleft>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<onclick>Action(subtitledelayplus)</onclick>
-			<shadowcolor>00000000</shadowcolor><textoffsetx>29</textoffsetx></control>
-			<control type="button" id="104">
-				<left>990</left><top>186</top><width>164</width><height>80</height>
-				<font>povil_menu</font><label>+1</label><align>right</align><aligny>center</aligny>
-				<textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor>
-				<texturenofocus colordiffuse="A0342F30" border="23">povil/pill48.png</texturenofocus>
-				<texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus>
-				<onright>Action(subtitledelayplus)</onright>
-				<onleft>Action(subtitledelayminus)</onleft>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<onup>Action(subtitledelayplus)</onup>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<ondown>Action(subtitledelayminus)</ondown>
-				<onclick>Action(subtitledelayplus)</onclick>
-				<onclick>Action(subtitledelayplus)</onclick>
-				<onclick>Action(subtitledelayplus)</onclick>
-				<onclick>Action(subtitledelayplus)</onclick>
-				<onclick>Action(subtitledelayplus)</onclick>
-				<onclick>Action(subtitledelayplus)</onclick>
-				<onclick>Action(subtitledelayplus)</onclick>
-				<onclick>Action(subtitledelayplus)</onclick>
-				<onclick>Action(subtitledelayplus)</onclick>
-				<onclick>Action(subtitledelayplus)</onclick>
-			<shadowcolor>00000000</shadowcolor><textoffsetx>29</textoffsetx></control>
-			<control type="image"><left>45</left><top>27</top><width>58</width><height>58</height><texture>povil/studio/mark.png</texture></control><control type="label"><left>690</left><top>26</top><width>456</width><height>58</height><font>povil_tab</font><label>סנכרון כתוביות</label><align>right</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>FF000000</shadowcolor></control><control type="label"><left>116</left><top>31</top><width>280</width><height>50</height><font>povil_meta_bold</font><label>אישור לסיום</label><align>left</align><aligny>center</aligny><textcolor>FFDADAE3</textcolor><shadowcolor>FF000000</shadowcolor></control><control type="image"><left>50</left><top>101</top><width>1104</width><height>2</height><texture colordiffuse="40FFFFFF">povil/white.png</texture></control><control type="label"><left>50</left><top>120</top><width>340</width><height>48</height><font>povil_hero_meta_bold</font><label>הכתובית מקדימה?</label><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>FF000000</shadowcolor></control><control type="label"><left>814</left><top>120</top><width>340</width><height>48</height><font>povil_hero_meta_bold</font><label>הכתובית מאחרת?</label><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>FF000000</shadowcolor></control><control type="label"><left>417</left><top>123</top><width>370</width><height>43</height><font>povil_meta_bold</font><label>הפרש בזמן</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>FF000000</shadowcolor></control><control type="label"><left>410</left><top>170</top><width>384</width><height>88</height><font>povil_hero_small</font><label>$INFO[Player.SubtitleDelay]</label><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><shadowcolor>FF000000</shadowcolor></control><control type="image"><left>67</left><top>206</top><width>40</width><height>40</height><visible>Control.HasFocus(101)</visible><texture colordiffuse="FF15100C">povil/studio/tipdown18.png</texture></control><control type="image"><left>67</left><top>206</top><width>40</width><height>40</height><visible>!Control.HasFocus(101)</visible><texture colordiffuse="FFFFD799">povil/studio/tipdown18.png</texture></control><control type="image"><left>243</left><top>206</top><width>40</width><height>40</height><visible>Control.HasFocus(102)</visible><texture colordiffuse="FF15100C">povil/studio/tipleft18.png</texture></control><control type="image"><left>243</left><top>206</top><width>40</width><height>40</height><visible>!Control.HasFocus(102)</visible><texture colordiffuse="FFFFD799">povil/studio/tipleft18.png</texture></control><control type="image"><left>831</left><top>206</top><width>40</width><height>40</height><visible>Control.HasFocus(103)</visible><texture colordiffuse="FF15100C">povil/studio/tipright18.png</texture></control><control type="image"><left>831</left><top>206</top><width>40</width><height>40</height><visible>!Control.HasFocus(103)</visible><texture colordiffuse="FFFFD799">povil/studio/tipright18.png</texture></control><control type="image"><left>1007</left><top>206</top><width>40</width><height>40</height><visible>Control.HasFocus(104)</visible><texture colordiffuse="FF15100C">povil/studio/tipup18.png</texture></control><control type="image"><left>1007</left><top>206</top><width>40</width><height>40</height><visible>!Control.HasFocus(104)</visible><texture colordiffuse="FFFFD799">povil/studio/tipup18.png</texture></control><control type="image"><left>155</left><top>286</top><width>130</width><height>4</height><visible>!String.IsEmpty(Player.SubtitleDelay) + String.StartsWith(Player.SubtitleDelay,-)</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control><control type="image"><left>919</left><top>286</top><width>130</width><height>4</height><visible>!String.IsEmpty(Player.SubtitleDelay) + !String.StartsWith(Player.SubtitleDelay,-) + ![String.StartsWith(Player.SubtitleDelay,0.000) | String.StartsWith(Player.SubtitleDelay,0$COMMA000)]</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control></control>
-	<control type="button" id="105">
-            <left>533</left><top>401</top><width>854</width><height>74</height>
-            <label>סנכרון לפי משפט    ·    לחצו כאן לפתיחה</label>
-            <font>povil_hero_meta_bold</font><align>center</align><aligny>center</aligny>
-            <texturenofocus colordiffuse="A6221F20" border="22">povil/pill48.png</texturenofocus>
-            <texturefocus colordiffuse="FFFFD799" border="22">povil/pill48.png</texturefocus>
-            <textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor><focusedcolor>FF1A1718</focusedcolor>
-            <visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled</visible>
-            <onclick>Dialog.Close(1172,true)</onclick>
-            <onclick>RunScript(special://skin/scripts/onyx21.py,align32)</onclick>
-          </control></controls>
+  <defaultcontrol always="true">100</defaultcontrol>
+  <animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+  <animation effect="fade" start="100" end="0" time="160">WindowClose</animation>
+  <controls>
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+      <left>358</left>
+      <top>72</top>
+      <control type="image">
+        <left>3</left>
+        <top>3</top>
+        <width>1198</width>
+        <height>320</height>
+        <aspectratio>scale</aspectratio>
+        <fadetime>0</fadetime>
+        <texture colordiffuse="$VAR[OSDTransperancy]">povil/five/marble.jpg</texture>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1204</width>
+        <height>326</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture border="30">povil/five/rim.png</texture>
+      </control>
+      <control type="image">
+        <left>8</left>
+        <top>6</top>
+        <width>146</width>
+        <height>100</height>
+        <aspectratio>keep</aspectratio>
+        <fadetime>0</fadetime>
+        <texture background="true">povil/five/t/clock_i146.png</texture>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="81,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <control type="button" id="100">
+        <left>410</left>
+        <top>118</top>
+        <width>384</width>
+        <height>146</height>
+        <texturefocus/>
+        <texturenofocus/>
+        <label/>
+        <onright>Action(subtitledelayplus)</onright>
+        <onleft>Action(subtitledelayminus)</onleft>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <onclick>Dialog.Close(1172)</onclick>
+      </control>
+      <control type="button" id="101">
+        <left>50</left>
+        <top>186</top>
+        <width>164</width>
+        <height>80</height>
+        <font>povil_menu</font>
+        <label>-1</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFF7ED</textcolor>
+        <focusedcolor>FF14100E</focusedcolor>
+        <texturenofocus border="20">povil/five/key.png</texturenofocus>
+        <texturefocus border="20">povil/five/keyf.png</texturefocus>
+        <onright>Action(subtitledelayplus)</onright>
+        <onleft>Action(subtitledelayminus)</onleft>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <shadowcolor>00000000</shadowcolor>
+        <textoffsetx>29</textoffsetx>
+      </control>
+      <control type="button" id="102">
+        <left>226</left>
+        <top>186</top>
+        <width>164</width>
+        <height>80</height>
+        <font>povil_menu</font>
+        <label>-0.1</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFF7ED</textcolor>
+        <focusedcolor>FF14100E</focusedcolor>
+        <texturenofocus border="20">povil/five/key.png</texturenofocus>
+        <texturefocus border="20">povil/five/keyf.png</texturefocus>
+        <onright>Action(subtitledelayplus)</onright>
+        <onleft>Action(subtitledelayminus)</onleft>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <onclick>Action(subtitledelayminus)</onclick>
+        <shadowcolor>00000000</shadowcolor>
+        <textoffsetx>29</textoffsetx>
+      </control>
+      <control type="button" id="103">
+        <left>814</left>
+        <top>186</top>
+        <width>164</width>
+        <height>80</height>
+        <font>povil_menu</font>
+        <label>+0.1</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFF7ED</textcolor>
+        <focusedcolor>FF14100E</focusedcolor>
+        <texturenofocus border="20">povil/five/key.png</texturenofocus>
+        <texturefocus border="20">povil/five/keyf.png</texturefocus>
+        <onright>Action(subtitledelayplus)</onright>
+        <onleft>Action(subtitledelayminus)</onleft>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <shadowcolor>00000000</shadowcolor>
+        <textoffsetx>29</textoffsetx>
+      </control>
+      <control type="button" id="104">
+        <left>990</left>
+        <top>186</top>
+        <width>164</width>
+        <height>80</height>
+        <font>povil_menu</font>
+        <label>+1</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFF7ED</textcolor>
+        <focusedcolor>FF14100E</focusedcolor>
+        <texturenofocus border="20">povil/five/key.png</texturenofocus>
+        <texturefocus border="20">povil/five/keyf.png</texturefocus>
+        <onright>Action(subtitledelayplus)</onright>
+        <onleft>Action(subtitledelayminus)</onleft>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <onup>Action(subtitledelayplus)</onup>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <ondown>Action(subtitledelayminus)</ondown>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <onclick>Action(subtitledelayplus)</onclick>
+        <shadowcolor>00000000</shadowcolor>
+        <textoffsetx>29</textoffsetx>
+      </control>
+      <control type="label">
+        <left>690</left>
+        <top>26</top>
+        <width>456</width>
+        <height>58</height>
+        <font>povil_tab</font>
+        <label>סנכרון כתוביות</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFF7ED</textcolor>
+        <shadowcolor>FF000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>160</left>
+        <top>31</top>
+        <width>280</width>
+        <height>50</height>
+        <font>povil_meta_bold</font>
+        <label>אישור לסיום</label>
+        <align>left</align>
+        <aligny>center</aligny>
+        <textcolor>FFDADAE3</textcolor>
+        <shadowcolor>FF000000</shadowcolor>
+      </control>
+      <control type="image">
+        <left>50</left>
+        <top>101</top>
+        <width>1104</width>
+        <height>2</height>
+        <texture colordiffuse="40FFFFFF">povil/white.png</texture>
+      </control>
+      <control type="label">
+        <left>50</left>
+        <top>120</top>
+        <width>340</width>
+        <height>48</height>
+        <font>povil_hero_meta_bold</font>
+        <label>הכתובית מקדימה?</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFF7ED</textcolor>
+        <shadowcolor>FF000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>814</left>
+        <top>120</top>
+        <width>340</width>
+        <height>48</height>
+        <font>povil_hero_meta_bold</font>
+        <label>הכתובית מאחרת?</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFF7ED</textcolor>
+        <shadowcolor>FF000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>417</left>
+        <top>123</top>
+        <width>370</width>
+        <height>43</height>
+        <font>povil_meta_bold</font>
+        <label>הפרש בזמן</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFD799</textcolor>
+        <shadowcolor>FF000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>406</left>
+        <top>174</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF2E1C08</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>407</left>
+        <top>173</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF3E280D</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>407</left>
+        <top>172</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF4E3413</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>407</left>
+        <top>171</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF5E4018</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>408</left>
+        <top>170</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF6F4D1E</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>408</left>
+        <top>169</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF7F5923</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>409</left>
+        <top>168</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF8F6529</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>409</left>
+        <top>167</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF9F712E</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>410</left>
+        <top>165</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FFFFFFFF</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>410</left>
+        <top>166</top>
+        <width>384</width>
+        <height>88</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FFFFF7E6</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$INFO[Player.SubtitleDelay]</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="image">
+        <left>67</left>
+        <top>206</top>
+        <width>40</width>
+        <height>40</height>
+        <visible>Control.HasFocus(101)</visible>
+        <texture colordiffuse="FF15100C">povil/studio/tipdown18.png</texture>
+      </control>
+      <control type="image">
+        <left>67</left>
+        <top>206</top>
+        <width>40</width>
+        <height>40</height>
+        <visible>!Control.HasFocus(101)</visible>
+        <texture colordiffuse="FFFFD799">povil/studio/tipdown18.png</texture>
+      </control>
+      <control type="image">
+        <left>243</left>
+        <top>206</top>
+        <width>40</width>
+        <height>40</height>
+        <visible>Control.HasFocus(102)</visible>
+        <texture colordiffuse="FF15100C">povil/studio/tipleft18.png</texture>
+      </control>
+      <control type="image">
+        <left>243</left>
+        <top>206</top>
+        <width>40</width>
+        <height>40</height>
+        <visible>!Control.HasFocus(102)</visible>
+        <texture colordiffuse="FFFFD799">povil/studio/tipleft18.png</texture>
+      </control>
+      <control type="image">
+        <left>831</left>
+        <top>206</top>
+        <width>40</width>
+        <height>40</height>
+        <visible>Control.HasFocus(103)</visible>
+        <texture colordiffuse="FF15100C">povil/studio/tipright18.png</texture>
+      </control>
+      <control type="image">
+        <left>831</left>
+        <top>206</top>
+        <width>40</width>
+        <height>40</height>
+        <visible>!Control.HasFocus(103)</visible>
+        <texture colordiffuse="FFFFD799">povil/studio/tipright18.png</texture>
+      </control>
+      <control type="image">
+        <left>1007</left>
+        <top>206</top>
+        <width>40</width>
+        <height>40</height>
+        <visible>Control.HasFocus(104)</visible>
+        <texture colordiffuse="FF15100C">povil/studio/tipup18.png</texture>
+      </control>
+      <control type="image">
+        <left>1007</left>
+        <top>206</top>
+        <width>40</width>
+        <height>40</height>
+        <visible>!Control.HasFocus(104)</visible>
+        <texture colordiffuse="FFFFD799">povil/studio/tipup18.png</texture>
+      </control>
+      <control type="image">
+        <left>155</left>
+        <top>286</top>
+        <width>130</width>
+        <height>4</height>
+        <visible>!String.IsEmpty(Player.SubtitleDelay) + String.StartsWith(Player.SubtitleDelay,-)</visible>
+        <texture colordiffuse="FFFFD799">povil/white.png</texture>
+      </control>
+      <control type="image">
+        <left>919</left>
+        <top>286</top>
+        <width>130</width>
+        <height>4</height>
+        <visible>!String.IsEmpty(Player.SubtitleDelay) + !String.StartsWith(Player.SubtitleDelay,-) + ![String.StartsWith(Player.SubtitleDelay,0.000) | String.StartsWith(Player.SubtitleDelay,0$COMMA000)]</visible>
+        <texture colordiffuse="FFFFD799">povil/white.png</texture>
+      </control>
+    </control>
+    <control type="button" id="105">
+      <left>533</left>
+      <top>401</top>
+      <width>854</width>
+      <height>74</height>
+      <label>סנכרון לפי משפט    ·    לחצו כאן לפתיחה</label>
+      <font>povil_hero_meta_bold</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <texturenofocus border="20">povil/five/key.png</texturenofocus>
+      <texturefocus border="20">povil/five/keyf.png</texturefocus>
+      <textcolor>FFFFD799</textcolor>
+      <shadowcolor>C3000000</shadowcolor>
+      <focusedcolor>FF1A1718</focusedcolor>
+      <visible>!Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true) + String.IsEqual(Window(home).Property(subsync.align.ready),1) + VideoPlayer.SubtitlesEnabled + Player.SeekEnabled</visible>
+      <onclick>Dialog.Close(1172,true)</onclick>
+      <onclick>RunScript(special://skin/scripts/onyx21.py,align32)</onclick>
+    </control>
+  </control></controls>
 </window>

@@ -105,6 +105,8 @@ class Window(unittest.TestCase):
     def test_the_skin_shows_every_number_it_is_given(self):
         window = (XML / 'Custom_POVILYear.xml').read_text(encoding='utf-8')
         self.assertIn('<window type="dialog" id="1170">', window)
+        spoken = (XML / 'Includes_POVIL_Home.xml').read_text(encoding='utf-8')          # (the year stands there in golden numbers, one picture a digit)
+        window += ''.join(spoken.split('<variable name="%s">' % n)[1].split('</variable>')[0] for n in set(re.findall(r'\$VAR\[(\w+)', window)))
         y = load()
         for name in y.PROPS:
             # (the series' picture is shown as the backdrop: year_review puts it there)

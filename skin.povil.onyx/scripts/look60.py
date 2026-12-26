@@ -1,9 +1,9 @@
-"""The looks of Onyx. The skin starts with the new one ("living"). looks/onyx3.zip holds the files of version 3 that differ from it,
-and looks/classic.zip the ones of the look before that which differ from version 3. They are packed because most viewers never
+"""The looks of Onyx. The skin starts with the new one ("living", version 5). looks/onyx4.zip holds the files of version 4 that differ from it,
+looks/onyx3.zip the ones of version 3 that differ from version 4, looks/classic.zip the ones of the look before that. They are packed because most viewers never
 open them, and the installer on every device takes 30 MB of a skin and not more.
 The first switch keeps the files it replaces in looks/living, so the way back never needs a download.
     RunScript(special://skin/scripts/look60.py,ask)              the viewer chooses
-    RunScript(special://skin/scripts/look60.py,living|onyx3|classic)   Home asks for it when this profile chose another look
+    RunScript(special://skin/scripts/look60.py,living|onyx4|onyx3|classic)   Home asks for it when this profile chose another look
 The choice is a skin setting, so it is kept for each profile and stays after an update of the skin.
     RunScript(special://skin/scripts/look60.py,resume)          Home asks once in every run of Kodi
 A switch leaves a note (looks/.swap) until its last file is in. A switch that was cut (power, Android closing Kodi) is
@@ -17,9 +17,9 @@ import xbmc, xbmcgui, xbmcvfs
 import ask62              # (before anything is read)
 
 SKIN = 'skin.povil.onyx'
-NAMES = ('living', 'onyx3', 'classic')
-FROM = {'living': ('living',), 'onyx3': ('onyx3', 'living'), 'classic': ('classic', 'onyx3', 'living')}   # where the files of a look come from: the first folder that has it
-CHOICE = {'onyx3': 'LivingOnyx3', 'classic': 'LivingClassic'}   # what a profile has chosen; neither of them: the new look
+NAMES = ('living', 'onyx4', 'onyx3', 'classic')
+FROM = {'living': ('living',), 'onyx4': ('onyx4', 'living'), 'onyx3': ('onyx3', 'onyx4', 'living'), 'classic': ('classic', 'onyx3', 'onyx4', 'living')}   # where the files of a look come from: the first folder that has it
+CHOICE = {'onyx4': 'LivingOnyx4', 'onyx3': 'LivingOnyx3', 'classic': 'LivingClassic'}   # what a profile has chosen; neither of them: the new look
 HOME = 'xml/Home.xml'
 # the add-on's own code that fills each window
 DRIVERS = {'sources_results.xml': 'sources.py', 'sources_info.xml': 'sources.py', 'contextmenu.xml': 'sources.py',
@@ -29,7 +29,7 @@ DRIVERS = {'sources_results.xml': 'sources.py', 'sources_info.xml': 'sources.py'
 
 
 def packs(root):
-    """The two older looks. Each is read whole: nothing stays open while an update replaces the folder."""
+    """The older looks. Each is read whole: nothing stays open while an update replaces the folder."""
     found = {}
     for name in NAMES[1:]:
         with open(os.path.join(root, 'looks', name + '.zip'), 'rb') as f:
@@ -47,14 +47,28 @@ def read(name):
 
 
 def write_whole(data, target):
-    """Whole and on the disk before anybody counts on it."""
+    """Whole. (On the disk as well after settle().)"""
     os.makedirs(os.path.dirname(target), exist_ok=True)
     with open(target, 'wb') as f:
         f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
     if os.path.getsize(target) != len(data):
         raise OSError('short copy')
+
+
+def settle(files):
+    """All of it is on the disk before anybody counts on it: first everything is written, then the disk is asked, several files at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def flush(name):
+        with open(name, 'rb+') as f:
+            os.fsync(f.fileno())
+    with ThreadPoolExecutor(8) as pool:
+        for _ in pool.map(flush, files):
+            pass
+
+
+def tell(percent):
+    """How far the switch is (change() puts a bar on the screen)."""
 
 
 def swap(temp, target):
@@ -145,6 +159,8 @@ def keep(root, old):
     before, todo = version(root), [rel for rel in every(old) if os.path.isfile(os.path.join(root, rel))]
     for rel in todo:
         write_whole(read(os.path.join(root, rel)), os.path.join(new, rel))
+    tell(25)
+    settle([os.path.join(new, rel) for rel in todo])
     if version(root) != before or not all(os.path.isfile(os.path.join(new, rel)) for rel in todo):
         raise OSError('an update came in the middle')
     write(root, 'living', 'living', '.whole')
@@ -155,7 +171,7 @@ def text(name):
         return f.read()
 
 
-OURS, LOOP = ('d.', 'inf.', 'studio.', 'povil.', 'living.'), {'7760', '7770', '7790'}      # what the skin fills itself in these windows; the lines its own loop reads, and a scroll bar
+OURS, LOOP = ('d.', 'five.', 'inf.', 'studio.', 'povil.', 'living.'), {'7760', '7770', '7790'}      # what the skin fills itself in these windows; the lines its own loop reads, and a scroll bar
 
 
 def fits(ours, theirs, code):
@@ -166,7 +182,7 @@ def fits(ours, theirs, code):
         return False
     code = re.sub(r'#.*', '', code)
     names = {n for n in re.findall(r'Property\(([A-Za-z_]+\.[^)]*)\)', a) if not n.startswith(OURS)}
-    ids = set(re.findall(r'<control[^>]* id="(\d+)"', a)) - LOOP
+    ids = {i for i in re.findall(r'<control[^>]* id="(\d+)"', a) if not re.match(r'87\d{4}$', i)} - LOOP
     asked = set(re.findall(r'(?:getControl|setFocusId)\((\d+)\)|_id\s*=\s*(\d+)|\bcontrolId\s*==\s*(\d+)', code))
     asked = {x for pair in asked for x in pair if x} & set(re.findall(r' id="(\d+)"', b))
     return bool(names) and all(n in b or n in code for n in names) and ids <= set(re.findall(r' id="(\d+)"', b)) and asked <= ids
@@ -222,6 +238,9 @@ def lay(root, old, name, only=None):
     try:
         for rel in todo:
             write_whole(content(root, old, name, rel), os.path.join(root, rel) + '.new')
+        tell(70)
+        settle([os.path.join(root, rel) + '.new' for rel in todo])
+        tell(90)
         if not (note(root, '.swap') and note(root, 'living', '.whole')):   # no way back: an update replaced the folder
             raise OSError('an update came in the middle')
         for rel in todo:
@@ -288,18 +307,33 @@ def change(name, quiet, chose=True):
         if not chose and chosen() != name:   # another profile has come in: its own home asks for itself
             return
         root = xbmcvfs.translatePath('special://skin/')
-        did = put(root, name)
+        global tell
+        bar, was = None if quiet else xbmcgui.DialogProgressBG(), tell
+        if bar:
+            bar.create('אוניקס', 'מחליפים עיצוב, עוד רגע')
+            tell = bar.update
+        try:
+            did = put(root, name)
+        finally:
+            tell = was
+            if bar:
+                bar.close()
         if did == -1:
             home.clearProperty('living.whole')   # the next Home asks to finish it
         if did == 1:
             if chose:
                 for look, choice in CHOICE.items():
                     xbmc.executebuiltin('Skin.%s(%s)' % ('SetBool' if look == name else 'Reset', choice), True)
+            if name == 'onyx4' and chose:          # (no tour of what was there yesterday)
+                xbmc.executebuiltin('Skin.SetBool(DeepHello)', True)
             if xbmc.getCondVisibility('Integer.IsEqual(System.ProfileCount,1) + !String.IsEmpty(Skin.String(LivingStarts))'):
                 xbmc.executebuiltin('Skin.Reset(LivingStarts)', True)   # another look begins with a clean count (Startup.xml)
             home.clearProperty('living.count')
             if name != 'living':
-                home.clearProperty('d.run')   # the loop behind the new look's stage ends (deep62.py)
+                if chose:                        # (the older looks have no button for the night: what was lifted goes back by their timer povil_day)
+                    xbmc.executebuiltin('Skin.Reset(Night5)', True)
+                home.clearProperty('d.run')      # the loops behind the new look's stage end (deep62.py, five5.py)
+                home.clearProperty('five.run')
             for k in ('state', 'par', 'A', 'B', 'tab'):
                 home.clearProperty('living.' + k)
             home.clearProperty('povil.touchmap')     # (3.0.2 and the look before)
@@ -317,7 +351,7 @@ def change(name, quiet, chose=True):
 
 
 def chosen():
-    return next((look for look in ('classic', 'onyx3') if xbmc.getCondVisibility('Skin.HasSetting(%s)' % CHOICE[look])), 'living')
+    return next((look for look in ('classic', 'onyx3', 'onyx4') if xbmc.getCondVisibility('Skin.HasSetting(%s)' % CHOICE[look])), 'living')
 
 
 def resume():
@@ -356,7 +390,7 @@ def safe():
     home.setProperty('living.safe', 'done')   # from here the window opens the home as soon as Kodi shows it again
     before = chosen()
     if not ordinary():
-        change(before if before != 'living' else 'onyx3', True)
+        change(before if before != 'living' else 'onyx4', True)
     if xbmc.getCondVisibility('Window.IsActive(1175)'):   # (after the change the window opens the home itself)
         xbmc.executebuiltin('ReplaceWindow(home)', True)
     if before == 'living' and chosen() != before:
@@ -374,7 +408,7 @@ def ask():
     if xbmc.getCondVisibility('Skin.HasSetting(POVILChild) | String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)'):
         return
     now = chosen()
-    rows = [('living', 'העיצוב החדש'), ('onyx3', 'העיצוב הקודם'), ('classic', 'העיצוב הישן')]
+    rows = [('living', 'אוניקס 5, העיצוב החדש'), ('onyx4', 'אוניקס 4'), ('onyx3', 'אוניקס 3'), ('classic', 'אוניקס 2')]
     k = xbmcgui.Dialog().select('איזה עיצוב תרצו?', [text + ('  \u00b7  פעיל עכשיו' if look == now else '') for look, text in rows],
                                 preselect=[look for look, _ in rows].index(now))
     if k >= 0 and rows[k][0] != now:

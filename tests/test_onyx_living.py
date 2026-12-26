@@ -26,6 +26,7 @@ SKIN = ROOT / 'skin.povil.onyx'
 XML = SKIN / 'xml'
 CLASSIC = opened('classic')
 ONYX3 = opened('onyx3')
+ONYX4 = opened('onyx4')
 NOTHING = 'אין כרגע מה להציג כאן'
 # rows of the hall, by tab
 ROWS = {'movies': range(5011, 5018), 'tv': range(5021, 5028), 'israeli': range(5031, 5034), 'live': range(5041, 5044),
@@ -51,7 +52,7 @@ def text(path):
 
 def was(rel):
     """A file of version 3's look: beside the new one where they differ."""
-    return ONYX3 / rel if (ONYX3 / rel).is_file() else SKIN / rel
+    return next((look / rel for look in (ONYX3, ONYX4) if (look / rel).is_file()), SKIN / rel)
 
 
 def number(control, tag):
@@ -217,24 +218,26 @@ class BothLooks(unittest.TestCase):
         self.assertGreater(len(kept), 80)
         for rel in kept:
             self.assertNotIn(rel.parts[0], ('addon.xml', 'fonts', 'changelog.txt'), rel)
-            now = SKIN / rel
-            self.assertTrue(now.is_file(), '%s: the new look has it too' % rel)
+            now = next(look / rel for look in (ONYX3, ONYX4, SKIN) if (look / rel).is_file())
             self.assertNotEqual(now.read_bytes(), (CLASSIC / rel).read_bytes(), '%s is kept twice for nothing' % rel)
-        kept = [f.relative_to(ONYX3) for f in ONYX3.rglob('*') if f.is_file()]
-        self.assertGreater(len(kept), 30)
-        for rel in kept:
-            self.assertNotIn(rel.parts[0], ('addon.xml', 'fonts', 'changelog.txt', 'looks'), rel)
-            self.assertNotEqual(rel.as_posix(), 'scripts/look60.py', 'one switch for all of them')
-            if (SKIN / rel).is_file():
-                self.assertNotEqual((SKIN / rel).read_bytes(), (ONYX3 / rel).read_bytes(), '%s is kept twice for nothing' % rel)
-            else:
-                self.assertEqual(rel.parts[0], 'media', '%s: only a drawing may be the older look\'s own' % rel)
+        for look, after, least in ((ONYX3, (ONYX4, SKIN), 30), (ONYX4, (SKIN,), 200)):
+            kept = [f.relative_to(look) for f in look.rglob('*') if f.is_file()]
+            self.assertGreater(len(kept), least)
+            for rel in kept:
+                self.assertNotIn(rel.parts[0], ('addon.xml', 'fonts', 'changelog.txt', 'looks'), rel)
+                self.assertNotEqual(rel.as_posix(), 'scripts/look60.py', 'one switch for all of them')
+                now = next((other / rel for other in after if (other / rel).is_file()), None)
+                if now:
+                    self.assertNotEqual(now.read_bytes(), (look / rel).read_bytes(), '%s is kept twice for nothing' % rel)
+                else:          # (it stays where it is when the viewer comes back: so nothing Kodi opens by itself)
+                    self.assertFalse(rel.name.startswith('Custom_'), '%s: a window of the older look alone' % rel)
         # every Home says which look it is, and asks for the two others when the profile that opens chose one of them
-        for look, home in (('living', XML / 'Home.xml'), ('onyx3', ONYX3 / 'xml/Home.xml'), ('classic', CLASSIC / 'xml/Home.xml')):
+        for look, home in (('living', XML / 'Home.xml'), ('onyx4', ONYX4 / 'xml/Home.xml'), ('onyx3', ONYX3 / 'xml/Home.xml'), ('classic', CLASSIC / 'xml/Home.xml')):
             self.assertEqual(re.findall(r'<window\b[^>]*\spovil_look="(\w+)"', text(home)), [look])
             asks = {n.text[n.text.index(',') + 1:-1]: n.get('condition') for n in ET.parse(home).getroot().findall('onload') if 'look60.py,' in n.text}
             asks.pop('resume')
-            want = {'living': '!Skin.HasSetting(LivingClassic) + !Skin.HasSetting(LivingOnyx3)',
+            want = {'living': '!Skin.HasSetting(LivingClassic) + !Skin.HasSetting(LivingOnyx3) + !Skin.HasSetting(LivingOnyx4)',
+                    'onyx4': '!Skin.HasSetting(LivingClassic) + !Skin.HasSetting(LivingOnyx3) + Skin.HasSetting(LivingOnyx4)',
                     'onyx3': '!Skin.HasSetting(LivingClassic) + Skin.HasSetting(LivingOnyx3)', 'classic': 'Skin.HasSetting(LivingClassic)'}
             self.assertEqual(asks, {k: v for k, v in want.items() if k != look})
 

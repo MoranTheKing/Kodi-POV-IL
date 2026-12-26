@@ -1,16 +1,15 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window type="dialog" id="1114">
 	<defaultcontrol always="true">9000</defaultcontrol>
 	<include>DialogOpenClose</include>
 	<controls>
-		<control type="group" description="All dialog content">
-			<control type="image">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group" description="All dialog content">
+			<control type="group">
 				<centerleft>960</centerleft>
 				<centertop>530</centertop>
 				<width>720</width>
 				<height>680</height>
-				<texture colordiffuse="$VAR[MenuTransperancy]" border="128">povil/panel.png</texture>
-			</control>
+				<control type="image"><top>3</top><left>3</left><width>714</width><height>674</height><aspectratio>scale</aspectratio><texture background="true" colordiffuse="$VAR[MenuTransperancy]">povil/five/marble_d.jpg</texture></control><control type="image"><width>720</width><height>680</height><texture border="30">povil/five/rim.png</texture></control></control>
 			<control type="label" description="Dialog heading">
 				<centerleft>960</centerleft>
 				<centertop>275</centertop>
@@ -84,5 +83,5 @@
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

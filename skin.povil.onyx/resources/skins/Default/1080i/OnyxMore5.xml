@@ -1,0 +1,507 @@
+<?xml version='1.0' encoding='utf-8'?>
+<window>
+  <defaultcontrol always="true">6201</defaultcontrol>
+  <controls>
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="image">
+      <left>-40</left>
+      <top>-40</top>
+      <width>2000</width>
+      <height>1160</height>
+      <aspectratio>stretch</aspectratio>
+      <fadetime>0</fadetime>
+      <texture colordiffuse="C4000000">povil/white.png</texture>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation type="Visible">
+        <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowOpen">
+        <effect type="fade" start="0" end="100" time="240" delay="0" tween="cubic" easing="out" />
+      </animation>
+    </control>
+    <control type="group" description="the moon">
+      <animation type="Visible">
+        <effect type="fade" start="0" end="100" time="300" delay="120" tween="cubic" easing="out" />
+        <effect type="slide" start="0,240" end="0,0" time="900" delay="120" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="300" delay="120" tween="cubic" easing="out" />
+        <effect type="slide" start="0,240" end="0,0" time="900" delay="120" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowClose">
+        <effect type="fade" start="100" end="0" time="160" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <control type="image">
+        <left>700</left>
+        <top>4</top>
+        <width>520</width>
+        <height>356</height>
+        <aspectratio>keep</aspectratio>
+        <fadetime>0</fadetime>
+        <texture background="true">povil/five/t/moon_b.png</texture>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="rotate" start="-3" end="3" center="auto" time="2600" tween="sine" easing="inout" pulse="true" condition="!System.IdleTime(90)">Conditional</animation>
+      </control>
+    </control>
+    <control type="group" description="the stone">
+      <animation type="Visible">
+        <effect type="fade" start="0" end="100" time="200" delay="0" tween="cubic" easing="out" />
+        <effect type="slide" start="0,120" end="0,0" time="380" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowOpen">
+        <effect type="fade" start="0" end="100" time="200" delay="0" tween="cubic" easing="out" />
+        <effect type="slide" start="0,120" end="0,0" time="380" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowClose">
+        <effect type="fade" start="100" end="0" time="160" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <control type="image">
+        <left>333</left>
+        <top>229</top>
+        <width>1254</width>
+        <height>718</height>
+        <aspectratio>scale</aspectratio>
+        <fadetime>0</fadetime>
+        <texture background="true">povil/five/marble_d.jpg</texture>
+      </control>
+      <control type="image">
+        <left>330</left>
+        <top>226</top>
+        <width>1260</width>
+        <height>724</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture border="30">povil/five/rim.png</texture>
+      </control>
+      <control type="image">
+        <left>356</left>
+        <top>229</top>
+        <width>1208</width>
+        <height>1</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture colordiffuse="70FFE6B0">povil/white.png</texture>
+      </control>
+      <control type="label">
+        <left>326</left>
+        <top>279</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF2E1C08</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>326</left>
+        <top>278</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF3C260C</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>327</left>
+        <top>277</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF4A3111</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>327</left>
+        <top>276</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF593C16</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>327</left>
+        <top>275</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF67471B</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>328</left>
+        <top>274</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF765220</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>328</left>
+        <top>273</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF845D25</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>329</left>
+        <top>272</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FF93682A</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>329</left>
+        <top>271</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FFA1732F</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>330</left>
+        <top>269</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FFFFFFFF</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>330</left>
+        <top>270</top>
+        <width>1260</width>
+        <height>90</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero</font>
+        <textcolor>FFFFF7E6</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>עוד פרק אחד ודי</label>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>370</left>
+        <top>362</top>
+        <width>1180</width>
+        <height>44</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>povil_hero_meta</font>
+        <textcolor>FFF6CF8B</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$VAR[More5Now]</label>
+      </control>
+      <control type="group" description="פרק אחד">
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="220" delay="120" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="120" tween="cubic" easing="out" />
+        </animation>
+        <animation type="WindowOpen">
+          <effect type="fade" start="0" end="100" time="220" delay="120" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="120" tween="cubic" easing="out" />
+        </animation>
+        <control type="button" id="6201">
+          <left>1190</left>
+          <top>422</top>
+          <width>350</width>
+          <height>300</height>
+          <label />
+          <texturefocus border="20">povil/five/keya.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+          <onup>noop</onup>
+          <ondown>6204</ondown>
+          <onleft>6202</onleft>
+          <onright>6203</onright>
+        </control>
+        <control type="group" description="the eye is here">
+          <visible>Control.HasFocus(6201)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="140" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>1186</left>
+            <top>418</top>
+            <width>358</width>
+            <height>308</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture border="30">povil/five/rim.png</texture>
+          </control>
+          <control type="image">
+            <left>1120</left>
+            <top>362</top>
+            <width>490</width>
+            <height>420</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" colordiffuse="50FFC060">povil/five/flash.png</texture>
+          </control>
+        </control>
+        <control type="group" description="a number">
+          <animation type="Conditional" condition="Control.HasFocus(6201)">
+            <effect type="zoom" start="100" end="115" center="1365,658" time="200" delay="0" tween="back" easing="out" />
+          </animation>
+          <animation type="Conditional" condition="true">
+            <effect type="zoom" start="92" end="92" center="1365,658" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>1285</left>
+            <top>440</top>
+            <width>160</width>
+            <height>226</height>
+            <aspectratio>keep</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true">povil/five/d/1.png</texture>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1365,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        </control>
+        <control type="label">
+          <left>1190</left>
+          <top>664</top>
+          <width>350</width>
+          <height>48</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero_meta_bold</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>פרק אחד</label>
+        </control>
+      </control>
+      <control type="group" description="שני פרקים">
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="220" delay="180" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="180" tween="cubic" easing="out" />
+        </animation>
+        <animation type="WindowOpen">
+          <effect type="fade" start="0" end="100" time="220" delay="180" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="180" tween="cubic" easing="out" />
+        </animation>
+        <control type="button" id="6202">
+          <left>795</left>
+          <top>422</top>
+          <width>350</width>
+          <height>300</height>
+          <label />
+          <texturefocus border="20">povil/five/keya.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+          <onup>noop</onup>
+          <ondown>6204</ondown>
+          <onleft>6203</onleft>
+          <onright>6201</onright>
+        </control>
+        <control type="group" description="the eye is here">
+          <visible>Control.HasFocus(6202)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="140" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>791</left>
+            <top>418</top>
+            <width>358</width>
+            <height>308</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture border="30">povil/five/rim.png</texture>
+          </control>
+          <control type="image">
+            <left>725</left>
+            <top>362</top>
+            <width>490</width>
+            <height>420</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" colordiffuse="50FFC060">povil/five/flash.png</texture>
+          </control>
+        </control>
+        <control type="group" description="a number">
+          <animation type="Conditional" condition="Control.HasFocus(6202)">
+            <effect type="zoom" start="100" end="115" center="970,658" time="200" delay="0" tween="back" easing="out" />
+          </animation>
+          <animation type="Conditional" condition="true">
+            <effect type="zoom" start="92" end="92" center="970,658" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>890</left>
+            <top>440</top>
+            <width>160</width>
+            <height>226</height>
+            <aspectratio>keep</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true">povil/five/d/2.png</texture>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="970,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        </control>
+        <control type="label">
+          <left>795</left>
+          <top>664</top>
+          <width>350</width>
+          <height>48</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero_meta_bold</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>שני פרקים</label>
+        </control>
+      </control>
+      <control type="group" description="שלושה פרקים">
+        <animation type="Visible">
+          <effect type="fade" start="0" end="100" time="220" delay="240" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="240" tween="cubic" easing="out" />
+        </animation>
+        <animation type="WindowOpen">
+          <effect type="fade" start="0" end="100" time="220" delay="240" tween="cubic" easing="out" />
+          <effect type="slide" start="0,40" end="0,0" time="340" delay="240" tween="cubic" easing="out" />
+        </animation>
+        <control type="button" id="6203">
+          <left>400</left>
+          <top>422</top>
+          <width>350</width>
+          <height>300</height>
+          <label />
+          <texturefocus border="20">povil/five/keya.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+          <onup>noop</onup>
+          <ondown>6204</ondown>
+          <onleft>6201</onleft>
+          <onright>6202</onright>
+        </control>
+        <control type="group" description="the eye is here">
+          <visible>Control.HasFocus(6203)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="140" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>396</left>
+            <top>418</top>
+            <width>358</width>
+            <height>308</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture border="30">povil/five/rim.png</texture>
+          </control>
+          <control type="image">
+            <left>330</left>
+            <top>362</top>
+            <width>490</width>
+            <height>420</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" colordiffuse="50FFC060">povil/five/flash.png</texture>
+          </control>
+        </control>
+        <control type="group" description="a number">
+          <animation type="Conditional" condition="Control.HasFocus(6203)">
+            <effect type="zoom" start="100" end="115" center="575,658" time="200" delay="0" tween="back" easing="out" />
+          </animation>
+          <animation type="Conditional" condition="true">
+            <effect type="zoom" start="92" end="92" center="575,658" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>495</left>
+            <top>440</top>
+            <width>160</width>
+            <height>226</height>
+            <aspectratio>keep</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true">povil/five/d/3.png</texture>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="575,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        </control>
+        <control type="label">
+          <left>400</left>
+          <top>664</top>
+          <width>350</width>
+          <height>48</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>povil_hero_meta_bold</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <shadowcolor>B0000000</shadowcolor>
+          <label>שלושה פרקים</label>
+        </control>
+      </control>
+      <control type="grouplist" id="6200">
+        <left>380</left>
+        <top>746</top>
+        <width>1160</width>
+        <height>80</height>
+        <orientation>horizontal</orientation>
+        <align>center</align>
+        <itemgap>14</itemgap>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <control type="button" id="6204">
+          <left>0</left>
+          <top>0</top>
+          <width>auto</width>
+          <height>76</height>
+          <textoffsetx>34</textoffsetx>
+          <label>בלי הגבלה</label>
+          <font>povil_hero_meta_bold</font>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>F2FFFFFF</textcolor>
+          <focusedcolor>FF1A1109</focusedcolor>
+          <texturefocus border="20">povil/five/keyf.png</texturefocus>
+          <texturenofocus border="20">povil/five/key.png</texturenofocus>
+        </control>
+        <onup>6202</onup>
+      </control>
+      <control type="textbox">
+        <left>420</left>
+        <top>842</top>
+        <width>1080</width>
+        <height>84</height>
+        <align>center</align>
+        <font>povil_meta</font>
+        <textcolor>D8F5F2EC</textcolor>
+        <shadowcolor>B0000000</shadowcolor>
+        <label>$VAR[More5Why]</label>
+        <autoscroll delay="0" time="0">false</autoscroll>
+      </control>
+    </control>
+  </control></controls>
+</window>

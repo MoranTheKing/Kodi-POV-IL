@@ -108,6 +108,8 @@ def clear():
 
 # ------------------------------------------------------------------ following one playback
 def play():
+    import now5
+    globals()['now5'] = now5
     if not u.same():
         return
     run = '%.3f' % time.time()
@@ -125,6 +127,7 @@ def play():
                 if not idle:
                     clear()
                     if f is not None:
+                        now5.keep(getattr(f, 'now', None), f.last, f.total)
                         watched_through(f)
                     f = None
                 idle += 1
@@ -146,6 +149,10 @@ def play():
                 f.refresh()
             tick += 1
             f.last = player.getTime()
+            if tick % 60 == 1 and not getattr(f, 'now', None):
+                f.now = now5.who()
+            if tick % 60 == 0:
+                now5.keep(getattr(f, 'now', None), f.last, f.total)
             if f.about is None or tick % 20 == 0:
                 f.about = dict(num=get('VideoPlayer.UniqueID(tmdb)'), film=vis('VideoPlayer.Content(movies)'), title=u.clean(get('VideoPlayer.Title')),
                                art=get('Player.Art(poster)'), bg=get('Player.Art(fanart)'), genres=u.genres(get('VideoPlayer.Genre')))
@@ -1117,7 +1124,7 @@ def send():
         u.note('לא הצלחנו ליצור קוד. נסו שוב')
         return
     art = lambda *names: next((a for a in (get('ListItem.Art(%s)' % n) for n in names) if a), '')
-    for k, v in (('text', words), ('kind', kind), ('poster', art('poster', 'thumb')), ('bg', art('fanart')), ('qr', path)):
+    for k, v in (('title', title), ('text', words), ('kind', kind), ('poster', art('poster', 'thumb')), ('bg', art('fanart')), ('qr', path)):
         put('send.' + k, v)
     call('ActivateWindow(1167)')
 

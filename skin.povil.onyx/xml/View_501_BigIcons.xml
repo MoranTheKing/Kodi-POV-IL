@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="View_501" description="All Video Views">
 		<control type="group" description="Big Icons">
@@ -16,7 +16,7 @@
 				<onright>501</onright>
 				<viewtype label="538">Big Icons 501</viewtype>
 				<focusposition>2</focusposition>
-				<movement></movement>
+				<movement/>
 				<preloaditems>4</preloaditems>
 				<orientation>horizontal</orientation>
 				<scrolltime easing="inout">280</scrolltime>
@@ -38,15 +38,23 @@
 						<width>300</width>
 						<aspectratio scalediffuse="false">scale</aspectratio>
 						<texture background="true" diffuse="img/Round_300x450.png">$VAR[Thumb]</texture>
-					</control>
-					<control type="image">
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+					<control type="image" description="Thumb">
+						<visible>!ListItem.IsParentFolder</visible>
+						<posx>40.5</posx>
+						<posy>12</posy>
+						<height>450</height>
+						<width>243</width>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+						<texture background="true" diffuse="img/Round_300x450.png">$VAR[Thumb]</texture>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="162,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 						<posx>278</posx>
 						<posy>428</posy>
 						<width>30</width>
 						<height>30</height>
 						<texture>$VAR[OverlayPercent]</texture>
 						<aspectratio>keep</aspectratio>
-					</control>					
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="293,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>					
 					<control type="group" description="Percent watched">
 						<visible>Skin.HasSetting(_ShowUnwatched) + [Integer.IsGreater(ListItem.Property(WatchedProgress),0) | Integer.IsGreater(ListItem.PercentPlayed,0)]</visible>
 						<posx>250</posx>
@@ -93,15 +101,23 @@
 						<width>300</width>
 						<aspectratio scalediffuse="false">scale</aspectratio>
 						<texture background="true" diffuse="img/Round_300x450.png">$VAR[Thumb]</texture>
-					</control>
-					<control type="image">
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+					<control type="image" description="Thumb">
+						<visible>!ListItem.IsParentFolder</visible>
+						<posx>40.5</posx>
+						<posy>12</posy>
+						<height>450</height>
+						<width>243</width>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+						<texture background="true" diffuse="img/Round_300x450.png">$VAR[Thumb]</texture>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="162,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 						<posx>278</posx>
 						<posy>428</posy>
 						<width>30</width>
 						<height>30</height>
 						<texture>$VAR[OverlayPercent]</texture>
 						<aspectratio>keep</aspectratio>
-					</control>										
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="293,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>										
 					<control type="group" description="Percent watched">
 						<visible>Skin.HasSetting(_ShowUnwatched) + [Integer.IsGreater(ListItem.Property(WatchedProgress),0) | Integer.IsGreater(ListItem.PercentPlayed,0)]</visible>
 						<posx>250</posx>
@@ -124,7 +140,7 @@
 			<control type="group" description="Media details">
 				<left>394</left>
 				<top>630</top>
-				<control type="image" description="Clear logo in place of the title (Skin settings > General > Show clear logos). Bottom sits where the title text was; grows upward into free space.">
+				<control type="image" description="Clear logo in place of the title (Skin settings &gt; General &gt; Show clear logos). Bottom sits where the title text was; grows upward into free space.">
 					<visible>$EXP[ShowClearLogo]</visible>
 					<posx>0</posx>
 					<posy>-42</posy>
@@ -132,8 +148,16 @@
 					<height>96</height>
 					<aspectratio align="left" aligny="bottom">keep</aspectratio>
 					<texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
-				</control>
-				<control type="label" description="Media details">
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image" description="Clear logo in place of the title (Skin settings &gt; General &gt; Show clear logos). Bottom sits where the title text was; grows upward into free space.">
+					<visible>$EXP[ShowClearLogo]</visible>
+					<posx>66.5</posx>
+					<posy>-42</posy>
+					<width>567</width>
+					<height>96</height>
+					<aspectratio align="left" aligny="bottom">keep</aspectratio>
+					<texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="350,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Media details">
 					<visible>!$EXP[ShowClearLogo]</visible>
 					<width>1230</width>
 					<textcolor>$VAR[FocusColor]</textcolor>
@@ -171,7 +195,7 @@
 					<height>218</height>
 					<font>size20</font>
 					<align>left</align>
-					<autoscroll delay="8000" time="4300" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+					<autoscroll delay="8000" time="4300" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 					<label>$VAR[Plots]</label>
 				</control>
 			</control>

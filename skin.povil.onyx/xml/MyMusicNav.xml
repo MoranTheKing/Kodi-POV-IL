@@ -1,9 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">50</defaultcontrol>
 	<views>50,51,52,53,501,57,58,59,500,510</views>
 	<controls>
-		<include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
 		<control type="group" description="50 List base">
 			<visible>Control.IsVisible(50)</visible>
 			<include>DefaultSquareThumbs</include>
@@ -19,11 +19,11 @@
 					<width>802</width>
 					<height>891</height>
 					<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>
-					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"></onleft>
+					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"/>
 					<onup>50</onup>
 					<ondown>50</ondown>
 					<viewtype label="535">List</viewtype>
-					<scrolltime>0</scrolltime><!-- rows change instantly when the list scrolls (Kodi animates it over 200 ms by default, so the text slid from line to line) -->
+					<scrolltime>0</scrolltime>
 					<focusposition>5</focusposition>
 					<movement>5</movement>
 					<preloaditems>4</preloaditems>
@@ -37,7 +37,7 @@
 					<focusedlayout width="802" height="81">
 						<include>ArrowFO</include>
 						<control type="group" description="Name (hidden while the focus-color override is shown)">
-							<!-- Focus animation: hides the add-on-colored name while this row is focused, and brings it back the instant focus leaves (no blank gap). Pair with FocusColorOverride. -->
+							
 							<animation effect="fade" start="100" end="0" time="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
 							<control type="label" description="Main Label">
 								<include>52MainLabelFO</include>
@@ -82,7 +82,7 @@
 					<width>802</width>
 					<height>888</height>
 					<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>
-					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"></onleft>
+					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"/>
 					<onup>51</onup>
 					<ondown>51</ondown>
 					<viewtype label="537">Big list</viewtype>
@@ -121,7 +121,7 @@
 					<width>802</width>
 					<height>891</height>
 					<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>
-					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"></onleft>
+					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"/>
 					<onup>52</onup>
 					<ondown>52</ondown>
 					<viewtype label="544">Media info</viewtype>
@@ -149,7 +149,7 @@
 							<width>36</width>
 							<aspectratio>keep</aspectratio>
 							<texture>img/NowPlayingNF.png</texture>
-						</control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="18,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 					</itemlayout>
 					<focusedlayout width="802" height="81">
 						<control type="label" description="Main Label">
@@ -173,7 +173,7 @@
 						</control>
 						<control type="image" description="playing">
 							<visible>[Player.HasAudio + ListItem.IsPlaying]</visible>
-							<animation effect="fade" start="50" end="100" time="100" delay="200">Focus</animation>
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="18,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="fade" start="50" end="100" time="100" delay="200">Focus</animation>
 							<right>45</right>
 							<posy>0</posy>
 							<height>81</height>
@@ -197,7 +197,7 @@
 					<height>897</height>
 					<orientation>vertical</orientation>
 					<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>
-					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"></onleft>
+					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"/>
 					<preloaditems>4</preloaditems>
 					<itemlayout height="375" width="300">
 						<control type="image">
@@ -326,7 +326,7 @@
 				<height>90</height>
 				<texture>img/DefaultGradient.png</texture>
 				<aspectratio>stretch</aspectratio>
-			</control>
+			<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 		</control>
 		<control type="group" description="View 501">
 			<visible>Control.IsVisible(501)</visible>
@@ -337,10 +337,10 @@
 				<width>2250</width>
 				<height>885</height>
 					<onup condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onup>
-					<onup condition="Skin.HasSetting(ViewOptions_Hide)"></onup>
+					<onup condition="Skin.HasSetting(ViewOptions_Hide)"/>
 				<viewtype label="538">Big Icons</viewtype>
 				<focusposition>1</focusposition>
-				<movement></movement>
+				<movement/>
 				<preloaditems>4</preloaditems>
 				<orientation>horizontal</orientation>
 				<itemlayout width="750" height="750">
@@ -405,7 +405,7 @@
 			<control type="fixedlist" id="500" description="Fanart 3">
 				<visible>Container.content(albums) | container.content(songs) | container.content(artists)</visible>
 					<onup condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onup>
-					<onup condition="Skin.HasSetting(ViewOptions_Hide)"></onup>
+					<onup condition="Skin.HasSetting(ViewOptions_Hide)"/>
 				<onleft>500</onleft>
 				<onright>500</onright>
 				<viewtype label="$LOCALIZE[20445] 3">Fanart 3</viewtype>
@@ -427,8 +427,15 @@
 						<height>303</height>
 						<texture background="true" diffuse="img/Round_303x303.png">$VAR[Thumb]</texture>
 						<aspectratio scalediffuse="false">scale</aspectratio>
-					</control>
-				</itemlayout>
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image" description="Thumb">
+						<posx>55.785</posx>
+						<posy>27</posy>
+						<width>245.43</width>
+						<height>303</height>
+						<texture background="true" diffuse="img/Round_303x303.png">$VAR[Thumb]</texture>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="178.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></itemlayout>
 				<focusedlayout height="357" width="354">
 					<control type="image" description="Selection frame (part of the focused item, no animation)">
 						<posx>1</posx>
@@ -447,8 +454,15 @@
 							<height>303</height>
 							<texture background="true" diffuse="img/Round_303x303.png">$VAR[Thumb]</texture>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						</control>
-					</control>
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+					<control type="image" description="Thumb">
+							<posx>55.785</posx>
+							<posy>27</posy>
+							<width>245.43</width>
+							<height>303</height>
+							<texture background="true" diffuse="img/Round_303x303.png">$VAR[Thumb]</texture>
+							<aspectratio scalediffuse="false">scale</aspectratio>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="178.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 				</focusedlayout>
 			</control>
 			<control type="group" description="Media Info">
@@ -478,11 +492,11 @@
 			<control type="fixedlist" id="510" description="Fanart 3">
 				<visible>![Container.content(albums) | container.content(songs) | container.content(artists)]</visible>
 					<onup condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onup>
-					<onup condition="Skin.HasSetting(ViewOptions_Hide)"></onup>
+					<onup condition="Skin.HasSetting(ViewOptions_Hide)"/>
 				<onleft>510</onleft>
 				<onright>510</onright>
 				<viewtype label="$LOCALIZE[20445] 3">Fanart 3</viewtype>
-				<!-- 4 full items from the left edge (same as the video Fanart 3, View_510.xml): first item opens in slot 1, focus scrolls in slot 2, last item can reach slot 4 -->
+				
 				<posx>72</posx>
 				<posy>690</posy>
 				<width>1776</width>
@@ -501,8 +515,15 @@
 						<height>303</height>
 						<texture background="true" diffuse="img/Round_393x303.png">$VAR[Thumb]</texture>
 						<aspectratio scalediffuse="false">scale</aspectratio>
-					</control>
-				</itemlayout>
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image" description="Thumb">
+						<posx>64.335</posx>
+						<posy>27</posy>
+						<width>318.33</width>
+						<height>303</height>
+						<texture background="true" diffuse="img/Round_393x303.png">$VAR[Thumb]</texture>
+						<aspectratio scalediffuse="false">scale</aspectratio>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="223.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></itemlayout>
 				<focusedlayout height="357" width="444">
 					<control type="image" description="Selection frame (part of the focused item, no animation)">
 						<posx>1</posx>
@@ -521,8 +542,15 @@
 							<height>303</height>
 							<texture background="true" diffuse="img/Round_393x303.png">$VAR[Thumb]</texture>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						</control>
-					</control>
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+					<control type="image" description="Thumb">
+							<posx>64.335</posx>
+							<posy>27</posy>
+							<width>318.33</width>
+							<height>303</height>
+							<texture background="true" diffuse="img/Round_393x303.png">$VAR[Thumb]</texture>
+							<aspectratio scalediffuse="false">scale</aspectratio>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="223.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 				</focusedlayout>
 			</control>
 			<control type="group" description="Media Info">
@@ -569,10 +597,10 @@
 			<include>9000Commons</include>
 			<control type="grouplist" id="9000">
 				<include>9000GrouplistParameters</include>
-				<!-- Back closes the view options and returns to the list. Must be the number of the control (a builtin such as Control.SetFocus(50) runs but Kodi does not count Back as handled, so the page would still be left). The buttons below inherit this. -->
+				
 				<onback>50</onback>
 				<control type="button" id="2" description="Views">
-					<texturenofocus></texturenofocus>
+					<texturenofocus/>
 					<include>9000Buttons</include>
 				</control>
 				<control type="button" id="3" description="Sort">
@@ -617,5 +645,5 @@
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

@@ -15,6 +15,7 @@ import types
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from onyx_looks import of_the_look_before
 
 ROOT = Path(__file__).resolve().parents[1]
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
@@ -170,6 +171,10 @@ class TheSkin(unittest.TestCase):
         home = ET.parse(XML / 'Home.xml').getroot()
         over = next(c for c in home.iter('control') if c.get('description') == 'over the picture')
         self.assertFalse([c for c in over.iter('control') if c.get('description') == 'plot card'])
+
+
+of_the_look_before(globals(),
+                   'TheSkin.test_the_plot_stays_in_the_hero_while_the_trailer_plays')
 
 
 if __name__ == '__main__':

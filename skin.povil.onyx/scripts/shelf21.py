@@ -1,8 +1,10 @@
 """Explicitly opened, local-only personal continuation view. No startup hooks or provider requests."""
 from studio_core21 import media_key, vertical_key
 import math,re,datetime,json
+import out5
 import xbmc,xbmcgui
 from studio_core21 import fit33,width33,digest,load,rows,seconds,finish,stamp
+from five_about import about
 def pin_key(d):
  # A single pin follows a series between episodes, independent of any account.
  return digest(('series' if d['kind']=='episode' else 'film',d['num']))
@@ -48,10 +50,9 @@ def conceal(u,keys):
  return bool(u.save(f,{'version':1,'keys':keys}) and hidden(u)==keys)
 
 def calendar(info,seen,today):
- """Days, not hours. The provider does not supply an exact local broadcast time."""
+ """Days, not hours, and those of POV's own list of episodes (out5.py). The provider does not supply an exact local broadcast time."""
  def date(value):
-  try:return datetime.date.fromisoformat(value)
-  except (ValueError,TypeError):return None
+  return out5.held(info,value)
  def when(day):
   n=(day-today).days
   return 'היום' if n==0 else 'מחר' if n==1 else 'בעוד יומיים' if n==2 else 'בעוד %d ימים'%n if 2<n<=14 else 'ב־'+day.strftime('%d.%m.%y')
@@ -73,11 +74,11 @@ def calendar(info,seen,today):
   if not s or not e or not day or (s,e)in seen:continue
   offset=(day-today).days
   label='עונה %d'%s if e==1 and s>1 else 'פרק חדש'
-  if key=='next_episode_to_air' and 0<=offset<=365:
+  if 0<=offset<=365 and (key=='next_episode_to_air' or offset):          # (it has been on in America: here it is tomorrow's)
    events.append((day,label+' '+when(day)))
    result['calendar']='עונה %d   ·   פרק %d   ·   '%(s,e)+day.strftime('%d.%m.%y')
-  if -6<=offset<0 and key=='last_episode_to_air':
-   result['recent']='עלה פרק חדש   ·   '+day.strftime('%d.%m')
+  if -6<=offset<=0 and key=='last_episode_to_air':
+   result['recent']='עלה פרק חדש   ·   '+('היום' if not offset else day.strftime('%d.%m'))
  for season in seasons[:160]:
   if not isinstance(season,dict):continue
   day=date(season.get('air_date'));s=seconds(season.get('season_number'))
@@ -199,6 +200,7 @@ class Shelf(xbmcgui.WindowXMLDialog):
   setv('headline',fit33(name,1950 if compact else 2930,2) if long else name)
   setv('poster',d['poster']if d and not d.get('bg') and d['poster']!='povil/ambient.jpg' else '')
   setv('bg',d.get('bg','') if d else '')
+  about(setv,dict(d,title=name) if d else None,[dict(items[k],title=title(items[k])) for k in (self.pos+1,self.pos-1) if 0<=k<total])
   setv('meta',tagline(d)if d else 'אפשר לשנות את הסינון או לבחור זמן אחר' if self.pool else 'השתמשו בחיפוש כדי למצוא סרט או סדרה')
   detail=''
   if d and d.get('series')and not self.privacy:

@@ -15,6 +15,7 @@ import wait62              # (which press this is, before anything that takes ti
 import deep62
 import dive62
 import living60 as L
+from five_about import about
 u, get, vis = L.u, L.get, L.vis
 home = xbmcgui.Window(10000)
 SLOW = max(1, int(home.getProperty('inf.slow') or 1))
@@ -106,6 +107,19 @@ class Window(xbmcgui.WindowXMLDialog):
     def put(self, **k):
         for a, v in k.items():
             self.setProperty(a, str(v) if v not in (None, False) else '')
+
+    def film(self, d, others=(), name=''):
+        """Which film the window is about, for the world of the giants (five5.py)."""
+        about(self.setProperty, d, others, name)
+
+    def drawn(self, d, seconds=9):
+        """Until whoever is in it stands there (drawn once, then kept)."""
+        want, end = '%s\u00a6%s' % (' '.join(d['title'].split()), d['bg']), time.monotonic() + seconds * SLOW
+        while time.monotonic() < end and not self.gone and not u.mon.abortRequested():
+            if home.getProperty('five.gfor') == want and home.getProperty('five.gb'):
+                return True
+            xbmc.sleep(60)
+        return False
 
     def wait(self, seconds):
         """Sleeps in small steps; False as soon as the window is gone."""
@@ -221,6 +235,7 @@ class Dive(Window):
             warm([d['bg']])
         about.join(2)
         self.put(now=d['bg'], **told)
+        self.film(d)
         if ready and self.wait(flight.settle()) and not ended():
             self.put(roll=1)
             dive62.watched(dive62.LONG[1], lambda: ended() or self.skip.is_set())
@@ -330,7 +345,8 @@ class Duel(Window):
         warm([d['bg'] for d in self.pair])
         for s, d in zip('ab', self.pair):
             self.put(**{s + '_bg': d['bg'], s + '_col': light(d['bg']), s + '_title': d['title'], s + '_two': '1' if deep62.long(d['title'], 68) > 820 else '', s + '_meta': '   ·   '.join(x for x in (str(d.get('year') or ''), L.spelled('  /  '.join(d['genres'][:2]))) if x)})
-        self.put(pick='')
+        self.put(pick='', fivep2=self.pair[1]['bg'], fiveq2=self.pair[1].get('poster'))
+        self.film(self.pair[0], [self.pair[1]])
         if self.wait(.08):
             self.put(on=1)
             self.open_ = True
@@ -497,7 +513,10 @@ class Guess(Window):
                 self.put(**{'q%d' % i: o[1], 'x%d' % i: ''})
             self.put(bg=IMG + f[3])
             soon([IMG + f[3]])
+            this = dict(title=f[1], bg=IMG + f[3])
+            self.film(this, [dict(title=x[1], bg=IMG + x[3]) for x in self.films[self.at + 1:self.at + 2]])
             warm([IMG + f[3]], 5)
+            self.drawn(this)
             if not self.wait(.45):
                 return
             self.put(on=1)
@@ -636,6 +655,7 @@ class Mosaic(Window):
         n, at, have = self.pages[page]
         part = self.items[at:at + have]
         big = star(n, page, part)['big']
+        self.film(dict(title='הפסיפס שלי', bg=big))
         warm([big], 3)
         cells = []
         for r in range(n):
@@ -790,6 +810,7 @@ class End(L.Verdict):
         self.setProperty('title', L.named(self.about) or L.named(m) or self.about['title'])
         logo = str(m.get('clearlogo') or '')
         self.setProperty('logo', logo if logo.startswith('http') else '')
+        about(self.setProperty, dict(title=self.getProperty('title'), bg=self.about.get('bg') or self.getProperty('bg'), poster=self.about.get('poster')))
         threading.Thread(target=self.story, daemon=True).start()
 
     def idle(self):
@@ -871,6 +892,7 @@ class End(L.Verdict):
 
 # ------------------------------------------------------------------ a puzzle for the children
 class Puzzle(Window):
+    posters = {}
     ACROSS, DOWN, X, Y, W, H = 4, 3, 320, 150, 1280, 720
 
     def setup(self, items):
@@ -886,7 +908,8 @@ class Puzzle(Window):
         self.used.add(art)
         self.order = list(range(12))
         self.at, self.held, self.moves, self.open_ = 0, None, 0, False
-        self.put(won='', stars=0, held='', title=name, hint='', bg=art)
+        self.put(won='', fell='', out='', stars=0, held='', title=name, hint='', bg=art)
+        self.film(dict(title=name, bg=art, poster=self.posters.get(art)))
         self.lay()
         self.start(self.mix)
 
@@ -896,10 +919,10 @@ class Puzzle(Window):
             dx, dy = cell % self.ACROSS - piece % self.ACROSS, cell // self.ACROSS - piece // self.ACROSS
             self.getControl(6400 + piece).setPosition(self.X + dx * w, self.Y + dy * h)
         x, y = self.at % self.ACROSS, self.at // self.ACROSS
-        self.getControl(6451).setPosition(self.X + x * w - 60, self.Y + y * h - 60)
+        self.getControl(6451).setPosition(self.X + x * w - 12, self.Y + y * h - 12)
         if self.held is not None:
             x, y = self.held % self.ACROSS, self.held // self.ACROSS
-            self.getControl(6452).setPosition(self.X + x * w - 60, self.Y + y * h - 60)
+            self.getControl(6452).setPosition(self.X + x * w - 12, self.Y + y * h - 12)
 
     def mix(self):
         warm([self.getProperty('bg')], 4)
@@ -954,8 +977,20 @@ class Puzzle(Window):
             self.lay()
             if self.order == list(range(12)):
                 self.open_ = False
-                self.put(won=1, hint='', title='כל הכבוד!', stars=3 if self.moves <= 11 else 2 if self.moves <= 17 else 1)
-                self.start(self.focus, 6461, 90)
+                self.put(won=1, hint='', stars=3 if self.moves <= 11 else 2 if self.moves <= 17 else 1)
+                self.start(self.whole)
+
+    def whole(self):
+        """The picture is whole and stands there for a moment. Then the wall falls over, and whoever was in it comes out; when nobody can, it stays and only the name falls."""
+        there = self.drawn(dict(title=self.getProperty('title'), bg=self.getProperty('bg')), 1.2)
+        if not self.wait(1.3):
+            return
+        if there:
+            self.put(fell=1)
+            if not self.wait(.6):
+                return
+        self.put(out=1)
+        self.focus(6461, 90)
 
 
 def puzzle(_=None):
@@ -967,6 +1002,7 @@ def puzzle(_=None):
             art, name = get(a + 'Art(fanart)'), u.clean(get(a + 'Title') or get(a + 'Label'))
             if art.startswith('http') and name and (name, art) not in items:
                 items.append((name, art))
+                Puzzle.posters[art] = get(a + 'Art(poster)')
     if not items:
         return u.note('התמונות עוד נטענות, נסו שוב בעוד רגע')
     show(Puzzle, 'InfPuzzle', items)
@@ -991,7 +1027,7 @@ class Rest(Window):
             d, after = self.films[k % len(self.films)], self.films[(k + 1) % len(self.films)]
             warm([d['bg'], d['logo']], 3)
             self.at = d
-            self.place(d['clk'])
+            self.film(d, [after])
             self.put(clk=d['clk'], bg=d['bg'], logo=d['logo'], title=d['title'], meta=d['meta'], place=d['place'], hint='לחצו אישור לפרטים')
             soon([d['bg'], after['bg']])
             if not self.wait(.45):

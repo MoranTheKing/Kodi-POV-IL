@@ -4,6 +4,7 @@ import threading,time,re
 import xbmc,xbmcgui
 from catalog22 import Catalog,provider,merge,arrange,today,text,key
 from discover_local22 import MOODS,KINDS,read,select,names,finish,jump
+from five_about import about
 
 def summary(t):
  t=text(t,500)
@@ -123,6 +124,7 @@ class Discover(xbmcgui.WindowXMLDialog):
    plot=''
   else:title=cur['title'];extra=explain(cur,self.local);plot=summary(cur['plot'])
   s('long','1'if len(title)>26 else '');s('name',title);s('bg',cur['bg'] if cur else '')
+  about(s,cur,[self.items[k] for k in (self.idx+1,self.idx-1,self.idx+2) if 0<=k<len(self.items)])
   s('meta',compact(cur));s('explain',extra);s('plot',plot)
   if self.nav=='top':hint='ימינה ושמאלה לבחירה    ·    אישור לסינון    ·    למטה לכרזות'
   else:hint='למעלה לסינון   ·   אישור '+('לניגון'if cur and cur['kind']=='movie'else 'לעונות')+'    ·    למטה לעמוד הבא'
