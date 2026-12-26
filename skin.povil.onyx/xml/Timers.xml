@@ -850,7 +850,7 @@
   </timer>
   <timer>
     <name>povil_deep_israeli</name>
-    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),israeli) + !ControlGroup(9000).HasFocus() + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.israeli))</start>
+    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),israeli) + [!ControlGroup(9000).HasFocus() | [!String.IsEmpty(Window(home).Property(povil.retry.5031)) + !Container(5031).IsUpdating + !Integer.IsGreater(Container(5031).NumItems,0)]] + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.israeli))</start>
     <onstart>SetProperty(povil.deep.israeli,1,home)</onstart>
     <stop>true</stop>
   </timer>
@@ -862,13 +862,13 @@
   </timer>
   <timer><name>povil_live_first</name><description>the first row of the live tab stays empty</description><start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),live) + !Skin.HasSetting(POVILChild) + !String.IsEmpty(Window(home).Property(povil.tab.live)) + String.IsEmpty(Window(home).Property(povil.deep.live)) + [[[!Skin.HasSetting(POVILOrdered_live) | String.IsEqual(Skin.String(POVILSlot_live_0),0)] + !Integer.IsGreater(Container(5041).NumItems,0) + !Container(5041).IsUpdating] | [[Skin.HasSetting(POVILOrdered_live) + String.IsEqual(Skin.String(POVILSlot_live_0),1)] + !Integer.IsGreater(Container(5042).NumItems,0) + !Container(5042).IsUpdating] | [[Skin.HasSetting(POVILOrdered_live) + String.IsEqual(Skin.String(POVILSlot_live_0),2)] + !Integer.IsGreater(Container(5043).NumItems,0) + !Container(5043).IsUpdating]]</start><stop>Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(povil_live_first),4) | ![Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),live) + !Skin.HasSetting(POVILChild) + !String.IsEmpty(Window(home).Property(povil.tab.live)) + String.IsEmpty(Window(home).Property(povil.deep.live)) + [[[!Skin.HasSetting(POVILOrdered_live) | String.IsEqual(Skin.String(POVILSlot_live_0),0)] + !Integer.IsGreater(Container(5041).NumItems,0) + !Container(5041).IsUpdating] | [[Skin.HasSetting(POVILOrdered_live) + String.IsEqual(Skin.String(POVILSlot_live_0),1)] + !Integer.IsGreater(Container(5042).NumItems,0) + !Container(5042).IsUpdating] | [[Skin.HasSetting(POVILOrdered_live) + String.IsEqual(Skin.String(POVILSlot_live_0),2)] + !Integer.IsGreater(Container(5043).NumItems,0) + !Container(5043).IsUpdating]]]</stop><onstop condition="Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),live) + !Skin.HasSetting(POVILChild) + !String.IsEmpty(Window(home).Property(povil.tab.live)) + String.IsEmpty(Window(home).Property(povil.deep.live)) + [[[!Skin.HasSetting(POVILOrdered_live) | String.IsEqual(Skin.String(POVILSlot_live_0),0)] + !Integer.IsGreater(Container(5041).NumItems,0) + !Container(5041).IsUpdating] | [[Skin.HasSetting(POVILOrdered_live) + String.IsEqual(Skin.String(POVILSlot_live_0),1)] + !Integer.IsGreater(Container(5042).NumItems,0) + !Container(5042).IsUpdating] | [[Skin.HasSetting(POVILOrdered_live) + String.IsEqual(Skin.String(POVILSlot_live_0),2)] + !Integer.IsGreater(Container(5043).NumItems,0) + !Container(5043).IsUpdating]]">SetProperty(povil.deep.live,1,home)</onstop></timer><timer>
     <name>povil_deep_kids</name>
-    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),kids) + !ControlGroup(9000).HasFocus() + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.kids))</start>
+    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),kids) + [!ControlGroup(9000).HasFocus() | [!String.IsEmpty(Window(home).Property(povil.retry.5051)) + !Container(5051).IsUpdating + !Integer.IsGreater(Container(5051).NumItems,0)]] + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.kids))</start>
     <onstart>SetProperty(povil.deep.kids,1,home)</onstart>
     <stop>true</stop>
   </timer>
   <timer>
     <name>povil_deep_favourites</name>
-    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),favourites) + !ControlGroup(9000).HasFocus() + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.favourites))</start>
+    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),favourites) + [!ControlGroup(9000).HasFocus() | [!String.IsEmpty(Window(home).Property(povil.tab.favourites)) + !Container(5061).IsUpdating + !Integer.IsGreater(Container(5061).NumItems,0)]] + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.favourites))</start>
     <onstart>SetProperty(povil.deep.favourites,1,home)</onstart>
     <stop>true</stop>
   </timer>

@@ -161,7 +161,11 @@ _MAX_VERDICTS = 400
 # black at every act break, so one subtitle is 0.1 s late in the first act and
 # 2 s late in the last: no single shift, and too small for the older planners.
 # Every older verdict must recompute.
-_VERDICT_VERSION = 31
+# v32: where the lines of a file belong is asked of all its languages, and of
+# two that differ the later one is taken: one English track in four begins 0.4
+# to 0.8 s before the voice (33 files, by ear).  Beside English alone a
+# subtitle that comes up to 0.6 s after it stays as it is.
+_VERDICT_VERSION = 32
 # Trusted tiers need no verification at delivery time (same release / same
 # group+source are de-facto synced; S3+ may still cross-check them cheaply).
 _STATUS_TRUSTED = 'TRUSTED'
@@ -4620,7 +4624,8 @@ def _stairs_verdict(tracks, text, own_clock=False):
     """sync_stairs' answer as a verdict of sync_align's shape, or None when it
     has none -- then the older checks below decide as they always did.
 
-    ``tracks``: [(starts in ms, language rank)], the preferred ones first.
+    ``tracks``: [(starts in ms, language rank, language)], the preferred ones
+    first.
     ``own_clock``: only an answer without another clock is taken (a reference
     that shares the file's source, not its release).
     """
@@ -4685,7 +4690,8 @@ def _stairs_file_verdict(profiles, text):
             cues = _paired_bitmap_cues(cues) or cues
         lanes.append((profile, [c['start'] for c in cues]))
     verdict = _stairs_verdict(
-        [(starts, _track_language_rank(profile.get('track') or {}))
+        [(starts, _track_language_rank(profile.get('track') or {}),
+          _track_base_language(profile.get('track') or {}) or '?')
          for profile, starts in lanes], text)
     if verdict is None:
         return None
@@ -4695,13 +4701,22 @@ def _stairs_file_verdict(profiles, text):
             len(lanes[verdict['track']][1]))
 
 
-def _stairs_against(reference_text, text, own_clock=False):
-    """The same against ONE subtitle whose timing is the playing file's."""
+def _reference_rank(reference):
+    """What sync_stairs.judge is told of a provider's subtitle: 1, the lines
+    are English (or do not say what they are), 2, another language.  Only of
+    English lines is it known that they can begin 0.8 s before the voice."""
+    language = str((reference or {}).get('language') or '').strip().lower()
+    return 1 if language in ('', 'und', 'en', 'eng', 'english') else 2
+
+
+def _stairs_against(reference_text, text, own_clock=False, rank=1):
+    """The same against ONE subtitle whose timing is the playing file's
+    (``rank`` 0: a Hebrew one that was proven, see sync_stairs.judge)."""
     try:
         starts = [c['start'] for c in sync_align.dialogue_cues(reference_text)]
     except Exception:
         return None
-    return _stairs_verdict([(starts, 1)], text, own_clock=own_clock)
+    return _stairs_verdict([(starts, rank)], text, own_clock=own_clock)
 
 
 def _verify_file_bundle(bundle, text, playing=None):
@@ -5044,7 +5059,8 @@ def _deep_verify(info, path, text, rel, playing, key, early_job=None):
                                'min_vote': _ORACLE_SOURCE_MIN_VOTE}
                     oracle_verdict = _stairs_against(
                         oracle_text, text,
-                        own_clock=(tier == release_match.TIER_SOURCE))
+                        own_clock=(tier == release_match.TIER_SOURCE),
+                        rank=_reference_rank(oracle))
                     if oracle_verdict is None:
                         oracle_fixed, oracle_verdict = (
                             sync_align.verify_and_fix(
@@ -5121,6 +5137,7 @@ def _deep_verify(info, path, text, rel, playing, key, early_job=None):
                         and _apply_verified_human_fallback(
                             early_job, reference={
                                 'text': oracle_text, 'tier': tier,
+                                'language': oracle.get('language'),
                                 'release': oracle.get('release')})):
                     _log('autosub tournament: proven alternate selected '
                          'against oracle %r' % oracle.get('release'))
@@ -5643,7 +5660,7 @@ def _agrees_with_proven(current_text, alt_text, verdict):
             proven = sync_align.apply_verdict(alt_text, verdict)
         # (One shift hides a staircase: Tulsa King S01E03 was called in sync
         # through another row while its acts were up to 2 s apart.)
-        agree = (_stairs_against(proven, current_text)
+        agree = (_stairs_against(proven, current_text, rank=0)
                  or sync_align.verify(proven, current_text))
     except Exception:
         return None
@@ -5737,7 +5754,8 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None):
         if reference is None:
             verdict, label, count = _verify_file_bundle(bundle, text, playing)
         else:
-            verdict = (_stairs_against(reference['text'], text)
+            verdict = (_stairs_against(reference['text'], text,
+                                       rank=_reference_rank(reference))
                        or sync_align.verify(reference['text'], text))
             label = 'ORACLE %r' % (reference.get('release') or '?')
             count = 0

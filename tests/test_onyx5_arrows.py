@@ -204,6 +204,61 @@ class OneLight(unittest.TestCase):
             self.assertTrue(dark[0].endswith(' + !ControlGroup(%s).HasFocus' % i))
 
 
+class TheFirstRowIsEmpty(unittest.TestCase):
+    """The lower rows are asked for when the eye leaves the tabs. Where the first one has nothing, Down leads to the buttons, and the
+    rows would come in above the eye: "saved films" would be passed over. So then they are asked for at once."""
+
+    def test_the_others_do_not_wait_for_somebody_to_go_down(self):
+        skin = Skin()
+        timers = {t.findtext('name'): t for t in ET.parse(XML / 'Timers.xml').getroot().iter('timer')}
+        for tab, asked in (('favourites', 'povil.tab.favourites'), ('continue', 'povil.tab.continue'), ('israeli', 'povil.retry.5031'), ('kids', 'povil.retry.5051')):
+            timer = timers['povil_deep_' + tab]
+            self.assertEqual([k.text for k in timer.findall('onstart')], ['SetProperty(povil.deep.%s,1,home)' % tab])
+            start = timer.findtext('start')
+            for full, said, loading, eye, wanted in (((), True, False, None, True), ((), False, False, None, False), ((), True, True, None, False),
+                                                     (ROWS[tab][:1], True, False, None, False), (ROWS[tab][:1], False, False, ROWS[tab][0], True)):
+                home = Home(skin, tab, full, ['Window.IsActive(home)'] + ['Container(%d).IsUpdating' % ROWS[tab][0]] * loading)
+                if eye:
+                    home.place(str(eye))
+                home.props.update({asked: '1' if said else '', 'povil.deep.' + tab: ''})
+                self.assertEqual(home.true(start), wanted, (tab, len(full), said, loading, eye))
+                home.props['povil.deep.' + tab] = '1'
+                self.assertFalse(home.true(start), 'once only')
+        # films and series: the build's own top ten has no address in the first seconds of a start, and counts as empty then
+        for tab, first in (('movies', 5011), ('tv', 5021)):
+            home = Home(skin, tab, (), ['Window.IsActive(home)'])
+            home.props.update({'povil.retry.%d' % first: '1', 'povil.deep.' + tab: ''})
+            self.assertFalse(home.true(timers['povil_deep_' + tab].findtext('start')), tab)
+
+
+class AKeyWhileATrailerOpens(unittest.TestCase):
+    """Kodi lays its busy window over the home while a player opens: 0.1 to 0.5 s on a strong computer, 1.3 s with one processor. Every
+    key that was pressed then was lost (seen in a real Kodi, 26 December 2026: 12 of 12)."""
+
+    def test_it_is_handed_on_to_the_screen_below(self):
+        window = ET.parse(XML / 'DialogBusy.xml').getroot()
+        own = window.find('defaultcontrol')
+        button = next(c for c in window.iter('control') if c.get('id') == own.text)
+        self.assertEqual((own.get('always'), button.get('type'), button.find('visible'), button.find('enable')), ('true', 'button', None, None))
+        self.assertLess(int(button.findtext('left')) + int(button.findtext('width')), 0, 'nobody sees it, and no finger finds it')
+        for key in ('Up', 'Down', 'Left', 'Right', 'Back'):
+            does = button.findall('on' + key.lower())
+            # first the window goes: SetFocus() and the labels of the home speak to whatever lies on top
+            self.assertEqual([d.text for d in does], ['Dialog.Close(busydialog,true)', 'Dialog.Close(busydialognocancel,true)', 'Action(%s)' % key])
+            self.assertEqual({d.get('condition') for d in does}, {'!String.IsEmpty(Window(home).Property(povil.tr.opening))'}, 'a list that loads keeps its keys: Back gives it up')
+        self.assertFalse(button.findall('onclick'), 'OK could start a player while the other one is still opening')
+
+    def test_for_the_home_it_is_nobody(self):
+        """After a finger nobody has the focus, and the rows and texts go by the row that had it last. The busy window comes up a moment
+        later, over everything that loads: with the focus of its button the home told of another film under the name (seen in a real Kodi)."""
+        button = ET.parse(XML / 'DialogBusy.xml').getroot().findtext('defaultcontrol')
+        nobody = '[String.IsEmpty(System.CurrentControlId) | String.IsEqual(System.CurrentControlId,%s)]' % button
+        for name in ('Home.xml', 'Includes_POVIL_Home.xml'):
+            text = (XML / name).read_text(encoding='utf-8')
+            self.assertTrue(text.count(nobody), name)
+            self.assertNotIn('String.IsEmpty(System.CurrentControlId', text.replace(nobody, ''), name)
+
+
 class BackDuringATrailer(unittest.TestCase):
     """Kodi opens the player when Back is pressed while something plays; a timer brings the home back and does what Back would have done."""
 
