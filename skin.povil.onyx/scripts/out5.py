@@ -33,13 +33,18 @@ def here(s, streams, offset=0):
     return str((datetime.datetime(d.year, d.month, d.day, 20) + datetime.timedelta(hours=5 + offset - 17 * bool(streams))).date()) if d else ''
 
 
+HOURS = []
+
+
 def offset():
-    """The hours somebody told POV to add."""
-    try:
-        import xbmcaddon
-        return int(float(xbmcaddon.Addon('plugin.video.pov').getSetting('datetime.offset') or 0))
-    except Exception:
-        return 0
+    """The hours somebody told POV to add. Asked once: POV's settings are a long file, and a row of series has hundreds of days."""
+    if not HOURS:
+        try:
+            import xbmcaddon
+            HOURS.append(int(float(xbmcaddon.Addon('plugin.video.pov').getSetting('datetime.offset') or 0)))
+        except Exception:
+            HOURS.append(0)
+    return HOURS[0]
 
 
 def held(info, s):

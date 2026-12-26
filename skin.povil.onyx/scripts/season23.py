@@ -88,7 +88,7 @@ def begins(info,today=None):
  for rec in info.get('season_data') or []:
   s=seconds(rec.get('season_number')) if isinstance(rec,dict) else 0
   day=out5.held(info,rec.get('air_date')) if s else None
-  if day and day>today:found.append((day,s))
+  if day and day>=today:found.append((day,s))
  return (str(min(found)[1]),'מתחילה '+out5.on(min(found)[0],today)) if found else ('','')
 
 def timeline(db,ident,today=None,services=(),info=None):

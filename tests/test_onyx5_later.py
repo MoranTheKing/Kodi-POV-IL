@@ -66,13 +66,19 @@ class Later(unittest.TestCase):
                 return {'extra_info': extra, 'season_data': [{'season_number': n, 'air_date': d, 'episode_count': 8} for n, d in days]}
             for hours, networks, raw, says in (
                     ('0', [49], '2026-12-30', 'מתחילה ביום חמישי'), ('0', [213], '2026-12-30', 'מתחילה ביום רביעי'), ('0', [49, 213], '2026-12-30', 'מתחילה ביום חמישי'),
-                    ('0', None, '2026-12-30', 'מתחילה ביום חמישי'), ('', [49], '2026-12-26', 'מתחילה מחר'), ('0', [213], '2026-12-26', ''), ('0', [49], '2026-12-25', ''),
+                    ('0', None, '2026-12-30', 'מתחילה ביום חמישי'), ('', [49], '2026-12-26', 'מתחילה מחר'), ('0', [213], '2026-12-26', 'מתחילה היום'), ('0', [49], '2026-12-25', 'מתחילה היום'), ('0', [213], '2026-12-25', ''), ('0', [49], '2026-12-24', ''),
                     ('-7', [49], '2026-12-30', 'מתחילה ביום רביעי'), ('0', [213], '2027-02-14', 'מתחילה ב־14 בפברואר 2027'), ('0', [213], '', ''), ('0', [213], None, '')):
                 self.hours = hours
+                season.out5.HOURS.clear()
                 with self.subTest(hours=hours, networks=networks, raw=raw):
                     got = season.begins(info(networks, (0, '2026-12-28'), (1, '2020-01-01'), (2, raw)), today)
                     self.assertEqual(got, ('2', says) if says else ('', ''))
             self.hours = '0'
+            season.out5.HOURS.clear()
+            opened = []
+            add.Addon = lambda i: opened.append(i) or types.SimpleNamespace(getSetting=lambda k: self.hours)
+            season.begins(info([49], *((n, '%d-02-01' % (1990 + n)) for n in range(1, 39))), today)
+            self.assertEqual(opened, ['plugin.video.pov'], 'a long series opens the settings of POV once, not for every season')
             self.assertEqual(season.begins(info([213], (4, '2027-03-01'), (3, '2027-01-10')), today), ('3', 'מתחילה בעוד 15 ימים'), 'the nearest one')
             for nothing in ({}, {'season_data': None}, {'season_data': [None, 'x', {}]}, {'season_data': [{'season_number': 2, 'air_date': 'soon'}], 'extra_info': None}):
                 self.assertEqual(season.begins(nothing, today), ('', ''))
