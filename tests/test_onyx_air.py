@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
+from onyx_looks import of_the_look_before
 from test_onyx_stage import SKIN, WINDOWS, ours, script, setUpModule, spelled, tearDownModule, text  # noqa: F401 (the two are used by unittest)
 
 KAN = ' [COLOR yellow][B]כאן 11[/B][/COLOR] - [COLOR orange][B]מהדורת כאן חדשות - עם טלי מורנו[/B][/COLOR] [COLOR burlywood][19:50-21:30][/COLOR] '
@@ -448,6 +449,14 @@ class Signs(unittest.TestCase):
                 self.wait(t, 'live', SIGN + str(i))
         self.assertLessEqual(len(list(Path(t.folder).glob('tv_*'))), 5)
         self.assertEqual(threading.active_count(), threading.active_count())
+
+
+of_the_look_before(globals(),
+                   'NothingInIt.test_the_page_of_an_israeli_programme_has_its_poster',
+                   'OneStage.test_only_one_place_at_a_time',
+                   'OneStage.test_outlines_are_let_go_of',
+                   'OneStage.test_there_is_one_line_and_one_set_of_places',
+                   'OneStage.test_what_the_windows_ask_of_a_channel_is_told')
 
 
 if __name__ == '__main__':

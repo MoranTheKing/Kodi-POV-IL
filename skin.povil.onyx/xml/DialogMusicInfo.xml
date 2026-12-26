@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">300</defaultcontrol>
 	<coordinates>
@@ -6,13 +6,9 @@
 	</coordinates>
 	<include>OpenClose</include>
 	<controls>
-		<include>MiniBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>MiniBackground</include>
 		<include>MusicBackground</include>
-	<!--<control type="image" description="Vignette">GlobalHeadings
-			<include>Dimensions_Fullscreen</include>
-			<texture>img/Vignette_VideoInfo.png</texture>
-			<aspectratio>stretch</aspectratio>
-		</control> -->
+	
 		<include>Header</include>
 		<control type="group">
 			<control type="group" description="Thumbs">
@@ -27,8 +23,17 @@
 					<bordertexture border="4">img/CoverOverlay0.png</bordertexture>
 					<bordersize>2</bordersize>
 					<texture fallback="DefaultVideo.png">$INFO[ListItem.Thumb]</texture>
-				</control>
-			</control>
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+			<control type="image" description="Icon">
+					<posx>1314.15</posx>
+					<posy>270</posy>
+					<width>461.7</width>
+					<height>570</height>
+					<aspectratio align="right" aligny="top">keep</aspectratio>
+					<bordertexture border="4">img/CoverOverlay0.png</bordertexture>
+					<bordersize>2</bordersize>
+					<texture fallback="DefaultVideo.png">$INFO[ListItem.Thumb]</texture>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1545,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 			<control type="group" description="Top info artist/album">
 				<posx>60</posx>
 				<posy>75</posy>
@@ -39,7 +44,7 @@
 					<height>60</height>
 					<include>TitleCommons</include>
 					<align>left</align>
-					<autoscroll time="6000" delay="8000" repeat="8000">true</autoscroll>
+					<autoscroll time="6000" delay="8000" repeat="8000">!System.IdleTime(90)</autoscroll>
 					<info>ListItem.Label</info>
 				</control>
 				<control type="label" description="Album Title">
@@ -49,7 +54,7 @@
 					<height>60</height>
 					<include>TitleCommons</include>
 					<align>left</align>
-					<autoscroll time="6000" delay="8000" repeat="8000">true</autoscroll>
+					<autoscroll time="6000" delay="8000" repeat="8000">!System.IdleTime(90)</autoscroll>
 					<info>ListItem.Album</info>
 				</control>
 				<control type="image" description="Rating">
@@ -60,7 +65,7 @@
 					<width>150</width>
 					<aspectratio align="left">keep</aspectratio>
 					<texture>badges/$VAR[MediaRating]</texture>
-				</control>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="855,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 				<control type="label" description="Artist Label">
 					<visible>$EXP[isAlbum]</visible>
 					<posy>270</posy>
@@ -118,7 +123,7 @@
 					<font>size22</font>
 					<align>justify</align>
 					<label fallback="10005">$INFO[ListItem.Property(Artist_Description)]</label>
-					<autoscroll delay="6500" time="4000" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+					<autoscroll delay="6500" time="4000" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 				</control>
 				<control type="textbox" description="Plot">
 					<visible>$EXP[isAlbum]</visible>
@@ -129,7 +134,7 @@
 					<font>size22</font>
 					<align>justify</align>
 					<label fallback="10005">$INFO[ListItem.Property(Album_Description)]</label>
-					<autoscroll delay="6500" time="4000" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+					<autoscroll delay="6500" time="4000" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 				</control>
 			</control>
 			<control type="group" description="Info songs">
@@ -145,7 +150,7 @@
 					<height>420</height>
 					<font>size22</font>
 					<align>justify</align>
-					<autoscroll delay="6500" time="3000" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+					<autoscroll delay="6500" time="3000" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 					<label>$INFO[ListItem.Property(Album_Description)]</label>
 				</control>
 				<control type="textbox" description="Plot">
@@ -156,7 +161,7 @@
 					<height>420</height>
 					<font>size22</font>
 					<align>justify</align>
-					<autoscroll delay="7500" time="4000" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+					<autoscroll delay="7500" time="4000" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 					<label>$INFO[ListItem.Property(Artist_Description)]</label>
 				</control>
 			</control>
@@ -169,7 +174,7 @@
 			<height>27</height>
 			<font>size15</font>
 			<align>left</align>
-			<!--<textcolor>Grey</textcolor>-->
+			
 			<haspath>true</haspath>
 			<scroll>true</scroll>
 			<label>$INFO[ListItem.FilenameAndPath]</label>
@@ -181,7 +186,7 @@
 			<height>136</height>
 			<aspectratio>stretch</aspectratio>
 			<texture>img/HomeMenuBar.png</texture>
-		</control>
+		<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 		<control type="group" description="Options">
 			<posy>0</posy>
 			<posx>0</posx>
@@ -196,7 +201,7 @@
 				<onup>50</onup>
 				<orientation>horizontal</orientation>
 				<control type="button" id="11">
-					<!--Cancel-->
+					
 					<height>66</height>
 					<width>300</width>
 					<align>center</align>
@@ -222,7 +227,7 @@
 					<font>size22</font>
 				</control>
 				<control type="button" id="12" description="Album Info">
-					<!--<visible>$EXP[isSong]</visible>-->
+					
 					<height>66</height>
 					<width>300</width>
 					<align>center</align>
@@ -244,6 +249,6 @@
 					<font>size22</font>
 				</control>
 			</control>
-		</control>
-	</controls>
+		<control type="image"><left>1810</left><top>-24</top><width>220</width><height>136</height><texture colordiffuse="FF050508">povil/five/ends.png</texture><visible>String.IsEqual(Skin.String(Wide5),b) + Container(300).HasNext</visible></control><control type="image"><left>-110</left><top>-24</top><width>220</width><height>136</height><texture colordiffuse="FF050508">povil/five/ends.png</texture><visible>String.IsEqual(Skin.String(Wide5),b) + Container(300).HasPrevious</visible></control></control>
+	</control></controls>
 </window>

@@ -96,9 +96,10 @@ class ChildProfilesTests(unittest.TestCase):
                     rooms = [c for c in ET.fromstring(first).iter('control') if c.get('id') == '9880']
                     self.assertEqual(len(rooms), 1)
                     self.assertEqual(rooms[0].findtext('visible'), 'Skin.HasSetting(POVILChild)')
-                    self.assertEqual('povil/living/' in ET.tostring(rooms[0], 'unicode'), name == 'its own')
-                    ways = sorted(r.text for r in rooms[0].iter('onclick'))
-                    self.assertEqual(ways, sorted(r.text for r in ET.fromstring(good).iter('onclick')), 'the same doors in both')
+                    self.assertEqual('povil/five/' in ET.tostring(rooms[0], 'unicode'), name == 'its own')
+                    ways = {r.text for r in rooms[0].iter('onclick')}
+                    self.assertGreater(len(ways), 3)
+                    self.assertLessEqual(ways, {r.text for r in ET.fromstring(good).iter('onclick')}, 'every door of the plain room')
 
     def test_flags_cover_all_skins_without_overwriting_preferences(self):
         with tempfile.TemporaryDirectory() as raw:

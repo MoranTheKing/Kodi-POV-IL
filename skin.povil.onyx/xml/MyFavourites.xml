@@ -1,9 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">50</defaultcontrol>
 	<views>50,51,53,501</views>
 	<controls>
-		<include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="textbox" id="871011"><left>-9000</left><top>0</top><width>6000</width><height>60</height><font>povil_badge</font><label>$VAR[FoSaid]</label></control><include>FullBackground</include>
 		<include>OpenClose</include>
 		<control type="group" description="Content">
 			<animation effect="fade" delay="100" time="300">Visible</animation>
@@ -19,7 +19,7 @@
 			<centertop>840</centertop>
 			<width>201</width>
 			<height>210</height>
-			<texturenofocus></texturenofocus>
+			<texturenofocus/>
 			<texturefocus colordiffuse="$VAR[MenuTransperancy]" border="12">HUD/ScrollVertical.png</texturefocus>
 			<label>$INFO[ListItem.SortLetter]</label>
 			<font>Scroll</font>
@@ -37,7 +37,7 @@
 			<centertop>750</centertop>
 			<width>201</width>
 			<height>210</height>
-			<texturenofocus></texturenofocus>
+			<texturenofocus/>
 			<texturefocus colordiffuse="$VAR[MenuTransperancy]" border="12">HUD/ScrollVertical.png</texturefocus>
 			<label>$INFO[ListItem.SortLetter]</label>
 			<font>Scroll</font>
@@ -55,7 +55,7 @@
 			<centertop>540</centertop>
 			<width>201</width>
 			<height>210</height>
-			<texturenofocus></texturenofocus>
+			<texturenofocus/>
 			<texturefocus colordiffuse="$VAR[MenuTransperancy]" border="12">HUD/ScrollHorizontal.png</texturefocus>
 			<label>$INFO[ListItem.SortLetter]</label>
 			<font>Scroll</font>
@@ -95,10 +95,10 @@
 			<include>9000Commons</include>
 			<control type="grouplist" id="9000">
 				<include>9000GrouplistParameters</include>
-				<!-- Back closes the view options and returns to the list. Must be the number of the control (a builtin such as Control.SetFocus(50) runs but Kodi does not count Back as handled, so the page would still be left). The buttons below inherit this. -->
+				
 				<onback>50</onback>
 				<control type="button" id="2" description="Views">
-					<texturenofocus></texturenofocus>
+					<texturenofocus/>
 					<include>9000Buttons</include>
 				</control>
 				<control type="button" id="3" description="Sort">
@@ -114,5 +114,5 @@
 				<include>DialogFilterButton</include>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

@@ -1,208 +1,2717 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
   <defaultcontrol always="true">4411</defaultcontrol>
   <controls>
-    <!-- Kodi maps a held touch to RightClick. Let a static list consume it behind the tap targets. -->
-    <control type="list" id="4439"><left>0</left><top>0</top><width>1920</width><height>1080</height><onleft>4411</onleft><onright>4411</onright><onup>4411</onup><ondown>4411</ondown><itemlayout width="1920" height="1080"><control type="image"><width>1</width><height>1</height><texture>-</texture></control></itemlayout><focusedlayout width="1920" height="1080"><control type="image"><width>1</width><height>1</height><texture>-</texture></control></focusedlayout><content><item><label>Onyx</label><onclick>noop</onclick></item></content></control>
-
-    <control type="button" id="4411"><left>-44</left><top>-44</top><width>1</width><height>1</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="FF0E0D0D">povil/white.png</texture></control>
-    <control type="image"><left>0</left><top>259</top><width>1120</width><height>630</height><visible>!String.IsEmpty(Window.Property(bg))</visible><texture background="true">$INFO[Window.Property(bg)]</texture><aspectratio>scale</aspectratio></control>
-    <control type="image"><left>0</left><top>0</top><width>1430</width><height>1160</height><texture>povil/studio/night23.png</texture></control>
-    <control type="image"><left>0</left><top>0</top><width>1920</width><height>284</height><texture colordiffuse="FF110F10">povil/white.png</texture></control>
-    <control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="2B131112">povil/white.png</texture></control>
-    <!-- Header and range selector -->
-    <control type="image"><left>1776</left><top>42</top><width>59</width><height>59</height><texture>povil/studio/mark.png</texture></control>
-    <control type="label"><left>1420</left><top>21</top><width>328</width><height>96</height><font>size28B</font><label>השבוע שלי</label><align>right</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="image"><left>83</left><top>42</top><width>150</width><height>60</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="label"><left>83</left><top>42</top><width>150</width><height>60</height><font>povil_hero_meta_bold</font><label>חזרה</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="button" id="4499"><left>76</left><top>30</top><width>174</width><height>88</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="group" id="4898"><left>0</left><top>0</top><control type="image"><left>1050</left><top>35</top><width>300</width><height>74</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>1050</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(tab0))</visible><texture colordiffuse="56331501" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1050</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(high0))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1144</left><top>106</top><width>112</width><height>4</height><visible>!String.IsEmpty(Window.Property(tab0))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>1050</left><top>35</top><width>300</width><height>74</height><visible>String.IsEmpty(Window.Property(high0))</visible><font>povil_hero_meta_bold</font><label>שבעת הימים הבאים</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1050</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(high0))</visible><font>povil_hero_meta_bold</font><label>שבעת הימים הבאים</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="button" id="4500"><left>1050</left><top>35</top><width>300</width><height>74</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>731</left><top>35</top><width>300</width><height>74</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>731</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(tab1))</visible><texture colordiffuse="56331501" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>731</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(high1))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>825</left><top>106</top><width>112</width><height>4</height><visible>!String.IsEmpty(Window.Property(tab1))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>731</left><top>35</top><width>300</width><height>74</height><visible>String.IsEmpty(Window.Property(high1))</visible><font>povil_hero_meta_bold</font><label>שבעת הימים שעברו</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>731</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(high1))</visible><font>povil_hero_meta_bold</font><label>שבעת הימים שעברו</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="button" id="4501"><left>731</left><top>35</top><width>300</width><height>74</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>412</left><top>35</top><width>300</width><height>74</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>412</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(tab2))</visible><texture colordiffuse="56331501" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>412</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(high2))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>506</left><top>106</top><width>112</width><height>4</height><visible>!String.IsEmpty(Window.Property(tab2))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>412</left><top>35</top><width>300</width><height>74</height><visible>String.IsEmpty(Window.Property(high2))</visible><font>povil_hero_meta_bold</font><label>כל הסדרות</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>412</left><top>35</top><width>300</width><height>74</height><visible>!String.IsEmpty(Window.Property(high2))</visible><font>povil_hero_meta_bold</font><label>כל הסדרות</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="button" id="4502"><left>412</left><top>35</top><width>300</width><height>74</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control></control>
-    <!-- Rolling seven-day strip in RTL order -->
-    <control type="group" id="4899"><left>0</left><top>0</top><control type="group"><visible>String.IsEmpty(Window.Property(allShows))</visible>
-    <control type="image"><left>1631</left><top>150</top><width>204</width><height>120</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>1631</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(active0))</visible><texture colordiffuse="644E351B" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1631</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(focus0))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1703</left><top>266</top><width>60</width><height>4</height><visible>!String.IsEmpty(Window.Property(active0))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>1631</left><top>159</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus0))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday0)]</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1631</left><top>202</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus0))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day0)]</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1631</left><top>159</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus0))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday0)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1631</left><top>202</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus0))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day0)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="button" id="4510"><left>1631</left><top>150</top><width>204</width><height>120</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>1410</left><top>150</top><width>204</width><height>120</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>1410</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(active1))</visible><texture colordiffuse="644E351B" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1410</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(focus1))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1482</left><top>266</top><width>60</width><height>4</height><visible>!String.IsEmpty(Window.Property(active1))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>1410</left><top>159</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus1))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday1)]</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1410</left><top>202</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus1))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day1)]</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1410</left><top>159</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus1))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday1)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1410</left><top>202</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus1))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day1)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="image"><left>1494</left><top>252</top><width>36</width><height>4</height><visible>!String.IsEmpty(Window.Property(dots1)) + String.IsEmpty(Window.Property(focus1))</visible><texture colordiffuse="FF8CE8D5">povil/white.png</texture></control>
-    <control type="button" id="4511"><left>1410</left><top>150</top><width>204</width><height>120</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>1189</left><top>150</top><width>204</width><height>120</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>1189</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(active2))</visible><texture colordiffuse="644E351B" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1189</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(focus2))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1261</left><top>266</top><width>60</width><height>4</height><visible>!String.IsEmpty(Window.Property(active2))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>1189</left><top>159</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus2))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday2)]</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1189</left><top>202</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus2))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day2)]</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1189</left><top>159</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus2))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday2)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1189</left><top>202</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus2))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day2)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="image"><left>1273</left><top>252</top><width>36</width><height>4</height><visible>!String.IsEmpty(Window.Property(dots2)) + String.IsEmpty(Window.Property(focus2))</visible><texture colordiffuse="FF8CE8D5">povil/white.png</texture></control>
-    <control type="button" id="4512"><left>1189</left><top>150</top><width>204</width><height>120</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>968</left><top>150</top><width>204</width><height>120</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>968</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(active3))</visible><texture colordiffuse="644E351B" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>968</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(focus3))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1040</left><top>266</top><width>60</width><height>4</height><visible>!String.IsEmpty(Window.Property(active3))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>968</left><top>159</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus3))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday3)]</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>968</left><top>202</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus3))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day3)]</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>968</left><top>159</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus3))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday3)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>968</left><top>202</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus3))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day3)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="image"><left>1052</left><top>252</top><width>36</width><height>4</height><visible>!String.IsEmpty(Window.Property(dots3)) + String.IsEmpty(Window.Property(focus3))</visible><texture colordiffuse="FF8CE8D5">povil/white.png</texture></control>
-    <control type="button" id="4513"><left>968</left><top>150</top><width>204</width><height>120</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>747</left><top>150</top><width>204</width><height>120</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>747</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(active4))</visible><texture colordiffuse="644E351B" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>747</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(focus4))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>819</left><top>266</top><width>60</width><height>4</height><visible>!String.IsEmpty(Window.Property(active4))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>747</left><top>159</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus4))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday4)]</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>747</left><top>202</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus4))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day4)]</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>747</left><top>159</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus4))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday4)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>747</left><top>202</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus4))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day4)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="image"><left>831</left><top>252</top><width>36</width><height>4</height><visible>!String.IsEmpty(Window.Property(dots4)) + String.IsEmpty(Window.Property(focus4))</visible><texture colordiffuse="FF8CE8D5">povil/white.png</texture></control>
-    <control type="button" id="4514"><left>747</left><top>150</top><width>204</width><height>120</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>526</left><top>150</top><width>204</width><height>120</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>526</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(active5))</visible><texture colordiffuse="644E351B" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>526</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(focus5))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>598</left><top>266</top><width>60</width><height>4</height><visible>!String.IsEmpty(Window.Property(active5))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>526</left><top>159</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus5))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday5)]</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>526</left><top>202</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus5))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day5)]</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>526</left><top>159</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus5))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday5)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>526</left><top>202</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus5))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day5)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="image"><left>610</left><top>252</top><width>36</width><height>4</height><visible>!String.IsEmpty(Window.Property(dots5)) + String.IsEmpty(Window.Property(focus5))</visible><texture colordiffuse="FF8CE8D5">povil/white.png</texture></control>
-    <control type="button" id="4515"><left>526</left><top>150</top><width>204</width><height>120</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>305</left><top>150</top><width>204</width><height>120</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>305</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(active6))</visible><texture colordiffuse="644E351B" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>305</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(focus6))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>377</left><top>266</top><width>60</width><height>4</height><visible>!String.IsEmpty(Window.Property(active6))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>305</left><top>159</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus6))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday6)]</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>305</left><top>202</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus6))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day6)]</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>305</left><top>159</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus6))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday6)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>305</left><top>202</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus6))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day6)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="image"><left>389</left><top>252</top><width>36</width><height>4</height><visible>!String.IsEmpty(Window.Property(dots6)) + String.IsEmpty(Window.Property(focus6))</visible><texture colordiffuse="FF8CE8D5">povil/white.png</texture></control>
-    <control type="button" id="4516"><left>305</left><top>150</top><width>204</width><height>120</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    <control type="image"><left>84</left><top>150</top><width>204</width><height>120</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>84</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(active7))</visible><texture colordiffuse="644E351B" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>84</left><top>150</top><width>204</width><height>120</height><visible>!String.IsEmpty(Window.Property(focus7))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>156</left><top>266</top><width>60</width><height>4</height><visible>!String.IsEmpty(Window.Property(active7))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>84</left><top>159</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus7))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday7)]</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>84</left><top>202</top><width>204</width><height>48</height><visible>String.IsEmpty(Window.Property(focus7))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day7)]</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>84</left><top>159</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus7))</visible><font>povil_row_title</font><label>$INFO[Window.Property(weekday7)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>84</left><top>202</top><width>204</width><height>48</height><visible>!String.IsEmpty(Window.Property(focus7))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(day7)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="image"><left>168</left><top>252</top><width>36</width><height>4</height><visible>!String.IsEmpty(Window.Property(dots7)) + String.IsEmpty(Window.Property(focus7))</visible><texture colordiffuse="FF8CE8D5">povil/white.png</texture></control>
-    <control type="button" id="4517"><left>84</left><top>150</top><width>204</width><height>120</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
-    </control></control>
-    <control type="label"><left>280</left><top>156</top><width>1360</width><height>102</height><visible>!String.IsEmpty(Window.Property(allShows))</visible><font>povil_row_title</font><label>$INFO[Window.Property(source)]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <!-- Episode list and focused show -->
-    <control type="group"><visible>String.IsEmpty(Window.Property(empty))</visible>
-    <control type="label"><left>1220</left><top>291</top><width>609</width><height>64</height><font>povil_row_title</font><label>$INFO[Window.Property(section)]</label><align>right</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1012</left><top>291</top><width>197</width><height>64</height><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(position)]</label><align>left</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="group"><visible>!String.IsEmpty(Window.Property(row0))</visible>
-    <control type="image"><left>1006</left><top>364</top><width>831</width><height>141</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>1006</left><top>364</top><width>831</width><height>141</height><visible>!String.IsEmpty(Window.Property(hot0))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1832</left><top>393</top><width>5</width><height>83</height><visible>!String.IsEmpty(Window.Property(sel0))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="image"><left>1744</left><top>407</top><width>54</width><height>54</height><texture colordiffuse="667C8997">povil/studio/mark.png</texture></control>
-    <control type="image"><left>1731</left><top>374</top><width>81</width><height>121</height><visible>!String.IsEmpty(Window.Property(art0))</visible><texture background="true">$INFO[Window.Property(art0)]</texture><aspectratio>scale</aspectratio></control>
-    <control type="label"><left>1186</left><top>384</top><width>516</width><height>54</height><visible>String.IsEmpty(Window.Property(hot0))</visible><font>povil_row_title</font><label>$INFO[Window.Property(row0)]</label><align>right</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>438</top><width>516</width><height>46</height><visible>String.IsEmpty(Window.Property(hot0))</visible><font>povil_meta</font><label>$INFO[Window.Property(meta0)]</label><align>right</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>385</top><width>161</width><height>51</height><visible>String.IsEmpty(Window.Property(hot0))</visible><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(badge0)]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>437</top><width>161</width><height>46</height><visible>String.IsEmpty(Window.Property(hot0)) + !String.IsEmpty(Window.Property(he0))</visible><font>povil_meta_bold</font><label>עברית</label><align>center</align><aligny>center</aligny><textcolor>FF8CE8D5</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>384</top><width>516</width><height>54</height><visible>!String.IsEmpty(Window.Property(hot0))</visible><font>povil_row_title</font><label>$INFO[Window.Property(row0)]</label><align>right</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>438</top><width>516</width><height>46</height><visible>!String.IsEmpty(Window.Property(hot0))</visible><font>povil_meta</font><label>$INFO[Window.Property(meta0)]</label><align>right</align><aligny>center</aligny><textcolor>FF363132</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>385</top><width>161</width><height>51</height><visible>!String.IsEmpty(Window.Property(hot0))</visible><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(badge0)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>437</top><width>161</width><height>46</height><visible>!String.IsEmpty(Window.Property(hot0)) + !String.IsEmpty(Window.Property(he0))</visible><font>povil_meta_bold</font><label>עברית</label><align>center</align><aligny>center</aligny><textcolor>FF403A3C</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="button" id="4520"><left>1006</left><top>364</top><width>831</width><height>141</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group" description="living state">
+      <control type="image" id="870094" description="LvRich">
+        <left>-4000</left>
+        <top>0</top>
+        <width>1</width>
+        <height>1</height>
+        <texture />
+        <visible>!Skin.HasSetting(Onyx2LowMotion) + String.IsEmpty(Window(home).Property(studio.eco))</visible>
+      </control>
+      <control type="image" id="870093" description="LvTop">
+        <left>-4000</left>
+        <top>0</top>
+        <width>1</width>
+        <height>1</height>
+        <texture />
+        <visible>false</visible>
+      </control>
+      <control type="image" id="871007" description="its name stands">
+        <left>-4000</left>
+        <top>0</top>
+        <width>1</width>
+        <height>1</height>
+        <texture />
+        <visible>String.IsEqual(Window(home).Property(five.at),Control.GetLabel(871011)) + !String.IsEmpty(Window(home).Property(five.at))</visible>
+      </control>
+      <control type="textbox" id="871011">
+        <left>-9000</left>
+        <top>0</top>
+        <width>6000</width>
+        <height>60</height>
+        <font>povil_badge</font>
+        <label>film¦8894¦draw¦$INFO[Window.Property(five)]¦$INFO[Window.Property(five3)]</label>
+      </control>
+      <control type="textbox" id="871990">
+        <left>-9000</left>
+        <top>0</top>
+        <width>6000</width>
+        <height>60</height>
+        <font>povil_badge</font>
+        <label>$INFO[Window.Property(five)]</label>
+      </control>
     </control>
-    <control type="group"><visible>!String.IsEmpty(Window.Property(row1))</visible>
-    <control type="image"><left>1006</left><top>517</top><width>831</width><height>141</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>1006</left><top>517</top><width>831</width><height>141</height><visible>!String.IsEmpty(Window.Property(hot1))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1832</left><top>546</top><width>5</width><height>83</height><visible>!String.IsEmpty(Window.Property(sel1))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="image"><left>1744</left><top>560</top><width>54</width><height>54</height><texture colordiffuse="667C8997">povil/studio/mark.png</texture></control>
-    <control type="image"><left>1731</left><top>527</top><width>81</width><height>121</height><visible>!String.IsEmpty(Window.Property(art1))</visible><texture background="true">$INFO[Window.Property(art1)]</texture><aspectratio>scale</aspectratio></control>
-    <control type="label"><left>1186</left><top>537</top><width>516</width><height>54</height><visible>String.IsEmpty(Window.Property(hot1))</visible><font>povil_row_title</font><label>$INFO[Window.Property(row1)]</label><align>right</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>591</top><width>516</width><height>46</height><visible>String.IsEmpty(Window.Property(hot1))</visible><font>povil_meta</font><label>$INFO[Window.Property(meta1)]</label><align>right</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>538</top><width>161</width><height>51</height><visible>String.IsEmpty(Window.Property(hot1))</visible><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(badge1)]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>590</top><width>161</width><height>46</height><visible>String.IsEmpty(Window.Property(hot1)) + !String.IsEmpty(Window.Property(he1))</visible><font>povil_meta_bold</font><label>עברית</label><align>center</align><aligny>center</aligny><textcolor>FF8CE8D5</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>537</top><width>516</width><height>54</height><visible>!String.IsEmpty(Window.Property(hot1))</visible><font>povil_row_title</font><label>$INFO[Window.Property(row1)]</label><align>right</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>591</top><width>516</width><height>46</height><visible>!String.IsEmpty(Window.Property(hot1))</visible><font>povil_meta</font><label>$INFO[Window.Property(meta1)]</label><align>right</align><aligny>center</aligny><textcolor>FF363132</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>538</top><width>161</width><height>51</height><visible>!String.IsEmpty(Window.Property(hot1))</visible><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(badge1)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>590</top><width>161</width><height>46</height><visible>!String.IsEmpty(Window.Property(hot1)) + !String.IsEmpty(Window.Property(he1))</visible><font>povil_meta_bold</font><label>עברית</label><align>center</align><aligny>center</aligny><textcolor>FF403A3C</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="button" id="4521"><left>1006</left><top>517</top><width>831</width><height>141</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
+    <control type="list" id="4439">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <onleft>4411</onleft>
+      <onright>4411</onright>
+      <onup>4411</onup>
+      <ondown>4411</ondown>
+      <itemlayout width="1920" height="1080">
+        <control type="image">
+          <width>1</width>
+          <height>1</height>
+          <texture>-</texture>
+        </control>
+      </itemlayout>
+      <focusedlayout width="1920" height="1080">
+        <control type="image">
+          <width>1</width>
+          <height>1</height>
+          <texture>-</texture>
+        </control>
+      </focusedlayout>
+      <content>
+        <item>
+          <label>Onyx</label>
+          <onclick>noop</onclick>
+        </item>
+      </content>
     </control>
-    <control type="group"><visible>!String.IsEmpty(Window.Property(row2))</visible>
-    <control type="image"><left>1006</left><top>670</top><width>831</width><height>141</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>1006</left><top>670</top><width>831</width><height>141</height><visible>!String.IsEmpty(Window.Property(hot2))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1832</left><top>699</top><width>5</width><height>83</height><visible>!String.IsEmpty(Window.Property(sel2))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="image"><left>1744</left><top>713</top><width>54</width><height>54</height><texture colordiffuse="667C8997">povil/studio/mark.png</texture></control>
-    <control type="image"><left>1731</left><top>680</top><width>81</width><height>121</height><visible>!String.IsEmpty(Window.Property(art2))</visible><texture background="true">$INFO[Window.Property(art2)]</texture><aspectratio>scale</aspectratio></control>
-    <control type="label"><left>1186</left><top>690</top><width>516</width><height>54</height><visible>String.IsEmpty(Window.Property(hot2))</visible><font>povil_row_title</font><label>$INFO[Window.Property(row2)]</label><align>right</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>744</top><width>516</width><height>46</height><visible>String.IsEmpty(Window.Property(hot2))</visible><font>povil_meta</font><label>$INFO[Window.Property(meta2)]</label><align>right</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>691</top><width>161</width><height>51</height><visible>String.IsEmpty(Window.Property(hot2))</visible><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(badge2)]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>743</top><width>161</width><height>46</height><visible>String.IsEmpty(Window.Property(hot2)) + !String.IsEmpty(Window.Property(he2))</visible><font>povil_meta_bold</font><label>עברית</label><align>center</align><aligny>center</aligny><textcolor>FF8CE8D5</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>690</top><width>516</width><height>54</height><visible>!String.IsEmpty(Window.Property(hot2))</visible><font>povil_row_title</font><label>$INFO[Window.Property(row2)]</label><align>right</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>744</top><width>516</width><height>46</height><visible>!String.IsEmpty(Window.Property(hot2))</visible><font>povil_meta</font><label>$INFO[Window.Property(meta2)]</label><align>right</align><aligny>center</aligny><textcolor>FF363132</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>691</top><width>161</width><height>51</height><visible>!String.IsEmpty(Window.Property(hot2))</visible><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(badge2)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>743</top><width>161</width><height>46</height><visible>!String.IsEmpty(Window.Property(hot2)) + !String.IsEmpty(Window.Property(he2))</visible><font>povil_meta_bold</font><label>עברית</label><align>center</align><aligny>center</aligny><textcolor>FF403A3C</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="button" id="4522"><left>1006</left><top>670</top><width>831</width><height>141</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
+    <control type="button" id="4411">
+      <left>-44</left>
+      <top>-44</top>
+      <width>1</width>
+      <height>1</height>
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <label />
+      <onup>4411</onup>
+      <ondown>4411</ondown>
+      <onleft>4411</onleft>
+      <onright>4411</onright>
     </control>
-    <control type="group"><visible>!String.IsEmpty(Window.Property(row3))</visible>
-    <control type="image"><left>1006</left><top>823</top><width>831</width><height>141</height><texture border="29">povil/studio/slate.png</texture></control>
-    <control type="image"><left>1006</left><top>823</top><width>831</width><height>141</height><visible>!String.IsEmpty(Window.Property(hot3))</visible><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="image"><left>1832</left><top>852</top><width>5</width><height>83</height><visible>!String.IsEmpty(Window.Property(sel3))</visible><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="image"><left>1744</left><top>866</top><width>54</width><height>54</height><texture colordiffuse="667C8997">povil/studio/mark.png</texture></control>
-    <control type="image"><left>1731</left><top>833</top><width>81</width><height>121</height><visible>!String.IsEmpty(Window.Property(art3))</visible><texture background="true">$INFO[Window.Property(art3)]</texture><aspectratio>scale</aspectratio></control>
-    <control type="label"><left>1186</left><top>843</top><width>516</width><height>54</height><visible>String.IsEmpty(Window.Property(hot3))</visible><font>povil_row_title</font><label>$INFO[Window.Property(row3)]</label><align>right</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>897</top><width>516</width><height>46</height><visible>String.IsEmpty(Window.Property(hot3))</visible><font>povil_meta</font><label>$INFO[Window.Property(meta3)]</label><align>right</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>844</top><width>161</width><height>51</height><visible>String.IsEmpty(Window.Property(hot3))</visible><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(badge3)]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>896</top><width>161</width><height>46</height><visible>String.IsEmpty(Window.Property(hot3)) + !String.IsEmpty(Window.Property(he3))</visible><font>povil_meta_bold</font><label>עברית</label><align>center</align><aligny>center</aligny><textcolor>FF8CE8D5</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>843</top><width>516</width><height>54</height><visible>!String.IsEmpty(Window.Property(hot3))</visible><font>povil_row_title</font><label>$INFO[Window.Property(row3)]</label><align>right</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1186</left><top>897</top><width>516</width><height>46</height><visible>!String.IsEmpty(Window.Property(hot3))</visible><font>povil_meta</font><label>$INFO[Window.Property(meta3)]</label><align>right</align><aligny>center</aligny><textcolor>FF363132</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>844</top><width>161</width><height>51</height><visible>!String.IsEmpty(Window.Property(hot3))</visible><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(badge3)]</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="label"><left>1015</left><top>896</top><width>161</width><height>46</height><visible>!String.IsEmpty(Window.Property(hot3)) + !String.IsEmpty(Window.Property(he3))</visible><font>povil_meta_bold</font><label>עברית</label><align>center</align><aligny>center</aligny><textcolor>FF403A3C</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="button" id="4523"><left>1006</left><top>823</top><width>831</width><height>141</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
+    <control type="group" description="behind it">
+      <animation type="WindowOpen">
+        <effect type="fade" start="0" end="100" time="260" delay="0" tween="cubic" easing="out" />
+        <effect type="zoom" start="106" end="100" center="500,640" time="800" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <animation type="WindowClose">
+        <effect type="fade" start="100" end="0" time="160" delay="0" tween="cubic" easing="out" />
+      </animation>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>1080</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture colordiffuse="FF06070A">povil/white.png</texture>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <control type="group" description="the world">
+        <animation type="Conditional" condition="true">
+          <effect type="slide" start="0,-60" end="0,-60" time="0" delay="0" tween="cubic" easing="out" />
+        </animation>
+        <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+          <effect type="slide" start="0,0" end="0,6" time="45" delay="230" tween="cubic" easing="out" />
+          <effect type="slide" start="0,0" end="0,-9" time="65" delay="275" tween="cubic" easing="out" />
+          <effect type="slide" start="0,0" end="0,5" time="70" delay="340" tween="cubic" easing="out" />
+          <effect type="slide" start="0,0" end="0,-1" time="70" delay="410" tween="cubic" easing="out" />
+        </animation>
+        <control type="group" description="its sky">
+          <animation effect="slide" start="15,0" end="-15,0" time="9000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(870094) + !System.IdleTime(90)">Conditional</animation>
+          <control type="group" description="its own picture">
+            <visible>String.IsEmpty(Window(home).Property(five.gw))</visible>
+            <animation type="Hidden">
+              <effect type="fade" start="100" end="0" time="60" delay="560" tween="cubic" easing="out" />
+            </animation>
+            <control type="image">
+              <left>-60</left>
+              <top>-60</top>
+              <width>2040</width>
+              <height>1148</height>
+              <aspectratio>scale</aspectratio>
+              <fadetime>400</fadetime>
+              <texture background="true" colordiffuse="FF77777F">$INFO[Window.Property(fivep)]</texture>
+            <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>1920</width>
+              <height>700</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture>povil/five/air0.png</texture>
+            <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+          </control>
+          <control type="image">
+            <left>-60</left>
+            <top>-45</top>
+            <width>2040</width>
+            <height>745</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>420</fadetime>
+            <texture background="true">$INFO[Window(home).Property(five.gw)]</texture>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        </control>
+        <control type="image">
+          <left>-260</left>
+          <top>-60</top>
+          <width>1520</width>
+          <height>1180</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true" colordiffuse="$INFO[Window(home).Property(five.c)]">povil/five/flash.png</texture>
+          <animation type="Conditional" condition="true">
+            <effect type="fade" start="30" end="30" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>700</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>420</fadetime>
+          <texture background="true">$INFO[Window(home).Property(five.gh)]</texture>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        <control type="group" description="he">
+          <animation type="Conditional" condition="true">
+            <effect type="zoom" start="64" end="64" center="960,850" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <animation effect="zoom" start="100" end="101.2" center="960,700" time="7000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(870094) + !System.IdleTime(90)">Conditional</animation>
+          <animation type="Conditional" condition="true">
+            <effect type="slide" start="-460,0" end="-460,0" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="group" description="tower">
+            <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.IsEmpty(Window(home).Property(five.gs)) + String.IsEmpty(Window(home).Property(five.gb)) + !String.IsEmpty(Window.Property(fiveq))</visible>
+            <animation type="Visible">
+              <effect type="fade" start="0" end="100" time="300" delay="900" tween="cubic" easing="out" />
+            </animation>
+            <animation type="Conditional" condition="true">
+              <effect type="rotatey" start="-15" end="-15" center="960,0" time="0" delay="0" tween="cubic" easing="out" />
+            </animation>
+            <control type="image">
+              <left>722</left>
+              <top>136</top>
+              <width>476</width>
+              <height>714</height>
+              <aspectratio>scale</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true" colordiffuse="FFD8D8E0">$INFO[Window.Property(fiveq)]</texture>
+              <aligny>top</aligny>
+            <visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+            <control type="image">
+              <left>767.22</left>
+              <top>136</top>
+              <width>385.56</width>
+              <height>714</height>
+              <aspectratio>scale</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true" colordiffuse="FFD8D8E0">$INFO[Window.Property(fiveq)]</texture>
+              <aligny>top</aligny>
+            <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
+              <left>1198</left>
+              <top>136</top>
+              <width>26</width>
+              <height>714</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture>povil/five/side0.png</texture>
+            </control>
+            <control type="image">
+              <left>1195</left>
+              <top>136</top>
+              <width>3</width>
+              <height>714</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture colordiffuse="66FFFFFF">povil/white.png</texture>
+            </control>
+            <control type="image">
+              <left>722</left>
+              <top>136</top>
+              <width>476</width>
+              <height>2</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture colordiffuse="55FFFFFF">povil/white.png</texture>
+            </control>
+          </control>
+          <control type="group" description="whoever is in it">
+            <control type="group" description="small">
+              <visible>String.IsEmpty(Window(home).Property(five.gb))</visible>
+              <animation type="Hidden">
+                <effect type="fade" start="100" end="0" time="60" delay="300" tween="cubic" easing="out" />
+              </animation>
+              <control type="image">
+                <left>340</left>
+                <top>0</top>
+                <width>1240</width>
+                <height>850</height>
+                <aspectratio>stretch</aspectratio>
+                <fadetime>240</fadetime>
+                <texture background="true">$INFO[Window(home).Property(five.gs)]</texture>
+              </control>
+            </control>
+            <control type="image">
+              <left>340</left>
+              <top>0</top>
+              <width>1240</width>
+              <height>850</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>240</fadetime>
+              <texture background="true">$INFO[Window(home).Property(five.gb)]</texture>
+            </control>
+          </control>
+        </control>
+        <control type="image">
+          <left>-30</left>
+          <top>700</top>
+          <width>1980</width>
+          <height>380</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture>povil/five/floor0.jpg</texture>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        <control type="image">
+          <left>-520</left>
+          <top>438</top>
+          <width>2040</width>
+          <height>560</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true" colordiffuse="$INFO[Window(home).Property(five.c)]">povil/five/flash.png</texture>
+          <animation type="Conditional" condition="true">
+            <effect type="fade" start="46" end="46" time="0" delay="0" tween="cubic" easing="out" />
+          </animation>
+        </control>
+        <control type="group" description="the crowd">
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,15" time="120" delay="240" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,-15" time="140" delay="360" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm0.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm0.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,-27" time="120" delay="240" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,27" time="140" delay="360" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd0.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd0.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,15" time="120" delay="300" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,-15" time="140" delay="420" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm1.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm1.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,-27" time="120" delay="300" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,27" time="140" delay="420" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd1.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd1.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,15" time="120" delay="355" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,-15" time="140" delay="475" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm2.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>712</top>
+              <width>2040</width>
+              <height>76</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowdm2.png</texture>
+            </control>
+          </control>
+          <control type="group">
+            <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
+              <effect type="slide" start="0,0" end="0,-27" time="120" delay="355" tween="quadratic" easing="out" />
+              <effect type="slide" start="0,0" end="0,27" time="140" delay="475" tween="quadratic" easing="in" />
+            </animation>
+            <control type="image">
+              <left>-1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd2.png</texture>
+            </control>
+            <control type="image">
+              <left>1020</left>
+              <top>600</top>
+              <width>2040</width>
+              <height>116</height>
+              <aspectratio>stretch</aspectratio>
+              <fadetime>0</fadetime>
+              <texture background="true">povil/five/crowd2.png</texture>
+            </control>
+          </control>
+        </control>
+      </control>
     </control>
-    <control type="label"><left>100</left><top>547</top><width>810</width><height>62</height><font>povil_row_title</font><label>$INFO[Window.Property(when)]</label><align>right</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="image"><left>832</left><top>614</top><width>78</width><height>4</height><texture colordiffuse="FFFFD799">povil/white.png</texture></control>
-    <control type="label"><left>92</left><top>632</top><width>818</width><height>142</height><font>povil_info_title</font><label>$INFO[Window.Property(planTitle)]</label><align>right</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>100</left><top>770</top><width>810</width><height>52</height><font>povil_row_title</font><label>$INFO[Window.Property(facts)]</label><align>right</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>100</left><top>824</top><width>810</width><height>48</height><visible>!String.IsEmpty(Window.Property(known))</visible><font>povil_hero_meta_bold</font><label>$INFO[Window.Property(note)]</label><align>right</align><aligny>center</aligny><textcolor>FF8CE8D5</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>100</left><top>824</top><width>810</width><height>48</height><visible>String.IsEmpty(Window.Property(known))</visible><font>povil_meta</font><label>$INFO[Window.Property(note)]</label><align>right</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="image"><left>598</left><top>892</top><width>312</width><height>72</height><texture colordiffuse="FFFFD799" border="24">povil/pill48.png</texture></control>
-    <control type="label"><left>598</left><top>892</top><width>312</width><height>72</height><font>povil_hero_meta_bold</font><label>לעונות הסדרה</label><align>center</align><aligny>center</aligny><textcolor>FF121111</textcolor><shadowcolor>00000000</shadowcolor></control>
-    <control type="button" id="4530"><left>586</left><top>883</top><width>336</width><height>90</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>290</height>
+      <aspectratio>stretch</aspectratio>
+      <fadetime>0</fadetime>
+      <texture colordiffuse="E6FFFFFF">povil/grad_top.png</texture>
+    <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>290</height>
+      <aspectratio>stretch</aspectratio>
+      <fadetime>0</fadetime>
+      <texture colordiffuse="E6FFFFFF">povil/grad_top.png</texture>
+    <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+    <control type="image">
+      <left>1776</left>
+      <top>42</top>
+      <width>59</width>
+      <height>59</height>
+      <texture>povil/studio/mark.png</texture>
     </control>
-    <control type="label"><left>180</left><top>460</top><width>1560</width><height>118</height><visible>!String.IsEmpty(Window.Property(empty))</visible><font>povil_hero_small</font><label>$INFO[Window.Property(headline)]</label><align>center</align><aligny>center</aligny><textcolor>FFF8F6F3</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>95</left><top>586</top><width>1730</width><height>85</height><visible>!String.IsEmpty(Window.Property(empty))</visible><font>povil_row_title</font><label>$INFO[Window.Property(advice)]</label><align>center</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="image"><left>84</left><top>992</top><width>1751</width><height>1</height><texture colordiffuse="448398AB">povil/white.png</texture></control>
-    <control type="label"><left>951</left><top>998</top><width>880</width><height>65</height><visible>String.IsEmpty(Window.Property(empty))</visible><font>povil_meta_bold</font><label>$INFO[Window.Property(hint)]</label><align>right</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-    <control type="label"><left>90</left><top>998</top><width>854</width><height>65</height><font>povil_meta</font><label>$INFO[Window.Property(foot)]</label><align>left</align><aligny>center</aligny><textcolor>FFC0CAD9</textcolor><shadowcolor>A0000000</shadowcolor></control>
-  <control type="button"><left>251</left><top>39</top><width>147</width><height>61</height><enable>false</enable><texturenofocus colordiffuse="FF363132" border="20">povil/pill48.png</texturenofocus><font>povil_hero_meta_bold</font><disabledcolor>FF9AF5DD</disabledcolor><align>center</align><label>חיפוש</label></control><control type="button"><left>251</left><top>39</top><width>147</width><height>61</height><enable>false</enable><animation effect="fade" start="0" end="100" time="65" condition="!String.IsEmpty(Window.Property(search47))">Conditional</animation><texturenofocus colordiffuse="FFFFD591" border="20">povil/pill48.png</texturenofocus><font>povil_hero_meta_bold</font><disabledcolor>FF181616</disabledcolor><align>center</align><label>חיפוש</label></control><control type="button" id="4979"><left>251</left><top>28</top><width>147</width><height>84</height><texturefocus>-</texturefocus><texturenofocus>-</texturenofocus><label></label><onup>4411</onup><ondown>4411</ondown><onleft>4411</onleft><onright>4411</onright></control></controls>
+    <control type="label">
+      <left>1420</left>
+      <top>21</top>
+      <width>328</width>
+      <height>96</height>
+      <font>size28B</font>
+      <label>השבוע שלי</label>
+      <align>right</align>
+      <aligny>center</aligny>
+      <textcolor>FFF8F6F3</textcolor>
+      <shadowcolor>A0000000</shadowcolor>
+    </control>
+    <control type="image">
+      <left>83</left>
+      <top>42</top>
+      <width>150</width>
+      <height>60</height>
+      <texture border="20">povil/five/key.png</texture>
+    </control>
+    <control type="label">
+      <left>83</left>
+      <top>42</top>
+      <width>150</width>
+      <height>60</height>
+      <font>povil_hero_meta_bold</font>
+      <label>חזרה</label>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFC0CAD9</textcolor>
+      <shadowcolor>A0000000</shadowcolor>
+    </control>
+    <control type="button" id="4499">
+      <left>76</left>
+      <top>30</top>
+      <width>174</width>
+      <height>88</height>
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <label />
+      <onup>4411</onup>
+      <ondown>4411</ondown>
+      <onleft>4411</onleft>
+      <onright>4411</onright>
+    </control>
+    <control type="group" id="4898">
+      <left>0</left>
+      <top>0</top>
+      <control type="image">
+        <left>1050</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <texture border="20">povil/five/key.png</texture>
+      </control>
+      <control type="image">
+        <left>1050</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>!String.IsEmpty(Window.Property(tab0))</visible>
+        <texture colordiffuse="56331501" border="24">povil/pill48.png</texture>
+      </control>
+      <control type="image">
+        <left>1050</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>!String.IsEmpty(Window.Property(high0))</visible>
+        <texture border="20">povil/five/keyf.png</texture>
+      </control>
+      <control type="image">
+        <left>1144</left>
+        <top>106</top>
+        <width>112</width>
+        <height>4</height>
+        <visible>!String.IsEmpty(Window.Property(tab0))</visible>
+        <texture colordiffuse="FFFFD799">povil/white.png</texture>
+      </control>
+      <control type="label">
+        <left>1050</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>String.IsEmpty(Window.Property(high0))</visible>
+        <font>povil_hero_meta_bold</font>
+        <label>שבעת הימים הבאים</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FFF8F6F3</textcolor>
+        <shadowcolor>A0000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>1050</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>!String.IsEmpty(Window.Property(high0))</visible>
+        <font>povil_hero_meta_bold</font>
+        <label>שבעת הימים הבאים</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FF121111</textcolor>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="button" id="4500">
+        <left>1050</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <texturefocus>-</texturefocus>
+        <texturenofocus>-</texturenofocus>
+        <label />
+        <onup>4411</onup>
+        <ondown>4411</ondown>
+        <onleft>4411</onleft>
+        <onright>4411</onright>
+      </control>
+      <control type="image">
+        <left>731</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <texture border="20">povil/five/key.png</texture>
+      </control>
+      <control type="image">
+        <left>731</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>!String.IsEmpty(Window.Property(tab1))</visible>
+        <texture colordiffuse="56331501" border="24">povil/pill48.png</texture>
+      </control>
+      <control type="image">
+        <left>731</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>!String.IsEmpty(Window.Property(high1))</visible>
+        <texture border="20">povil/five/keyf.png</texture>
+      </control>
+      <control type="image">
+        <left>825</left>
+        <top>106</top>
+        <width>112</width>
+        <height>4</height>
+        <visible>!String.IsEmpty(Window.Property(tab1))</visible>
+        <texture colordiffuse="FFFFD799">povil/white.png</texture>
+      </control>
+      <control type="label">
+        <left>731</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>String.IsEmpty(Window.Property(high1))</visible>
+        <font>povil_hero_meta_bold</font>
+        <label>שבעת הימים שעברו</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FFF8F6F3</textcolor>
+        <shadowcolor>A0000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>731</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>!String.IsEmpty(Window.Property(high1))</visible>
+        <font>povil_hero_meta_bold</font>
+        <label>שבעת הימים שעברו</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FF121111</textcolor>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="button" id="4501">
+        <left>731</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <texturefocus>-</texturefocus>
+        <texturenofocus>-</texturenofocus>
+        <label />
+        <onup>4411</onup>
+        <ondown>4411</ondown>
+        <onleft>4411</onleft>
+        <onright>4411</onright>
+      </control>
+      <control type="image">
+        <left>412</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <texture border="20">povil/five/key.png</texture>
+      </control>
+      <control type="image">
+        <left>412</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>!String.IsEmpty(Window.Property(tab2))</visible>
+        <texture colordiffuse="56331501" border="24">povil/pill48.png</texture>
+      </control>
+      <control type="image">
+        <left>412</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>!String.IsEmpty(Window.Property(high2))</visible>
+        <texture border="20">povil/five/keyf.png</texture>
+      </control>
+      <control type="image">
+        <left>506</left>
+        <top>106</top>
+        <width>112</width>
+        <height>4</height>
+        <visible>!String.IsEmpty(Window.Property(tab2))</visible>
+        <texture colordiffuse="FFFFD799">povil/white.png</texture>
+      </control>
+      <control type="label">
+        <left>412</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>String.IsEmpty(Window.Property(high2))</visible>
+        <font>povil_hero_meta_bold</font>
+        <label>כל הסדרות</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FFF8F6F3</textcolor>
+        <shadowcolor>A0000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>412</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <visible>!String.IsEmpty(Window.Property(high2))</visible>
+        <font>povil_hero_meta_bold</font>
+        <label>כל הסדרות</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FF121111</textcolor>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="button" id="4502">
+        <left>412</left>
+        <top>35</top>
+        <width>300</width>
+        <height>74</height>
+        <texturefocus>-</texturefocus>
+        <texturenofocus>-</texturenofocus>
+        <label />
+        <onup>4411</onup>
+        <ondown>4411</ondown>
+        <onleft>4411</onleft>
+        <onright>4411</onright>
+      </control>
+    </control>
+    <control type="group" id="4899">
+      <left>0</left>
+      <top>0</top>
+      <control type="group">
+        <visible>String.IsEmpty(Window.Property(allShows))</visible>
+        <control type="group">
+          <left>1631</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <control type="image"><top>3</top><left>3</left><width>198</width><height>114</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>204</width><height>120</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>1631</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(active0))</visible>
+          <texture border="20">povil/five/keya.png</texture>
+        </control>
+        <control type="image">
+          <left>1631</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(focus0))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>1703</left>
+          <top>266</top>
+          <width>60</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(active0))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="label">
+          <left>1631</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus0))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday0)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1631</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus0))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day0)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1631</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus0))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday0)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1631</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus0))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day0)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="button" id="4510">
+          <left>1631</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+        <control type="group">
+          <left>1410</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <control type="image"><top>3</top><left>3</left><width>198</width><height>114</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>204</width><height>120</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>1410</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(active1))</visible>
+          <texture border="20">povil/five/keya.png</texture>
+        </control>
+        <control type="image">
+          <left>1410</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(focus1))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>1482</left>
+          <top>266</top>
+          <width>60</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(active1))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="label">
+          <left>1410</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus1))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday1)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1410</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus1))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day1)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1410</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus1))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday1)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1410</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus1))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day1)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="image">
+          <left>1494</left>
+          <top>252</top>
+          <width>36</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(dots1)) + String.IsEmpty(Window.Property(focus1))</visible>
+          <texture colordiffuse="FFF6CF8B">povil/white.png</texture>
+        </control>
+        <control type="button" id="4511">
+          <left>1410</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+        <control type="group">
+          <left>1189</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <control type="image"><top>3</top><left>3</left><width>198</width><height>114</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>204</width><height>120</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>1189</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(active2))</visible>
+          <texture border="20">povil/five/keya.png</texture>
+        </control>
+        <control type="image">
+          <left>1189</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(focus2))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>1261</left>
+          <top>266</top>
+          <width>60</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(active2))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="label">
+          <left>1189</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus2))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday2)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1189</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus2))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day2)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1189</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus2))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday2)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1189</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus2))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day2)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="image">
+          <left>1273</left>
+          <top>252</top>
+          <width>36</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(dots2)) + String.IsEmpty(Window.Property(focus2))</visible>
+          <texture colordiffuse="FFF6CF8B">povil/white.png</texture>
+        </control>
+        <control type="button" id="4512">
+          <left>1189</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+        <control type="group">
+          <left>968</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <control type="image"><top>3</top><left>3</left><width>198</width><height>114</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>204</width><height>120</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>968</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(active3))</visible>
+          <texture border="20">povil/five/keya.png</texture>
+        </control>
+        <control type="image">
+          <left>968</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(focus3))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>1040</left>
+          <top>266</top>
+          <width>60</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(active3))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="label">
+          <left>968</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus3))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday3)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>968</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus3))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day3)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>968</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus3))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday3)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>968</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus3))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day3)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="image">
+          <left>1052</left>
+          <top>252</top>
+          <width>36</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(dots3)) + String.IsEmpty(Window.Property(focus3))</visible>
+          <texture colordiffuse="FFF6CF8B">povil/white.png</texture>
+        </control>
+        <control type="button" id="4513">
+          <left>968</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+        <control type="group">
+          <left>747</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <control type="image"><top>3</top><left>3</left><width>198</width><height>114</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>204</width><height>120</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>747</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(active4))</visible>
+          <texture border="20">povil/five/keya.png</texture>
+        </control>
+        <control type="image">
+          <left>747</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(focus4))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>819</left>
+          <top>266</top>
+          <width>60</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(active4))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="label">
+          <left>747</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus4))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday4)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>747</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus4))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day4)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>747</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus4))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday4)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>747</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus4))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day4)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="image">
+          <left>831</left>
+          <top>252</top>
+          <width>36</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(dots4)) + String.IsEmpty(Window.Property(focus4))</visible>
+          <texture colordiffuse="FFF6CF8B">povil/white.png</texture>
+        </control>
+        <control type="button" id="4514">
+          <left>747</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+        <control type="group">
+          <left>526</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <control type="image"><top>3</top><left>3</left><width>198</width><height>114</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>204</width><height>120</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>526</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(active5))</visible>
+          <texture border="20">povil/five/keya.png</texture>
+        </control>
+        <control type="image">
+          <left>526</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(focus5))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>598</left>
+          <top>266</top>
+          <width>60</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(active5))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="label">
+          <left>526</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus5))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday5)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>526</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus5))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day5)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>526</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus5))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday5)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>526</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus5))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day5)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="image">
+          <left>610</left>
+          <top>252</top>
+          <width>36</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(dots5)) + String.IsEmpty(Window.Property(focus5))</visible>
+          <texture colordiffuse="FFF6CF8B">povil/white.png</texture>
+        </control>
+        <control type="button" id="4515">
+          <left>526</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+        <control type="group">
+          <left>305</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <control type="image"><top>3</top><left>3</left><width>198</width><height>114</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>204</width><height>120</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>305</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(active6))</visible>
+          <texture border="20">povil/five/keya.png</texture>
+        </control>
+        <control type="image">
+          <left>305</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(focus6))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>377</left>
+          <top>266</top>
+          <width>60</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(active6))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="label">
+          <left>305</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus6))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday6)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>305</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus6))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day6)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>305</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus6))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday6)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>305</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus6))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day6)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="image">
+          <left>389</left>
+          <top>252</top>
+          <width>36</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(dots6)) + String.IsEmpty(Window.Property(focus6))</visible>
+          <texture colordiffuse="FFF6CF8B">povil/white.png</texture>
+        </control>
+        <control type="button" id="4516">
+          <left>305</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+        <control type="group">
+          <left>84</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <control type="image"><top>3</top><left>3</left><width>198</width><height>114</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>204</width><height>120</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>84</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(active7))</visible>
+          <texture border="20">povil/five/keya.png</texture>
+        </control>
+        <control type="image">
+          <left>84</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <visible>!String.IsEmpty(Window.Property(focus7))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>156</left>
+          <top>266</top>
+          <width>60</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(active7))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="label">
+          <left>84</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus7))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday7)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>84</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>String.IsEmpty(Window.Property(focus7))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day7)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>84</left>
+          <top>159</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus7))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(weekday7)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>84</left>
+          <top>202</top>
+          <width>204</width>
+          <height>48</height>
+          <visible>!String.IsEmpty(Window.Property(focus7))</visible>
+          <font>povil_meta_bold</font>
+          <label>$INFO[Window.Property(day7)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="image">
+          <left>168</left>
+          <top>252</top>
+          <width>36</width>
+          <height>4</height>
+          <visible>!String.IsEmpty(Window.Property(dots7)) + String.IsEmpty(Window.Property(focus7))</visible>
+          <texture colordiffuse="FFF6CF8B">povil/white.png</texture>
+        </control>
+        <control type="button" id="4517">
+          <left>84</left>
+          <top>150</top>
+          <width>204</width>
+          <height>120</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+      </control>
+    </control>
+    <control type="label">
+      <left>280</left>
+      <top>156</top>
+      <width>1360</width>
+      <height>102</height>
+      <visible>!String.IsEmpty(Window.Property(allShows))</visible>
+      <font>povil_row_title</font>
+      <label>$INFO[Window.Property(source)]</label>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFFFD799</textcolor>
+      <shadowcolor>A0000000</shadowcolor>
+    </control>
+    <control type="group">
+      <visible>String.IsEmpty(Window.Property(empty))</visible>
+      <control type="group" description="the stone">
+        <control type="image">
+          <left>87</left>
+          <top>751</top>
+          <width>840</width>
+          <height>250</height>
+          <aspectratio>scale</aspectratio>
+          <fadetime>0</fadetime>
+          <texture background="true">povil/five/marble_d.jpg</texture>
+        </control>
+        <control type="image">
+          <left>84</left>
+          <top>748</top>
+          <width>846</width>
+          <height>256</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture border="30">povil/five/rim.png</texture>
+        </control>
+        <control type="image">
+          <left>110</left>
+          <top>751</top>
+          <width>794</width>
+          <height>1</height>
+          <aspectratio>stretch</aspectratio>
+          <fadetime>0</fadetime>
+          <texture colordiffuse="70FFE6B0">povil/white.png</texture>
+        </control>
+        <control type="group" description="the name">
+          <visible>Control.IsVisible(871007)</visible>
+          <animation type="Visible" reversible="false">
+            <effect type="fade" start="0" end="100" time="60" delay="0" tween="cubic" easing="out" />
+            <effect type="slide" start="0,-620" end="0,0" time="230" delay="0" tween="quadratic" easing="in" />
+            <effect type="zoom" start="128" end="100" center="502,751" time="230" delay="0" tween="quadratic" easing="in" />
+            <effect type="slide" start="0,0" end="0,-9" time="80" delay="230" tween="quadratic" easing="out" />
+            <effect type="slide" start="0,0" end="0,9" time="90" delay="310" tween="quadratic" easing="in" />
+          </animation>
+          <animation type="Hidden">
+            <effect type="fade" start="100" end="0" time="200" delay="0" tween="cubic" easing="out" />
+          </animation>
+          <control type="image">
+            <left>98.80000000000001</left>
+            <top>581.3199999999999</top>
+            <width>806.4</width>
+            <height>201.6</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true">$INFO[Window(home).Property(five.t)]</texture>
+          </control>
+        </control>
+        <control type="group" description="dust">
+          <visible>Control.IsVisible(871007)</visible>
+          <animation type="Visible" reversible="false">
+            <effect type="fade" start="0" end="80" time="50" delay="230" tween="cubic" easing="out" />
+            <effect type="fade" start="100" end="0" time="700" delay="320" tween="sine" easing="out" />
+            <effect type="zoom" start="50" end="150" center="502,751" time="860" delay="230" tween="cubic" easing="out" />
+            <effect type="slide" start="-110,0" end="-300,0" time="860" delay="230" tween="cubic" easing="out" />
+          </animation>
+          <animation effect="fade" start="100" end="0" time="1" delay="1090" condition="Control.IsVisible(871007)" reversible="false">Conditional</animation>
+          <control type="image">
+            <left>172</left>
+            <top>621</top>
+            <width>660</width>
+            <height>165</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" colordiffuse="$INFO[Window(home).Property(five.p)]">povil/five/puff.png</texture>
+          </control>
+        </control>
+        <control type="group" description="dust">
+          <visible>Control.IsVisible(871007)</visible>
+          <animation type="Visible" reversible="false">
+            <effect type="fade" start="0" end="80" time="50" delay="230" tween="cubic" easing="out" />
+            <effect type="fade" start="100" end="0" time="700" delay="320" tween="sine" easing="out" />
+            <effect type="zoom" start="50" end="150" center="502,751" time="860" delay="230" tween="cubic" easing="out" />
+            <effect type="slide" start="110,0" end="300,0" time="860" delay="230" tween="cubic" easing="out" />
+          </animation>
+          <animation effect="fade" start="100" end="0" time="1" delay="1090" condition="Control.IsVisible(871007)" reversible="false">Conditional</animation>
+          <control type="image">
+            <left>172</left>
+            <top>621</top>
+            <width>660</width>
+            <height>165</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" flipx="true" colordiffuse="$INFO[Window(home).Property(five.p)]">povil/five/puff.png</texture>
+          </control>
+        </control>
+        <control type="group" description="the name in plain letters">
+          <visible>!Control.IsVisible(871007) + !String.IsEqual(Window(home).Property(five.n1),1)</visible>
+          <animation type="Visible">
+            <effect type="fade" start="0" end="100" time="220" delay="500" tween="cubic" easing="out" />
+          </animation>
+          <animation type="Hidden">
+            <effect type="fade" start="100" end="0" time="120" delay="0" tween="cubic" easing="out" />
+          </animation>
+        </control>
+      </control>
+      <control type="label">
+        <left>1220</left>
+        <top>291</top>
+        <width>609</width>
+        <height>64</height>
+        <font>povil_row_title</font>
+        <label>$INFO[Window.Property(section)]</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFF8F6F3</textcolor>
+        <shadowcolor>A0000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>1012</left>
+        <top>291</top>
+        <width>197</width>
+        <height>64</height>
+        <font>povil_hero_meta_bold</font>
+        <label>$INFO[Window.Property(position)]</label>
+        <align>left</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFD799</textcolor>
+        <shadowcolor>A0000000</shadowcolor>
+      </control>
+      <control type="group">
+        <visible>!String.IsEmpty(Window.Property(row0))</visible>
+        <control type="group">
+          <left>1006</left>
+          <top>364</top>
+          <width>831</width>
+          <height>141</height>
+          <control type="image"><top>3</top><left>3</left><width>825</width><height>135</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>831</width><height>141</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>1006</left>
+          <top>364</top>
+          <width>831</width>
+          <height>141</height>
+          <visible>!String.IsEmpty(Window.Property(hot0))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>1832</left>
+          <top>393</top>
+          <width>5</width>
+          <height>83</height>
+          <visible>!String.IsEmpty(Window.Property(sel0))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="image">
+          <left>1744</left>
+          <top>407</top>
+          <width>54</width>
+          <height>54</height>
+          <texture colordiffuse="667C8997">povil/studio/mark.png</texture>
+        </control>
+        <control type="image">
+          <left>1731</left>
+          <top>374</top>
+          <width>81</width>
+          <height>121</height>
+          <visible>!String.IsEmpty(Window.Property(art0))</visible>
+          <texture background="true">$INFO[Window.Property(art0)]</texture>
+          <aspectratio>scale</aspectratio>
+        <visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+        <control type="image">
+          <left>1738.69</left>
+          <top>374</top>
+          <width>65.61</width>
+          <height>121</height>
+          <visible>!String.IsEmpty(Window.Property(art0))</visible>
+          <texture background="true">$INFO[Window.Property(art0)]</texture>
+          <aspectratio>scale</aspectratio>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1771.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="group" description="it stands">
+          <visible>!String.IsEmpty(Window.Property(art0))</visible>
+          <control type="image">
+            <left>1731</left>
+            <top>498</top>
+            <width>81</width>
+            <height>0</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" flipy="true" diffuse="povil/five/fade_r.png">$INFO[Window.Property(art0)]</texture>
+            <animation type="Conditional" condition="true">
+              <effect type="fade" start="34" end="34" time="0" delay="0" tween="cubic" easing="out" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>1731</left>
+            <top>374</top>
+            <width>2</width>
+            <height>121</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="50FFFFFF">povil/white.png</texture>
+          </control>
+          <control type="image">
+            <left>1731</left>
+            <top>374</top>
+            <width>81</width>
+            <height>2</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="46FFFFFF">povil/white.png</texture>
+          </control>
+          <control type="image">
+            <left>1803</left>
+            <top>374</top>
+            <width>9</width>
+            <height>121</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="70FFFFFF">povil/five/side0.png</texture>
+          </control>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>384</top>
+          <width>516</width>
+          <height>54</height>
+          <visible>String.IsEmpty(Window.Property(hot0))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(row0)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>438</top>
+          <width>516</width>
+          <height>46</height>
+          <visible>String.IsEmpty(Window.Property(hot0))</visible>
+          <font>povil_meta</font>
+          <label>$INFO[Window.Property(meta0)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>385</top>
+          <width>161</width>
+          <height>51</height>
+          <visible>String.IsEmpty(Window.Property(hot0))</visible>
+          <font>povil_hero_meta_bold</font>
+          <label>$INFO[Window.Property(badge0)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFFFD799</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>437</top>
+          <width>161</width>
+          <height>46</height>
+          <visible>String.IsEmpty(Window.Property(hot0)) + !String.IsEmpty(Window.Property(he0))</visible>
+          <font>povil_meta_bold</font>
+          <label>עברית</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF6CF8B</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>384</top>
+          <width>516</width>
+          <height>54</height>
+          <visible>!String.IsEmpty(Window.Property(hot0))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(row0)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>438</top>
+          <width>516</width>
+          <height>46</height>
+          <visible>!String.IsEmpty(Window.Property(hot0))</visible>
+          <font>povil_meta</font>
+          <label>$INFO[Window.Property(meta0)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FF363132</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>385</top>
+          <width>161</width>
+          <height>51</height>
+          <visible>!String.IsEmpty(Window.Property(hot0))</visible>
+          <font>povil_hero_meta_bold</font>
+          <label>$INFO[Window.Property(badge0)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>437</top>
+          <width>161</width>
+          <height>46</height>
+          <visible>!String.IsEmpty(Window.Property(hot0)) + !String.IsEmpty(Window.Property(he0))</visible>
+          <font>povil_meta_bold</font>
+          <label>עברית</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF403A3C</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="button" id="4520">
+          <left>1006</left>
+          <top>364</top>
+          <width>831</width>
+          <height>141</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+      </control>
+      <control type="group">
+        <visible>!String.IsEmpty(Window.Property(row1))</visible>
+        <control type="group">
+          <left>1006</left>
+          <top>517</top>
+          <width>831</width>
+          <height>141</height>
+          <control type="image"><top>3</top><left>3</left><width>825</width><height>135</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>831</width><height>141</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>1006</left>
+          <top>517</top>
+          <width>831</width>
+          <height>141</height>
+          <visible>!String.IsEmpty(Window.Property(hot1))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>1832</left>
+          <top>546</top>
+          <width>5</width>
+          <height>83</height>
+          <visible>!String.IsEmpty(Window.Property(sel1))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="image">
+          <left>1744</left>
+          <top>560</top>
+          <width>54</width>
+          <height>54</height>
+          <texture colordiffuse="667C8997">povil/studio/mark.png</texture>
+        </control>
+        <control type="image">
+          <left>1731</left>
+          <top>527</top>
+          <width>81</width>
+          <height>121</height>
+          <visible>!String.IsEmpty(Window.Property(art1))</visible>
+          <texture background="true">$INFO[Window.Property(art1)]</texture>
+          <aspectratio>scale</aspectratio>
+        <visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+        <control type="image">
+          <left>1738.69</left>
+          <top>527</top>
+          <width>65.61</width>
+          <height>121</height>
+          <visible>!String.IsEmpty(Window.Property(art1))</visible>
+          <texture background="true">$INFO[Window.Property(art1)]</texture>
+          <aspectratio>scale</aspectratio>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1771.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="group" description="it stands">
+          <visible>!String.IsEmpty(Window.Property(art1))</visible>
+          <control type="image">
+            <left>1731</left>
+            <top>651</top>
+            <width>81</width>
+            <height>0</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" flipy="true" diffuse="povil/five/fade_r.png">$INFO[Window.Property(art1)]</texture>
+            <animation type="Conditional" condition="true">
+              <effect type="fade" start="34" end="34" time="0" delay="0" tween="cubic" easing="out" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>1731</left>
+            <top>527</top>
+            <width>2</width>
+            <height>121</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="50FFFFFF">povil/white.png</texture>
+          </control>
+          <control type="image">
+            <left>1731</left>
+            <top>527</top>
+            <width>81</width>
+            <height>2</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="46FFFFFF">povil/white.png</texture>
+          </control>
+          <control type="image">
+            <left>1803</left>
+            <top>527</top>
+            <width>9</width>
+            <height>121</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="70FFFFFF">povil/five/side0.png</texture>
+          </control>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>537</top>
+          <width>516</width>
+          <height>54</height>
+          <visible>String.IsEmpty(Window.Property(hot1))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(row1)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>591</top>
+          <width>516</width>
+          <height>46</height>
+          <visible>String.IsEmpty(Window.Property(hot1))</visible>
+          <font>povil_meta</font>
+          <label>$INFO[Window.Property(meta1)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>538</top>
+          <width>161</width>
+          <height>51</height>
+          <visible>String.IsEmpty(Window.Property(hot1))</visible>
+          <font>povil_hero_meta_bold</font>
+          <label>$INFO[Window.Property(badge1)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFFFD799</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>590</top>
+          <width>161</width>
+          <height>46</height>
+          <visible>String.IsEmpty(Window.Property(hot1)) + !String.IsEmpty(Window.Property(he1))</visible>
+          <font>povil_meta_bold</font>
+          <label>עברית</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF6CF8B</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>537</top>
+          <width>516</width>
+          <height>54</height>
+          <visible>!String.IsEmpty(Window.Property(hot1))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(row1)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>591</top>
+          <width>516</width>
+          <height>46</height>
+          <visible>!String.IsEmpty(Window.Property(hot1))</visible>
+          <font>povil_meta</font>
+          <label>$INFO[Window.Property(meta1)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FF363132</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>538</top>
+          <width>161</width>
+          <height>51</height>
+          <visible>!String.IsEmpty(Window.Property(hot1))</visible>
+          <font>povil_hero_meta_bold</font>
+          <label>$INFO[Window.Property(badge1)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>590</top>
+          <width>161</width>
+          <height>46</height>
+          <visible>!String.IsEmpty(Window.Property(hot1)) + !String.IsEmpty(Window.Property(he1))</visible>
+          <font>povil_meta_bold</font>
+          <label>עברית</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF403A3C</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="button" id="4521">
+          <left>1006</left>
+          <top>517</top>
+          <width>831</width>
+          <height>141</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+      </control>
+      <control type="group">
+        <visible>!String.IsEmpty(Window.Property(row2))</visible>
+        <control type="group">
+          <left>1006</left>
+          <top>670</top>
+          <width>831</width>
+          <height>141</height>
+          <control type="image"><top>3</top><left>3</left><width>825</width><height>135</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>831</width><height>141</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>1006</left>
+          <top>670</top>
+          <width>831</width>
+          <height>141</height>
+          <visible>!String.IsEmpty(Window.Property(hot2))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>1832</left>
+          <top>699</top>
+          <width>5</width>
+          <height>83</height>
+          <visible>!String.IsEmpty(Window.Property(sel2))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="image">
+          <left>1744</left>
+          <top>713</top>
+          <width>54</width>
+          <height>54</height>
+          <texture colordiffuse="667C8997">povil/studio/mark.png</texture>
+        </control>
+        <control type="image">
+          <left>1731</left>
+          <top>680</top>
+          <width>81</width>
+          <height>121</height>
+          <visible>!String.IsEmpty(Window.Property(art2))</visible>
+          <texture background="true">$INFO[Window.Property(art2)]</texture>
+          <aspectratio>scale</aspectratio>
+        <visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+        <control type="image">
+          <left>1738.69</left>
+          <top>680</top>
+          <width>65.61</width>
+          <height>121</height>
+          <visible>!String.IsEmpty(Window.Property(art2))</visible>
+          <texture background="true">$INFO[Window.Property(art2)]</texture>
+          <aspectratio>scale</aspectratio>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1771.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="group" description="it stands">
+          <visible>!String.IsEmpty(Window.Property(art2))</visible>
+          <control type="image">
+            <left>1731</left>
+            <top>804</top>
+            <width>81</width>
+            <height>0</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" flipy="true" diffuse="povil/five/fade_r.png">$INFO[Window.Property(art2)]</texture>
+            <animation type="Conditional" condition="true">
+              <effect type="fade" start="34" end="34" time="0" delay="0" tween="cubic" easing="out" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>1731</left>
+            <top>680</top>
+            <width>2</width>
+            <height>121</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="50FFFFFF">povil/white.png</texture>
+          </control>
+          <control type="image">
+            <left>1731</left>
+            <top>680</top>
+            <width>81</width>
+            <height>2</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="46FFFFFF">povil/white.png</texture>
+          </control>
+          <control type="image">
+            <left>1803</left>
+            <top>680</top>
+            <width>9</width>
+            <height>121</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="70FFFFFF">povil/five/side0.png</texture>
+          </control>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>690</top>
+          <width>516</width>
+          <height>54</height>
+          <visible>String.IsEmpty(Window.Property(hot2))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(row2)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>744</top>
+          <width>516</width>
+          <height>46</height>
+          <visible>String.IsEmpty(Window.Property(hot2))</visible>
+          <font>povil_meta</font>
+          <label>$INFO[Window.Property(meta2)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>691</top>
+          <width>161</width>
+          <height>51</height>
+          <visible>String.IsEmpty(Window.Property(hot2))</visible>
+          <font>povil_hero_meta_bold</font>
+          <label>$INFO[Window.Property(badge2)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFFFD799</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>743</top>
+          <width>161</width>
+          <height>46</height>
+          <visible>String.IsEmpty(Window.Property(hot2)) + !String.IsEmpty(Window.Property(he2))</visible>
+          <font>povil_meta_bold</font>
+          <label>עברית</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF6CF8B</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>690</top>
+          <width>516</width>
+          <height>54</height>
+          <visible>!String.IsEmpty(Window.Property(hot2))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(row2)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>744</top>
+          <width>516</width>
+          <height>46</height>
+          <visible>!String.IsEmpty(Window.Property(hot2))</visible>
+          <font>povil_meta</font>
+          <label>$INFO[Window.Property(meta2)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FF363132</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>691</top>
+          <width>161</width>
+          <height>51</height>
+          <visible>!String.IsEmpty(Window.Property(hot2))</visible>
+          <font>povil_hero_meta_bold</font>
+          <label>$INFO[Window.Property(badge2)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>743</top>
+          <width>161</width>
+          <height>46</height>
+          <visible>!String.IsEmpty(Window.Property(hot2)) + !String.IsEmpty(Window.Property(he2))</visible>
+          <font>povil_meta_bold</font>
+          <label>עברית</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF403A3C</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="button" id="4522">
+          <left>1006</left>
+          <top>670</top>
+          <width>831</width>
+          <height>141</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+      </control>
+      <control type="group">
+        <visible>!String.IsEmpty(Window.Property(row3))</visible>
+        <control type="group">
+          <left>1006</left>
+          <top>823</top>
+          <width>831</width>
+          <height>141</height>
+          <control type="image"><top>3</top><left>3</left><width>825</width><height>135</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>831</width><height>141</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <left>1006</left>
+          <top>823</top>
+          <width>831</width>
+          <height>141</height>
+          <visible>!String.IsEmpty(Window.Property(hot3))</visible>
+          <texture border="20">povil/five/keyf.png</texture>
+        </control>
+        <control type="image">
+          <left>1832</left>
+          <top>852</top>
+          <width>5</width>
+          <height>83</height>
+          <visible>!String.IsEmpty(Window.Property(sel3))</visible>
+          <texture colordiffuse="FFFFD799">povil/white.png</texture>
+        </control>
+        <control type="image">
+          <left>1744</left>
+          <top>866</top>
+          <width>54</width>
+          <height>54</height>
+          <texture colordiffuse="667C8997">povil/studio/mark.png</texture>
+        </control>
+        <control type="image">
+          <left>1731</left>
+          <top>833</top>
+          <width>81</width>
+          <height>121</height>
+          <visible>!String.IsEmpty(Window.Property(art3))</visible>
+          <texture background="true">$INFO[Window.Property(art3)]</texture>
+          <aspectratio>scale</aspectratio>
+        <visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+        <control type="image">
+          <left>1738.69</left>
+          <top>833</top>
+          <width>65.61</width>
+          <height>121</height>
+          <visible>!String.IsEmpty(Window.Property(art3))</visible>
+          <texture background="true">$INFO[Window.Property(art3)]</texture>
+          <aspectratio>scale</aspectratio>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1771.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="group" description="it stands">
+          <visible>!String.IsEmpty(Window.Property(art3))</visible>
+          <control type="image">
+            <left>1731</left>
+            <top>957</top>
+            <width>81</width>
+            <height>0</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture background="true" flipy="true" diffuse="povil/five/fade_r.png">$INFO[Window.Property(art3)]</texture>
+            <animation type="Conditional" condition="true">
+              <effect type="fade" start="34" end="34" time="0" delay="0" tween="cubic" easing="out" />
+            </animation>
+          </control>
+          <control type="image">
+            <left>1731</left>
+            <top>833</top>
+            <width>2</width>
+            <height>121</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="50FFFFFF">povil/white.png</texture>
+          </control>
+          <control type="image">
+            <left>1731</left>
+            <top>833</top>
+            <width>81</width>
+            <height>2</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="46FFFFFF">povil/white.png</texture>
+          </control>
+          <control type="image">
+            <left>1803</left>
+            <top>833</top>
+            <width>9</width>
+            <height>121</height>
+            <aspectratio>stretch</aspectratio>
+            <fadetime>0</fadetime>
+            <texture colordiffuse="70FFFFFF">povil/five/side0.png</texture>
+          </control>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>843</top>
+          <width>516</width>
+          <height>54</height>
+          <visible>String.IsEmpty(Window.Property(hot3))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(row3)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FFF8F6F3</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>897</top>
+          <width>516</width>
+          <height>46</height>
+          <visible>String.IsEmpty(Window.Property(hot3))</visible>
+          <font>povil_meta</font>
+          <label>$INFO[Window.Property(meta3)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FFC0CAD9</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>844</top>
+          <width>161</width>
+          <height>51</height>
+          <visible>String.IsEmpty(Window.Property(hot3))</visible>
+          <font>povil_hero_meta_bold</font>
+          <label>$INFO[Window.Property(badge3)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFFFD799</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>896</top>
+          <width>161</width>
+          <height>46</height>
+          <visible>String.IsEmpty(Window.Property(hot3)) + !String.IsEmpty(Window.Property(he3))</visible>
+          <font>povil_meta_bold</font>
+          <label>עברית</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FFF6CF8B</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>843</top>
+          <width>516</width>
+          <height>54</height>
+          <visible>!String.IsEmpty(Window.Property(hot3))</visible>
+          <font>povil_row_title</font>
+          <label>$INFO[Window.Property(row3)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1186</left>
+          <top>897</top>
+          <width>516</width>
+          <height>46</height>
+          <visible>!String.IsEmpty(Window.Property(hot3))</visible>
+          <font>povil_meta</font>
+          <label>$INFO[Window.Property(meta3)]</label>
+          <align>right</align>
+          <aligny>center</aligny>
+          <textcolor>FF363132</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>844</top>
+          <width>161</width>
+          <height>51</height>
+          <visible>!String.IsEmpty(Window.Property(hot3))</visible>
+          <font>povil_hero_meta_bold</font>
+          <label>$INFO[Window.Property(badge3)]</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF121111</textcolor>
+          <shadowcolor>00000000</shadowcolor>
+        </control>
+        <control type="label">
+          <left>1015</left>
+          <top>896</top>
+          <width>161</width>
+          <height>46</height>
+          <visible>!String.IsEmpty(Window.Property(hot3)) + !String.IsEmpty(Window.Property(he3))</visible>
+          <font>povil_meta_bold</font>
+          <label>עברית</label>
+          <align>center</align>
+          <aligny>center</aligny>
+          <textcolor>FF403A3C</textcolor>
+          <shadowcolor>A0000000</shadowcolor>
+        </control>
+        <control type="button" id="4523">
+          <left>1006</left>
+          <top>823</top>
+          <width>831</width>
+          <height>141</height>
+          <texturefocus>-</texturefocus>
+          <texturenofocus>-</texturenofocus>
+          <label />
+          <onup>4411</onup>
+          <ondown>4411</ondown>
+          <onleft>4411</onleft>
+          <onright>4411</onright>
+        </control>
+      </control>
+      <control type="label">
+        <left>100</left>
+        <top>762</top>
+        <width>810</width>
+        <height>50</height>
+        <font>povil_row_title</font>
+        <label>$INFO[Window.Property(when)]</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFFFD799</textcolor>
+        <shadowcolor>A0000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>100</left>
+        <top>812</top>
+        <width>810</width>
+        <height>48</height>
+        <font>povil_row_title</font>
+        <label>$INFO[Window.Property(facts)]</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFF8F6F3</textcolor>
+        <shadowcolor>A0000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>100</left>
+        <top>860</top>
+        <width>810</width>
+        <height>44</height>
+        <visible>!String.IsEmpty(Window.Property(known))</visible>
+        <font>povil_hero_meta_bold</font>
+        <label>$INFO[Window.Property(note)]</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFF6CF8B</textcolor>
+        <shadowcolor>A0000000</shadowcolor>
+      </control>
+      <control type="label">
+        <left>100</left>
+        <top>860</top>
+        <width>810</width>
+        <height>44</height>
+        <visible>String.IsEmpty(Window.Property(known))</visible>
+        <font>povil_meta</font>
+        <label>$INFO[Window.Property(note)]</label>
+        <align>right</align>
+        <aligny>center</aligny>
+        <textcolor>FFC0CAD9</textcolor>
+        <shadowcolor>A0000000</shadowcolor>
+      </control>
+      <control type="image">
+        <left>598</left>
+        <top>918</top>
+        <width>312</width>
+        <height>72</height>
+        <texture border="20">povil/five/keyf.png</texture>
+      </control>
+      <control type="label">
+        <left>598</left>
+        <top>918</top>
+        <width>312</width>
+        <height>72</height>
+        <font>povil_hero_meta_bold</font>
+        <label>לעונות הסדרה</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <textcolor>FF121111</textcolor>
+        <shadowcolor>00000000</shadowcolor>
+      </control>
+      <control type="button" id="4530">
+        <left>586</left>
+        <top>909</top>
+        <width>336</width>
+        <height>90</height>
+        <texturefocus>-</texturefocus>
+        <texturenofocus>-</texturenofocus>
+        <label />
+        <onup>4411</onup>
+        <ondown>4411</ondown>
+        <onleft>4411</onleft>
+        <onright>4411</onright>
+      </control>
+    </control>
+    <control type="group" description="nothing on this day">
+      <visible>!String.IsEmpty(Window.Property(empty))</visible>
+      <control type="image">
+        <left>303</left>
+        <top>709</top>
+        <width>1314</width>
+        <height>234</height>
+        <aspectratio>scale</aspectratio>
+        <fadetime>0</fadetime>
+        <texture background="true">povil/five/marble_d.jpg</texture>
+      </control>
+      <control type="image">
+        <left>300</left>
+        <top>706</top>
+        <width>1320</width>
+        <height>240</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture border="30">povil/five/rim.png</texture>
+      </control>
+      <control type="image">
+        <left>326</left>
+        <top>709</top>
+        <width>1268</width>
+        <height>1</height>
+        <aspectratio>stretch</aspectratio>
+        <fadetime>0</fadetime>
+        <texture colordiffuse="70FFE6B0">povil/white.png</texture>
+      </control>
+    </control>
+    <control type="label">
+      <left>330</left>
+      <top>722</top>
+      <width>1260</width>
+      <height>112</height>
+      <visible>!String.IsEmpty(Window.Property(empty))</visible>
+      <font>povil_hero_small</font>
+      <label>$INFO[Window.Property(headline)]</label>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFF8F6F3</textcolor>
+      <shadowcolor>A0000000</shadowcolor>
+    </control>
+    <control type="label">
+      <left>330</left>
+      <top>834</top>
+      <width>1260</width>
+      <height>85</height>
+      <visible>!String.IsEmpty(Window.Property(empty))</visible>
+      <font>povil_row_title</font>
+      <label>$INFO[Window.Property(advice)]</label>
+      <align>center</align>
+      <aligny>center</aligny>
+      <textcolor>FFC0CAD9</textcolor>
+      <shadowcolor>A0000000</shadowcolor>
+    </control>
+    <control type="image">
+      <left>84</left>
+      <top>992</top>
+      <width>1751</width>
+      <height>1</height>
+      <texture colordiffuse="448398AB">povil/white.png</texture>
+    </control>
+    <control type="label">
+      <left>951</left>
+      <top>998</top>
+      <width>880</width>
+      <height>65</height>
+      <visible>String.IsEmpty(Window.Property(empty))</visible>
+      <font>povil_meta_bold</font>
+      <label>$INFO[Window.Property(hint)]</label>
+      <align>right</align>
+      <aligny>center</aligny>
+      <textcolor>FFC0CAD9</textcolor>
+      <shadowcolor>A0000000</shadowcolor>
+    </control>
+    <control type="label">
+      <left>90</left>
+      <top>998</top>
+      <width>854</width>
+      <height>65</height>
+      <font>povil_meta</font>
+      <label>$INFO[Window.Property(foot)]</label>
+      <align>left</align>
+      <aligny>center</aligny>
+      <textcolor>FFC0CAD9</textcolor>
+      <shadowcolor>A0000000</shadowcolor>
+    </control>
+    <control type="button">
+      <left>251</left>
+      <top>39</top>
+      <width>147</width>
+      <height>61</height>
+      <enable>false</enable>
+      <texturenofocus border="20">povil/five/key.png</texturenofocus>
+      <font>povil_hero_meta_bold</font>
+      <disabledcolor>povil_white</disabledcolor>
+      <align>center</align>
+      <label>חיפוש</label>
+    </control>
+    <control type="button">
+      <visible>!String.IsEmpty(Window.Property(search47))</visible><left>251</left>
+      <top>39</top>
+      <width>147</width>
+      <height>61</height>
+      <enable>false</enable>
+      <texturenofocus border="20">povil/five/keyf.png</texturenofocus>
+      <font>povil_hero_meta_bold</font>
+      <disabledcolor>FF181616</disabledcolor>
+      <align>center</align>
+      <label>חיפוש</label>
+    </control>
+    <control type="button" id="4979">
+      <left>251</left>
+      <top>28</top>
+      <width>147</width>
+      <height>84</height>
+      <texturefocus>-</texturefocus>
+      <texturenofocus>-</texturenofocus>
+      <label />
+      <onup>4411</onup>
+      <ondown>4411</ondown>
+      <onleft>4411</onleft>
+      <onright>4411</onright>
+    </control>
+  </control></controls>
 </window>

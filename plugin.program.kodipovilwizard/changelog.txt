@@ -1,3 +1,8 @@
+0.5.107
+- A viewer: "the limit is 1080p and I get 4K sources". POV takes the episode's name out of a release's name before it reads the quality from it. Of a Hebrew name only the blanks and numbers are left there, so a dot took every dot out of the release's name ("פרק 2": the first digits of 2160p), and the source was called SD: it came through every limit, and the list then showed its real 4K. Series only: about three of ten sources of an episode. An episode's name is now taken out as a whole or not at all, and what POV had stored with a wrong label is put right before the limit is applied. The preferred quality of autoplay and the HDR, Dolby Vision, HEVC and AV1 filters read the same label.
+- A new viewer's first start: the installers on the site carry an older Wizard, which refuses a skin of more than 25 MB and would have said that the installation was not completed. Its second try now reads this version's installer, and the installation is completed in the same start.
+- "Who is watching?": the first press of OK already opens the profile. Kodi opens that window at its own start with nothing focused, so the first press used to be lost.
+
 0.5.106
 - Kodi 21 and a question nobody has asked it before (0.5.104): the Wizard, MoranSubs (0.3.130) and Onyx ask in a way that cannot bring it down, but POV, Umbrella, YouTube and the other add-ons do not. The list of questions is one for the whole of Kodi, and what stands in it once is never new again. So the Wizard names everything they are known to ask as soon as its service starts.
 

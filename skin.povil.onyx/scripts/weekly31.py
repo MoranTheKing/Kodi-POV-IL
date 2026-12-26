@@ -7,6 +7,7 @@ import xbmc
 import xbmcgui
 import week_data31 as data
 from studio_core21 import load, describe_move, movement, seconds
+from five_about import about
 
 
 def listing(u, slot, kind, current):
@@ -162,6 +163,7 @@ class Weekly(xbmcgui.WindowXMLDialog):
             self.put(group + 'down', change[4:] if change.startswith('down') else '')
         d = self.items[self.index] if self.items else {}
         self.put('art', d.get('bg'))
+        about(self.put, d, [self.items[k] for k in (self.index+1,self.index-1,self.index+2) if 0<=k<len(self.items)])
         self.put('title', d.get('title'))
         self.put('rank', d.get('rank'))
         self.put('meta', '   ·   '.join(x for x in [self.u.clean(d.get('year')), 'כבר צפית' if d.get('played') else '',

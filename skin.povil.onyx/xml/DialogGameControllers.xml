@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol>3</defaultcontrol>
 	<coordinates>
@@ -7,22 +7,20 @@
 	</coordinates>
 	<include>DialogOpenClose</include>
 	<controls>
-		<control type="image">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<centerleft>960</centerleft>
 			<centertop>540</centertop>
 			<width>1460</width>
 			<height>760</height>
-			<texture colordiffuse="$VAR[OSDTransperancy]" border="128">povil/panel.png</texture>
 			<visible>Window.IsVisible(VideoFullScreen.xml)</visible>
-		</control>
-		<control type="image">
+		<control type="image"><top>3</top><left>3</left><width>1454</width><height>754</height><aspectratio>scale</aspectratio><texture background="true" colordiffuse="$VAR[OSDTransperancy]">povil/five/marble_d.jpg</texture></control><control type="image"><width>1460</width><height>760</height><texture border="30">povil/five/rim.png</texture></control></control>
+		<control type="group">
 			<centerleft>960</centerleft>
 			<centertop>540</centertop>
 			<width>1460</width>
 			<height>760</height>
-			<texture colordiffuse="$VAR[MenuTransperancy]" border="128">povil/panel.png</texture>
 			<visible>!Window.IsVisible(VideoFullScreen.xml)</visible>
-		</control>
+		<control type="image"><top>3</top><left>3</left><width>1454</width><height>754</height><aspectratio>scale</aspectratio><texture background="true" colordiffuse="$VAR[MenuTransperancy]">povil/five/marble_d.jpg</texture></control><control type="image"><width>1460</width><height>760</height><texture border="30">povil/five/rim.png</texture></control></control>
 		<control type="group">
 			<left>275</left>
 			<top>232</top>
@@ -185,5 +183,5 @@
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

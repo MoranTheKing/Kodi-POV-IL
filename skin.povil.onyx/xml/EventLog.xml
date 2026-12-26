@@ -1,10 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">570</defaultcontrol>
 	<menucontrol>9000</menucontrol>
 	<views>570</views>
 	<controls>
-		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 		<include>Header</include>
 		<control type="group">
 			<include>OpenClose</include>
@@ -29,7 +29,7 @@
 							<posy>0</posy>
 							<height>96</height>
 							<width>1576</width>
-							<texture flipy="true" border="3">img/ListNF.png</texture>
+							<texture flipy="true" border="20">povil/five/key.png</texture>
 						</control>
 						<control type="image" description="Logo">
 							<posx>9</posx>
@@ -38,8 +38,15 @@
 							<height>80</height>
 							<texture>$INFO[ListItem.Icon]</texture>
 							<aspectratio>keep</aspectratio>
-						</control>
-						<control type="label" description="Label">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image" description="Logo">
+							<posx>16.6</posx>
+							<posy>9</posy>
+							<width>64.8</width>
+							<height>80</height>
+							<texture>$INFO[ListItem.Icon]</texture>
+							<aspectratio>keep</aspectratio>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="49,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Label">
 							<selectedcolor>$VAR[HighlightColor]</selectedcolor>
 							<left>108</left>
 							<height>40</height>
@@ -71,12 +78,12 @@
 					</itemlayout>
 					<focusedlayout height="99">
 						<control type="image">
-							<visible>!Skin.HasSetting(NoFocusBox)</visible>
+							<visible>!Skin.HasSetting(Bars5Off)</visible>
 							<posx>0</posx>
 							<posy>0</posy>
 							<height>96</height>
 							<width>1576</width>
-							<texture flipy="true" border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
+							<texture flipy="true" border="20">povil/five/keya.png</texture>
 						</control>
 						<control type="image" description="Logo">
 							<posx>9</posx>
@@ -85,8 +92,15 @@
 							<height>80</height>
 							<texture>$INFO[ListItem.Icon]</texture>
 							<aspectratio>keep</aspectratio>
-						</control>
-						<control type="label" description="Label">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image" description="Logo">
+							<posx>16.6</posx>
+							<posy>9</posy>
+							<width>64.8</width>
+							<height>80</height>
+							<texture>$INFO[ListItem.Icon]</texture>
+							<aspectratio>keep</aspectratio>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="49,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Label">
 							<left>108</left>
 							<height>40</height>
 							<top>5</top>
@@ -143,7 +157,7 @@
 				<control type="togglebutton" id="4"> 
 					<description>Sort asc</description> 
 					<include>9000Buttons</include> 
-					<alttexturenofocus></alttexturenofocus> 
+					<alttexturenofocus/> 
 					<label>$LOCALIZE[21429]: $LOCALIZE[31051]</label> 
 					<altlabel>$LOCALIZE[21429]: $LOCALIZE[31050]</altlabel> 
 					<usealttexture>Container.SortDirection(Ascending)</usealttexture> 
@@ -151,12 +165,12 @@
 				<control type="button" id="21"> 
 					<description>Levels</description> 
 					<include>9000Buttons</include>
-					<label></label> 
+					<label/> 
 				</control> 
 				<control type="radiobutton" id="22"> 
 					<description>Only show current level</description> 
 					<include>9000Buttons</include> 
-					<label></label> 
+					<label/> 
 				</control> 
 				<control type="button" id="20"> 
 					<description>Levels</description> 
@@ -166,5 +180,5 @@
 			</control>
 		</control>
 
-	</controls>
+	</control></controls>
 </window>

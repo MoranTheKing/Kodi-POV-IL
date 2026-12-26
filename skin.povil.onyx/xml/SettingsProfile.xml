@@ -1,11 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">2</defaultcontrol>
 	<controls>
-		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 		<control type="group" description="Content">
 			<include>OpenClose</include>
-			<!--<include>SystemClock</include>-->
+			
 			<control type="label" description="Heading">
 				<include>HeadingR</include>
 				<label>10034</label>
@@ -17,7 +17,7 @@
 				<height>1080</height>
 				<aspectratio>stretch</aspectratio>
 				<texture colordiffuse="70100E0D">img/Sidebar.png</texture>
-			</control>
+			<animation effect="zoom" start="132.94,100" end="132.94,100" time="0" center="720,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="togglebutton" id="4" description="Enable Login Screen">
 				<posx>45</posx>
 				<posy>180</posy>
@@ -32,8 +32,8 @@
 				<ondown>5</ondown>
 				<font>size22</font>
 				<textoffsetx>20</textoffsetx>
-				<texturenofocus border="5">img/SettingsButtonNF.png</texturenofocus>
-				<alttexturenofocus border="5">img/SettingsButtonNF.png</alttexturenofocus>
+				<texturenofocus border="20">povil/five/key.png</texturenofocus>
+				<alttexturenofocus border="20">povil/five/key.png</alttexturenofocus>
 			</control>
 			<control type="togglebutton" id="5" description="Enable Auto Login">
 				<posx>45</posx>
@@ -49,8 +49,8 @@
 				<ondown>4</ondown>
 				<font>size22</font>
 				<textoffsetx>20</textoffsetx>
-				<texturenofocus border="5">img/SettingsButtonNF.png</texturenofocus>
-				<alttexturenofocus border="5">img/SettingsButtonNF.png</alttexturenofocus>
+				<texturenofocus border="20">povil/five/key.png</texturenofocus>
+				<alttexturenofocus border="20">povil/five/key.png</alttexturenofocus>
 			</control>
 			<control type="group" description="Slider and List">
 				<centerleft>1400</centerleft>
@@ -90,12 +90,12 @@
 					</itemlayout>
 					<focusedlayout width="802" height="81">
 						<control type="image">
-							<visible>!Skin.HasSetting(NoFocusBox)</visible>
+							<visible>!Skin.HasSetting(Bars5Off)</visible>
 							<posx>0</posx>
 							<posy>0</posy>
 							<width>802</width>
 							<height>81</height>
-							<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
+							<texture border="20">povil/five/keya.png</texture>
 							<aspectratio>stretch</aspectratio>
 						</control>
 						<control type="label" description="Main Label">
@@ -123,5 +123,5 @@
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

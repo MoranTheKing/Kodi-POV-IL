@@ -1,8 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">450</defaultcontrol>
 	<controls>
-		<include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
 		<control type="group" description="Content">
 			<include>OpenClose</include>
 			<control type="image" description="Sidebar">
@@ -12,7 +12,7 @@
 				<height>1080</height>
 				<aspectratio>stretch</aspectratio>
 				<texture>img/Sidebar.png</texture>
-			</control>
+			<animation effect="zoom" start="137.65,100" end="137.65,100" time="0" center="630,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="group" description="Side menu 9000 group">
 				<control type="grouplist" id="9000">
 					<left>45</left>
@@ -54,7 +54,7 @@
 			</control>
 			<control type="label" id="411" description="Heading">
 				<include>HeadingR</include>
-				<label></label>
+				<label />
 			</control>
 			<control type="group" description="Group 450 No Thumbs">
 				<control type="group">
@@ -132,16 +132,32 @@
 					<fadetime>200</fadetime>
 					<texture>$INFO[ListItem.Thumb]</texture>
 					<aspectratio>keep</aspectratio>
-				</control>
-				<control type="image" description="Item Thumb FLIPPED">
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image" description="Item Thumb NOT FLIPPED">
+					<visible>!String.Contains(Control.GetLabel(416),*)</visible>
+					<posx>47.5</posx>
+					<posy>0</posy>
+					<width>405</width>
+					<height>500</height>
+					<fadetime>200</fadetime>
+					<texture>$INFO[ListItem.Thumb]</texture>
+					<aspectratio>keep</aspectratio>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="250,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image" description="Item Thumb FLIPPED">
 					<visible>String.Contains(Control.GetLabel(416),*)</visible>
 					<width>500</width>
 					<height>500</height>
 					<fadetime>200</fadetime>
 					<texture flipx="true">$INFO[ListItem.Thumb]</texture>
 					<aspectratio>keep</aspectratio>
-				</control>
-			</control>
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+			<control type="image" description="Item Thumb FLIPPED">
+					<visible>String.Contains(Control.GetLabel(416),*)</visible>
+					<width>405</width>
+					<height>500</height>
+					<fadetime>200</fadetime>
+					<texture flipx="true">$INFO[ListItem.Thumb]</texture>
+					<aspectratio>keep</aspectratio>
+				<left>47.5</left><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="250,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

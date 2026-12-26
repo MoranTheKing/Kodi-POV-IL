@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol>1000</defaultcontrol>
 	<include>DialogOpenClose</include>
@@ -7,16 +7,15 @@
 		<top>0</top>
 	</coordinates>
 	<controls>
-		<control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<animation effect="fade" start="100" end="0" time="200" condition="Window.IsActive(GameVideoFilter) | Window.IsActive(GameStretchMode) | Window.IsActive(GameVideoRotation) | Window.IsActive(GameControllers) | Window.IsActive(DialogSlider.xml) | Window.IsActive(DialogSelect.xml) | Window.IsActive(DialogAddonSettings.xml)">conditional</animation>
-			<!--<include>DialogOpenCloseVisible</include>-->
-			<control type="image" description="List back">
+			
+			<control type="group" description="List back">
 				<centerleft>960</centerleft>
 				<centertop>540</centertop>
 				<width>590</width>
 				<height>660</height>
-				<texture colordiffuse="$VAR[OSDTransperancy]" border="128">povil/panel.png</texture>
-			</control>
+				<control type="image"><top>3</top><left>3</left><width>584</width><height>654</height><aspectratio>scale</aspectratio><texture background="true" colordiffuse="$VAR[OSDTransperancy]">povil/five/marble_d.jpg</texture></control><control type="image"><width>590</width><height>660</height><texture border="30">povil/five/rim.png</texture></control></control>
 			<control type="grouplist" id="1000">
 				<centerleft>960</centerleft>
 				<centertop>540</centertop>
@@ -28,7 +27,7 @@
 				<control type="button" id="1001">
 					<include>9000Buttons</include>
 					<label>$LOCALIZE[13404]</label>
-					<!--<label2>Select + X</label2>-->
+					
 					<onclick>Play</onclick>
 				</control>
 				<control type="button" id="1002">
@@ -39,13 +38,13 @@
 				<control type="button" id="1003">
 					<include>9000Buttons</include>
 					<label>$LOCALIZE[35222]</label>
-					<!--<label2>Select + Start</label2>-->
+					
 					<onclick>Stop</onclick>
 				</control>
 				<control type="button" id="1004">
 					<include>9000Buttons</include>
 					<label>13376</label>
-					<!--<label2>Select + Right Stick</label2>-->
+					
 					<onclick>ActivateWindow(GameVolume)</onclick>
 				</control>
 				<control type="button" id="1006">
@@ -75,5 +74,5 @@
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

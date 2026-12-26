@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """The opening: the sign stays until the first row is there (never long), and then the home screen comes out of it."""
 import time
-import xbmc, xbmcgui
+import xbmc, xbmcgui, xbmcvfs
+RING = 'special://skin/sounds/onyx/open.wav'
 home, mon, vis = xbmcgui.Window(10000), xbmc.Monitor(), xbmc.getCondVisibility
 ROWS = [str(r) for a, b in ((5011, 5018), (5021, 5028), (5031, 5034), (5041, 5044), (5051, 5057), (5061, 5069), (5091, 5100), (5101, 5104)) for r in range(a, b)]
 
@@ -19,6 +20,8 @@ def main():
         if full >= 3 and time.monotonic() - start >= least:
             break
     home.setProperty('inf.seen', '1')
+    if xbmcvfs.exists(RING) and not vis('Skin.HasSetting(Onyx5Quiet) | Skin.HasSetting(Night5)'):
+        xbmc.playSFX(RING)
 
 
 main()

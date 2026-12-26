@@ -17,7 +17,7 @@ SKIN = ROOT / 'skin.povil.onyx'
 DRAWN = SKIN / 'resources/login/ProfileLogin.xml'
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
 WARM = 'RunScript(special://home/addons/plugin.program.kodipovilwizard/login_warm.py)'
-THINGS = ('crown', 'moon', 'favourites', 'compass', 'reel', 'home', 'movies', 'kids')
+THINGS = ('crown', 'moon', 'favourites', 'star', 'reel', 'home', 'movies', 'kids')
 
 
 def picker():
@@ -42,10 +42,10 @@ def shown(root, true):
     def walk(control):
         if all(holds(v.text, true) for v in control.findall('visible')):
             name = control.findtext('texture') or ''
-            if '/f_' in name:
-                seen.append(re.search(r'/f_(\w+)\.jpg', name)[1])
-            elif 'ListItem.Thumb' in name:
-                seen.append('picture')
+            thing = re.match(r'povil/five/t/([a-z]+)_[bs]\.png$', name)
+            thing = thing[1] if thing else 'picture' if 'ListItem.Thumb' in name else None
+            if thing and thing not in seen:          # (it stands there, and its shine lies on the floor)
+                seen.append(thing)
             for child in control.findall('control'):
                 walk(child)
     for control in root.findall('control') or root.find('controls').findall('control'):
@@ -72,7 +72,7 @@ class Picker(unittest.TestCase):
     def test_every_profile_has_exactly_one_thing(self):
         root = picker()
         rows = next(c for c in root.iter('control') if c.get('id') == '52')
-        beside, front = rows.find('itemlayout'), root
+        beside, front = rows.find('itemlayout'), rows.find('focusedlayout')
         for place in range(1, 41):
             for name, picture in (('דנה', ''), ('דנה', 'DefaultUser.png'), ('הילדים', ''), ('Kids', 'DefaultUser.png'), ('נועם', 'me.jpg'), ('ילדים', 'me.jpg')):
                 own = picture == 'me.jpg'

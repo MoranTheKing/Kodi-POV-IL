@@ -2,6 +2,7 @@
 views, the info screen and the player (tools/skin_onyx/ratings_row.py; the Wizard's ratings.py answers)."""
 import re
 import unittest
+from onyx_looks import of_the_look_before
 from onyx_windows import classic, window, window_text
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -219,6 +220,13 @@ class PosterBadgeTests(unittest.TestCase):
         self.assertNotRegex(text, r'<left>\d{3}</left><top>\d+</top><width>34</width><height>34</height>\s*<texture[^>]*>povil/check\.png')
         self.assertRegex(text, r'<left>10</left><top>\d+</top><width>34</width><height>34</height>\s*<texture[^>]*>povil/check\.png')
         self.assertTrue((ROOT / 'skin.povil.onyx/media/povil/ratings/badge.png').is_file())
+
+
+of_the_look_before(globals(),
+                   'LayoutTests.test_the_row_sits_between_the_details_and_the_plot',
+                   'PosterBadgeTests.test_every_poster_and_wide_tile_carries_its_rating_top_right',
+                   'RowTests.test_every_place_that_shows_a_title_has_the_row',
+                   'RowTests.test_the_star_gives_way_to_tmdbs_mark')
 
 
 if __name__ == '__main__':

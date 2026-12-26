@@ -7,7 +7,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from onyx_looks import opened
+from onyx_looks import of_the_look_before, opened
 
 SKIN = Path(__file__).resolve().parents[1] / 'skin.povil.onyx'
 XML = SKIN / 'xml'
@@ -184,6 +184,13 @@ class TheTelevisionTests(unittest.TestCase):
         self.assertEqual(plays.findtext('visible'), 'Player.HasVideo')
         w = next(c for c in plays if c.get('type') == 'videowindow')
         self.assertAlmostEqual(int(w.findtext('width')) / int(w.findtext('height')), 16 / 9, places=1)
+
+
+of_the_look_before(globals(),
+                   'TheTelevisionTests.test_the_line_of_the_loop_only_asks_for_the_sign',
+                   'TheTelevisionTests.test_the_radio_stands_there_when_it_is_the_radio',
+                   'TheTelevisionTests.test_a_channel_that_plays_is_seen_in_the_frame',
+                   'TheTelevisionTests.test_it_stands_there_without_the_script')
 
 
 if __name__ == '__main__':

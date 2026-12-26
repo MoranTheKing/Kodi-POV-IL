@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="Movies_RA_Items">
 		<content target="video">$VAR[GateMovieShelfPop]</content>
@@ -178,7 +178,7 @@
 		<content target="video">$VAR[GateTVRecent]</content>
 	</include>
 	<include name="TV_NextUp_Items">
-		<!--<content target="video">plugin://service.quartz.tvshelf/?reload=$INFO[Window.Property(quartz_tvshelf)]</content>-->
+		
 		<content target="video">$VAR[GateTVNextUp]</content>
 	</include>
 	<include name="TV_Addon_Items">

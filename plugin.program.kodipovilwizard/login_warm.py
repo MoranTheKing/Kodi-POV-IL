@@ -8,6 +8,7 @@ those same files once, in that order, so the device already holds them in
 memory when the profile loads. It only reads: nothing is written, imported,
 started or decided here, and it stops the moment the picker closes, so it
 never competes with the real loading.
+(One more thing: it gives the list of profiles the focus when nothing has it.)
 
 The list is kept to what the profile is sure to open: on a slow box every
 needless file costs storage time and memory the real loading must win back.
@@ -170,6 +171,10 @@ def main():
     # The picker paints first; its own textures must not wait behind this.
     if monitor.waitForAbort(0.7):
         return
+    # Kodi opens the picker at its own start with nothing focused: the first
+    # OK then only focused the list, and the profile opened with the second.
+    if xbmc.getCondVisibility('Window.IsActive(loginscreen) + String.IsEmpty(System.CurrentControlID)'):
+        xbmc.executebuiltin('SetFocus(52)')
 
     def keep_going():
         return (not monitor.abortRequested() and

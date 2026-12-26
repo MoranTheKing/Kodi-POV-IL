@@ -8,11 +8,44 @@ from onyx_looks import opened
 SKIN = Path(__file__).resolve().parents[1] / 'skin.povil.onyx'
 
 
+WIDE = 'String.IsEqual(Skin.String(Wide5),b)'          # (a phone: its screen is wider than the sixteen to nine the skin is drawn for)
+
+
+def flat(root):
+    """A window without what Onyx 5 adds for a wide screen: the one group round all of it, what is seen only there, and the marks on
+    what is seen everywhere else. (That they are right is asked in test_onyx5_wide.py.)"""
+    for up in list(root.iter()):
+        for c in list(up):
+            if c.tag == 'control' and any(v.text == WIDE for v in c.findall('visible')) or c.tag == 'animation' and c.get('condition') == WIDE:
+                up.remove(c)
+            elif c.tag == 'visible' and c.text == '!' + WIDE:
+                up.remove(c)
+    controls = root.find('controls')
+    for c in list(controls) if controls is not None else ():
+        if c.get('description') == 'wide':
+            inside = [k for k in c if k.tag in ('control', 'include')]
+            if c.get('id') == '9879':
+                inside[0].set('id', '9879')
+            at = list(controls).index(c)
+            controls.remove(c)
+            for k in reversed(inside):
+                controls.insert(at, k)
+    return root
+
+
+def plain(path):
+    """The same as one text, with nothing between the tags."""
+    root = flat(ET.parse(path).getroot())
+    for e in root.iter():
+        e.text, e.tail = (e.text if (e.text or '').strip() else None), None
+    return ET.tostring(root, encoding='unicode').replace(' />', '/>')
+
+
 def window_text(path):
-    text = path.read_text(encoding='utf-8')
+    text = plain(path)
     if path.name != 'VideoOSD.xml':
         return text
-    definitions = (path.parent / 'Includes_POVIL_Home.xml').read_text(encoding='utf-8')
+    definitions = plain(path.parent / 'Includes_POVIL_Home.xml')
     names = []
 
     def expand(found):

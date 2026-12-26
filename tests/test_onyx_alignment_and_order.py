@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
+from onyx_windows import flat
 
 D=Path(__file__).resolve().parents[1]
 BASE='skin.povil.onyx'
@@ -118,7 +119,7 @@ class Continue(unittest.TestCase):
   self.info=dict(total_aired_eps=15,extra_info=dict(next_episode_to_air=dict(season_number=3,episode_number=1,air_date='2026-12-18')))
  def test_counts_and_future(self):
   s=shelf.calendar(self.info,{(1,2),(2,2)},self.today)
-  self.assertEqual(s['next'],'עונה 3 מחר')
+  self.assertEqual(s['next'],'עונה 3 בעוד יומיים')          # (tomorrow evening in America: here the day after, as in the list of episodes)
   self.assertIn('2 מתוך 15',s['advance'])
   self.assertNotIn('next',shelf.calendar(self.info,{(3,1)},self.today))
  def test_missing_dates_do_not_invent_premiere(self):
@@ -278,5 +279,5 @@ class FavouriteOrder(unittest.TestCase):
 class PreviewVisibility(unittest.TestCase):
  def test_native_slider_yields_only_while_the_timing_dialog_owns_it(self):
   dialog=ET.parse(D/BASE/'xml/DialogSlider.xml')
-  self.assertEqual(dialog.findtext('controls/control/visible'),
-      '!Window.IsVisible(11172) + !String.IsEqual(Window(home).Property(studio.align33),1)')
+  self.assertEqual([v.text for v in flat(dialog.getroot()).iter('visible')][:2], ['String.IsEmpty(Window(home).Property(five.night))',          # (the night mode moves this slider itself: nobody has to see it)
+      '!Window.IsVisible(11172) + !String.IsEqual(Window(home).Property(studio.align33),1)'])

@@ -135,6 +135,7 @@ class Hook(unittest.TestCase):
         self.assertEqual([a.text for a in design.findall('onload')],
                          ['RunScript(special://home/addons/plugin.program.kodipovilwizard/login_warm.py)'])
         source = (WIZARD / 'login_warm.py').read_text(encoding='utf-8')
+        source = source.replace("xbmc.executebuiltin('SetFocus(52)')", '')     # the one thing it does (test_login_focus.py)
         for word in ("'w'", "'wb'", "'a'", 'os.remove', 'os.replace', 'setSetting', 'executebuiltin', 'executeJSONRPC',
                      'import requests', 'urlopen', 'threading', 'getaddrinfo', 'socket'):
             self.assertNotIn(word, source)

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">9</defaultcontrol>
 	<coordinates>
@@ -6,7 +6,7 @@
 	</coordinates>
 	<include>OpenClose</include>
 	<controls>
-		<include>MiniBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>MiniBackground</include>
 		<control type="group">
 			<posx>315</posx>
 			<posy>-45</posy>
@@ -29,8 +29,8 @@
 				<width>1290</width>
 				<height>66</height>
 				<aspectratio>stretch</aspectratio>
-				<!--<texture flipy="true" border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>-->
-				<!--<texture border="4">img/ListFO.png</texture>-->
+				
+				
 			</control>
 			<control type="edit" id="9">
 				<description>Search string</description>
@@ -39,8 +39,8 @@
 				<width>1275</width>
 				<height>60</height>
 				<font>size18</font>
-				<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-				<texturenofocus border="4">img/ListNF.png</texturenofocus>
+				<texturefocus border="20">povil/five/keya.png</texturefocus>
+				<texturenofocus border="20">povil/five/key.png</texturenofocus>
 				<align>left</align>
 				<onleft>9</onleft>
 				<onright>9</onright>
@@ -68,8 +68,8 @@
 					<height>66</height>
 					<width>645</width>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<align>left</align>
 					<aligny>center</aligny>
 					<label>19134</label>
@@ -85,8 +85,8 @@
 					<height>66</height>
 					<width>645</width>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<align>left</align>
 					<aligny>center</aligny>
 					<label>19135</label>
@@ -102,8 +102,8 @@
 					<width>645</width>
 					<height>66</height>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>19128</label>
 					<onright>16</onright>
 					<onleft>16</onleft>
@@ -117,8 +117,8 @@
 					<width>645</width>
 					<height>66</height>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>19129</label>
 					<onright>17</onright>
 					<onleft>17</onleft>
@@ -132,8 +132,8 @@
 					<width>645</width>
 					<height>66</height>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>515</label>
 					<onright>19</onright>
 					<onleft>19</onleft>
@@ -149,8 +149,8 @@
 					<font>size18</font>
 					<align>left</align>
 					<aligny>center</aligny>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<pulseonselect>no</pulseonselect>
 					<label>19132</label>
 					<onleft>21</onleft>
@@ -167,8 +167,8 @@
 					<font>size18</font>
 					<align>left</align>
 					<aligny>center</aligny>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<pulseonselect>no</pulseonselect>
 					<label>19123</label>
 					<onleft>23</onleft>
@@ -185,8 +185,8 @@
 					<font>size18</font>
 					<align>left</align>
 					<aligny>center</aligny>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<pulseonselect>no</pulseonselect>
 					<label>19124</label>
 					<onleft>27</onleft>
@@ -205,8 +205,8 @@
 					<width>645</width>
 					<height>66</height>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>19130</label>
 					<onright>10</onright>
 					<onleft>10</onleft>
@@ -220,8 +220,8 @@
 					<width>645</width>
 					<height>66</height>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>19131</label>
 					<onright>11</onright>
 					<onleft>11</onleft>
@@ -235,8 +235,8 @@
 					<width>645</width>
 					<height>66</height>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>19126</label>
 					<onright>14</onright>
 					<onleft>14</onleft>
@@ -250,8 +250,8 @@
 					<width>645</width>
 					<height>66</height>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>19127</label>
 					<onright>15</onright>
 					<onleft>15</onleft>
@@ -267,8 +267,8 @@
 					<font>size18</font>
 					<align>left</align>
 					<aligny>center</aligny>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<pulseonselect>no</pulseonselect>
 					<label>19121</label>
 					<onright>18</onright>
@@ -283,8 +283,8 @@
 					<width>645</width>
 					<height>66</height>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>19141</label>
 					<onright>20</onright>
 					<onleft>20</onleft>
@@ -298,8 +298,8 @@
 					<width>645</width>
 					<height>66</height>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>19148</label>
 					<onleft>22</onleft>
 					<onright>22</onright>
@@ -315,8 +315,8 @@
 					<font>size18</font>
 					<align>left</align>
 					<aligny>center</aligny>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<pulseonselect>no</pulseonselect>
 					<label>19125</label>
 					<onleft>24</onleft>
@@ -337,8 +337,8 @@
 					<align>center</align>
 					<aligny>center</aligny>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>409</label>
 					<onleft>26</onleft>
 					<onright>25</onright>
@@ -354,8 +354,8 @@
 					<align>center</align>
 					<aligny>center</aligny>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>222</label>
 					<onleft>28</onleft>
 					<onright>26</onright>
@@ -371,8 +371,8 @@
 					<align>center</align>
 					<aligny>center</aligny>
 					<font>size18</font>
-					<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-					<texturenofocus border="5">img/ListNF.png</texturenofocus>
+					<texturefocus border="20">povil/five/keya.png</texturefocus>
+					<texturenofocus border="20">povil/five/key.png</texturenofocus>
 					<label>137</label>
 					<onleft>25</onleft>
 					<onright>28</onright>
@@ -381,5 +381,5 @@
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

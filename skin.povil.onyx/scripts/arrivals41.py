@@ -10,6 +10,7 @@ import lineup40 as cal
 import plan40
 import shelf21
 from studio_core21 import availability, digest, fit33, held_slot, load, media_menu, media_key, rows, tmdb_art, search_board
+from five_about import about
 
 PAGE = 5
 
@@ -167,6 +168,7 @@ class Arrivals(plan40.Planner):
         else:
             put('fact', '')
             put('note', 'אפשר לבחור סינון אחר' if self.data else 'כאן יופיעו פרקים חדשים וסרטים שתורגמו.')
+        about(put, cur, [self.items[k] for k in (self.pos+1,self.pos-1,self.pos+2) if 0<=k<len(self.items)])
         put('hint', 'אישור לפתיחת העונות' if cur.get('kind') == 'tvshow' else 'אישור לניגון' if cur else '')
         for i in range(4):
             put('mode'+str(i), '1' if i == self.mode else '')

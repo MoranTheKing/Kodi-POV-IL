@@ -25,7 +25,7 @@ class Switch(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name) / 'skin'
         self.names = ['xml/Home.xml', 'xml/Font.xml', 'scripts/a.py'] + ['xml/w%d.xml' % n for n in range(self.COUNT + 1)]
-        self.own = {'living': set(self.names), 'onyx3': set(self.names) - {'xml/w1.xml', 'xml/w2.xml'} | {'media/old.png'}, 'classic': set(self.names) - {'xml/w2.xml', 'xml/w3.xml', 'scripts/a.py'} | {'media/older.png'}}
+        self.own = {'living': set(self.names), 'onyx4': set(self.names) - {'xml/w4.xml', 'xml/w1.xml'} | {'media/four.png'}, 'onyx3': set(self.names) - {'xml/w1.xml', 'xml/w2.xml'} | {'media/old.png'}, 'classic': set(self.names) - {'xml/w2.xml', 'xml/w3.xml', 'scripts/a.py'} | {'media/older.png'}}
         self.files = {look: {n: ('%s of %s ' % (n, look) + ('<window povil_child="x"%s>' % ('' if look == 'classic' else ' povil_look="%s"' % look) if n == 'xml/Home.xml' else '') + 'x' * 90).encode()
                              for n in self.own[look]} for look in LOOKS}
         self.compose()
@@ -38,7 +38,7 @@ class Switch(unittest.TestCase):
             xbmc=types.SimpleNamespace(LOGWARNING=2, log=lambda *a: None, sleep=lambda n: None, getSkinDir=lambda: 'skin.povil.onyx',
                                        getInfoLabel=lambda n: '1', getCondVisibility=self.has,
                                        executebuiltin=self.builtin, Monitor=lambda: types.SimpleNamespace(waitForAbort=lambda n: False)),
-            xbmcgui=types.SimpleNamespace(Window=lambda n: home, Dialog=lambda: types.SimpleNamespace(notification=lambda *a, **k: self.notes.append(a[1]))),
+            xbmcgui=types.SimpleNamespace(Window=lambda n: home, DialogProgressBG=lambda: types.SimpleNamespace(create=lambda *a: None, update=lambda *a: None, close=lambda: None), Dialog=lambda: types.SimpleNamespace(notification=lambda *a, **k: self.notes.append(a[1]))),
             xbmcvfs=types.SimpleNamespace(translatePath=lambda n: str(self.root if n == 'special://skin/' else self.root.parent / 'addons')))
         spec = importlib.util.spec_from_file_location('look62_under_test', SUT)
         self.sut = importlib.util.module_from_spec(spec)
@@ -60,7 +60,9 @@ class Switch(unittest.TestCase):
     def compose(self):
         # what the viewer has to see: a file which a look does not bring is the one of the look after it
         f = self.files
-        self.look = {'living': dict(f['living']), 'onyx3': {**f['living'], **f['onyx3']}, 'classic': {**f['living'], **f['onyx3'], **f['classic']}}
+        self.look = {'living': dict(f['living'])}
+        for before, look in zip(LOOKS, LOOKS[1:]):
+            self.look[look] = {**self.look[before], **f[look]}
 
     def fresh(self, version='3.0.0'):
         shutil.rmtree(self.root, ignore_errors=True)
@@ -103,7 +105,7 @@ class Switch(unittest.TestCase):
         self.assertEqual([str(f) for f in self.root.rglob('*') if f.name.endswith('.new') or f.name == '.swap'], [], why)
 
     def round_trip(self, why):
-        for look in ('onyx3', 'classic', 'onyx3', 'living', 'classic', 'living'):
+        for look in ('onyx4', 'onyx3', 'classic', 'onyx4', 'living', 'onyx3', 'onyx4', 'classic', 'living'):
             self.sut.change(look, False)
             self.assertLook(look, why)
         self.assertClean(why)
@@ -331,7 +333,7 @@ class Switch(unittest.TestCase):
 
     def test_the_viewer_is_asked(self):
         for now in LOOKS:
-            for k in (-1, 0, 1, 2):
+            for k in range(-1, len(LOOKS)):
                 with self.subTest(now=now, k=k):
                     self.begin(now)
                     asked = []
@@ -380,8 +382,8 @@ class Switch(unittest.TestCase):
         for log in (None, b'', b'info <general>: Loading skin file: Home.xml', b'Exiting the application...' + b' ' * 70000):
             with self.subTest(log=log and log[:20]):
                 asked, told = self.third(log)
-                self.assertLook('onyx3')
-                self.assertEqual(self.chosen, 'onyx3')
+                self.assertLook('onyx4')
+                self.assertEqual(self.chosen, 'onyx4')
                 self.assertIn('ReloadSkin()', asked)
                 self.assertEqual(len(told), 1)
                 self.assertIn('החלפת מראה', told[0][1])
@@ -441,7 +443,7 @@ class Switch(unittest.TestCase):
     def test_who_writes_the_choice(self):
         """The viewer in the settings and in the welcome window, and the quiet window; never a home."""
         source = SUT.read_text(encoding='utf-8')
-        self.assertEqual(re.findall(r'(?<!def )change\((.+)\)\s', source.replace('change(before if', 'change(before if')), ["chosen(), True, False", "before if before != 'living' else 'onyx3', True", 'rows[k][0], False', 'what, not say, say'])
+        self.assertEqual(re.findall(r'(?<!def )change\((.+)\)\s', source.replace('change(before if', 'change(before if')), ["chosen(), True, False", "before if before != 'living' else 'onyx4', True", 'rows[k][0], False', 'what, not say, say'])
 
     def test_when_the_window_never_says_go_it_goes_on(self):
         self.fresh()
@@ -449,7 +451,7 @@ class Switch(unittest.TestCase):
         self.props.clear()
         with mock.patch.object(self.sut.xbmc, 'executebuiltin', lambda name, wait=False: asked.append(name) or self.builtin(name, wait)), mock.patch.object(self.sut.xbmcgui, 'Dialog', lambda: types.SimpleNamespace(ok=lambda *a: None)):
             self.sut.safe()
-        self.assertLook('onyx3')
+        self.assertLook('onyx4')
 
     def test_somebody_who_closed_kodi_at_once_keeps_the_new_look(self):
         asked, told = self.third(b'x' * 9000 + b'info <general>: unload sections\ninfo <general>: Exiting the application...\n')
@@ -469,7 +471,7 @@ class Switch(unittest.TestCase):
         self.assertEqual((asked[-1], told, self.chosen), ('ReplaceWindow(home)', [], 'living'))
 
 
-LOOKS = ('living', 'onyx3', 'classic')
-CHOICE = {'onyx3': 'LivingOnyx3', 'classic': 'LivingClassic'}
+LOOKS = ('living', 'onyx4', 'onyx3', 'classic')
+CHOICE = {'onyx4': 'LivingOnyx4', 'onyx3': 'LivingOnyx3', 'classic': 'LivingClassic'}
 PAIRS = [(a, b) for a in LOOKS for b in LOOKS if a != b]
 if __name__ == '__main__': unittest.main()

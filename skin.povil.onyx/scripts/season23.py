@@ -2,6 +2,7 @@
 from studio_core21 import rows,obj,seconds
 from urllib.parse import urlsplit,parse_qs
 import re,datetime,json
+import out5
 def sid(u):
  if not u.allowed()or not u.vis('Window.IsActive(videos) + Container.Content(seasons) + Control.IsVisible(502) + !Player.HasVideo'):return ''
  url=urlsplit(u.get('Container.FolderPath'));q=parse_qs(url.query)
@@ -66,6 +67,7 @@ def perform(u,play=False):
   detail=timeline(u.pov,ident,services=connected,info=info)
   if sid(u)!=ident:return
   put_timeline(window,detail)
+  for k,v in zip(('startof','start'),begins(info)):window.setProperty('onyx41.'+k,v)
   window.clearProperty('onyx.series')
   for n in range(1,41):
    plot=seasons.get(n,{}).get('overview','')
@@ -79,6 +81,15 @@ def perform(u,play=False):
  if not u.xbmcgui.Dialog().yesno('המשך צפייה','לנגן את פרק %d בעונה %d?'%(target[1],target[0])):return
  if sid(u)!=ident or target!=continuation(u.pov,ident,series(u.pov,ident),plan40.connected()) or sid(u)!=ident:return
  u.call('RunPlugin("plugin://plugin.video.pov/?mode=play_media&mediatype=episode&tmdb_id=%s&season=%d&episode=%d")'%(ident,target[0],target[1]))
+
+def begins(info,today=None):
+ """The season that is still to come: its number, and when it begins."""
+ today=today or datetime.date.today();found=[]
+ for rec in info.get('season_data') or []:
+  s=seconds(rec.get('season_number')) if isinstance(rec,dict) else 0
+  day=out5.held(info,rec.get('air_date')) if s else None
+  if day and day>=today:found.append((day,s))
+ return (str(min(found)[1]),'מתחילה '+out5.on(min(found)[0],today)) if found else ('','')
 
 def timeline(db,ident,today=None,services=(),info=None):
  """Bounded profile-local season summary. Ignore specials, future releases and duplicates."""
@@ -157,8 +168,8 @@ def timeline(db,ident,today=None,services=(),info=None):
  next_label=''
  upcoming=[v for v in upcoming if v[1:] not in watched]
  if upcoming:
-  day,s,e=min(upcoming)
-  next_label=('עונה %d   ·   פרק %d   ·   '%(s,e))+('היום' if day==today else day.strftime('%d.%m.%y'))
+  day,s,e=min(upcoming);day=out5.held(info,str(day)) or day
+  next_label=('עונה %d   ·   פרק %d   ·   '%(s,e))+('היום' if day<=today else 'מחר' if (day-today).days==1 else day.strftime('%d.%m.%y'))
  marks=[]
  for s,count in sorted(counts.items()):
   available=count-future[s]

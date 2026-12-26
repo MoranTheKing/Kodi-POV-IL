@@ -1,47 +1,49 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
-	<animation effect="fade" time="200">WindowClose</animation>
-	<controls>
-		<control type="group">
-			<centerleft>960</centerleft>
-			<centertop>819</centertop>
-			<width>540</width>
-			<height>124</height>
-			<animation effect="fade" start="100" end="0" delay="300" time="500" tween="sine" condition="Player.Muted">Conditional</animation>
-			<control type="image">
-				<top>18</top>
-				<width>552</width>
-				<height>90</height>
-				<texture colordiffuse="$VAR[MenuTransperancy]" border="24">HUD/HUDBackground.png</texture>
-			</control>
-			<control type="image">
-				<top>12</top>
-				<height>114</height>
-				<width>540</width>
-				<aspectratio align="left">keep</aspectratio>
-				<texture>$VAR[VolumeIconVar]</texture>
-			</control>
-			<control type="progress" id="20">
-				<left>126</left>
-				<top>50</top>
-				<width>300</width>
-				<height>27</height>
-				<reveal>true</reveal>
-				<texturebg>HUD/VolumeBarBackground.png</texturebg>
-				<lefttexture></lefttexture>
-				<midtexture>HUD/VolumeBar.png</midtexture>
-				<righttexture></righttexture>
-				<info>Player.Volume</info>
-			</control>
-			<control type="label">
-				<left>30</left>
-				<width>480</width>
-				<height>124</height>
-				<font>size24B</font>
-				<align>right</align>
-				<label>$INFO[Control.GetLabel(20)]</label>
-				<textcolor>White2</textcolor>
-			</control>
-		</control>
-	</controls>
+  <animation effect="fade" time="200">WindowClose</animation>
+  <controls>
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+      <visible>String.IsEmpty(Window(home).Property(five.night))</visible>
+      <control type="group">
+        <centerleft>960</centerleft>
+        <centertop>819</centertop>
+        <width>540</width>
+        <height>124</height>
+        <animation effect="fade" start="100" end="0" delay="300" time="500" tween="sine" condition="Player.Muted">Conditional</animation>
+        <control type="group">
+          <top>18</top>
+          <width>552</width>
+          <height>90</height>
+          <control type="image"><top>3</top><left>3</left><width>546</width><height>84</height><aspectratio>scale</aspectratio><texture background="true" colordiffuse="$VAR[MenuTransperancy]">povil/five/marble_d.jpg</texture></control><control type="image"><width>552</width><height>90</height><texture border="30">povil/five/rim.png</texture></control></control>
+        <control type="image">
+          <top>12</top>
+          <height>114</height>
+          <width>540</width>
+          <aspectratio align="left">keep</aspectratio>
+          <texture>$VAR[VolumeIconVar]</texture>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="0,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        <control type="progress" id="20">
+          <left>126</left>
+          <top>50</top>
+          <width>300</width>
+          <height>27</height>
+          <reveal>true</reveal>
+          <texturebg>HUD/VolumeBarBackground.png</texturebg>
+          <lefttexture/>
+          <midtexture>HUD/VolumeBar.png</midtexture>
+          <righttexture/>
+          <info>Player.Volume</info>
+        </control>
+        <control type="label">
+          <left>30</left>
+          <width>480</width>
+          <height>124</height>
+          <font>size24B</font>
+          <align>right</align>
+          <label>$INFO[Control.GetLabel(20)]</label>
+          <textcolor>White2</textcolor>
+        </control>
+      </control>
+    </control>
+  </control></controls>
 </window>

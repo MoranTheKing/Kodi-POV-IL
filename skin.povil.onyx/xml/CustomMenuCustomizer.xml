@@ -1,8 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window id="1116">
 	<defaultcontrol always="true">50</defaultcontrol>
 	<controls>
-		<include>FullBackground</include> 
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include> 
 		<control type="group" description="Content">
 			<include>OpenClose</include>
 			<control type="label" description="Heading">
@@ -21,14 +21,14 @@
 				<width>1920</width>
 				<height>1</height>
 				<texture>img/Line1.png</texture>
-			</control>
+			<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="image" description="Line bottom">
 				<posx>0</posx>
 				<posy>236</posy>
 				<width>1920</width>
 				<height>1</height>
 				<texture>img/Line1.png</texture>
-			</control>
+			<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="group">
 				<control type="fixedlist" id="50">
 					<posx>60</posx>
@@ -58,7 +58,7 @@
 					</itemlayout>
 					<focusedlayout width="600" height="120">
 						<control type="image" description="Selector">
-							<animation type="Conditional" condition="!Control.HasFocus(50)">
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="300,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation type="Conditional" condition="!Control.HasFocus(50)">
 								<effect type="fade" start="100" end="0" time="100" reversible="true" />
 							</animation>
 							<posx>0</posx>
@@ -109,7 +109,7 @@
 							<width>30</width>
 							<aspectratio>keep</aspectratio>
 							<texture>img/RadioON.png</texture>
-						</control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="15,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 					</focusedlayout>
 					<content>
 						<item id="1000" description="Movies">
@@ -162,7 +162,7 @@
 				<pagecontrol>60</pagecontrol>
 				<control type="button" id="98" description="RENAME">
 					<visible>!Skin.HasSetting(MoviesSectionHide) + Container(50).HasFocus(1000)</visible>
-					<texturenofocus></texturenofocus>
+					<texturenofocus />
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="4" colordiffuse="$VAR[FocusBoxColor]">img/SettingsButtonFO.png</texturefocus>
 					<align>center</align>
@@ -175,7 +175,7 @@
 					<align>center</align>
 					<height>10</height>
 					<include>SettingsSubmenuButtons</include>
-					<label></label>
+					<label />
 				</control>
 				<control type="radiobutton" id="100">
 					<visible>Library.HasContent(Movies)</visible>
@@ -351,7 +351,7 @@
 				</control>
 				<control type="button" id="700" description="RENAME">
 					<visible>!Skin.HasSetting(PVRSectionHide) + Container(50).HasFocus(1001)</visible>
-					<texturenofocus></texturenofocus>
+					<texturenofocus />
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="4" colordiffuse="$VAR[FocusBoxColor]">img/SettingsButtonFO.png</texturefocus>
 					<align>center</align>
@@ -364,7 +364,7 @@
 					<align>center</align>
 					<height>10</height>
 					<include>SettingsSubmenuButtons</include>
-					<label></label>
+					<label />
 				</control>
 				<control type="radiobutton" id="703">
 					<visible>System.HasPVRAddon</visible>
@@ -548,7 +548,7 @@
 				</control>				
 				<control type="button" id="199" description="RENAME">
 					<visible>!Skin.HasSetting(TVSectionHide) + Container(50).HasFocus(1002)</visible>
-					<texturenofocus></texturenofocus>
+					<texturenofocus />
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="4" colordiffuse="$VAR[FocusBoxColor]">img/SettingsButtonFO.png</texturefocus>
 					<align>center</align>
@@ -561,7 +561,7 @@
 					<align>center</align>
 					<height>10</height>
 					<include>SettingsSubmenuButtons</include>
-					<label></label>
+					<label />
 				</control>
 				<control type="radiobutton" id="201">
 					<visible>Library.HasContent(TVShows)</visible>
@@ -737,7 +737,7 @@
 				</control>
 				<control type="button" id="10400" description="RENAME">
 					<visible>!Skin.HasSetting(CustomSec1Hide) + Container(50).HasFocus(1003)</visible>
-					<texturenofocus></texturenofocus>
+					<texturenofocus />
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="4" colordiffuse="$VAR[FocusBoxColor]">img/SettingsButtonFO.png</texturefocus>
 					<align>center</align>
@@ -750,7 +750,7 @@
 					<align>center</align>
 					<height>10</height>
 					<include>SettingsSubmenuButtons</include>
-					<label></label>
+					<label />
 				</control>
 				<control type="button" id="10403">
 					<visible>!Skin.HasSetting(CustomSec1Hide) + Container(50).HasFocus(1003)</visible>
@@ -894,7 +894,7 @@
 				</control>
 				<control type="button" id="20400" description="RENAME">
 					<visible>!Skin.HasSetting(CustomSec2Hide) + Container(50).HasFocus(1004)</visible>
-					<texturenofocus></texturenofocus>
+					<texturenofocus />
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="4" colordiffuse="$VAR[FocusBoxColor]">img/SettingsButtonFO.png</texturefocus>
 					<align>center</align>
@@ -907,7 +907,7 @@
 					<align>center</align>
 					<height>10</height>
 					<include>SettingsSubmenuButtons</include>
-					<label></label>
+					<label />
 				</control>
 				<control type="button" id="20403">
 					<visible>!Skin.HasSetting(CustomSec2Hide) + Container(50).HasFocus(1004)</visible>
@@ -1051,7 +1051,7 @@
 				</control>
 				<control type="button" id="30400" description="RENAME">
 					<visible>!Skin.HasSetting(CustomSec3Hide) + Container(50).HasFocus(1007)</visible>
-					<texturenofocus></texturenofocus>
+					<texturenofocus />
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="4" colordiffuse="$VAR[FocusBoxColor]">img/SettingsButtonFO.png</texturefocus>
 					<align>center</align>
@@ -1064,7 +1064,7 @@
 					<align>center</align>
 					<height>10</height>
 					<include>SettingsSubmenuButtons</include>
-					<label></label>
+					<label />
 				</control>
 				<control type="button" id="30403">
 					<visible>!Skin.HasSetting(CustomSec3Hide) + Container(50).HasFocus(1007)</visible>
@@ -1208,7 +1208,7 @@
 				</control>
 				<control type="button" id="499" description="RENAME">
 					<visible>!Skin.HasSetting(AddonsSectionHide) + Container(50).HasFocus(1005)</visible>
-					<texturenofocus></texturenofocus>
+					<texturenofocus />
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="4" colordiffuse="$VAR[FocusBoxColor]">img/SettingsButtonFO.png</texturefocus>
 					<align>center</align>
@@ -1221,7 +1221,7 @@
 					<align>center</align>
 					<height>10</height>
 					<include>SettingsSubmenuButtons</include>
-					<label></label>
+					<label />
 				</control>
 				<control type="radiobutton" id="501">
 					<visible>!Skin.HasSetting(AddonsSectionHide) + Container(50).HasFocus(1005)</visible>
@@ -1414,7 +1414,7 @@
 				</control>
 				<control type="button" id="600" description="RENAME">
 					<visible>Container(50).HasFocus(1006)</visible>
-					<texturenofocus></texturenofocus>
+					<texturenofocus />
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
 					<texturefocus border="4" colordiffuse="$VAR[FocusBoxColor]">img/SettingsButtonFO.png</texturefocus>
 					<align>center</align>
@@ -1427,7 +1427,7 @@
 					<align>center</align>
 					<height>10</height>
 					<include>SettingsSubmenuButtons</include>
-					<label></label>
+					<label />
 				</control>
 
 				<control type="radiobutton" id="603">
@@ -1475,5 +1475,5 @@
 				</control>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

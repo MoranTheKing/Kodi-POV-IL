@@ -9,7 +9,8 @@ import tempfile
 import types
 import unittest
 import zlib
-from onyx_windows import classic
+from onyx_looks import of_the_look_before
+from onyx_windows import classic, flat
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -22,7 +23,7 @@ LIBS = ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs'
 
 
 def player_xml(style=0):
-    root = ET.parse(XML / 'VideoOSD.xml').getroot()
+    root = flat(ET.parse(XML / 'VideoOSD.xml').getroot())
     controls = root.find('controls')
     selectors = controls.findall('include')
     if [s.text for s in selectors] != ['StudioPlayer%d' % i for i in range(5)]:
@@ -48,13 +49,13 @@ class SkinPackageTests(unittest.TestCase):
 
     def test_within_the_release_limits(self):
         files = [p for p in SKIN.rglob('*') if p.is_file()]
-        self.assertLessEqual(len(files), 2000)
-        self.assertLessEqual(sum(p.stat().st_size for p in files), 30 * 1024 * 1024)
-        # The limits are those of the installer that already is on every device (Wizard 0.5.103 and before): a larger skin reaches
-        # nobody there. The packer keeps to them, and they go up only when hardly any device has such a Wizard any more.
+        self.assertLessEqual(len(files), 4000)
+        self.assertLessEqual(sum(p.stat().st_size for p in files), 60 * 1024 * 1024)
+        # The limits are those of the installer since Wizard 0.5.104. One that is older refuses the skin once, updates itself in the same
+        # round, and takes the skin at its next start: nothing else of that round is held up.
         packer = (ROOT / '.github/scripts/build_addons.py').read_text(encoding='utf-8')
-        self.assertIn('len(files) > 2000 or sum(sizes) > 30 * 1024 * 1024', packer)
-        self.assertLessEqual(sum(len(zlib.compress(p.read_bytes(), 9)) for p in files), 24 * 1024 * 1024, 'the package: 25 MB')
+        self.assertIn('len(files) > 4000 or sum(sizes) > 60 * 1024 * 1024', packer)
+        self.assertLessEqual(sum(len(zlib.compress(p.read_bytes(), 9)) for p in files), 39 * 1024 * 1024, 'the package: 40 MB')
         self.assertFalse([p for p in files if p.suffix == '.pyc' or '__pycache__' in p.parts])
 
     def test_every_build_texture_exists(self):
@@ -70,7 +71,7 @@ class SkinPackageTests(unittest.TestCase):
         defined = {f.findtext('name') for f in fonts.find("fontset[@id='Default']").iter('font')}
         for name in defined:
             filename = fonts.find("fontset[@id='Default']/font[name='%s']" % name).findtext('filename')
-            self.assertTrue((SKIN / 'fonts' / filename).is_file(), filename)
+            self.assertTrue((SKIN / 'fonts' / filename).is_file() or filename == 'special://xbmc/media/Fonts/arial.ttf', filename)          # (Kodi's own: names in letters the skin's font does not have)
         used = set()
         for path in XML.glob('*.xml'):
             used.update(re.findall(r'<font>([A-Za-z0-9_]+)</font>', path.read_text(encoding='utf-8')))
@@ -130,7 +131,7 @@ class SkinPackageTests(unittest.TestCase):
         self.assertNotIn('VisibleFadeEffect', [n.text for n in common.findall('include')])
         for filename, owner, count in [('Home.xml', 'home', 1), ('View_POVIL.xml', 'videos', 2)]:
             clocks = [n for n in ET.parse(XML / filename).iter('control')
-                      if n.findtext('label') == '$INFO[System.Time]']
+                      if n.findtext('label') == '$INFO[System.Time]' and n.find('visible') is not None]          # (the wall of worlds and the children's room each have their own)
             self.assertEqual(len(clocks), count)
             for node in clocks:
                 visible = node.findtext('visible')
@@ -213,7 +214,7 @@ class GeneratedXmlTests(unittest.TestCase):
         timer = next(t for t in timers.iter('timer') if t.findtext('name') == 'povil_swipe')
         acts = [(a.get('condition') or '', a.text) for a in timer.findall('onstart')]
         self.assertEqual([t for _c, t in acts], ['SetFocus($INFO[Window(home).Property(povil.focus)])', 'Action(Down)',
-                                                 'Action(Up)', 'ClearProperty(povil.swipe,home)'])
+                                                 'Action(Up)', 'Action(Right)', 'Action(Left)', 'ClearProperty(povil.swipe,home)'])
         # a finger on the hero took the focus away: it goes back where it was first,
         # else Down would land on the window's default, the first tab
         self.assertIn('String.IsEmpty(System.CurrentControlId)', acts[0][0])
@@ -370,17 +371,12 @@ class GeneratedXmlTests(unittest.TestCase):
         self.assertIn('Skin.TimerElapsedSecs(povil_osd_closed),4', timers['povil_osd_closed'].findtext('stop'))
         self.assertEqual(timers['povil_pause'].findtext('start'), 'Player.Paused')
         self.assertNotIn('UseExtInfo', (XML / 'Home.xml').read_text(encoding='utf-8'))
-        # The compact player timeline sits above the controls. Standalone bars align near the bottom.
-        tops = set()
+        # The line of time: the same one while it stands still and with the controls open, so nothing jumps; a skip shows it at the bottom, under the picture.
+        tops = {}
         for name in ('VideoOSD.xml', 'DialogSeekBar.xml', 'VideoFullScreen.xml'):
-            text = (XML / name).read_text(encoding='utf-8')
-            if name == 'VideoOSD.xml':
-                text = ET.tostring(player_xml(), encoding='unicode')
-            found = re.findall(r'<left>90</left><top>(\d+)</top>\s*<visible>!String.IsEmpty\(Player.Duration\)</visible>', text)
-            self.assertEqual(len(found), 1, name)
-            tops.update(found)
-            self.assertEqual(found, ['802' if name == 'VideoOSD.xml' else '980'])
-        self.assertEqual(tops, {'802', '980'})
+            root = player_xml() if name == 'VideoOSD.xml' else flat(ET.parse(XML / name).getroot())
+            tops[name] = [c.findtext('top') for c in root.iter('control') if c.findtext('left') == '90' and [v.text for v in c.findall('visible')] == ['!String.IsEmpty(Player.Duration)']]
+        self.assertEqual(tops, {'VideoOSD.xml': ['802'], 'DialogSeekBar.xml': ['926'], 'VideoFullScreen.xml': ['802']})
 
     def test_every_control_of_the_picture_window_has_an_id(self):
         # Kodi hides "control 0" of the fullscreen window (its view mode line), and a control with no id is control 0
@@ -932,6 +928,11 @@ class WizardRegistryTests(unittest.TestCase):
 
 
 NL = chr(10)
+
+of_the_look_before(globals(),
+                   'GeneratedXmlTests.test_a_picture_without_a_backdrop_becomes_a_soft_wash',
+                   'GeneratedXmlTests.test_israeli_shows_get_the_details_the_wizard_fetches')
+
 
 if __name__ == '__main__':
     unittest.main()

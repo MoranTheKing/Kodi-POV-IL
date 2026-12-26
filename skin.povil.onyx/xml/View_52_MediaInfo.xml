@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="View_52" description="All Video Views">
 		<control type="group" description="Media info ">
@@ -18,7 +18,7 @@
 			</control>
 			<control type="group" description="Media info">
 				<visible>container.content(movies) | container.content(tvshows) | container.content(seasons)</visible>
-				<!--<visible>!String.Contains(ListItem.Path,videodb://movies/sets/)</visible>-->
+				
 				<animation effect="fade" time="400">Visible</animation>
 				<animation effect="fade" time="0">Hidden</animation>
 				<posx>112</posx>
@@ -35,13 +35,22 @@
 						<texture colordiffuse="$VAR[IconColor]" background="true" diffuse="img/RoundPosterL.png">$VAR[Thumb]</texture>
 						<aspectratio aligny="bottom">keep</aspectratio>
 						<bordersize>9</bordersize>
-					</control>
-				</control>
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image" description="Thumb">
+						<posx>71.82</posx>
+						<posy>0</posy>
+						<width>612.36</width>
+						<height>495</height>
+						<include>Icon_Fade</include>
+						<texture colordiffuse="$VAR[IconColor]" background="true" diffuse="img/RoundPosterL.png">$VAR[Thumb]</texture>
+						<aspectratio aligny="bottom">keep</aspectratio>
+						<bordersize>9</bordersize>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="378,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 				<control type="group" description="Media info Top">
 					<visible>!ListItem.IsParentFolder</visible>
 					<posx>0</posx>
 					<posy>742</posy>
-					<control type="image" description="Clear logo in place of the title (Skin settings > General > Show clear logos). Bottom sits where the title text was; grows upward into free space.">
+					<control type="image" description="Clear logo in place of the title (Skin settings &gt; General &gt; Show clear logos). Bottom sits where the title text was; grows upward into free space.">
 						<visible>$EXP[ShowClearLogo]</visible>
 						<posx>0</posx>
 						<posy>-52</posy>
@@ -49,8 +58,16 @@
 						<height>88</height>
 						<aspectratio align="left" aligny="bottom">keep</aspectratio>
 						<texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
-					</control>
-					<control type="label" description="Main Label">
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+					<control type="image" description="Clear logo in place of the title (Skin settings &gt; General &gt; Show clear logos). Bottom sits where the title text was; grows upward into free space.">
+						<visible>$EXP[ShowClearLogo]</visible>
+						<posx>71.25</posx>
+						<posy>-52</posy>
+						<width>607.5</width>
+						<height>88</height>
+						<aspectratio align="left" aligny="bottom">keep</aspectratio>
+						<texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="375,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
 						<visible>!$EXP[ShowClearLogo]</visible>
 						<width>750</width>
 						<font>size22B</font>

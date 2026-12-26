@@ -14,6 +14,7 @@ screen's first chip's id, and Kodi links a grouplist's children by id. QA Kodi: 
 import re
 import sys
 import unittest
+from onyx_looks import of_the_look_before
 from onyx_windows import classic
 from collections import Counter
 from pathlib import Path
@@ -144,6 +145,11 @@ class OnyxTextures(unittest.TestCase):
                 self.assertIn('>%s<' % new, text)
                 self.assertIn(new.lower(), names)
                 self.assertNotIn(old.lower(), names)
+
+
+of_the_look_before(globals(),
+                   'OnyxTextures.test_three_textures_named_as_they_are',
+                   'WideRows.test_the_episodes_view_from_the_edge')
 
 
 if __name__ == '__main__':

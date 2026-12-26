@@ -5,6 +5,7 @@ import xbmcgui
 import lineup40 as calendar
 import shelf21
 from studio_core21 import fit33, media_key
+from five_about import about
 
 DAYS = ('שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון')
 MODES = ('שבעת הימים הבאים', 'שבעת הימים שעברו', 'כל הסדרות')
@@ -118,6 +119,7 @@ class Planner(xbmcgui.WindowXMLDialog):
             put('hot'+key, '1' if item and idx == self.pos and self.focus == 'list' else '')
         put('empty', '' if cur else '1')
         put('bg', '' if self.eco else cur.get('bg', ''))
+        about(put, cur)
         if not cur:
             empty = not self.data['shows']
             put('headline', 'כאן יופיעו הסדרות שלך' if empty else

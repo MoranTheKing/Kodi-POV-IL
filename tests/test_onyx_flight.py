@@ -879,7 +879,7 @@ class Asking(unittest.TestCase):
                 if reads:
                     self.assertEqual(told, 'ask62', '%s: %s reads something from Kodi (%s)' % (look, name, ', '.join(reads)))
                     checked.add((look, name))
-        self.assertGreaterEqual({n for look, n in checked if look == 'living'}, {'onyx21', 'deep62', 'inf61', 'inf62', 'look60', 'hello62', 'living60', 'onyx_tools', 'povil_menu_editor', 'povil_trailers'})
+        self.assertGreaterEqual({n for look, n in checked if look == 'living'}, {'onyx21', 'deep62', 'inf61', 'inf62', 'look60', 'hello5', 'five5', 'more5', 'now5', 'night5', 'stuck5', 'living60', 'onyx_tools', 'povil_menu_editor', 'povil_trailers'})
         self.assertGreaterEqual(checked, {('onyx3', 'onyx21'), ('classic', 'onyx21')})
 
 

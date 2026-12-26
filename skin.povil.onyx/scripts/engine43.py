@@ -107,6 +107,32 @@ def quality(u,d):
     return int(traits(rec).split('/')[0]) if rec else 0
 
 
+def lighter5(items,home):
+    """(Onyx 5, "stuck?") The best file within the limit goes first, and stuck5.py, which waits, is told; or that there is none."""
+    try:
+        limit=json.loads(home.getProperty('five.lighter'))
+        top,px=float(limit['gb']),int(limit['px'])
+    except (ValueError,KeyError,TypeError):return
+    if type(items)!=list or not 0<=time.time()-limit.get('t',0)<120:return
+    best=None
+    for i,x in enumerate(items[:900]):
+        if not isinstance(x,dict) or x.get('cloud_folder') or x.get('povil_double')==2 or x.get('uncached') or x.get('debrid_uncached') or x.get('cached') is False:continue
+        if 'uncached' in (str(x.get('source',''))+str(x.get('cache_provider',''))).lower():continue
+        pixel,hdr,codec,_=traits(x).split('/')
+        try:
+            gb=float(x.get('size') or 0)
+            if gb>10**7:gb/=1073741824
+        except (TypeError,ValueError):continue
+        if pixel=='0' or not .05<gb<=top or int(pixel)>px or (codec=='AV1' and limit.get('v')=='box'):continue
+        rank=(x.get('povil_he_matched') is True,int(pixel),gb,-i)
+        if best is None or rank>best[0]:best=(rank,i)
+    if best is None:return home.setProperty('five.lighter','none')
+    item=items.pop(best[1])
+    item['onyx43_fit']=True
+    items.insert(0,item)
+    home.setProperty('five.lighter','found|%d|%.1f'%(best[0][1],best[0][2]))
+
+
 def hook(items,mode='recommend',engine='POV'):
     """Enabled by a local preference on the Onyx skin."""
     import xbmc,xbmcvfs,xbmcgui
@@ -115,6 +141,7 @@ def hook(items,mode='recommend',engine='POV'):
     if xbmc.getCondVisibility('Skin.HasSetting(POVILChild)'):return
     profile=Path(xbmcvfs.translatePath('special://profile/'))
     if (profile/'povil.child-profile').exists() or xbmcgui.Window(10000).getProperty('POVIL.ChildProfile').lower()=='true':return
+    if mode=='recommend' and xbmcgui.Window(10000).getProperty('five.lighter').startswith('{'):return lighter5(items,xbmcgui.Window(10000))
     directory=profile/'addon_data/skin.povil.onyx'
     def read(f):
         try:

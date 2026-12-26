@@ -17,6 +17,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
+from onyx_looks import of_the_look_before
 
 ROOT = Path(__file__).resolve().parents[1]
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
@@ -616,6 +617,10 @@ class SkinTests(unittest.TestCase):
                 widths = [int(c.findtext('width')) for c in row.findall('control')]
                 gap = int(row.findtext('itemgap'))
                 self.assertLessEqual(sum(widths) + gap * (len(widths) - 1), int(row.findtext('width')), name)
+
+
+of_the_look_before(globals(),
+                   'SkinTests.test_the_row_of_sites_ends_with_their_average')
 
 
 if __name__ == '__main__':

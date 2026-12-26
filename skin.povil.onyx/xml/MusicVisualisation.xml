@@ -1,12 +1,12 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
-	<!--<onload condition="system.hasaddon(script.artistslideshow)">RunScript(script.artistslideshow)</onload>-->
-	<defaultcontrol></defaultcontrol> 
+	
+	<defaultcontrol /> 
 	<include>OpenClose</include>
 	<controls>
-		<control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<control type="image" description="FA">
-				<!--<visible>Skin.HasSetting(_HideMusicPlayerFanart) + String.IsEmpty(Window(Visualisation).Property(ArtistSlideshow))</visible>-->
+				
 				<visible>!Skin.HasSetting(_HideMusicPlayerFanart)</visible>
 				<include>Dimensions_Fullscreen</include>
 				<fadetime>500</fadetime>
@@ -121,7 +121,7 @@
 							<align>left</align>
 							<animation effect="fade" time="200">VisibleChange</animation>
 							<label> $INFO[MusicPlayer.year] </label>
-							<!--<label>[B]$INFO[MusicPlayer.PlaylistPosition] $LOCALIZE[20163] $INFO[MusicPlayer.PlaylistLength][/B]</label>  -->
+							
 							<font>size17</font>
 						</control>
 						<control type="image" description="Rating">
@@ -131,7 +131,7 @@
 							<width>150</width>
 							<aspectratio align="left">keep</aspectratio>
 							<texture colordiffuse="Grey2">badges/$VAR[MediaRating]</texture>
-						</control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="120,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 						<control type="group">
 							<posy>756</posy>
 							<control type="label">
@@ -148,7 +148,7 @@
 								<posy>8</posy>
 								<width>700</width>
 								<height>15</height>
-								<!-- <texturebg>Controls/ProgressBackground.png</texturebg>  -->
+								
 								<info>Player.Progress</info>
 							</control>
 							<control type="label">
@@ -238,7 +238,7 @@
 							<align>right</align>
 							<animation effect="fade" time="200">VisibleChange</animation>
 							<label> $INFO[MusicPlayer.year] </label>
-							<!--<label>[B]$INFO[MusicPlayer.PlaylistPosition] $LOCALIZE[20163] $INFO[MusicPlayer.PlaylistLength][/B]</label>  -->
+							
 							<font>size17</font>
 						</control>
 						<control type="image" description="Rating">
@@ -248,7 +248,7 @@
 							<width>150</width>
 							<aspectratio align="left">keep</aspectratio>
 							<texture colordiffuse="Grey2">badges/$VAR[MediaRating]</texture>
-						</control>	
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="-264,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>	
 					</control>
 					<control type="group">
 						<posy>756</posy>
@@ -266,7 +266,7 @@
 							<posy>8</posy>
 							<width>700</width>
 							<height>15</height>
-							<!-- <texturebg>Controls/ProgressBackground.png</texturebg> -->
+							
 							<info>Player.Progress</info>
 						</control>
 						<control type="label">
@@ -327,5 +327,5 @@
 				<textcolor>Grey3</textcolor>
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

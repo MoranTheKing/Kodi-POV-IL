@@ -1,9 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">602</defaultcontrol>
 	<include>OpenClose</include>
 	<controls>
-		<control type="progress" id="23" description="Progress Bar">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="progress" id="23" description="Progress Bar">
 			<visible>true</visible>
 			<posx>-840</posx>
 			<posy>-750</posy>
@@ -17,7 +17,7 @@
 			<height>111</height>
 			<aspectratio>stretch</aspectratio>
 			<texture colordiffuse="$VAR[MenuTransperancy]">img/BlackDotST.png</texture>
-		</control>
+		<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 		<control type="group">
 			<posx>120</posx>
 			<posy>758</posy>
@@ -31,13 +31,13 @@
 					<width>90</width>
 					<height>130</height>
 					<label>$LOCALIZE[486]$INFO[Playlist.Repeat, : ]</label>
-					<font></font>
+					<font/>
 					<onleft>609</onleft>
 					<onright>21</onright>
 					<onup>609</onup>
 					<ondown>609</ondown>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
+					<texturefocus/>
+					<texturenofocus/>
 					<onclick>PlayerControl(Repeat)</onclick>
 				</control>
 				<control type="image">
@@ -49,8 +49,17 @@
 					<texture>MusicOSD/OSDRepeat.png</texture>
 					<visible>!Playlist.IsRepeat + !Playlist.IsRepeatOne</visible>
 					<visible>!Control.HasFocus(1)</visible>
-				</control>
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
 				<control type="image">
+					<posx>808.55</posx>
+					<posy>-15</posy>
+					<width>72.9</width>
+					<height>130</height>
+					<aspectratio>scale</aspectratio>
+					<texture>MusicOSD/OSDRepeat.png</texture>
+					<visible>!Playlist.IsRepeat + !Playlist.IsRepeatOne</visible>
+					<visible>!Control.HasFocus(1)</visible>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="845,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 					<posx>800</posx>
 					<posy>-15</posy>
 					<width>90</width>
@@ -59,8 +68,17 @@
 					<texture colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDRepeat.png</texture>
 					<visible>!Playlist.IsRepeat + !Playlist.IsRepeatOne</visible>
 					<visible>Control.HasFocus(1)</visible>
-				</control>
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
 				<control type="image">
+					<posx>808.55</posx>
+					<posy>-15</posy>
+					<width>72.9</width>
+					<height>130</height>
+					<aspectratio>scale</aspectratio>
+					<texture colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDRepeat.png</texture>
+					<visible>!Playlist.IsRepeat + !Playlist.IsRepeatOne</visible>
+					<visible>Control.HasFocus(1)</visible>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="845,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 					<posx>800</posx>
 					<posy>-15</posy>
 					<width>90</width>
@@ -69,8 +87,17 @@
 					<texture>MusicOSD/OSDRepeatOne.png</texture>
 					<visible>Playlist.IsRepeatOne</visible>
 					<visible>!Control.HasFocus(1)</visible>
-				</control>
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
 				<control type="image">
+					<posx>808.55</posx>
+					<posy>-15</posy>
+					<width>72.9</width>
+					<height>130</height>
+					<aspectratio>scale</aspectratio>
+					<texture>MusicOSD/OSDRepeatOne.png</texture>
+					<visible>Playlist.IsRepeatOne</visible>
+					<visible>!Control.HasFocus(1)</visible>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="845,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 					<posx>800</posx>
 					<posy>-15</posy>
 					<width>90</width>
@@ -79,8 +106,17 @@
 					<texture colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDRepeatOne.png</texture>
 					<visible>Playlist.IsRepeatOne</visible>
 					<visible>Control.HasFocus(1)</visible>
-				</control>
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
 				<control type="image">
+					<posx>808.55</posx>
+					<posy>-15</posy>
+					<width>72.9</width>
+					<height>130</height>
+					<aspectratio>scale</aspectratio>
+					<texture colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDRepeatOne.png</texture>
+					<visible>Playlist.IsRepeatOne</visible>
+					<visible>Control.HasFocus(1)</visible>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="845,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 					<posx>800</posx>
 					<posy>-15</posy>
 					<width>90</width>
@@ -89,8 +125,17 @@
 					<texture>MusicOSD/OSDRepeatAll.png</texture>
 					<visible>Playlist.IsRepeat</visible>
 					<visible>!Control.HasFocus(1)</visible>
-				</control>
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
 				<control type="image">
+					<posx>808.55</posx>
+					<posy>-15</posy>
+					<width>72.9</width>
+					<height>130</height>
+					<aspectratio>scale</aspectratio>
+					<texture>MusicOSD/OSDRepeatAll.png</texture>
+					<visible>Playlist.IsRepeat</visible>
+					<visible>!Control.HasFocus(1)</visible>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="845,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 					<posx>800</posx>
 					<posy>-15</posy>
 					<width>90</width>
@@ -99,14 +144,23 @@
 					<texture colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDRepeatAll.png</texture>
 					<visible>Playlist.IsRepeat</visible>
 					<visible>Control.HasFocus(1)</visible>
-				</control>
-				<control type="button" id="600">
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image">
+					<posx>808.55</posx>
+					<posy>-15</posy>
+					<width>72.9</width>
+					<height>130</height>
+					<aspectratio>scale</aspectratio>
+					<texture colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDRepeatAll.png</texture>
+					<visible>Playlist.IsRepeat</visible>
+					<visible>Control.HasFocus(1)</visible>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="845,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="button" id="600">
 					<posx>75</posx>
 					<posy>0</posy>
 					<width>90</width>
 					<height>98</height>
 					<label>210</label>
-					<font></font>
+					<font/>
 					<texturefocus colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDPrevious.png</texturefocus>
 					<texturenofocus>MusicOSD/OSDPrevious.png</texturenofocus>
 					<onleft>603</onleft>
@@ -122,7 +176,7 @@
 					<height>98</height>
 					<label>31351</label>
 					<altlabel>208</altlabel>
-					<font></font>
+					<font/>
 					<texturefocus colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDPause.png</texturefocus>
 					<texturenofocus>MusicOSD/OSDPause.png</texturenofocus>
 					<usealttexture>Player.Paused | Player.Forwarding | Player.Rewinding</usealttexture>
@@ -141,7 +195,7 @@
 					<width>90</width>
 					<height>98</height>
 					<label>31352</label>
-					<font></font>
+					<font/>
 					<texturefocus colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDStop.png</texturefocus>
 					<texturenofocus>MusicOSD/OSDStop.png</texturenofocus>
 					<onleft>21</onleft>
@@ -156,7 +210,7 @@
 					<width>90</width>
 					<height>98</height>
 					<label>209</label>
-					<font></font>
+					<font/>
 					<texturefocus colordiffuse="$VAR[PlayerButtonColor]">MusicOSD/OSDNext.png</texturefocus>
 					<texturenofocus>MusicOSD/OSDNext.png</texturenofocus>
 					<onleft>602</onleft>
@@ -173,7 +227,7 @@
 					<aspectratio>scale</aspectratio>
 					<label>$LOCALIZE[590]$INFO[Playlist.Random, : ]</label>
 					<altlabel>$LOCALIZE[590] : $LOCALIZE[16041]</altlabel>
-					<font></font>
+					<font/>
 					<onleft>1</onleft>
 					<onright>603</onright>
 					<onup>609</onup>
@@ -192,7 +246,7 @@
 					<width>90</width>
 					<height>58</height>
 					<label>$LOCALIZE[33063]</label>
-					<font></font>
+					<font/>
 					<onleft>605</onleft>
 					<onright>1</onright>
 					<onup>602</onup>
@@ -202,7 +256,7 @@
 					<texturenofocus>MusicOSD/OSDOptions.png</texturenofocus>
 					<onclick allowhiddenfocus="true">Control.SetFocus(9000)</onclick>
 					<onclick>SetProperty(settingslist_content,osd,home)</onclick>
-					<!--<onclick>ActivateWindow(1113)</onclick>-->
+					
 				</control>
 			</control>
 		</control>
@@ -269,5 +323,5 @@
 				</control>					
 			</control>
 		</control>
-	</controls>
+	</control></controls>
 </window>

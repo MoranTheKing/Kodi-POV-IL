@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from onyx_looks import of_the_look_before
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
@@ -86,6 +87,11 @@ class DialogLookTests(unittest.TestCase):
             self.assertIn('<bordertexture border="5">img/MediaButton2.png', text, 'a border texture is another thing')
             self.assertEqual(module.dialog_look(str(folder)), 0)
             self.assertIn('img/DialogCE.png', (folder / 'notes.txt').read_text('utf-8'), 'only the skin\'s XML')
+
+
+of_the_look_before(globals(),
+                   'DialogLookTests.test_no_dialog_sits_on_the_black_square_any_more',
+                   'DialogLookTests.test_the_focused_row_gets_the_rounded_box_with_a_border_that_fits_it')
 
 
 if __name__ == '__main__':

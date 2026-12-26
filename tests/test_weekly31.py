@@ -30,7 +30,7 @@ def module(path):
 
 with patch.dict(sys.modules, studio_core21=module(SCRIPTS / 'studio_core21.py')):
     data = module(SCRIPTS / 'week_data31.py')
-    with patch.dict(sys.modules, xbmc=Mock(), xbmcgui=types.SimpleNamespace(WindowXMLDialog=object), week_data31=data):
+    with patch.dict(sys.modules, xbmc=Mock(), xbmcgui=types.SimpleNamespace(WindowXMLDialog=object), week_data31=data, five_about=module(SCRIPTS / 'five_about.py')):
         ui = module(SCRIPTS / 'weekly31.py')
 ct = module(LIB / 'community_top.py')
 snap = module(LIB / 'patches/pov_list_snapshot.py')

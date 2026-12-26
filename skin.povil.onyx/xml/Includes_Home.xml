@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="Width6">
 		<width max="1920">auto</width>
@@ -9,12 +9,12 @@
 	<include name="Width8">
 		<width max="2520">auto</width>
 	</include>
-	<!-- Number of visible home sections (System always shows). Menu8 = all 8 are on; Menu7 = exactly 7. Anything else = 6 or fewer. Used to size and scroll the menu. -->
+	
 	<expression name="Menu7">[!Skin.HasSetting(TVSectionHide) + !Skin.HasSetting(CustomSec1Hide) + !Skin.HasSetting(CustomSec2Hide) + !Skin.HasSetting(CustomSec3Hide) + !Skin.HasSetting(AddonsSectionHide) + [!Skin.HasSetting(PVRSectionHide) + System.HasPVRAddon] + Skin.HasSetting(MoviesSectionHide)] | [!Skin.HasSetting(MoviesSectionHide) + !Skin.HasSetting(CustomSec1Hide) + !Skin.HasSetting(CustomSec2Hide) + !Skin.HasSetting(CustomSec3Hide) + !Skin.HasSetting(AddonsSectionHide) + [!Skin.HasSetting(PVRSectionHide) + System.HasPVRAddon] + Skin.HasSetting(TVSectionHide)] | [!Skin.HasSetting(MoviesSectionHide) + !Skin.HasSetting(TVSectionHide) + !Skin.HasSetting(CustomSec2Hide) + !Skin.HasSetting(CustomSec3Hide) + !Skin.HasSetting(AddonsSectionHide) + [!Skin.HasSetting(PVRSectionHide) + System.HasPVRAddon] + Skin.HasSetting(CustomSec1Hide)] | [!Skin.HasSetting(MoviesSectionHide) + !Skin.HasSetting(TVSectionHide) + !Skin.HasSetting(CustomSec1Hide) + !Skin.HasSetting(CustomSec3Hide) + !Skin.HasSetting(AddonsSectionHide) + [!Skin.HasSetting(PVRSectionHide) + System.HasPVRAddon] + Skin.HasSetting(CustomSec2Hide)] | [!Skin.HasSetting(MoviesSectionHide) + !Skin.HasSetting(TVSectionHide) + !Skin.HasSetting(CustomSec1Hide) + !Skin.HasSetting(CustomSec2Hide) + !Skin.HasSetting(AddonsSectionHide) + [!Skin.HasSetting(PVRSectionHide) + System.HasPVRAddon] + Skin.HasSetting(CustomSec3Hide)] | [!Skin.HasSetting(MoviesSectionHide) + !Skin.HasSetting(TVSectionHide) + !Skin.HasSetting(CustomSec1Hide) + !Skin.HasSetting(CustomSec2Hide) + !Skin.HasSetting(CustomSec3Hide) + [!Skin.HasSetting(PVRSectionHide) + System.HasPVRAddon] + Skin.HasSetting(AddonsSectionHide)] | [!Skin.HasSetting(MoviesSectionHide) + !Skin.HasSetting(TVSectionHide) + !Skin.HasSetting(CustomSec1Hide) + !Skin.HasSetting(CustomSec2Hide) + !Skin.HasSetting(CustomSec3Hide) + !Skin.HasSetting(AddonsSectionHide) + ![!Skin.HasSetting(PVRSectionHide) + System.HasPVRAddon]]</expression>
 	<expression name="Menu8">!Skin.HasSetting(MoviesSectionHide) + !Skin.HasSetting(TVSectionHide) + !Skin.HasSetting(CustomSec1Hide) + !Skin.HasSetting(CustomSec2Hide) + !Skin.HasSetting(CustomSec3Hide) + !Skin.HasSetting(AddonsSectionHide) + [!Skin.HasSetting(PVRSectionHide) + System.HasPVRAddon]</expression>
-	<!-- Focus box behind the selected submenu item. Its width is the same as the submenu lists (420) and the Sliders group list in Home.xml uses the same item gap as the lists (-120), so every box sits exactly on its item. -->
+	
 	<include name="SliderCommons">
-		<visible>!Skin.HasSetting(NoFocusBox)</visible>
+		<visible>!Skin.HasSetting(Bars5Off)</visible>
 		<posx>0</posx>
 		<width>420</width>
 		<height>78</height>
@@ -25,11 +25,11 @@
 		<posx>0</posx>
 		<width>300</width>
 		<height>81</height>
-		<texturefocus></texturefocus>
-		<label></label>
+		<texturefocus />
+		<label />
 	</include>
 	<include name="HomeBarAnimation">
-		<!-- Slides the bar (100 ms, kept short so fast key repeat cannot outrun it; keep the same time as the menu scroll in Home.xml) 300px for every VISIBLE section to the left of the focused one (the animations add up), so any mix of shown/hidden sections works. Order: 300 301 302 303 304 307 305 306. -->
+		
 		<animation condition="[Control.HasFocus(301) | Control.HasFocus(311)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
 		<animation condition="[Control.HasFocus(302) | Control.HasFocus(312)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
 		<animation condition="[Control.HasFocus(302) | Control.HasFocus(312)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
@@ -165,7 +165,7 @@
 			</control>
 		</itemlayout>
 		<focusedlayout height="72" width="420">
-			<!-- Only show the highlight color while the submenu itself has focus. When focus moves up into the widgets, the selected item falls back to the normal unfocused look. -->
+			
 			<control type="label">
 				<visible>!ControlGroup(9000).HasFocus()</visible>
 				<posx>5</posx>
@@ -329,7 +329,7 @@
 				<itemgap>0</itemgap>
 				<itemlayout width="1" height="1">
 				</itemlayout>
-				<focusedlayout  width="1" height="1">
+				<focusedlayout width="1" height="1">
 				</focusedlayout>
 				<include condition="$EXP[isFanartSourceContextual] | $EXP[isFanartSourceMovies]">RandomItemsMovies</include>
 			</control>
@@ -342,7 +342,7 @@
 				<itemgap>0</itemgap>
 				<itemlayout width="1" height="1">
 				</itemlayout>
-				<focusedlayout  width="1" height="1">
+				<focusedlayout width="1" height="1">
 				</focusedlayout>
 				<include condition="$EXP[isFanartSourceContextual] | $EXP[isFanartSourceTVshows]">RandomItemsTVshows</include>
 			</control>
@@ -355,7 +355,7 @@
 				<itemgap>0</itemgap>
 				<itemlayout width="1" height="1">
 				</itemlayout>
-				<focusedlayout  width="1" height="1">
+				<focusedlayout width="1" height="1">
 				</focusedlayout>
 				<include condition="$EXP[isFanartSourceContextual] | $EXP[isFanartSourceMusic]">RandomItemsArtists</include>
 			</control>

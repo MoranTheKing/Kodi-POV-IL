@@ -1,11 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<onload condition="false + !Player.HasVideo + !Window.IsActive(MusicVisualisation.xml) + Skin.HasSetting(_FullScreenMusic)">FullScreen</onload>
 
 	<defaultcontrol always="true">50</defaultcontrol>
 	<views>50</views>
 	<controls>
-		<include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
 		<control type="group">
 			<posx>0</posx>
 			<posy>0</posy>
@@ -21,8 +21,18 @@
 					<bordertexture border="12">img/ThumbBorder.png</bordertexture>
 					<bordersize>9</bordersize>
 					<aspectratio aligny="top">keep</aspectratio>
-				</control>
-				<include>MusicInfo</include>
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image" description="Thumb">
+					<posx>238.995</posx>
+					<posy>100</posy>
+					<width>503.01</width>
+					<height>620</height>
+					<include>Icon_Fade</include>
+					<texture background="true">$INFO[ListItem.Icon]</texture>
+					<bordertexture border="12">img/ThumbBorder.png</bordertexture>
+					<bordersize>9</bordersize>
+					<aspectratio aligny="top">keep</aspectratio>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="490.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><include>MusicInfo</include>
 				<control type="group" description="Slider and List">
 					<include>LargeListItemCount</include>
 					<posx>1020</posx>
@@ -38,12 +48,12 @@
 						<ondown>50</ondown>
 						<pagecontrol>60</pagecontrol>
 						<viewtype label="535">List</viewtype>
-						<scrolltime>0</scrolltime><!-- rows change instantly when the list scrolls (Kodi animates it over 200 ms by default, so the text slid from line to line) -->
+						<scrolltime>0</scrolltime>
 						<focusposition>3</focusposition>
 						<movement>4</movement>
 						<preloaditems>4</preloaditems>
 						<itemlayout width="802" height="111">
-							<!--<include>ListBG</include>-->
+							
 							<control type="image">
 								<posx>0</posx>
 								<posy>0</posy>
@@ -52,8 +62,16 @@
 								<bordersize>6</bordersize>
 								<texture background="true">$INFO[ListItem.Icon]</texture>
 								<aspectratio>scale</aspectratio>
-							</control>
+							<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
 							<control type="image">
+								<posx>10.545</posx>
+								<posy>0</posy>
+								<height>111</height>
+								<width>89.91</width>
+								<bordersize>6</bordersize>
+								<texture background="true">$INFO[ListItem.Icon]</texture>
+								<aspectratio>scale</aspectratio>
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 								<posx>0</posx>
 								<posy>0</posy>
 								<height>111</height>
@@ -89,10 +107,10 @@
 								<width>36</width>
 								<aspectratio>keep</aspectratio>
 								<texture>img/NowPlayingNF.png</texture>
-							</control>
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="768,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 						</itemlayout>
 						<focusedlayout width="802" height="111">
-							<!--<include>ListBG</include>-->
+							
 							<control type="button" id="3000">
 								<include>HiddenButton</include>
 								<onfocus condition="Control.HasFocus(50) + Integer.IsEqual(Container(50).NumItems,0)">Action(close)</onfocus>
@@ -105,8 +123,16 @@
 								<bordersize>6</bordersize>
 								<texture background="true">$INFO[ListItem.Icon]</texture>
 								<aspectratio>scale</aspectratio>
-							</control>
+							<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
 							<control type="image">
+								<posx>10.545</posx>
+								<posy>0</posy>
+								<height>111</height>
+								<width>89.91</width>
+								<bordersize>6</bordersize>
+								<texture background="true">$INFO[ListItem.Icon]</texture>
+								<aspectratio>scale</aspectratio>
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 								<posx>0</posx>
 								<posy>0</posy>
 								<height>111</height>
@@ -143,7 +169,7 @@
 							<control type="image" description="playing">
 								<visible>Player.HasAudio</visible>
 								<visible>String.IsEqual(MusicPlayer.Title,ListItem.Title)</visible>
-								<animation effect="fade" start="50" end="100" time="100" delay="200">Focus</animation>
+								<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="768,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="fade" start="50" end="100" time="100" delay="200">Focus</animation>
 								<posx>750</posx>
 								<posy>0</posy>
 								<height>111</height>
@@ -155,7 +181,7 @@
 					</control>
 					<include>LargeListSlider</include>
 				</control>
-				<!--<include>LargeListFade</include>-->
+				
 				<control type="scrollbar" id="60">
 					<posx>51r</posx>
 					<posy>135</posy>
@@ -168,7 +194,7 @@
 				<include>9000Commons</include>
 				<control type="grouplist" id="9000">
 					<include>9000GrouplistParameters</include>
-					<!-- Back closes the view options and returns to the list. Must be the number of the control (a builtin such as Control.SetFocus(50) runs but Kodi does not count Back as handled, so the page would still be left). The buttons below inherit this. -->
+					
 					<onback>50</onback>
 					<control type="button" id="21" description="Save">
 						<include>9000Buttons</include>
@@ -191,11 +217,11 @@
 					</control>
 					<control type="button" id="26" description="Repeat">
 						<include>9000Buttons</include>
-						<label></label>
+						<label/>
 					</control>
 				</control>
 			</control>
 		</control>
 		<include>MediaHeader</include>
-	</controls>
+	</control></controls>
 </window>

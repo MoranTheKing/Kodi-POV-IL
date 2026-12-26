@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="View_59" description="59">
 		<control type="group" description="Fanart 2">
@@ -11,7 +11,7 @@
 					<width>1920</width>
 					<height>1080</height>
 					<fadetime>200</fadetime>
-					<animation effect="fade" time="300">Visible</animation>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="fade" time="300">Visible</animation>
 					<animation effect="fade" time="300">Hidden</animation>
 					<aspectratio>stretch</aspectratio>
 					<texture background="true">$INFO[ListItem.Property(Fanart_Image)]</texture>
@@ -22,7 +22,7 @@
 				<posy>570</posy>
 				<width>100%</width>
 				<height>750</height>
-				<texture colordiffuse="a0a0a0a0">OSD/OSDBackground.png</texture>
+				<texture border="20">povil/five/key.png</texture>
 				</control>
 				<control type="group" description="Thumbs">
 					<posx>-255</posx>
@@ -38,8 +38,16 @@
 							<fadetime>50</fadetime>
 							<texture background="true" diffuse="img/Round_240x356.png">$VAR[Thumb]</texture>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						</control>
-					</control>
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+					<control type="image" description="Thumb">
+							<posx>385.8</posx>
+							<posy>12</posy>
+							<width>194.4</width>
+							<height>356</height>
+							<fadetime>50</fadetime>
+							<texture background="true" diffuse="img/Round_240x356.png">$VAR[Thumb]</texture>
+							<aspectratio scalediffuse="false">scale</aspectratio>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="483,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 				</control>
 				<control type="group" description="Media info">
 					<posx>390</posx>
@@ -47,7 +55,7 @@
 					<control type="group">
 						<posx>0</posx>
 						<posy>690</posy>
-						<control type="image" description="Clear logo in place of the title (Skin settings > General > Show clear logos). Bottom sits where the title text was; grows upward into free space.">
+						<control type="image" description="Clear logo in place of the title (Skin settings &gt; General &gt; Show clear logos). Bottom sits where the title text was; grows upward into free space.">
 							<visible>$EXP[ShowClearLogo]</visible>
 							<posx>0</posx>
 							<posy>-49</posy>
@@ -55,8 +63,16 @@
 							<height>130</height>
 							<aspectratio align="left" aligny="bottom">keep</aspectratio>
 							<texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
-						</control>
-						<control type="label" description="Main Label">
+						<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image" description="Clear logo in place of the title (Skin settings &gt; General &gt; Show clear logos). Bottom sits where the title text was; grows upward into free space.">
+							<visible>$EXP[ShowClearLogo]</visible>
+							<posx>57</posx>
+							<posy>-49</posy>
+							<width>486</width>
+							<height>130</height>
+							<aspectratio align="left" aligny="bottom">keep</aspectratio>
+							<texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="300,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
 							<visible>!$EXP[ShowClearLogo]</visible>
 							<visible>true</visible>
 							<posy>45</posy>
@@ -81,7 +97,7 @@
 							<align>justify</align>
 							<aligny>bottom</aligny>
 							<textcolor>Silver</textcolor>
-							<autoscroll delay="8000" time="4300" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+							<autoscroll delay="8000" time="4300" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 							<label>$VAR[Plots]</label>
 						</control>
 						<control type="label" description="2 bottom Label">
@@ -130,9 +146,9 @@
 					<width>802</width>
 					<height>405</height>
 					<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>
-					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"></onleft>
+					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"/>
 					<onright condition="$EXP[isEnabledScrollbar]">9001</onright>
-					<onright condition="!$EXP[isEnabledScrollbar]"></onright>
+					<onright condition="!$EXP[isEnabledScrollbar]"/>
 					<onup>59</onup>
 					<ondown>59</ondown>
 					<pagecontrol>60</pagecontrol>
@@ -206,24 +222,7 @@
 						</control>
 					</focusedlayout>
 				</control>
-			</control> <!--
-			<control type="image">
-				<animation effect="fade" time="200">VisibleChange</animation>
-				<visible>Container.Position(5) | Container.HasNext</visible>
-				<posx>1005</posx>
-				<posy>963</posy>
-				<height>81</height>
-				<width>832</width>
-				<texture>img/DefaultGradient.png</texture>
-				<aspectratio>stretch</aspectratio>
-			</control>
-			<control type="scrollbar" id="60">
-				<posx>39r</posx>
-				<posy>652</posy>
-				<height>360</height>
-				<onleft>59</onleft>
-				<onright>noop</onright>
-			</control>  -->
+			</control> 
 		</control>
 	</include>
 </includes>

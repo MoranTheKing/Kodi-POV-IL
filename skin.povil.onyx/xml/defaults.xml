@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<default type="label">
 		<height>75</height>
@@ -38,7 +38,7 @@
 		<disabledcolor>Disabled</disabledcolor>
 		<pagecontrol>61</pagecontrol>
 		<pulseonselect>false</pulseonselect>
-		<autoscroll delay="8000" time="4300" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+		<autoscroll delay="8000" time="4300" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 	</default>
 	<default type="image">
 		<align>center</align>
@@ -57,7 +57,7 @@
 		<focusedcolor>$VAR[FocusColor]</focusedcolor>
 		<selectedcolor>$VAR[FocusColor]</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
-		<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
+		<texturefocus border="20">povil/five/keya.png</texturefocus>
 		<pulseonselect>false</pulseonselect>
 	</default>
 	<default type="edit">
@@ -72,8 +72,8 @@
 		<focusedcolor>$VAR[FocusColor]</focusedcolor>
 		<selectedcolor>$VAR[FocusColor]</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
-		<texturenofocus border="8">img/SettingsButtonNF.png</texturenofocus>
-		<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
+		<texturenofocus border="20">povil/five/key.png</texturenofocus>
+		<texturefocus border="20">povil/five/keya.png</texturefocus>
 	</default>
 	<default type="togglebutton">
 		<width>450</width>
@@ -88,8 +88,8 @@
 		<selectedcolor>$VAR[FocusColor]</selectedcolor>
 		<altselectedcolor>HL</altselectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
-		<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-		<alttexturefocus border="14">povil/focus_box.png</alttexturefocus>
+		<texturefocus border="20">povil/five/keya.png</texturefocus>
+		<alttexturefocus border="20">povil/five/keya.png</alttexturefocus>
 		<align>center</align>
 		<aligny>center</aligny>
 		<pulseonselect>false</pulseonselect>
@@ -106,11 +106,11 @@
 		<disabledcolor>Disabled</disabledcolor>
 		<radiowidth>30</radiowidth>
 		<radioheight>30</radioheight>
-		<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
+		<texturefocus border="20">povil/five/keya.png</texturefocus>
 		<textureradiofocus>img/RadioON.png</textureradiofocus>
-		<textureradionofocus></textureradionofocus>
+		<textureradionofocus/>
 		<textoffsetx>20</textoffsetx>
-		<!--<radioposx>262</radioposx>-->
+		
 		<pulseonselect>false</pulseonselect>
 	</default>
 	<default type="spincontrol">
@@ -118,7 +118,7 @@
 		<textureupfocus>img/ArrowUpFO.png</textureupfocus>
 		<texturedown>img/ArrowDownNF.png</texturedown>
 		<texturedownfocus>img/ArrowDownFO.png</texturedownfocus>
-		<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
+		<texturefocus border="20">povil/five/keya.png</texturefocus>
 		<spinwidth>18</spinwidth>
 		<spinheight>18</spinheight>
 		<font>size22</font>
@@ -141,8 +141,8 @@
 		<textureupfocus>img/ArrowUpFO.png</textureupfocus>
 		<texturedown>img/ArrowDownNF.png</texturedown>
 		<texturedownfocus>img/ArrowDownFO.png</texturedownfocus>
-		<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-		<texturenofocus></texturenofocus>
+		<texturefocus border="20">povil/five/keya.png</texturefocus>
+		<texturenofocus/>
 		<spinwidth>18</spinwidth>
 		<spinheight>18</spinheight>
 		<textcolor>White</textcolor>
@@ -172,8 +172,8 @@
 		<texturesliderbar>HUD/SliderBG.png</texturesliderbar>
 		<textureslidernib>HUD/SliderNibNF.png</textureslidernib>
 		<textureslidernibfocus>HUD/SliderNibFO.png</textureslidernibfocus>
-		<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-		<texturenofocus></texturenofocus>
+		<texturefocus border="20">povil/five/keya.png</texturefocus>
+		<texturenofocus/>
 		<font>size22</font>
 		<textcolor>White</textcolor>
 		<focusedcolor>$VAR[FocusColor]</focusedcolor>
@@ -187,7 +187,7 @@
 		<lefttexture>controls/ProgressLeft.png</lefttexture>
 		<midtexture>controls/ProgressMid.png</midtexture>
 		<righttexture>controls/ProgressRight.png</righttexture>
-		<overlaytexture></overlaytexture>
+		<overlaytexture/>
 	</default>
 	<default type="scrollbar">
 		<width>10</width>
@@ -203,8 +203,8 @@
 		<colorheight>76</colorheight>
 		<texturecolormask>picker/color-button-box.png</texturecolormask>
 		<texturecolordisabledmask colordiffuse="Disabled">picker/color-button-box.png</texturecolordisabledmask>
-		<texturefocus border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texturefocus>
-		<texturenofocus></texturenofocus>
+		<texturefocus border="20">povil/five/keya.png</texturefocus>
+		<texturenofocus/>
 		<font>size22</font>
 		<textcolor>White</textcolor>
 		<focusedcolor>$VAR[FocusColor]</focusedcolor>

@@ -14,6 +14,8 @@ import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from onyx_windows import plain
+from onyx_looks import of_the_look_before
 
 ROOT = Path(__file__).resolve().parents[1]
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
@@ -529,7 +531,7 @@ class DeskTests(unittest.TestCase):
         self.assertIn("threading.Thread(target=self._late_stop, args=late, name='POVILTrailerLook').start()", source)
         self.assertIn("xbmc.getInfoLabel('Control.GetLabel(%d)' % HERO_LABEL) == key", source)
         self.assertEqual(trailers.HERO_LABEL, 9809)
-        home_xml = (XML / 'Home.xml').read_text('utf-8')
+        home_xml = plain(XML / 'Home.xml')
         self.assertEqual(home_xml.count('<control type="textbox" id="9809">'), 1)
         # an id of its own: until Onyx 1.0.17 it shared 9808 with the ratings row's hidden TMDb label
         self.assertEqual(home_xml.count('id="9808"'), 1)
@@ -1203,6 +1205,11 @@ class NothingIsAskedAsATrailerEnds(unittest.TestCase):
         for url, video in (('https://rr1.example/videoplayback?a=1', 'aaaaaaaaaaa'), ('http://me@127.0.0.1:50152/x', 'aaaaaaaaaaa'), (self.SERVER % 'x', None),
                            (self.SERVER % 'x', ''), (self.SERVER % 'x', 'a/b@c'), ('not an address', 'aaaaaaaaaaa'), ('', 'aaaaaaaaaaa'), ('http://[bad/x', 'aaaaaaaaaaa'), ('http:///youtube/manifest/dash', 'aaaaaaaaaaa')):
             self.assertEqual(trailers.own_address(url, video), url)
+
+
+of_the_look_before(globals(),
+                   'SkinTests.test_the_picture_is_behind_the_hero_only_for_the_title_on_screen',
+                   'SkinTests.test_the_trailer_gets_the_screen_to_itself_and_any_key_brings_the_home_back')
 
 
 if __name__ == '__main__':

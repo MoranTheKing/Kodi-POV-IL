@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <includes>
 	<include name="RecOverlay">
 		<control type="image">
@@ -9,7 +9,7 @@
 			<texture>OverlayRecording.png</texture>
 			<aspectratio>keep</aspectratio>
 			<visible>ListItem.IsRecording</visible>
-		</control>
+		<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="939,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 	</include>
 	<include name="PVRSideBlade">
 		<control type="group">
@@ -24,7 +24,7 @@
 				<height>1080</height>
 				<aspectratio>stretch</aspectratio>
 				<texture colordiffuse="$VAR[MenuTransperancy]" border="0,0,30,0">img/SideBlade.png</texture>
-			</control>
+			<animation effect="zoom" start="142.35,100" end="142.35,100" time="0" center="559,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="grouplist" id="9000">
 				<posx>18</posx>
 				<posy>60</posy>
@@ -33,7 +33,7 @@
 				<itemgap>0</itemgap>
 				<onleft>9000</onleft>
 				<onright>50</onright>
-				<!-- Back closes the view options and returns to the list. Must be the number of the control (a builtin such as Control.SetFocus(50) runs but Kodi does not count Back as handled, so the page would still be left). The buttons below inherit this. -->
+				
 				<onback>50</onback>
 				<onup>9000</onup>
 				<ondown>9000</ondown>
@@ -80,7 +80,7 @@
 				</control>
 				<control type="button" id="28" description="Channel Groups">
 					<include>9000ButtonsBlade</include>
-					<label></label>
+					<label />
 				</control>
 				<control type="radiobutton" id="5" description="Group recording items by folder structure">
 					<include>9000ButtonsBlade</include>
@@ -90,9 +90,9 @@
 				<control type="button" id="2" description="View As button">
 					<visible>false</visible>
 					<include>9000ButtonsBlade</include>
-					<label></label>
+					<label />
 					<enable>!Window.IsActive(MyPVRGuide.xml)</enable>
-					<!-- <visible>Window.IsActive(TVGuide) | Window.IsActive(RadioGuide)</visible> -->
+					
 				</control>
 				<control type="button" id="3" description="Sort by button">
 					<include>9000ButtonsBlade</include>
@@ -101,8 +101,8 @@
 				<control type="togglebutton" id="4" description="Sort asc">
 					<include>9000ButtonsBlade</include>
 					<focusedcolor>$VAR[FocusTextColor]</focusedcolor>
-					<alttexturefocus border="14" colordiffuse="$VAR[FocusBoxColor]">povil/focus_box.png</alttexturefocus>
-					<alttexturenofocus></alttexturenofocus>
+					<alttexturefocus border="20" colordiffuse="$VAR[FocusBoxColor]">povil/five/keya.png</alttexturefocus>
+					<alttexturenofocus />
 					<label>584</label>
 					<altlabel>585</altlabel>
 					<usealttexture>Container.SortDirection(Ascending)</usealttexture>
@@ -124,8 +124,8 @@
 			</control>
 		</control>
 	</include>
-	<!-- ID: 10 -->
-	<!-- EPG TIMELINE -->
+	
+	
 	<include name="EPGTimelineView" description="TV Guide Timeline">
 		<control type="group">
 			<visible>Control.IsVisible(10)</visible>
@@ -144,14 +144,14 @@
 				<onright>101</onright>
 				<onup>10</onup>
 				<ondown>10</ondown>
-				<!-- <onback>101</onback> -->
+				
 				<rulerlayout height="81" width="60">
 					<control type="image" id="1" description="Header row">
 						<width>60</width>
 						<height>81</height>
 						<posx>0</posx>
 						<posy>0</posy>
-						<texture></texture>
+						<texture />
 					</control>
 					<control type="label" id="2">
 						<posx>10</posx>
@@ -173,7 +173,7 @@
 						<width>310</width>
 						<height>63</height>
 						<bordersize>1</bordersize>
-						<texture>img/ListNF.png</texture>
+						<texture border="20">povil/five/key.png</texture>
 					</control>
 					<control type="label">
 						<left>4</left>
@@ -262,8 +262,8 @@
 						<info>ListItem.Label</info>
 					</control>
 					<control type="label">
-						<!--<left>777</left>-->
-						<!--<bottom>45</bottom>-->
+						
+						
 						<height>30</height>
 						<width>135</width>
 						<align>left</align>
@@ -300,8 +300,17 @@
 					<texture>$INFO[ListItem.Icon]</texture>
 					<bordertexture border="12">img/ThumbBorder.png</bordertexture>
 					<aspectratio>keep</aspectratio>
-				</control>
-				<control type="label">
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image" description="TV Logo">
+					<posx>47.36</posx>
+					<width>233.28</width>
+					<height>234</height>
+					<fadetime>160</fadetime>
+					<include>Icon_Fade</include>
+					<texture>$INFO[ListItem.Icon]</texture>
+					<bordertexture border="12">img/ThumbBorder.png</bordertexture>
+					<aspectratio>keep</aspectratio>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="164,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
 					<posx>324</posx>
 					<width>1510</width>
 					<height>40</height>
@@ -328,14 +337,14 @@
 					<align>left</align>
 					<font>size18</font>
 					<textcolor>Silver</textcolor>
-					<autoscroll delay="8000" time="4300" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+					<autoscroll delay="8000" time="4300" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 					<label>$INFO[ListItem.Plot]</label>
 				</control>
 			</control>
 		</control>
 	</include>
-	<!-- ID: 11 -->
-	<!-- EPG NOW -->
+	
+	
 	<include name="LiveTVGuideNowView">
 		<control type="group">
 			<description>TV Guide Now</description>
@@ -368,7 +377,7 @@
 								<posy>0</posy>
 								<height>111</height>
 								<width>1702</width>
-								<texture flipy="true" border="3">img/ListNF.png</texture>
+								<texture flipy="true" border="20">povil/five/key.png</texture>
 							</control>
 							<control type="label" description="Number">
 								<selectedcolor>$VAR[HighlightColor]</selectedcolor>
@@ -416,8 +425,15 @@
 								<height>75</height>
 								<aspectratio>keep</aspectratio>
 								<texture>$INFO[ListItem.Thumb]</texture>
-							</control>
-						</itemlayout>
+							<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+								<posx>1627.12</posx>
+								<posy>18</posy>
+								<width>60.75</width>
+								<height>75</height>
+								<aspectratio>keep</aspectratio>
+								<texture>$INFO[ListItem.Thumb]</texture>
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1657.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></itemlayout>
 						<focusedlayout width="1702" height="111">
 							<control type="label" description="Number">
 								<posx>0</posx>
@@ -472,8 +488,15 @@
 								<height>75</height>
 								<aspectratio>keep</aspectratio>
 								<texture>$INFO[ListItem.Thumb]</texture>
-							</control>
-						</focusedlayout>
+							<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+								<posx>1627.12</posx>
+								<posy>18</posy>
+								<width>60.75</width>
+								<height>75</height>
+								<aspectratio>keep</aspectratio>
+								<texture>$INFO[ListItem.Thumb]</texture>
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1657.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></focusedlayout>
 					</control>
 					<control type="group" description="Slider">
 						<animation condition="Control.HasFocus(60)" effect="slide" start="0,0" end="960,540" time="300" reversible="true">Conditional</animation>
@@ -484,7 +507,7 @@
 							<posy>315</posy>
 							<width>1749</width>
 							<height>144</height>
-							<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
+							<texture border="20">povil/five/keya.png</texture>
 							<aspectratio>stretch</aspectratio>
 						</control>
 						<animation condition="Container.Position(0)" effect="slide" start="0,0" end="0,-333" time="0" easing="inout" reversible="true">Conditional</animation>
@@ -501,8 +524,8 @@
 			</control>
 		</control>
 	</include>
-	<!-- ID: 12 -->
-	<!-- EPG NEXT -->
+	
+	
 	<include name="LiveTVGuideNextView">
 		<control type="group" description="TV Channels group">
 			<visible>Control.IsVisible(12)</visible>
@@ -534,7 +557,7 @@
 								<posy>0</posy>
 								<height>111</height>
 								<width>1702</width>
-								<texture flipy="true" border="3">img/ListNF.png</texture>
+								<texture flipy="true" border="20">povil/five/key.png</texture>
 							</control>
 							<control type="label" description="Number">
 								<selectedcolor>$VAR[HighlightColor]</selectedcolor>
@@ -583,8 +606,15 @@
 								<height>75</height>
 								<aspectratio>keep</aspectratio>
 								<texture>$INFO[ListItem.Thumb]</texture>
-							</control>
-						</itemlayout>
+							<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+								<posx>1617.12</posx>
+								<posy>18</posy>
+								<width>60.75</width>
+								<height>75</height>
+								<aspectratio>keep</aspectratio>
+								<texture>$INFO[ListItem.Thumb]</texture>
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1647.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></itemlayout>
 						<focusedlayout width="1702" height="111">
 							<control type="label" description="Number">
 								<posx>0</posx>
@@ -639,8 +669,15 @@
 								<height>75</height>
 								<aspectratio>keep</aspectratio>
 								<texture>$INFO[ListItem.Thumb]</texture>
-							</control>
-						</focusedlayout>
+							<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+						<control type="image">
+								<posx>1627.12</posx>
+								<posy>18</posy>
+								<width>60.75</width>
+								<height>75</height>
+								<aspectratio>keep</aspectratio>
+								<texture>$INFO[ListItem.Thumb]</texture>
+							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1657.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></focusedlayout>
 					</control>
 					<control type="group" description="Slider">
 						<animation condition="Control.HasFocus(60)" effect="slide" start="0,0" end="960,540" time="300" reversible="true">Conditional</animation>
@@ -651,7 +688,7 @@
 							<posy>315</posy>
 							<width>1749</width>
 							<height>144</height>
-							<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
+							<texture border="20">povil/five/keya.png</texture>
 							<aspectratio>stretch</aspectratio>
 						</control>
 						<animation condition="Container.Position(0)" effect="slide" start="0,0" end="0,-333" time="0" easing="inout" reversible="true">Conditional</animation>
@@ -668,8 +705,8 @@
 			</control>
 		</control>
 	</include>
-	<!-- ID: 13 -->
-	<!-- EPG CHANNEL -->
+	
+	
 	<include name="LiveTVGuideChannelView">
 		<control type="group" description="TV Guide Channel">
 			<visible>Control.IsVisible(13)</visible>
@@ -696,8 +733,16 @@
 					<aspectratio align="right">keep</aspectratio>
 					<aligny>center</aligny>
 					<texture>$INFO[ListItem.Icon]</texture>
-				</control>
-				<control type="group">
+				<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image">
+					<posx>1369.2</posx>
+					<posy>-6</posy>
+					<width>291.6</width>
+					<height>57</height>
+					<aspectratio align="right">keep</aspectratio>
+					<aligny>center</aligny>
+					<texture>$INFO[ListItem.Icon]</texture>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1515,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="group">
 					<posx>0</posx>
 					<posy>0</posy>
 					<control type="group" description="Slider and List">
@@ -724,7 +769,7 @@
 									<posy>0</posy>
 									<height>126</height>
 									<width>1702</width>
-									<texture flipy="true" border="3">img/ListNF.png</texture>
+									<texture flipy="true" border="20">povil/five/key.png</texture>
 								</control>
 								<control type="label" description="Number">
 									<selectedcolor>$VAR[HighlightColor]</selectedcolor>
@@ -834,7 +879,7 @@
 								<posy>366</posy>
 								<width>1749</width>
 								<height>153</height>
-								<texture border="14" colordiffuse="FFF6CF8B">povil/focus_box.png</texture>
+								<texture border="20">povil/five/keya.png</texture>
 								<aspectratio>stretch</aspectratio>
 							</control>
 							<animation condition="Container.Position(0)" effect="slide" start="0,0" end="0,-378" time="0" easing="inout" reversible="true">Conditional</animation>

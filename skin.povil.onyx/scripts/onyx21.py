@@ -44,6 +44,7 @@ from urllib.parse import urlsplit,parse_qs,quote,unquote
 import xbmc,xbmcgui,xbmcvfs
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from studio_core21 import *
+from five_about import about
 tr=xbmcvfs.translatePath
 skin='skin.povil.onyx'
 root=Path(tr('special://profile/'))
@@ -421,7 +422,7 @@ def watch():
    setp('studio.finish51',time.strftime('%H:%M',time.localtime(time.time()+remaining)))
    setp('studio.id51',d['num'])
   if tab=='continue':
-   apply_catalog([d],pov/'metacache.db');duration=remaining=d['duration']
+   setp('studio.of',token[2]);apply_catalog([d],pov/'metacache.db');duration=remaining=d['duration']
    if d['kind']=='episode' and not vis('Skin.HasSetting(StudioPrivacy)'):
     import shelf21
     if 'dates'not in cache:
@@ -565,6 +566,8 @@ class Desk(xbmcgui.WindowXMLDialog):
   if self.gate:setv('byline','')
   setv('headline',current.get('series')or current.get('title','')or ('מעבירים את השלט'if self.gate else 'לא מצאנו משהו מתאים'))
   setv('bg',current.get('bg','') or '');setv('poster',current.get('poster',''))
+  called=lambda x:dict(x,title=x.get('series')or x.get('title',''))
+  about(setv,called(current) if current else None,[called(x) for x in self.items[self.slot+1:self.slot+3]])
   dur=current.get('remain',0)
   tag=' · '.join(v for v in [current.get('year'),(' / '.join(current.get('genres',[])[:2])),('%d דקות'%math.ceil(dur/60))if dur else '']if v)
   setv('meta',tag);setv('index',('%02d    /    %02d'%(self.slot+1,total))if total and not self.gate else '')

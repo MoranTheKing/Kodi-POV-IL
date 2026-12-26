@@ -1,11 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<defaultcontrol always="true">300</defaultcontrol>
 	<coordinates>
 		<origin x="0" y="0" />
 	</coordinates>
 	<controls>
-		<include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible></control>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 		<include>Header</include>
 		<control type="group" description="Content">
 			<include>OpenClose</include>
@@ -20,8 +20,15 @@
 						<height>495</height>
 						<aspectratio align="right" aligny="top">keep</aspectratio>
 						<texture fallback="DefaultAddonInfoLibrary.png">$INFO[ListItem.Thumb]</texture>
-					</control>
-				</control>
+					<visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
+				<control type="image" description="Icon">
+						<posx>1397.03</posx>
+						<posy>270</posy>
+						<width>400.95</width>
+						<height>495</height>
+						<aspectratio align="right" aligny="top">keep</aspectratio>
+						<texture fallback="DefaultAddonInfoLibrary.png">$INFO[ListItem.Thumb]</texture>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1597.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 				<control type="group" description="top">
 					<posx>90</posx>
 					<posy>270</posy>
@@ -31,7 +38,7 @@
 						<height>60</height>
 						<include>TitleCommons</include>
 						<align>left</align>
-						<autoscroll time="6000" delay="8000" repeat="8000">true</autoscroll>
+						<autoscroll time="6000" delay="8000" repeat="8000">!System.IdleTime(90)</autoscroll>
 						<info>ListItem.AddonName</info>
 					</control>
 					<control type="label" description="summary">
@@ -75,7 +82,7 @@
 						<width>1200</width>
 						<height>336</height>
 						<align>justify</align>
-						<autoscroll delay="6500" time="4000" repeat="10000">!Skin.HasSetting(_AutoScrollOff)</autoscroll>
+						<autoscroll delay="6500" time="4000" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
 						<label>$INFO[ListItem.AddonDescription]</label>
 					</control>
 				</control>
@@ -87,7 +94,7 @@
 				<height>136</height>
 				<aspectratio>stretch</aspectratio>
 				<texture>img/HomeMenuBar.png</texture>
-			</control>
+			<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="grouplist" id="300">
 				<posx>0</posx>
 				<posy>993</posy>
@@ -172,6 +179,6 @@
 					<label>$LOCALIZE[518]</label>
 				</control>
 			</control>
-		</control>
-	</controls>
+		<control type="image"><left>1810</left><top>-24</top><width>220</width><height>136</height><texture colordiffuse="FF050508">povil/five/ends.png</texture><visible>String.IsEqual(Skin.String(Wide5),b) + Container(300).HasNext</visible></control><control type="image"><left>-110</left><top>-24</top><width>220</width><height>136</height><texture colordiffuse="FF050508">povil/five/ends.png</texture><visible>String.IsEqual(Skin.String(Wide5),b) + Container(300).HasPrevious</visible></control></control>
+	</control></controls>
 </window>

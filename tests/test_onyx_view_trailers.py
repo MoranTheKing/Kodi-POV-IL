@@ -10,6 +10,7 @@ the home the home's own trailer plays.
 import re
 import unittest
 from pathlib import Path
+from onyx_looks import of_the_look_before
 
 ROOT = Path(__file__).resolve().parents[1]
 XML = ROOT / 'skin.povil.onyx/xml'
@@ -103,6 +104,10 @@ class WizardTests(unittest.TestCase):
         wanted = text.split('def wanted_now(key):')[1].split('def look(key):')[0]
         self.assertIn('xbmc.getCondVisibility(SCREEN)', wanted)
         self.assertNotIn("getCondVisibility('Window.IsActive(home)')", text)
+
+
+of_the_look_before(globals(),
+                   'SkinTests.test_each_view_shows_the_trailer_under_its_hero_and_gives_it_the_screen')
 
 
 if __name__ == '__main__':

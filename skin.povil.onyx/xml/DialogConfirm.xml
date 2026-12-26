@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version='1.0' encoding='utf-8'?>
 <window>
 	<onload condition="Skin.HasSetting(YesNotoNO) + Control.IsVisible(10)">SetFocus(10)</onload>
     <onload condition="!Skin.HasSetting(YesNotoNO) + Control.IsVisible(11)">SetFocus(11)</onload>
@@ -8,7 +8,7 @@
 		<top>0</top>
 	</coordinates>
 	<controls>
-		<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="A9040404">povil/white.png</texture></control><control type="image"><left>352</left><top>240</top><width>1216</width><height>600</height><texture>povil/studio/ask17.png</texture></control><control type="image"><left>922</left><top>264</top><width>76</width><height>76</height><texture>povil/studio/mark.png</texture></control><control type="label" id="1">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="A9040404">povil/white.png</texture><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control><control type="group"><left>352</left><top>240</top><width>1216</width><height>600</height><control type="image"><top>3</top><left>3</left><width>1210</width><height>594</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>1216</width><height>600</height><texture border="30">povil/five/rim.png</texture></control></control><control type="image"><left>922</left><top>264</top><width>76</width><height>76</height><texture>povil/studio/mark.png</texture></control><control type="label" id="1">
 			<left>-2200</left>
 			<top>0</top>
 			<width>920</width>
@@ -34,7 +34,7 @@
 			<height>192</height>
 			<align>center</align>
 			<font>povil_plot</font>
-			<autoscroll time="2000" delay="8000" repeat="5000">!Skin.HasSetting(_AutoScrollOff) + !System.ScreenSaverActive</autoscroll>
+			<autoscroll time="2000" delay="8000" repeat="5000">[!Skin.HasSetting(_AutoScrollOff) + !System.ScreenSaverActive] + !System.IdleTime(90)</autoscroll>
 		<textcolor>FFFFF7ED</textcolor></control>
 		<control type="grouplist" id="9000">
 			<orientation>horizontal</orientation>
@@ -43,29 +43,29 @@
 			<width>1126</width>
 			<height>84</height>
 			<align>center</align>
-			<!-- POVIL right to left -->
+			
 			<control type="button" id="12">
 				<width>356</width>
 				<height>84</height>
 				<font>povil_hero_meta_bold</font>
 				<align>center</align>
-			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2C2829" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="10">
 				<width>356</width>
 				<height>84</height>
 				<font>povil_hero_meta_bold</font>
 				<align>center</align>
-			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2C2829" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 			<control type="button" id="11">
 				<width>356</width>
 				<height>84</height>
 				<font>povil_hero_meta_bold</font>
 				<align>center</align>
-			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus colordiffuse="FFFFD799" border="23">povil/pill48.png</texturefocus><texturenofocus colordiffuse="FF2C2829" border="23">povil/pill48.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
+			<textwidth>326</textwidth><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor></control>
 		<itemgap>18</itemgap></control>
 
 
 
 
-	<control type="image"><left>650</left><top>662</top><width>620</width><height>3</height><texture>povil/studio/rule.png</texture></control></controls>
+	<control type="image"><left>650</left><top>662</top><width>620</width><height>3</height><texture>povil/studio/rule.png</texture></control></control></controls>
 </window>

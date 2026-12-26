@@ -197,7 +197,7 @@ class Calendar(unittest.TestCase):
         r = season23.timeline(self.base,'12',TODAY)
         self.assertEqual((r['marks'],r['left'],r['minutes']), ([(2,2,4)],2,45))
         self.assertIn('50%', r['summary'])
-        self.assertIn('01.01.27', r['next'])
+        self.assertIn('02.01.27', r['next'], 'the evening of the first in America: here it is the second, as in the list of episodes')
         self.assertFalse(season23.timeline(self.base,'11',TODAY))
         batch = [dict(season=2,episode=4,duration=2700,premiered=day(0))]
         self.meta.execute("INSERT INTO season_metadata VALUES('12_2',?,?)", (json.dumps(batch), NOW))
@@ -233,6 +233,8 @@ class Calendar(unittest.TestCase):
             self.assertEqual(core.media_key(w,action(92)), (92,None))
             self.assertEqual(w.hold.call_count,3)
         for f in (SKIN/'resources/skins/Default/1080i').glob('Onyx*.xml'):
+            if f.stem.endswith('5'):          # (the windows of Onyx 5 have real buttons only: Kodi itself hears the finger)
+                continue
             root = ET.parse(f)
             self.assertEqual(len(root.findall(".//control[@id='4439']")),1,f.name)
 
