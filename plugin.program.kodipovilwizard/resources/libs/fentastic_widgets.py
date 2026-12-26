@@ -17,6 +17,28 @@ import xml.etree.ElementTree as ET
 import zipfile
 from urllib.parse import parse_qsl, urlsplit
 
+
+def _let_go_of_an_older_installer():
+    """A first start made by an older Wizard reads this file only once the new
+    Wizard has taken its place on the disk. The installers on the site carry
+    0.5.0: its checked installer stays in memory and refuses a skin of more
+    than 25 MB, so all three tries failed and a new viewer was told that the
+    installation was not completed. Put out here, the second try reads the
+    installer of this version."""
+    import sys
+    name = 'resources.libs.staged_addon_install'
+    old = sys.modules.get(name)
+    if old is None or hasattr(old, 'MAX_PACKAGE'):
+        return False
+    del sys.modules[name]
+    package = sys.modules.get('resources.libs')
+    if getattr(package, 'staged_addon_install', None) is old:
+        del package.staged_addon_install
+    return True
+
+
+_let_go_of_an_older_installer()
+
 GROUPS = {'movie': ('MovieWidgets', 19010),
           'tvshow': ('TVShowWidgets', 22010),
           'custom1': ('Custom1Widgets', 23010),

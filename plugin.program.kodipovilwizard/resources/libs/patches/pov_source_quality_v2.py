@@ -1,6 +1,35 @@
 # File: plugin.program.kodipovilwizard/resources/libs/patches/pov_source_quality_v2.py
 
+import re
+
 import xbmc
+
+
+def _dotted(name):
+    """A release name as POV's own patterns read it: small letters, dots, a dot at both ends."""
+    return '.%s.' % re.sub(r'[^a-z0-9]+', '.', (name or '').lower()).strip('.')
+
+
+def before_filter(results):
+    """The quality a source is judged by, put right BEFORE the viewer's limit is applied (run() below only repairs what is shown).
+
+    POV cuts the episode's name out of a release's name before it reads the quality. Of a Hebrew name only its blanks
+    and numbers are left there ("בין הזמנים" -> ".", "פרק 2" -> ".2"), so every dot went, or the first digits of
+    2160p, and the source was called SD: 4K came through a limit of 1080p. POV keeps results for days, so this also
+    cures what was stored before the cutting itself was put right (pov_source_name_cut).
+    """
+    try:
+        from modules.source_utils import get_file_info, get_release_quality
+        for item in results:
+            if item.get('quality') != 'SD' or item.get('scrape_provider') != 'external':
+                continue
+            name = _dotted(item.get('name') or item.get('URLName'))
+            if get_release_quality(name) not in ('4K', '1080p', '720p'):
+                continue
+            item['quality'], item['extraInfo'] = get_file_info(name_info=name)
+    except Exception as e:
+        xbmc.log('POV_WIZARD_PATCH [pov_source_quality_v2]: before the filter - %s' % e, xbmc.LOGWARNING)
+
 
 def run(local_vars):
     """

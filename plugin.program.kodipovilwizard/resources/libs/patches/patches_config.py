@@ -2682,3 +2682,25 @@ PATCH_CONFIG.extend([
                  "\t\t\texcept Exception: pass\n")
     }
 ])
+
+_POVIL_QUALITY_PATH = ("import sys, xbmcvfs\n"
+            "_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+            "if _povil_p not in sys.path: sys.path.append(_povil_p)\n")
+PATCH_CONFIG.extend([
+    # A viewer, 26 Dec 2026: "the limit is 1080p and I get 4K". POV takes the episode's name out of the release's name and
+    # reads the quality from what is left. A Hebrew name has only its blanks and numbers left by then: "." took every dot
+    # out of the name, ".2" the first digits of 2160p, and the source was called SD. Whole words only, from now on.
+    {'id': 'pov_source_name_cut', 'name': "An episode's name is taken out of a release's name as a whole, or not at all",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'lib/pov/modules/source_utils.py', 'marker': '# WIZARD_POV_SOURCE_NAME_CUT_v1',
+     'anchor': "name_info = name_info.replace(episode_title, '')", 'action': 'prepend_before',
+     'hook': "_povil_t = episode_title.strip('.')\n"
+             "if _povil_t: name_info = ('.%s.' % name_info).replace('.%s.' % _povil_t, '.')\n"
+             "episode_title = '\\x00'\n"},
+    {'id': 'pov_source_quality_before_filter', 'name': "A source's quality is right before the viewer's limit is applied",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/modules/sources.py', 'marker': '# WIZARD_POV_SOURCE_QUALITY_FILTER_v1',
+     'anchor': "results = [i for i in results if i['quality'] in self.source.quality_filter]", 'action': 'prepend_before',
+     'hook': "try:\n" + ''.join('\t%s\n' % l for l in _POVIL_QUALITY_PATH.splitlines()) + "\timport pov_source_quality_v2\n"
+             "\tpov_source_quality_v2.before_filter(results)\nexcept Exception:\n\tpass\n"},
+])
