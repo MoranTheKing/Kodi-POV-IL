@@ -82,7 +82,8 @@ class ContinueRows(unittest.TestCase):
                                         r'Container\(\d+\)\.IsUpdating\]">Conditional', self.home)), 3)
         timers = xml('Timers.xml')
         movies = timers.split('<name>povil_deep_movies</name>')[1].split('</start>')[0]
-        self.assertIn('String.IsEqual(Window(home).Property(povil.tab),movies) + !ControlGroup(9000).HasFocus() + ', movies)
+        # (Onyx 5.0.2: or its first row was asked twice and has nothing -- test_onyx5_arrows.py)
+        self.assertIn('String.IsEqual(Window(home).Property(povil.tab),movies) + [!ControlGroup(9000).HasFocus() | ', movies)
 
     def test_a_film_in_focus_shows_no_episode_line_from_another_row(self):
         incl = xml('Includes_POVIL_Home.xml')
