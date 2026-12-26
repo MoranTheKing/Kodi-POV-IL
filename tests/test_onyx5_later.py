@@ -56,7 +56,8 @@ class Later(unittest.TestCase):
         today, date = datetime.date(2026, 12, 26), datetime.date
         add = types.ModuleType('xbmcaddon')
         add.Addon = lambda i: types.SimpleNamespace(getSetting=lambda k: self.hours)
-        with mock.patch.dict(sys.modules, xbmcaddon=add), mock.patch.object(sys, 'path', [str(SKIN / 'scripts')] + sys.path):
+        with mock.patch.dict(sys.modules, xbmcaddon=add), mock.patch.object(sys, 'path', [str(SKIN / 'scripts')] + sys.path), \
+                mock.patch.object(sys, 'dont_write_bytecode', True):          # (nothing may stay in the skin's folder)
             self.forget('season23', 'out5')
             season = importlib.import_module('season23')
 
@@ -85,7 +86,8 @@ class Later(unittest.TestCase):
         today = datetime.date(2026, 12, 26)
         add, k = types.ModuleType('xbmcaddon'), types.ModuleType
         add.Addon = lambda i: types.SimpleNamespace(getSetting=lambda key: '0')
-        with mock.patch.dict(sys.modules, xbmcaddon=add, xbmc=k('xbmc'), xbmcgui=mock.MagicMock()), mock.patch.object(sys, 'path', [str(SKIN / 'scripts')] + sys.path):
+        with mock.patch.dict(sys.modules, xbmcaddon=add, xbmc=k('xbmc'), xbmcgui=mock.MagicMock()), mock.patch.object(sys, 'path', [str(SKIN / 'scripts')] + sys.path), \
+                mock.patch.object(sys, 'dont_write_bytecode', True):          # (nothing may stay in the skin's folder)
             self.forget('shelf21', 'out5')
             shelf, out = importlib.import_module('shelf21'), importlib.import_module('out5')
 
