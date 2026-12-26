@@ -58,7 +58,7 @@ class Kodi(object):
         win = types.SimpleNamespace(getProperty=lambda k: self.window.get(k, ''), setProperty=self.window.__setitem__,
                                     clearProperty=lambda k: self.window.pop(k, None))
         patches = types.ModuleType('resources.libs.patches')
-        patches.source_place = place
+        patches.source_place, patches.pov_episode_order = place, order
         return {'xbmc': types.SimpleNamespace(
                     getCondVisibility=lambda text: says.get(text, False), getInfoLabel=lambda k: labels.get(k, ''),
                     executebuiltin=self.builtins.append, executeJSONRPC=lambda text: '{}', Player=player, LOGINFO=1,
@@ -120,6 +120,24 @@ class TheRequestSaysWhereTheFilmStands(unittest.TestCase):
 
     def test_the_part_of_a_file_is_read_where_it_is_said(self):
         self.assertEqual(place.WINDOW, double.PROPERTY)
+        self.assertEqual(place.PART, order.PART_PARAM)
+
+    def test_an_episode_that_the_files_hold_as_two_parts(self):
+        # TMDb's episode 2 is the files' episodes 2 and 3: the request names the part that plays, also in its first
+        # seconds, whatever POV would look for by itself (the next one, once this one is noted as watched).
+        with mock.patch.object(order, '_table', {'1726': {'1': {'2': [2, 3]}}}):
+            for said, part in ((None, '1'), ('1726|1|2|1|3', '2'), ('999|1|2|1|3', '1')):
+                window = {order.RELEASE_PROPERTY: said} if said else {}
+                query = Kodi(600.0, 1300.0, episode=2, window=window).press()[1]
+                self.assertEqual((query['povil_part'], query['povil_at']), (part, '600'), said)
+                query = Kodi(10.0, 1300.0, episode=2, window=window).press()[1]
+                self.assertEqual((query['povil_part'], 'povil_at' in query), (part, False), said)
+            # numbers of somebody else's order: no part is named; nor for an episode of one file, a film, or Umbrella
+            other = {order.RELEASE_PROPERTY: '1726|1|2|1|9'}
+            for kodi in (Kodi(600.0, 1300.0, episode=2, window=other), Kodi(600.0, 1300.0, episode=1), Kodi(600.0),
+                         Kodi(600.0, 1300.0, episode=2, addon='umbrella')):
+                query = kodi.press()[1]
+                self.assertEqual(('povil_part' in query, query['povil_at']), (False, '600'))
 
 
 class PovGoesOn(unittest.TestCase):
@@ -184,6 +202,25 @@ class PovGoesOn(unittest.TestCase):
             with request(address):
                 seen = self.play(dict(meta), kept, total=2700.0)
             self.assertEqual((seen.asks, seen.began, seen.jumps), (asks, began, []), meta)
+
+    def test_a_part_and_not_the_one_after_it(self):
+        # POV plays the next part in the same process, with the same request in its hands (the reviewer, 26 Dec 2026)
+        with mock.patch.object(order, '_table', {'1726': {'1': {'2': [2, 3]}}}):
+            address, _query = Kodi(600.0, 1300.0, episode=2).press()
+            meta = {'tmdb_id': 1726, 'season': 1, 'episode': 2, 'mediatype': 'episode'}
+            with mock.patch.object(order, 'current_part', lambda *a: 2):       # (part 1 is noted as watched)
+                for part, began in (('1/2', 592.0), ('2/2', 0.0)):
+                    with request(address):
+                        seen = self.play(dict(meta, povil_part=part), total=1300.0)
+                    self.assertEqual((seen.began, seen.jumps), (began, []), part)
+
+    def test_near_the_end_a_shorter_copy_does_not_end_at_once(self):
+        address, _query = Kodi(FILM - 100).press()
+        for total in (FILM * 24 / 25, FILM - 200, FILM):
+            with request(address):
+                seen = self.play({'tmdb_id': 1726, 'mediatype': 'movie'}, total=total)
+            self.assertLess(seen.began, total - 60, total)
+            self.assertGreater(seen.at, total * .9, total)
 
     def test_a_file_of_two_episodes_is_picked(self):
         address, _query = Kodi(600.0, 2700.0, episode=2).press()

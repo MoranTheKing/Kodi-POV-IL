@@ -340,7 +340,7 @@ def start(meta, bookmark):
     place = None
     try:
         import source_place
-        place = source_place.asked(meta.get('tmdb_id'), meta.get('season'), meta.get('episode'))
+        place = source_place.asked(meta.get('tmdb_id'), meta.get('season'), meta.get('episode'), meta.get('povil_part'))
         if place:
             bookmark = str(source_place.percent(place))
             _log('change source: goes on at %d of %d s' % place)

@@ -14,16 +14,20 @@ list, or tomorrow, is played as always.
 The place is told in seconds, and a few seconds before it are shown again. Another copy of the same film is a little longer
 or shorter at its ends and has the same moment at the same second, unless it runs at the speed of a European disc (4% faster):
 within() says where it is once the new file's length is known.
+An episode that the files hold as two parts (pov_episode_order): the request names the part that plays, and the place is that
+part's alone -- POV plays the next part in the same process, with this very request in its hands.
 """
 import json
 import sys
 from urllib.parse import parse_qsl
 
 AT, OF = 'povil_at', 'povil_of'     # in the request: the place and the length, in seconds
+PART = 'povil_part'                 # pov_episode_order.PART_PARAM: the part of a merged episode
 WINDOW = 'povil.play.window'        # pov_double_episode.PROPERTY: the part of a file with several episodes that plays
 BACK = 8.0                          # seconds that are shown again
 LEAST = 45.0                        # nearer to the beginning than this there is no place to go back to
 REST = 60.0                         # ... nor this close to the end
+LAST = .95                          # of the length: no copy that is a little shorter ends before that
 SPEED = (.03, .055)                 # so much longer or shorter: the same pictures at 25 a second instead of 24
 NEAR = (4.0, 20.0)                  # seconds before and after the place that count as being there (it plays already)
 
@@ -64,16 +68,18 @@ def _part(tmdb, season, episode):
     return float(said['start']), float(said['end'])         # (not known yet, in the first seconds: no place)
 
 
-def asked(tmdb, season=None, episode=None):
+def asked(tmdb, season=None, episode=None, part=None):
     """(seconds, of how many) where a play begins, when it was picked for "change source" of this very title; None for
-    every other play."""
+    every other play. ``part``: "2/3" (POV's meta), of an episode that the files hold as parts."""
     try:
         said = dict(parse_qsl(sys.argv[2].lstrip('?')))
         if AT not in said or (said.get('tmdb_id') or said.get('tmdb'), _number(said.get('season')),
                               _number(said.get('episode'))) != (str(tmdb), _number(season), _number(episode)):
             return None
+        if part and _number(str(part).split('/')[0]) != _number(said.get(PART)):
+            return None                 # (the part after it)
         at, of = float(said[AT]), float(said[OF])
-        return (max(0.0, at - BACK), of) if 0 < at < of else None
+        return (max(0.0, min(at - BACK, of * LAST)), of) if 0 < at < of else None
     except Exception:
         return None
 

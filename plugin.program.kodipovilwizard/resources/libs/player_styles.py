@@ -30,10 +30,16 @@ def playing_addon(win=None):
 
 
 def _place(params):
-    """Where the film stands, for the request: what is picked goes on from there (patches/source_place.py)."""
+    """Where the film stands, for the request: what is picked goes on from there (patches/source_place.py). To POV also
+    which part of an episode that the files hold as two (patches/pov_episode_order.py)."""
     try:
-        from resources.libs.patches import source_place
-        return source_place.here(params.get('tmdb_id') or params.get('tmdb'), params.get('season'), params.get('episode'))
+        from resources.libs.patches import pov_episode_order, source_place
+        said = source_place.here(params.get('tmdb_id') or params.get('tmdb'), params.get('season'), params.get('episode'))
+        part = params.get('season') and params.get('tmdb_id') and pov_episode_order.playing_part(
+            params['tmdb_id'], params['season'], params['episode'])
+        if part:
+            said[source_place.PART] = part
+        return said
     except Exception:
         return {}
 
