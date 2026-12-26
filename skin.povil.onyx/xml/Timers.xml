@@ -826,7 +826,7 @@
   </timer>
   <timer>
     <name>povil_deep_movies</name>
-    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),movies) + [!ControlGroup(9000).HasFocus() | [!String.IsEmpty(Window(home).Property(povil.retry.5011)) + !Container(5011).IsUpdating + !Integer.IsGreater(Container(5011).NumItems,0)]] + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.movies))</start>
+    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),movies) + !ControlGroup(9000).HasFocus() + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.movies))</start>
     <onstart>SetProperty(povil.deep.movies,1,home)</onstart>
     <stop>true</stop>
   </timer>
@@ -844,7 +844,7 @@
   </timer>
   <timer>
     <name>povil_deep_tv</name>
-    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),tv) + [!ControlGroup(9000).HasFocus() | [!String.IsEmpty(Window(home).Property(povil.retry.5021)) + !Container(5021).IsUpdating + !Integer.IsGreater(Container(5021).NumItems,0)]] + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.tv))</start>
+    <start reset="true">Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),tv) + !ControlGroup(9000).HasFocus() + !Skin.HasSetting(POVILChild) + String.IsEmpty(Window(home).Property(povil.deep.tv))</start>
     <onstart>SetProperty(povil.deep.tv,1,home)</onstart>
     <stop>true</stop>
   </timer>

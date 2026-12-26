@@ -37774,7 +37774,7 @@
         <control type="group" description="חיפושי סרטים אחרונים">
           <left>0</left>
           <top>0</top>
-          <animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5072) | [String.IsEmpty(System.CurrentControlId) + String.IsEqual(Window(home).Property(povil.focus),5072)]]">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="220" condition="[Control.HasFocus(5072) | [[String.IsEmpty(System.CurrentControlId) | String.IsEqual(System.CurrentControlId,878998)] + String.IsEqual(Window(home).Property(povil.focus),5072)]]">Conditional</animation>
           <control type="list" id="5071">
             <left>-4000</left>
             <top>-478</top>
