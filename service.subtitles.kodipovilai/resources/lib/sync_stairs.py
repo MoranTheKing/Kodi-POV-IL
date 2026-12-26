@@ -449,6 +449,9 @@ def match(ref_starts, lines, breathe=None):
 
 IN_SYNC_MS = 350           # nobody sees this
 NOT_FAR_MS = 600           # ... and this only beside the right one
+MAY_BE_MS = 700            # beside English alone: a part so long after its line
+#                            may still be in its place, a later one is late
+TOGETHER_MS = 100          # tracks that begin together are one witness
 STRONG = 0.04              # a line; a pair of strangers never gets above 0
 LEAST = 45.0               # and all the lines together
 LOST = 0.2
@@ -487,6 +490,79 @@ def _beside(ref, times, breathe):
     return -delay
 
 
+def _place(tracks, constants):
+    """(where the lines of this file belong, whether English alone tells it).
+
+    The tracks of one file do not begin together.  By ear (77 tracks of 29
+    files against their own sound, 26 Dec 2026): most begin up to 0.3 s before
+    the voice, but in 4 of the 25 files with English lines these begin 0.4 to
+    0.8 s before it, and a subtitle that was right was moved to them.  So: the
+    beginning that most languages share, of two that differ the later one, and
+    of more that all differ the one in the middle.
+    """
+    def language(k):
+        return tracks[k][2] if len(tracks[k]) > 2 else tracks[k][1]
+    first = min(tracks[k][1] for k in constants)
+    if first == 0:                                      # Hebrew knows best
+        return _median([c for k, c in constants.items()
+                        if tracks[k][1] == 0]), False
+    groups = []
+    for constant, k in sorted((c, k) for k, c in constants.items()):
+        if groups and constant - groups[-1][0][-1] <= TOGETHER_MS:
+            groups[-1][0].append(constant)
+            groups[-1][1].add(language(k))
+        else:
+            groups.append(([constant], {language(k)}))
+    best = max(groups, key=lambda g: (len(g[1]), g[0][-1]))
+    latest = {}                             # of every language its latest track
+    for k, constant in constants.items():
+        latest[language(k)] = max(constant, latest.get(language(k), constant))
+    if len(best[1]) == 1 and len(latest) > 2:
+        return sorted(latest.values())[len(latest) // 2], False
+    return _median(best[0]), first == 1 and len(latest) == 1
+
+
+def _beside_english(steps, count, scale):
+    """The steps against English lines, when no other language is there.
+
+    How long before the voice such lines begin is not known, and it can change
+    by half a second inside one file.  So where nearly all the lines lie close
+    to one shift it is one shift, and a small one (the subtitle comes up to
+    NOT_FAR_MS after the English line) is none at all.  A part that is really
+    elsewhere is still moved -- beside the rest, so that nothing jumps in the
+    middle of a film.  And where a part cannot be in its place, because it
+    comes before the English line or more than MAY_BE_MS after it, the whole
+    is a staircase like any other.
+    """
+    middle, seen = 0.0, 0
+    for offset, n in sorted((s[2], s[1] - s[0] + 1) for s in steps):
+        seen += n
+        if seen * 2 >= count:
+            middle = offset
+            break
+    if sum(s[1] - s[0] + 1 for s in steps
+           if abs(s[2] - middle) <= IN_SYNC_MS) < 0.9 * count:
+        return steps
+    stays = scale == 1.0 and -IN_SYNC_MS <= middle <= NOT_FAR_MS
+    one, near = (0.0, NOT_FAR_MS) if stays else (middle, IN_SYNC_MS)
+    if stays and any(b - a + 1 >= 6 and abs(offset - middle) <= near
+                     and not -IN_SYNC_MS <= offset <= MAY_BE_MS
+                     for a, b, offset in steps):
+        return steps
+    out = []
+    for a, b, offset in steps:
+        if abs(offset - middle) <= near or b - a + 1 < 6:
+            offset = one
+        elif stays:
+            offset -= max(0.0, middle)      # (a line does not begin after
+            #                                 the voice: no farther from it)
+        if out and out[-1][2] == offset:
+            out[-1] = (out[-1][0], b, offset)
+        else:
+            out.append((a, b, offset))
+    return out
+
+
 def _weigh(refs, tracks, order, chosen, found, breathe):
     """(answer, the tracks that tell the same, the tracks that tell of another
     timeline) for the map found on the track ``chosen``."""
@@ -523,13 +599,12 @@ def _weigh(refs, tracks, order, chosen, found, breathe):
             scale)
         parts = [dict(p, first=a, last=b)
                  for p, (a, b, _delay) in zip(parts, placed)]
-    first = min(tracks[k][1] for k in constants)
-    main = _median([c for k, c in constants.items() if tracks[k][1] == first
-                    or first == 2])
+    main, english = _place(tracks, constants)
     # offset against track k = offset - constant (its starts come that much
     # later than those of the track the map is from)
-    steps = [(p['first'], p['last'], p['offset'] - main * scale) for p in parts]
+    seen = [(p['first'], p['last'], p['offset'] - main * scale) for p in parts]
     count = float(len(lines))
+    steps = _beside_english(seen, count, scale) if english else seen
 
     def in_time(place, beside):
         fine = far = 0
@@ -545,8 +620,9 @@ def _weigh(refs, tracks, order, chosen, found, breathe):
     synced = scale == 1.0 and (
         in_time(main, constants.values())
         or any(in_time(c, (c,)) for c in constants.values()))
-    return {'synced': synced,
-            'scale': scale, 'steps': steps, 'lines': lines, 'track': chosen,
+    return {'synced': synced,        # (what stays: as it was measured)
+            'scale': scale, 'steps': seen if synced else steps,
+            'lines': lines, 'track': chosen,
             'same': len(constants), 'per_line': found['per_line'],
             'lost': found['lost'],
             'near': sum(p['near'] * (p['last'] - p['first'] + 1)
@@ -558,8 +634,9 @@ def _weigh(refs, tracks, order, chosen, found, breathe):
 def judge(tracks, lines, breathe=None):
     """The answer of all the tracks of the file.
 
-    ``tracks``: [(starts, rank)], the preferred one first; rank 0 for a Hebrew
-    one, 1 for an English one, 2 for the others.  Returns None when they have
+    ``tracks``: [(starts, rank, language)], the preferred one first; rank 0 for
+    a Hebrew one, 1 for an English one, 2 for the others (the language may be
+    left out: then the rank stands for it).  Returns None when they have
     none, or {'synced': bool, 'scale', 'steps': [(first line, last line,
     offset)], 'lines', 'track' (number of the one the map is from), 'same' (how
     many tell the same), 'per_line', 'near', 'tight', 'lost'}; the offsets are
@@ -571,7 +648,7 @@ def judge(tracks, lines, breathe=None):
     with one of them stays as it is, and any other gets no answer.
     """
     breathe = breathe or _nothing
-    refs = [sorted({int(round(r)) for r in starts}) for starts, _rank in tracks]
+    refs = [sorted({int(round(r)) for r in track[0]}) for track in tracks]
     most = max([len(r) for r in refs] or [0])
     order = [k for k in range(len(refs)) if len(refs[k]) >= MIN_STARTS
              and len(refs[k]) * 4 >= most]       # (a forced one has too few)
