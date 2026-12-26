@@ -60,14 +60,6 @@
         <width>1</width>
         <height>1</height>
         <texture/>
-        <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.Contains(Window(home).Property(five.gis),s)</visible>
-      </control>
-      <control type="image" id="871102" description="asked">
-        <left>-4000</left>
-        <top>0</top>
-        <width>1</width>
-        <height>1</height>
-        <texture/>
         <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.Contains(Window(home).Property(five.gis),b)</visible>
       </control>
     </control>
@@ -198,20 +190,7 @@
             <height>850</height>
             <aspectratio>stretch</aspectratio>
             <fadetime>0</fadetime>
-            <texture background="true">$VAR[YfF5s]</texture>
-            <visible>!Control.IsVisible(871102)</visible>
-          </control>
-          <control type="image">
-            <left>340</left>
-            <top>0</top>
-            <width>1240</width>
-            <height>850</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">$VAR[YfF5b]</texture>
-            <animation type="Visible">
-              <effect type="fade" start="0" end="100" time="300" delay="0" tween="cubic" easing="out"/>
-            </animation>
           </control>
         </control>
       </control>
@@ -637,7 +616,7 @@
         <left>1356</left>
         <top>418</top>
         <width>440</width>
-        <height>200</height>
+        <height>206</height>
         <align>right</align>
         <font>povil_hero_meta</font>
         <textcolor>FFFFFFFF</textcolor>
@@ -687,7 +666,7 @@
         <left>1330</left>
         <top>820</top>
         <width>494</width>
-        <height>80</height>
+        <height>62</height>
         <align>right</align>
         <font>povil_small</font>
         <textcolor>A6F5F2EC</textcolor>

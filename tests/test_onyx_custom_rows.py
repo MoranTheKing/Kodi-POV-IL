@@ -64,7 +64,7 @@ class SkinRowsTests(unittest.TestCase):
         block = variable('POVIL_Path_%d' % rid)
         # (a slot holds the address of every row of its screen, each while the slot shows it: this own row's are the
         # ones that name its setting)
-        values = [v for v in re.findall(r'<value condition="([^"]*)">([^<]*)</value>', block) if 'POVILRow_movies_1_path' in v[0]]
+        values = [v for v in re.findall(r'<value condition="([^"]*)">([^<]*)</value>', block) if 'POVILRow_movies_1_path' in v[0] and 'none.xsp' not in v[1]]
         # (POV's own lists first: they also carry the time the last film ended, PLAY_TOKEN)
         self.assertEqual(len(values), 5)
         values = values[2:]
@@ -457,8 +457,8 @@ class HomeOrderTests(unittest.TestCase):
         import json
         H = gen_home()
         data = json.loads((SKIN / 'extras/povil_rows.json').read_text(encoding='utf-8'))
-        self.assertEqual([t['id'] for t in data['tabs']], ['movies', 'tv', 'kids', 'favourites'])
-        for tab in data['tabs']:
+        self.assertEqual([t['id'] for t in data['tabs']], ['movies', 'tv', 'kids', 'favourites', 'live'])
+        for tab in data['tabs'][:4]:                      # (Onyx 5.0.1: the live tab's three rows, too -- test_onyx5_live.py)
             built = next(t for t in H.TABS if t['id'] == tab['id'])
             # (the rows the viewer may order: not a screen's pinned first row)
             self.assertEqual(len(tab['rows']), H.order_rows(built))

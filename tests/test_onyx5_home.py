@@ -5,6 +5,7 @@ the screens that are wider than sixteen to nine in test_onyx5_wide.py."""
 import importlib.util
 import re
 import shutil
+import struct
 import sys
 import tempfile
 import types
@@ -153,6 +154,90 @@ class TheTrailer(Skin):
                 box = c.find('hitrect')
                 self.assertTrue(box is None or int(box.get('w')) <= 1, 'a tap is not "to the full screen"')
 
+    def view(self, name):
+        root = ET.parse(XML / 'View_POVIL.xml').getroot()
+        return next(flat(i) for i in root.iter('include') if i.get('name') == name)
+
+    def test_the_episodes_stand_before_it_until_it_has_the_whole_screen(self):
+        """One trailer runs for a whole season. Until 5.0.1 the pictures of the episodes went when it began and no key brought them back."""
+        view = self.view('View_55_POVIL')
+        named = {c.get('description'): c for c in view.iter('control') if c.get('description')}
+        order = [c for c in view.iter('control')]
+        self.assertLess(order.index(named['the sky is a screen']), order.index(named['the episodes']))
+        self.assertLess(order.index(named['the episodes']), order.index(named['nearest']), 'the name still falls before them')
+        self.assertTrue(any(c is named['screens'] for c in named['the episodes'].iter('control')))
+        up = {c: p for p in view.iter() for c in p}
+        gone, c = [], named['screens']
+        while c is not named['stage 5']:
+            gone += [a for a in c.findall('animation') if 'povil.tr' in spelled(view, a.get('condition') or '') or 'povil_trailer' in spelled(view, a.get('condition') or '')]
+            c = up[c]
+        away = [a for a in gone if any(e.get('type') == 'fade' and e.get('end') == '0' or e.get('type') == 'slide' and e.get('end', '').endswith(',980') for e in a.iter('effect'))]
+        self.assertTrue(away)
+        for a in away:
+            self.assertIn('Skin.TimerIsRunning(povil_trailer_alone)', spelled(view, a.get('condition')), 'they went as soon as the trailer began')
+            self.assertNotEqual(a.get('reversible'), 'false', 'a key brings them back')
+        names = spelled(view, ' + '.join(v.text for v in named['names'].findall('visible')))
+        self.assertIn('Skin.TimerIsRunning(povil_trailer_alone)', names)
+
+    def test_a_finger_finds_what_stands_there_while_it_plays(self):
+        for name, sides in (('View_51_POVIL', 'trailer'), ('View_55_POVIL', 'alone')):
+            view = self.view(name)
+            touch = next(c for c in view.iter('control') if c.get('description') == 'touch 5')
+            whole = spelled(view, ' + '.join(v.text for v in touch.findall('visible')))
+            self.assertIn('povil_trailer_alone', whole)
+            buttons = {}
+            for c in touch.iter('control'):
+                if c.get('type') == 'button':
+                    does = ' '.join(e.text for e in c.findall('onclick'))
+                    buttons[does] = ' + '.join(x for x in above(touch, c)[1:] if x)
+            step = [k for k in buttons if 'Control.Move' in k]
+            self.assertEqual(len(step), 4, name)
+            for does, when in buttons.items():
+                if does in step:
+                    numbers = re.findall(r'!Control\.IsVisible\((\d+)\)', when)
+                    self.assertEqual(['trailer' if n.endswith('14') else 'alone' for n in numbers], [sides], (name, does))
+                else:
+                    self.assertNotRegex(when, r'IsVisible\(87\d\d1[45]\)', '%s: "%s" is there as long as the list is' % (name, does))
+
+    def test_what_it_is_about_stands_beside_a_trailer_that_has_the_screen(self):
+        """On the home the world of the giants was drawn over these words (5.0.0)."""
+        for root in (self.home, self.view('View_51_POVIL'), self.view('View_55_POVIL')):
+            order = [c.get('description') for c in root.iter('control')]
+            self.assertLess(order.index('the sky is a screen'), order.index('plot card text'))
+            self.assertLess(order.index('nearest'), order.index('plot card text'))
+
+
+class WholeLines(Skin):
+    """Kodi draws the upper part of one line more in a box that is a little higher than its lines, and cuts the feet of the last one in a box that is a little lower."""
+
+    def test_no_box_of_text_cuts_a_line(self):
+        tall = {}
+        for font in next(ET.parse(XML / 'Font.xml').getroot().iter('fontset')).iter('font'):
+            path = SKIN / 'fonts' / font.findtext('filename')
+            if font.findtext('name').startswith('povil_') and path.is_file():
+                data = path.read_bytes()
+                at = {data[12 + 16 * k:16 + 16 * k]: struct.unpack('>I', data[20 + 16 * k:24 + 16 * k])[0] for k in range(struct.unpack('>H', data[4:6])[0])}
+                units = struct.unpack('>H', data[at[b'head'] + 18:at[b'head'] + 20])[0]
+                up, down, gap = struct.unpack('>hhh', data[at[b'hhea'] + 4:at[b'hhea'] + 10])
+                tall[font.findtext('name')] = (up - down + gap) / units * float(font.findtext('size')) * float(font.findtext('linespacing') or 1)
+        self.assertGreater(len(tall), 10)
+        seen, cut = 0, []
+        for path in windows():
+            if path.name.startswith('Includes'):
+                continue
+            for c in ET.parse(path).getroot().iter('control'):
+                line = tall.get(c.findtext('font') or '')
+                if c.get('type') != 'textbox' or not line or BAR in (c.findtext('label') or '') or not re.match(r'\d+$', c.findtext('height') or ''):
+                    continue
+                lines = int(c.findtext('height')) / line
+                if lines < 1.5:
+                    continue
+                seen += 1
+                if .20 < lines % 1 < .93:
+                    cut.append((path.name, c.findtext('font'), c.findtext('height'), round(lines, 2), (c.findtext('label') or '')[:40]))
+        self.assertGreater(seen, 60)
+        self.assertEqual(cut, [])
+
 
 class Secrets(Skin):
     """"Without spoilers": of an episode nobody has seen yet there is no picture, no name and no story until it is asked for."""
@@ -178,6 +263,94 @@ class Secrets(Skin):
         for v in names:
             when, what = words(v)[0]
             self.assertTrue(when.startswith('Skin.HasSetting(StudioPrivacy) + !Integer.IsGreater(Container(55).ListItem') and what == '', when)
+
+
+class WhoIsChosen(Skin):
+    """A viewer, 26 Dec 2026: "the one I am on is not set apart enough from the others, all those figures confuse the eye".
+    Since then colour and light are only where somebody is: the others are of grey stone, smaller, and deep in the air."""
+    @staticmethod
+    def rests(control, kind):
+        """What the control has while nothing moves: 100, or what its own standing animation says."""
+        for a in control.findall('animation'):
+            for e in ([a] if a.get('effect') else a.findall('effect')):
+                if a.get('condition') == 'true' and (e.get('effect') or e.get('type')) == kind and e.get('start') == e.get('end'):
+                    return float(e.get('start'))
+        return 100.
+
+    def test_whoever_is_not_chosen_is_smaller_and_paler_the_farther_the_more(self):
+        ranges = [c for c in self.home.iter('control') if re.match(r'range \d$', c.get('description') or '')]
+        self.assertGreater(len(ranges), 3)
+        for r in ranges:
+            places = {int(c.get('description')[6:]): c for c in r if (c.get('description') or '').startswith('place ')}
+            self.assertEqual(sorted(places), list(range(-4, 5)))
+            size = {n: self.rests(c, 'zoom') for n, c in places.items()}
+            clear = {n: self.rests(c.find('control'), 'fade') for n, c in places.items()}
+            self.assertEqual((size[0], clear[0]), (100, 100))
+            for n in range(1, 5):
+                self.assertEqual((size[n], clear[n]), (size[-n], clear[-n]))
+                self.assertLess(size[n], size[n - 1])
+                self.assertLess(clear[n], clear[n - 1])
+            self.assertTrue(size[1] <= 75 and clear[1] <= 80, (size[1], clear[1]))
+            air = [c for c in r if c.get('type') == 'image' and c.findtext('texture')]
+            self.assertEqual(len(air), 1, 'one veil between the far ones and the near ones')
+
+    def test_the_whole_range_is_behind_the_air_and_the_chosen_one_before_it(self):
+        order = [c.get('description') or '' for c in self.home.iter('control')]
+        air, light, giant = order.index('the air'), order.index('the light behind whoever is chosen'), order.index('the giant')
+        self.assertLess(max(i for i, d in enumerate(order) if re.match(r'range \d$', d)), air)
+        self.assertTrue(air < light < giant, (air, light, giant))
+
+    def test_the_drawing_knows_where_the_names_of_those_beside_are_written(self):
+        """A name is not shown where it would lie on somebody's face. Who has somebody there is said by the drawing, where that is by the skin: both must mean the same spot."""
+        script = (SKIN / 'scripts/draw5.py').read_text(encoding='utf-8')
+        said = {n: [int(x) for x in at.split(',')] for n, at in re.findall(r"\('([a-d])', \(([\d, ]+)\)\)", script)}
+        self.assertEqual(sorted(said), list('abcd'))
+
+        def seat(n):
+            place = next(c for c in self.home.iter('control') if c.get('description') == 'place %d' % n)
+            for e in place.iter('effect'):
+                if e.get('type') == 'slide' and e.get('start') == e.get('end'):
+                    return [float(x) for x in e.get('start').split(',')] + [self.rests(place, 'zoom') / 100]
+            for e in place.findall('animation'):
+                if e.get('effect') == 'slide' and e.get('condition') == 'true' and e.get('start') == e.get('end'):
+                    return [float(x) for x in e.get('start').split(',')] + [self.rests(place, 'zoom') / 100]
+            return [0, 0, self.rests(place, 'zoom') / 100]
+        names = next(c for c in self.home.iter('control') if c.get('description') == 'names 0')
+        shades = [next(x for x in c.iter('control') if (x.findtext('texture') or '').endswith('shade.png')) for c in names.findall('control')]
+        self.assertEqual(len(shades), 4)
+        for who, n, shade in (('a', -1, shades[0]), ('c', 0, shades[1]), ('d', 0, shades[2]), ('b', 1, shades[3])):
+            dx, dy, z = seat(n)
+            x, y, w, h = (float(shade.findtext(k)) for k in ('left', 'top', 'width', 'height'))
+            x0, y0, x1, y1 = said[who]
+            self.assertAlmostEqual((x + w / 2 - 960 - dx) / z + 620, (x0 + x1) / 2, delta=20, msg=who)
+            self.assertAlmostEqual((y + h / 2 - 850 - dy) / z + 850, (y0 + y1) / 2, delta=20, msg=who)
+
+    def test_the_chosen_one_steps_out_of_the_poster_in_colour(self):
+        """On a slow device every part takes seconds. The poster stands until the giant is there, and the giant is drawn first: nobody is of stone where the eye rests."""
+        script = (SKIN / 'scripts/five5.py').read_text(encoding='utf-8')
+        order = re.search(r"^ALL = '(\w+)'", script, re.M)[1]
+        self.assertEqual((sorted(order), order[0]), (sorted('btsw'), 'b'))
+        flash = [c for c in self.home.iter('control') if c.get('description') == 'somebody steps out']
+        self.assertEqual(['Property(five.b)' in spelled(self.home, c.findtext('visible')) for c in flash], [True], 'the light comes with the giant')
+        seen = 0
+        for r in (c for c in self.home.iter('control') if re.match(r'range \d$', c.get('description') or '')):
+            for place in (c for c in r if (c.get('description') or '').startswith('place ')):
+                n = int(place.get('description')[6:])
+                tower = next(c for c in place.iter('control') if c.get('description') == 'tower')
+                falls = spelled(self.home, tower.findtext('visible') or '')
+                self.assertIn('Property(five.s)', falls)
+                self.assertEqual('Property(five.b)' in falls, n == 0, (r.get('description'), n))
+                seen += 1
+        self.assertGreater(seen, 30)
+
+    def test_things_of_gold_stay_in_the_dusk_behind_a_menu(self):
+        """Kodi asks what stands in the attribute of a texture of the dialog that is open at the moment: behind every menu all of them shone."""
+        seen = 0
+        for path in windows():
+            text = path.read_text(encoding='utf-8')
+            seen += len(re.findall(r'<colordiffuse>\$VAR\[\w*F5dusk_\w+\]</colordiffuse>', text))
+            self.assertNotRegex(text, r'colordiffuse="\$VAR\[\w*F5dusk', path.name)
+        self.assertGreater(seen, 90)
 
 
 class LetsGo(Skin):

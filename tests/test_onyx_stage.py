@@ -128,7 +128,10 @@ class Home(unittest.TestCase):
                 with self.subTest(rid):
                     a, b = (r.find(".//control[@id='%d']/content" % rid) for r in (self.home, self.before))
                     self.assertEqual((a.text, a.attrib), (b.text, b.attrib))
-                    self.assertEqual(ways(self.home, rid), ways(self.before, rid))
+                    now, then = ways(self.home, rid), ways(self.before, rid)
+                    if rid in (5041, 5042, 5043):         # (Onyx 5.0.1: the live tab's rows stand in the viewer's own order. Where their keys lead, with one and without: test_onyx5_live.py)
+                        now, then = now['onclick'], then['onclick']
+                    self.assertEqual(now, then)
 
     def test_a_pointer_finds_the_cards_and_nothing_else_opens_by_itself(self):
         """Passing over a button gives it the focus: what opens a row must be pressed."""

@@ -147,7 +147,7 @@ class Night(xbmcgui.WindowXMLDialog):
                 lay = t
                 self.setProperty('sleep', '1')
                 self.setProperty('deep', '1')
-            elif not lay and (t > 1.6 and home.getProperty('five.gs') or t > 6):          # (they stand there: now the light goes out)
+            elif not lay and (t > 1.6 and home.getProperty('five.gb') or t > 6):          # (they stand there: now the light goes out)
                 lay = t
                 self.setProperty('sleep', '1')
             elif lay and t > lay + 5.4 and not self.getProperty('deep'):

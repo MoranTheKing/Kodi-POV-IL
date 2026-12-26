@@ -37,6 +37,7 @@ class LiveTvRowAlone(unittest.TestCase):
                  if any(path.startswith(ROUTE) for _cond, path in values)}
         self.assertEqual(len(found), 1, 'the live screen\'s one row')
         (name, values), = found.items()
+        values = [v for v in values if 'none.xsp' not in v[1]]          # (Onyx 5.0.1: a row that was hidden lets go of what it held -- test_onyx5_live.py)
         self.assertEqual(len(values), 2, name)
         (cond, path), (fallback_cond, fallback_path) = values
         self.assertTrue(path.startswith(ROUTE), name)

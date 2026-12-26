@@ -8,7 +8,7 @@ place, its name in plain letters and its picture as the sky, so nothing is ever 
     five.n                  the pictures whose name stands ready in letters
     five.c, five.p      the colour of the light, strong and pale
     five.f                  what the floor shows of the name that stands there, where no film is (a channel, a tile, a question)
-    five.gb five.gs five.gw five.gh (and the same with a 2)     in a window about one film, or about two: the giant, the small figure, the world and its air, as files
+    five.gb five.gw five.gh (and the same with a 2)     in a window about one film, or about two: the giant, the world and its air, as files
     five.n1                 '1' while that name is going to fall: the skin does not have to write it
     five.gp0, five.gf0 ...  the picture of a channel, and the file in which it lies in the glass of a television
     five.outfor, five.outk, five.out1, five.out2, five.outp     for whom it is known when it can be seen well at home (or when its next episode comes): the thing of gold, what, when, 1 = only on the page
@@ -27,7 +27,8 @@ LIVE = 'https://onyx-films.pages.dev/cut'                 # where a picture nobo
 DAILY = 25                # so many of those a day for one device
 HERE = 'special://temp/onyx5/'
 ROOT = xbmcvfs.translatePath(HERE)
-DRAWN = 7                 # the way it is drawn: when that changes, everything is drawn again
+DRAWN = 8                 # the way it is drawn: when that changes, everything is drawn again
+COLOURED = 7              # 5.0.0: the same, but whoever stands beside the chosen one was in colour (draw5.stone)
 MOST, FREE = 160, 250 << 20             # films that stay on the device (some 1.6 MB each), and what has to stay free for others
 SAID, CUT = 'Control.GetLabel(871011)', '\u00a6'
 ASK = '\n'.join('$INFO[%s]' % x for x in ('Window(home).Property(five.run)]$INFO[Window(home).Property(five.quit)', 'Window(home).Property(inf.seen)', SAID))          # all of it in one go: every single question waits for the screen, and one that is still waiting when Kodi closes holds it up
@@ -37,7 +38,7 @@ FILE = re.compile(r'.+_[sbthgwf]\.(?:png|jpg)$')          # (what is drawn here)
 NAME = re.compile(r'^[A-Za-z0-9]{20,40}$')          # (a picture of TMDb's)
 TAGS = re.compile(r'\[/?(?:COLOR|B|I|U|LIGHT|UPPERCASE|LOWERCASE|CAPITALIZE)\b[^\]]*\]|\s*(?:<<|>>)\s*')
 ODD = re.compile('[\u0250-\u058f\u0600-\u1dff\u2e80-\ufb1c\ufb50-\ufe0f\ufe30-\uffee]')          # letters the skin's font does not have
-ALL = 'stbw'             # whoever is in it steps out, the name comes down, then both as sharp as can be, then the sky and the floor
+ALL = 'btsw'             # whoever is in it steps out of the poster, in colour and in the light; the name comes down (until then it is written plainly); then the stone one, for when somebody else is chosen; then the sky and the floor
 FOLDERS = 50              # a plain list: folders, add-ons
 WHEN = re.compile(r'^(movie|tvshow|episode|season)(\d+)$')
 LISTS = 50, 51            # the lists of the lists window: an add-on's channels may be in them
@@ -351,11 +352,14 @@ def whole(path, write):
 
 
 def lying():
-    """The names of the pictures that lie there whole. The power goes in the middle of an evening: then the ones drawn last are there with nothing in them, or without their end."""
-    try:
-        l = [(e.name, e.stat()) for e in os.scandir(ROOT)]
-    except OSError:
-        return set()
+    """The names of the pictures that lie there whole. The power goes in the middle of an evening: then the ones drawn last are there with nothing in them, or without their end.
+    Each file is asked by itself: in the Python of Kodi for Windows os.scandir says 0 for the size of every file (5.0.0 threw all the pictures away at every start there)."""
+    l = []
+    for n in os.listdir(ROOT) if os.path.isdir(ROOT) else ():
+        try:
+            l.append((n, os.stat(ROOT + n)))
+        except OSError:          # (gone meanwhile)
+            pass
     late = max([s.st_mtime for _, s in l] or [0]) - 120
     return {n for n, s in l if s.st_size and (s.st_mtime < late or ends(n))}
 
@@ -382,7 +386,11 @@ class Work(threading.Thread):
         try:
             with open(ROOT + 'have.json', encoding='utf8') as f:
                 d = json.load(f)
-            self.have = d['have'] if d['drawn'] == DRAWN else {}
+            self.have = d['have'] if d['drawn'] in (DRAWN, COLOURED) else {}
+            if d['drawn'] == COLOURED:
+                for h in self.have.values():
+                    if 's' in h['is'] and h.get('of'):
+                        h.update({'is': h['is'].replace('s', ''), 'was': 's'})
         except (OSError, ValueError, KeyError, TypeError):
             pass
         self.have = self.found(lying())
@@ -419,13 +427,18 @@ class Work(threading.Thread):
             for k in first:
                 if k in self.have:
                     self.have[k]['t'] = now
-            names = [stem(i.look) for i, p in self.todo if i.can == ALL and not all(self.ready(i, q) and q not in self.again(i) for q in p)]
+            names = [stem(i.look) for i, p in self.todo if i.can == ALL and not all(self.ready(i, q) and q not in self.again(i) or q == 's' and self.coloured(i) for q in p)]
         self.net.want([n for n in names if SHELF and NAME.match(n)])
         self.wake.set()
 
     def ready(self, i, part):
         h = i and self.have.get(i.key)
         return bool(h and h['of'] == stem(i.look) and h['n'] == i.name and part in h['is'])
+
+    def coloured(self, i):
+        """Its small figure lies there as 5.0.0 drew it: it only has to lose its colours, and nothing has to be fetched for that."""
+        h = i and self.have.get(i.key)
+        return bool(h and h.get('was') and h['of'] == stem(i.look) and h['n'] == i.name and 's' not in h.get('u', ''))
 
     def again(self, i):
         """What was drawn before anybody knew who stands there. (It stays until the new one is done.)"""
@@ -441,7 +454,7 @@ class Work(threading.Thread):
                 for p in parts:
                     if now <= self.bad.get(i.key + p, 0) or self.ready(i, p) != more:
                         continue
-                    if there and p in self.again(i) if more else there or p == 't' and self.net.slow(n) or p == 'w' and self.net.gone(n):
+                    if there and p in self.again(i) if more else there or p == 't' and self.net.slow(n) or p == 'w' and self.net.gone(n) or p == 's' and self.coloured(i):
                         return i, p
         return None
 
@@ -508,6 +521,8 @@ class Work(threading.Thread):
                 if not new or new['of'] != n or new['n'] != i.name:
                     new = {'of': n, 'n': i.name, 'is': '', 'c': h['c'], 'd': h['d']}
                 new.update({q: h[q] for q in ('no', 'o') if q in h}, t=int(time.time()))
+                if part == 's':
+                    new.pop('was', 0)
                 new['is'], new['u'] = new['is'].replace(part, '') + part, new.get('u', '').replace(part, '')          # (the mark goes as well: as long as it is there, next() asks for this part again at once, without end)
                 with self.lock:
                     self.have[i.key] = new
@@ -583,17 +598,47 @@ class Work(threading.Thread):
         self.kept()
         log('%s %.2fs' % (i.key, time.monotonic() - t))
 
+    def faded(self, i):
+        """-> True: the small figure of 5.0.0 has become a stone one."""
+        import draw5
+        from PIL import Image
+        t, f = time.monotonic(), ROOT + i.key + '_s.png'
+        try:
+            with Image.open(f) as im:
+                im = im.convert('RGBA')
+            r, g, b = (x.tobytes() for x in im.split()[:3])
+            if not r == g == b:         # (the power went before that was written down, or 5.0.0 was still there and wrote last: once is enough)
+                im = draw5.stone(im)
+                whole(f, lambda p: draw5.save(im, p, '_s.png'))
+        except Exception as e:
+            with self.lock:
+                self.have[i.key].pop('was', 0)          # (not to be read: it is drawn like a new one)
+            log('%s faded: %s' % (i.key, repr(e)[:120]))
+            return False
+        with self.lock:
+            h = dict(self.have[i.key], o=draw5.over(im), t=int(time.time()))
+            h.pop('was', 0)
+            h['is'] = h['is'].replace('s', '') + 's'
+            self.have[i.key] = h
+            self.news += 1
+        self.bad.pop(i.key + 's', None)
+        self.kept()
+        log('%s s faded %.2fs' % (i.key, time.monotonic() - t))
+        return True
+
     def one(self, i, part):
         import draw5
         if part == 'g':
             os.makedirs(ROOT, exist_ok=True)
             return self.tube(i)
+        if part == 's' and self.coloured(i) and self.faded(i):
+            return
         t, f, slow = time.monotonic(), self.film(i, part), float(home.getProperty('five.slow') or 0)
         put = lambda im, n: whole(ROOT + i.key + n, lambda p: draw5.save(im, p, n))
         os.makedirs(ROOT, exist_ok=True)
         if part == 's':
             im = f.small()
-            over = f.over(im)
+            over = draw5.over(im)
             put(im, '_s.png')
         elif part == 'b':
             put(f.giant(), '_b.png')
@@ -622,6 +667,7 @@ class Work(threading.Thread):
                 h['no'] = 1             # letters nobody has cut: the skin writes this name itself
         if part == 's':
             h['o'] = over
+            h.pop('was', 0)
         h['is'] = h['is'].replace(part, '') + part
         with self.lock:
             self.have[i.key] = h
@@ -801,7 +847,7 @@ def loop(me, mon):
                 gold, sets, row = None, [], int(v[1])
                 here = Item(v[7:17]) if len(v) > 16 else None
                 near = [here] + [i for i in places(int(v[4]), (0, 1, 2, 3, -1)) if i]
-                work.want([(here, 'stbw')] + [(i, 's') for i in near[1:]] + [(i, 'tbw') for i in near[1:3]])
+                work.want([(here, ALL)] + [(i, 's') for i in near[1:]] + [(i, 'tbw') for i in near[1:3]])
                 for i in near:
                     if i and i.good:
                         known.pop(i.fan or i.key, None)
@@ -814,7 +860,7 @@ def loop(me, mon):
                 cast = [Film(v[k], v[k + 1], v[k + 2], dict(work.have)) for k in range(3, len(v) - 2, 3)]          # (who may be next stands behind the one it is about: they are drawn meanwhile)
                 here = cast[min(int(v[2][4:]) if v[2][4:].isdigit() else 0, len(cast) - 1)]
                 near = [here] + [f for f in cast if f is not here]
-                work.want([] if plays else [(here, 'bstw')] + [(f, 'sb') for f in near[1:2]] + [(f, 'stbw') for f in near[1:]])
+                work.want([] if plays else [(here, ALL)] + [(f, 'b') for f in near[1:2]] + [(f, ALL) for f in near[1:]])
                 for k, f in enumerate(cast[:2]):
                     n, told = ('', '2')[k], CUT.join(v[3 + 3 * k:5 + 3 * k])
                     if tell.was.get('gfor' + n) != told:
@@ -825,7 +871,7 @@ def loop(me, mon):
             elif gold is not None and cast:          # (that window is closed: nobody in it any more)
                 cast = []
                 for n in ('', '2'):
-                    for p in ('gfor', 'gis', 'gs', 'gb', 'gw', 'gh'):
+                    for p in ('gfor', 'gis', 'gb', 'gw', 'gh'):
                         tell(p + n, '')
             if gold is not None and row == EPISODES:
                 gold, sets = None, []
@@ -912,7 +958,7 @@ def loop(me, mon):
                 for p in 'abcd':        # on whom the names of others would be written
                     tell('o' + p, '\n'.join(i.fan for i in known.values() if i.can == ALL and work.ready(i, 's') and p in work.have[i.key].get('o', '')))
                 for n, f in zip(('', '2'), cast):
-                    for q, p, e in (('gw', 'w', '_w.jpg'), ('gh', 'w', '_h.png'), ('gs', 's', '_s.png'), ('gb', 'b', '_b.png')):          # (each in one word, so one picture goes over into the next)
+                    for q, p, e in (('gw', 'w', '_w.jpg'), ('gh', 'w', '_h.png'), ('gb', 'b', '_b.png')):          # (each in one word, so one picture goes over into the next)
                         tell(q + n, HERE + f.key + e if work.ready(f, p) else '')
                     tell('gis' + n, ''.join(p for p in ALL if work.ready(f, p)))
                 l = [i for i in near[:2] if i and work.ready(i, 'w')]

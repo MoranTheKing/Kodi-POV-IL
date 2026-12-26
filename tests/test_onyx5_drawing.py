@@ -104,9 +104,16 @@ class Drawn:
             def sky(self): return self.part('w')
             def air(self): return Image.new('RGBA', (4, 4))
             def floor(self): return Image.new('RGB', (4, 4))
-            def over(self, im): return 'a'
             def name_(self): return None if self.name.startswith('?') else self.part('t')
         self.Film = Film
+
+    @staticmethod
+    def over(im):
+        return 'a'
+
+    @staticmethod
+    def stone(im):
+        return im.convert('LA').convert('RGBA')
 
     @staticmethod
     def ints(c):
@@ -485,7 +492,7 @@ class TheDrawing(Device):
         os.makedirs(self.root)
         for n in ('movie5_s.png', 'movie5_w.jpg', 'name12_t.png', 'glass3_g.png', 'movie6_b.png.new', 'have.json', 'live.json', 'notes.txt'):
             Path(self.root + n).write_bytes(b'x')
-        Path(self.root + 'have.json').write_text(json.dumps({'drawn': self.five.DRAWN - 1, 'have': {'movie5': {'of': 'x', 'n': 'n', 'is': 'sw', 't': 1}}}), encoding='utf8')
+        Path(self.root + 'have.json').write_text(json.dumps({'drawn': self.five.COLOURED - 1, 'have': {'movie5': {'of': 'x', 'n': 'n', 'is': 'sw', 't': 1}}}), encoding='utf8')
         self.assertEqual((self.five.Work().have, self.files()), ({}, {'have.json', 'live.json', 'notes.txt'}))
         # and what is told of but is not there is not believed
         for f in ('movie8_s.png', 'movie9_s.png', 'movie9_w.jpg', 'movie9_h.png', 'movie9_f.jpg'):
@@ -496,6 +503,75 @@ class TheDrawing(Device):
         for broken in ('', 'null', '[1]', '{"drawn": %d}' % self.five.DRAWN):
             Path(self.root + 'have.json').write_text(broken, encoding='utf8')
             self.assertEqual(self.five.Work().have, {}, broken)
+
+    def test_what_was_drawn_is_there_at_the_next_start(self):
+        """Seen in Kodi for Windows, 26 Dec 2026: a listing of the folder says 0 for the size of every file there. All the pictures were thrown away at every start, and drawn once more."""
+        w = self.work(1, 2)
+        w.want([(self.film(1), 'stbw'), (self.film(2), 's')])
+        self.draw(w)
+        names = sorted(os.listdir(self.root))
+        real, gone = os.stat, self.root + 'movie2_s.png'
+
+        class Nothing:
+            """An entry of such a listing."""
+            def __init__(self, name):
+                self.name, self.path = name, str(name)
+
+            def stat(self, follow_symlinks=True):
+                return types.SimpleNamespace(st_size=0, st_mtime=time.time())
+        with mock.patch.object(self.five.os, 'scandir', lambda p: [Nothing(n) for n in names]):
+            again = self.five.Work()
+        self.assertTrue(all(again.ready(self.film(1), p) for p in 'stbw') and again.ready(self.film(2), 's'))
+        self.assertEqual(sorted(os.listdir(self.root)), names)
+
+        def stat(path, *a, **k):          # one that goes in that very moment takes nobody with it
+            if str(path) == gone:
+                raise FileNotFoundError(path)
+            return real(path, *a, **k)
+        with mock.patch.object(self.five.os, 'stat', stat):
+            there = self.five.lying()
+        self.assertEqual(there, set(names) - {'movie2_s.png'})
+
+    def test_the_figures_of_the_version_before_only_lose_their_colour(self):
+        """5.0.0 drew whoever stands beside the chosen one in colour. Nothing is fetched or cut out again for that."""
+        w = self.work(1, 2)
+        w.want([(self.film(1), 'stbw'), (self.film(2), 's')])
+        self.draw(w)
+        about = json.loads(Path(self.root + 'have.json').read_text(encoding='utf8'))
+        self.assertEqual(about['drawn'], self.five.DRAWN)
+        red = Image.new('RGBA', (768, 526), (0, 0, 0, 0))
+        red.paste((230, 40, 30, 255), (300, 200, 500, 526))
+        for n in (1, 2):
+            red.save(self.root + 'movie%d_s.png' % n)
+        Path(self.root + 'movie2_s.png').write_bytes(b'\x89PNG and then nothing')
+        Path(self.root + 'have.json').write_text(json.dumps(dict(about, drawn=self.five.COLOURED)), encoding='utf8')
+        w = self.five.Work()          # (no outline is at hand, and none is on its way)
+        w.want([(self.film(1), 'stbw'), (self.film(2), 's')])
+        self.assertEqual([w.ready(self.film(1), p) for p in 'stbw'], [False, True, True, True], 'the poster stands there for a moment')
+        self.assertNotIn(number(1), w.net.wish)
+        self.assertEqual(self.draw(w)[0], ('movie1', 's'))
+        self.assertTrue(w.ready(self.film(1), 's'))
+        with Image.open(self.root + 'movie1_s.png') as im:
+            r, g, b, a = im.getpixel((400, 400))
+            self.assertTrue(r == g == b and 40 < r < 100 and a == 255, (r, g, b, a))
+            self.assertEqual(im.getpixel((100, 100))[3], 0)
+        self.assertFalse(w.ready(self.film(2), 's'), 'half a file is no figure')
+        w.net.got[number(2)] = OUTLINE
+        w.bad.clear()
+        w.want([(self.film(2), 's')])
+        self.assertEqual(self.draw(w), [('movie2', 's')])
+        self.assertTrue(w.ready(self.film(2), 's'))
+        again = self.five.Work()
+        self.assertTrue(again.ready(self.film(1), 's') and again.ready(self.film(2), 's') and not any('was' in h for h in again.have.values()))
+        # and if that was not written down: what has lost its colours keeps the light it has left
+        stone = Path(self.root + 'movie1_s.png').read_bytes()
+        about = json.loads(Path(self.root + 'have.json').read_text(encoding='utf8'))
+        Path(self.root + 'have.json').write_text(json.dumps(dict(about, drawn=self.five.COLOURED)), encoding='utf8')
+        w = self.five.Work()
+        w.want([(self.film(1), 's')])
+        self.assertEqual(self.draw(w), [('movie1', 's')])
+        self.assertTrue(w.ready(self.film(1), 's'))
+        self.assertEqual(Path(self.root + 'movie1_s.png').read_bytes(), stone)
 
     def test_a_name_in_letters_nobody_has_cut(self):
         w, i = self.work(1), self.film(1, name='?')
@@ -691,7 +767,9 @@ class TheRealThing(unittest.TestCase):
         self.assertGreater(a.getbbox()[3] - a.getbbox()[1], 600, 'as high as a mountain')
         r, g, b = giant.convert('RGB').crop((560, 500, 680, 620)).resize((1, 1)).getpixel((0, 0))
         self.assertGreater(r, max(g, b), 'and still in the colours of the film')
-        self.assertLessEqual(set(f.over(small)), set('abcd'))
+        self.assertLessEqual(set(self.draw.over(small)), set('abcd'))
+        r, g, b, a = small.split()          # whoever is not chosen has no colour of its own, and is darker than in the light
+        self.assertTrue(r.tobytes() == g.tobytes() == b.tobytes() and max(a.tobytes()) > 200)
         self.assertGreater(name.getchannel('A').getbbox()[2] - name.getchannel('A').getbbox()[0], 500)
         box = io.BytesIO()
         with tempfile.TemporaryDirectory() as root:

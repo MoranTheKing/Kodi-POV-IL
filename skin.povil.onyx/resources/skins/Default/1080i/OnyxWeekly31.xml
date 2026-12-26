@@ -175,9 +175,12 @@
             <effect type="slide" start="-36,0" end="-36,0" time="0" delay="0" tween="cubic" easing="out" />
           </animation>
           <control type="group" description="tower">
-            <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.IsEmpty(Window(home).Property(five.gs)) + String.IsEmpty(Window(home).Property(five.gb)) + !String.IsEmpty(Window.Property(fiveq))</visible>
+            <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.IsEmpty(Window(home).Property(five.gb)) + !String.IsEmpty(Window.Property(fiveq))</visible>
             <animation type="Visible">
               <effect type="fade" start="0" end="100" time="300" delay="900" tween="cubic" easing="out" />
+            </animation>
+            <animation type="Hidden" condition="!String.IsEmpty(Window(home).Property(five.gb))">
+              <effect type="fade" start="100" end="0" time="300" delay="0" tween="cubic" easing="out" />
             </animation>
             <animation type="Conditional" condition="true">
               <effect type="rotatey" start="-15" end="-15" center="960,0" time="0" delay="0" tween="cubic" easing="out" />
@@ -230,21 +233,6 @@
             </control>
           </control>
           <control type="group" description="whoever is in it">
-            <control type="group" description="small">
-              <visible>String.IsEmpty(Window(home).Property(five.gb))</visible>
-              <animation type="Hidden">
-                <effect type="fade" start="100" end="0" time="60" delay="300" tween="cubic" easing="out" />
-              </animation>
-              <control type="image">
-                <left>340</left>
-                <top>0</top>
-                <width>1240</width>
-                <height>850</height>
-                <aspectratio>stretch</aspectratio>
-                <fadetime>240</fadetime>
-                <texture background="true">$INFO[Window(home).Property(five.gs)]</texture>
-              </control>
-            </control>
             <control type="image">
               <left>340</left>
               <top>0</top>
