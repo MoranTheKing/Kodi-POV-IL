@@ -440,7 +440,7 @@
         <font>povil_hero_meta</font>
         <textcolor>E6FFFFFF</textcolor>
         <shadowcolor>B0000000</shadowcolor>
-        <label>$INFO[VideoPlayer.Season,עונה ]$INFO[VideoPlayer.Episode, פרק ]$INFO[VideoPlayer.Title,  ·  ]</label>
+        <label>$INFO[VideoPlayer.Season,עונה ]$INFO[VideoPlayer.Episode, פרק ]$VAR[F5own_player]</label>
         <visible>!String.IsEmpty(VideoPlayer.TVShowTitle)</visible>
       </control>
       <control type="label" id="1">

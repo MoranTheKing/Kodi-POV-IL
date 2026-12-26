@@ -165,6 +165,7 @@ ONYX_TILES, ONYX_TILES_MAX = 'skin.povil.onyx/media/povil/osd/pw_', (40, 0.75)
 # (... the two sounds: the opening, and a name that comes to stand ...)
 ONYX_SOUNDS, ONYX_SOUNDS_MAX = 'skin.povil.onyx/sounds/onyx/', (2, 1.1)
 ONYX_FIVE_FILES = {
+    'skin.povil.onyx/extras/none.xsp',              # (a list with nothing in it: Kodi keeps the items of a row whose address becomes empty)
     'skin.povil.onyx/resources/skins/Default/1080i/OnyxHello5.xml',
     'skin.povil.onyx/resources/skins/Default/1080i/OnyxMore5.xml',
     'skin.povil.onyx/resources/skins/Default/1080i/OnyxNight5.xml',

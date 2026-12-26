@@ -179,6 +179,35 @@ class TheTrailer(Skin):
         names = spelled(view, ' + '.join(v.text for v in named['names'].findall('visible')))
         self.assertIn('Skin.TimerIsRunning(povil_trailer_alone)', names)
 
+    def test_the_name_of_the_episode_beside_is_said_once_and_as_it_is(self):
+        """Many an episode is called "episode 4" and nothing else, and that stands over it already. And POV paints the title of one that is still to come."""
+        view = self.view('View_55_POVIL')
+        boxes = {c.get('id'): c.findtext('label') or '' for c in view.iter('control') if c.get('type') == 'textbox'}
+        named = next(c for c in view.iter('control') if c.get('description') == 'names')
+        lines = [words(self.said[re.match(r'\$VAR\[(\w+)', c.findtext('label')).group(1)]) for c in named.iter('control') if c.get('type') == 'textbox']
+        for n in (-1, 1):
+            a = 'Container(55).ListItem(%d).' % n
+            line = next(l for l in lines if any(a in text for _, text in l))
+            own = [(c, t) for c, t in line if 'povil_episode_name' in c + t]
+            number = re.search(re.escape('String.IsEqual(%sProperty(povil_episode_name),Control.GetLabel(' % a) + r'(\d+)\)', own[0][0])
+            self.assertEqual((boxes[number.group(1)], own[0][1]), ('\u05e4\u05e8\u05e7 $INFO[%sEpisode]' % a, ''))
+            self.assertIn('String.IsEqual(%sTitle,Control.GetLabel(%s))' % (a, number.group(1)), own[0][0], 'without the Wizard there is only the title')
+            self.assertEqual(own[1][1], '$INFO[%sProperty(povil_episode_name)]' % a)
+            self.assertLess(line.index(own[1]), next(k for k, (_, t) in enumerate(line) if 'Title' in t))
+
+    def test_the_number_of_an_episode_is_not_said_a_second_time_as_its_name(self):
+        """"Season 1, episode 4, episode 4": the player, its pause, the window of the subtitles and the page of an episode."""
+        for name, title, of in (('F5own_player', 'VideoPlayer.Title', 'VideoPlayer'), ('F5own_item', 'ListItem.Title', 'ListItem')):
+            line = words(self.said[name])
+            self.assertEqual(line[-1], ('', '$INFO[%s,  \u00b7  ]' % title))
+            self.assertEqual(line[-2], ('String.StartsWith(%s,\u05e4\u05e8\u05e7) + String.EndsWith(%s,%s.Episode)' % (title, title, of), ''))
+        used = 0
+        for file in [*XML.glob('*.xml'), *(SKIN / 'resources').rglob('*.xml')]:
+            text = file.read_text(encoding='utf8')
+            self.assertNotRegex(text, r'\$INFO\[(VideoPlayer|ListItem)\.Episode,[^\]]*\]\$INFO\[\1\.Title', file.name)
+            used += text.count('$VAR[F5own_')
+        self.assertGreater(used, 3)
+
     def test_a_finger_finds_what_stands_there_while_it_plays(self):
         for name, sides in (('View_51_POVIL', 'trailer'), ('View_55_POVIL', 'alone')):
             view = self.view(name)
@@ -332,6 +361,8 @@ class WhoIsChosen(Skin):
         self.assertEqual((sorted(order), order[0]), (sorted('btsw'), 'b'))
         flash = [c for c in self.home.iter('control') if c.get('description') == 'somebody steps out']
         self.assertEqual(['Property(five.b)' in spelled(self.home, c.findtext('visible')) for c in flash], [True], 'the light comes with the giant')
+        self.assertEqual([(x.get('condition'), x.get('reversible')) for c in flash for x in c.findall('animation') if x.get('type') == 'Visible'], [(None, 'false')],
+                         'it runs out behind a step too: with a condition it stood there in full for a moment when the step was over')
         seen = 0
         for r in (c for c in self.home.iter('control') if re.match(r'range \d$', c.get('description') or '')):
             for place in (c for c in r if (c.get('description') or '').startswith('place ')):
