@@ -514,6 +514,16 @@ def _disable_addon(addon_id):
     return True if (result is True or result == 'OK') else False
 
 
+def _app_looks_after_it():
+    """The Kodi 22 app that carries the build: its Wizard switches the updates on at the first quiet moment
+    (quiet_updates.py), and not while the box is busy starting."""
+    try:
+        import xbmcvfs
+        return xbmcvfs.exists('special://xbmc/system/povil-inside.json')
+    except Exception:
+        return False
+
+
 def _seeded():
     try:
         return kodi_utils.get_setting(_MODE_SEED_FLAG, '') == _MODE_SEED_VERSION
@@ -549,6 +559,8 @@ def ensure_repaired():
         out.append('mode=unknown')
     elif mode == 0:
         out.append('mode=ok')
+    elif _app_looks_after_it():
+        out.append('mode=%s:app' % mode)
     else:
         # SAID OUT LOUD EVERY START, even after the seed. If a device is
         # sitting on "notify only", that single line is the whole answer to

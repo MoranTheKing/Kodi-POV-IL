@@ -21,6 +21,7 @@ import re
 import runpy
 import shutil
 import sqlite3
+import subprocess
 import sys
 import types
 import urllib.request
@@ -113,7 +114,7 @@ def hooks(addons, profile):
     sys.modules['resources.libs.common'] = types.SimpleNamespace(logging=logger)
     engine = load(addons / WIZARD / 'resources/libs/patch_engine.py', 'povil_engine')
     engine._place()._bundle = {'addons': {}}            # hooks for the app: they look for the Wizard in both places
-    engine.STAGED.update({i: str(addons / i) for i in (POV, 'plugin.video.idanplus', 'plugin.video.youtube')})
+    engine.STAGED.update({i: str(addons / i) for i in (POV, 'plugin.video.idanplus', 'plugin.video.youtube', 'script.xbmc.unpausejumpback')})
     config = runpy.run_path(str(addons / WIZARD / 'resources/libs/patches/patches_config.py'))['PATCH_CONFIG']
     runner = engine.PatchEngine([p for p in config if (p.get('addon_id') or POV) in engine.STAGED])
     stats = runner.run()
@@ -149,6 +150,7 @@ def kodi_defaults(kodi, out, pack):
         ident = node.get('id')
         if node.get('default') != 'true' and not ident.startswith('services.') and ident not in NOT_A_DEFAULT:
             wants[ident] = node.text or ''
+    wants['general.addonupdates'] = '2'         # not in the first minute: quiet_updates.py switches it on
     text, was = (kodi / 'system/settings/settings.xml').read_text('utf-8'), {}
     for ident, value in wants.items():
         found = re.search(r'<setting id="%s"[^>]*>.*?</setting>' % re.escape(ident), text, re.S)
@@ -208,6 +210,8 @@ def build(args):
     (out / 'system/povil-inside.json').write_text(json.dumps(mark, indent=1, sort_keys=True), encoding='utf-8')
     for path in list(addons.rglob('__pycache__')):
         shutil.rmtree(path)
+    if args.python:
+        subprocess.run([args.python, '-I', str(HERE / 'compile_all.py'), str(addons)], check=True)
     size = sum(p.stat().st_size for p in out.rglob('*') if p.is_file())
     print('inside: %d add-ons, %.0f MB; hooks %s; %s; first settings %s; Kodi defaults %d' % (
         len(inside), size / 1e6, {k: v for k, v in stats.items() if v}, said, {i: n for i, n in first.items() if n}, len(was)))
@@ -240,6 +244,7 @@ if __name__ == '__main__':
     parser.add_argument('--platform', required=True, choices=('windows', 'android-armv7', 'android-aarch64'))
     parser.add_argument('--tree')
     parser.add_argument('--installed')
+    parser.add_argument('--python', help='a Python 3.14: the scripts go in compiled')
     given = parser.parse_args()
     warnings.simplefilter('ignore', SyntaxWarning)         # (other people's Python)
     if given.fetch:

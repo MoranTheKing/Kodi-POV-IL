@@ -1,5 +1,17 @@
 <?xml version='1.0' encoding='utf-8'?>
 <includes>
+	<variable name="POVILWho">
+		<value condition="String.IsEqual(Container(52).ListItem.Label,Master user)">הפרופיל הראשי</value>
+		<value>$INFO[Container(52).ListItem.Label]</value>
+	</variable>
+	<variable name="POVILWhoBefore">
+		<value condition="String.IsEqual(Container(52).ListItemNoWrap(-1).Label,Master user)">הפרופיל הראשי</value>
+		<value>$INFO[Container(52).ListItemNoWrap(-1).Label]</value>
+	</variable>
+	<variable name="POVILWhoAfter">
+		<value condition="String.IsEqual(Container(52).ListItemNoWrap(1).Label,Master user)">הפרופיל הראשי</value>
+		<value>$INFO[Container(52).ListItemNoWrap(1).Label]</value>
+	</variable>
 	<variable name="POVIL_Fav_sort">
 		<value condition="!String.IsEmpty(Container.ListItemAbsolute(0).Property(povil_fav_sort))">$INFO[Container.ListItemAbsolute(0).Property(povil_fav_sort)]</value>
 		<value>$INFO[Container.ListItemAbsolute(1).Property(povil_fav_sort)]</value>

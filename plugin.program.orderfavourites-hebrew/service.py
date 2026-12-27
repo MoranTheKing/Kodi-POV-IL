@@ -6,6 +6,13 @@
 # reach users even when those files already exist. Fully guarded -- never raises.
 
 try:
+    from resources.lib import home_first        # (the Kodi 22 app: once the home's rows are there)
+    if not home_first.wait():
+        raise SystemExit
+except Exception:
+    pass
+
+try:
     from resources.lib.media_installer import install_global_media_assets
     install_global_media_assets()
 except Exception:

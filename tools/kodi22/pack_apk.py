@@ -9,8 +9,8 @@ assets/. The result still has to go through zipalign and apksigner.
 
 Why no apktool: Kodi 22 is built for a newer Android than the apktool of the 21 installers knows, and its resource names are
 shortened (res/o-.png), so the icons are found through the resource table and not through a folder name. Three things are
-edited in place: the package id (the same length, as in the 21 installers), the label in the resource table, and the
-version in the manifest.
+edited in place: the package id (the same length, as in the 21 installers), the texts in the resource table (the label, and
+what is asked before Kodi itself starts), and the version in the manifest.
 """
 import argparse
 import hashlib
@@ -25,6 +25,28 @@ OLD = 'org.xbmc.kodi'
 VERSION_CODE = 0x0101021b
 VERSION_NAME = 0x0101021c
 STORED = {'.png', '.jpg', '.jpeg', '.webp', '.xbt', '.zip', '.ogg', '.mp3', '.wav', '.gif', '.gz'}
+# What Android shows before Kodi itself is there: in the first start, and in the 21 installers in English
+TEXTS = {
+    '%1$s requires access to your device media and files to function. Please allow this via the following dialogue box or %1$s will exit.':
+        'הבילד צריך אישור לגשת לקבצים במכשיר, ובלי זה הוא לא יעבוד.\n\nלוחצים ״המשך״ ומאשרים. אם נפתח מסך הגדרות: מפעילים שם את המתג, וחוזרים לכאן עם כפתור החזרה.',
+    '%1$s asks for permission to record audio. This is only used for voice search. Please allow or deny this in the following dialogue box.':
+        'רוצים לחפש סרטים בקול? מאשרים את המיקרופון בחלון הבא.\n\nלא צריכים? אפשר לסרב, והכול יעבוד כרגיל.',
+    '%1$s requires access to your network to function. Please allow this via the following dialogue box or %1$s will exit.':
+        'הבילד צריך אישור להתחבר לרשת, ובלי זה הוא לא יעבוד.\n\nלוחצים ״המשך״ ומאשרים בחלון הבא.',
+    'Asking for permissions…': 'מחכים לאישור שלכם…',
+    'Cannot find package.': 'משהו חסר בהתקנה. כדאי להתקין שוב.',
+    'Cannot read package.': 'משהו חסר בהתקנה. כדאי להתקין שוב.',
+    'Cannot write to the application data directory.': 'אין איפה לשמור במכשיר. כדאי לבדוק שיש בו מקום פנוי.',
+    'Clearing cache…': 'מנקים קבצים ישנים…',
+    'Continue': 'המשך',
+    'Error': 'שגיאה',
+    'Exit': 'יציאה',
+    'External storage OK…': 'הכול מוכן…',
+    'Info': 'רגע לפני שמתחילים',
+    'Permission denied!! Exiting…': 'בלי האישור הזה אי אפשר להמשיך. יוצאים…',
+    'Preparing for first run. Please wait…': 'מכינים את הבילד בפעם הראשונה. זה לוקח רגע…',
+    'Waiting for external storage…': 'מחכים לזיכרון של המכשיר…',
+}
 DENSITY = {120: 'ldpi', 160: 'mdpi', 240: 'hdpi', 320: 'xhdpi', 480: 'xxhdpi', 640: 'xxxhdpi'}
 
 
@@ -68,9 +90,10 @@ class Pool:
         self.text[index] = text
         if self.utf8:
             b = text.encode('utf8')
-            if len(b) > 0x7f:
+            units = len(text.encode('utf-16-le')) // 2
+            if max(len(b), units) > 0x7fff:
                 raise ValueError('too long for this editor: ' + text)
-            self.raw[index] = bytes((len(text), len(b))) + b + b'\0'
+            self.raw[index] = b''.join(bytes((n >> 8 | 0x80, n & 0xff)) if n > 0x7f else bytes((n,)) for n in (units, len(b))) + b + b'\0'
         else:
             self.raw[index] = struct.pack('<H', len(text)) + text.encode('utf-16-le') + b'\0\0'
 
@@ -237,6 +260,9 @@ def pack(official, inside, out, package, name, version, code, icons=None, brandi
         table = Table(z.read('resources.arsc'))
         if not table.rename('Kodi', name):
             raise SystemExit('the label "Kodi" is not in the resource table')
+        gone = [t for t, ours_ in TEXTS.items() if not table.rename(t, ours_)]
+        if gone:
+            raise SystemExit('Kodi says these in other words now (TEXTS): %s' % gone)
         res, moved = {}, {}
         if icons:
             for density, path in table.files('mipmap', 'ic_launcher').items():
@@ -246,6 +272,8 @@ def pack(official, inside, out, package, name, version, code, icons=None, brandi
         if branding:
             for path in table.files('mipmap', 'banner').values():
                 res[path] = branding / 'android-tv-banner.png'
+            for path in table.files('drawable', 'applaunch_screen').values():       # behind those texts
+                res[path] = branding / 'applaunch_screen.png'
             # Android 8 and newer draws the icon out of layers, which are Kodi's own drawings: a layer may as well be a picture
             for key, f in {'ic_launcher_background': 'background', 'ic_launcher_foreground': 'foreground', 'ic_monochrome_foreground': 'monochrome'}.items():
                 for path in table.files('drawable', key).values():

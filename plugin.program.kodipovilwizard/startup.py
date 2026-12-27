@@ -1032,6 +1032,11 @@ if _inside:
         from resources.libs import live_update
         live_update.watch(current=show_notification if _notes_enabled else None)
     _start_watch('POVILLiveUpdate', _live_updates)
+    # Kodi's own look for add-on updates: at a quiet moment, not while it starts
+    def _quiet_updates():
+        from resources.libs import quiet_updates
+        quiet_updates.run(_MONITOR)
+    _start_watch('POVILQuietUpdates', _quiet_updates)
     __import__('threading').Thread(target=inside_app.tidy, name='POVILTidy', daemon=True).start()
 elif _notes_enabled:
     try:

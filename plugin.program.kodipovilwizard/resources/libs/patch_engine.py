@@ -399,6 +399,8 @@ class PatchEngine(object):
                     is_enabled = entry.get('enabled', True)
             except Exception:
                 is_enabled = entry.get('enabled', True)
+            if entry.get('only_inside') and not _place().inside():
+                is_enabled = False              # for the Kodi 22 app that carries the build
 
             addon_id = entry.get('addon_id') or DEFAULT_ADDON_ID
             target_file = entry['target_file']
