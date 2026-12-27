@@ -60,7 +60,7 @@ class WindowsInstaller(unittest.TestCase):
         self.assertTrue(self.RAW.startswith(b'\xef\xbb\xbf'))
         self.assertIn('Unicode true', self.CODE)
         for box in re.findall(r'MessageBox .*', self.CODE):
-            self.assertRegex(box, r'MB_RTLREADING\|MB_RIGHT "[^"]*[א-ת]', box)
+            self.assertRegex(box, r'\$\{BOX\} "[^"]*[א-ת]', box)
             self.assertIn('/SD ID', box, 'a silent installation would wait for ever')
 
     def test_no_administrator(self):
@@ -70,12 +70,13 @@ class WindowsInstaller(unittest.TestCase):
 
     def test_the_viewers_own_things_stay(self):
         install, remove = self.CODE.split('Section "Uninstall"')
-        self.assertEqual(re.findall(r'RMDir /r "([^"]+)"', install), ['$INSTDIR\\' + n for n in ('addons', 'media', 'system', 'userdata', 'portable_data')])
-        # portable_data: only a copy that did not succeed, and only where there was none before
-        self.assertLess(install.index('$Old != ""'), install.index(r'RMDir /r "$INSTDIR\portable_data"'))
+        self.assertEqual(re.findall(r'RMDir /r "([^"]+)"', install), ['$INSTDIR\\' + n for n in ('addons', 'media', 'system', 'userdata', 'portable_data-new', 'portable_data-new')])
+        # a copy gets its name only when it is whole
+        self.assertRegex(install, r'robocopy\.exe" "\$Old" "\$INSTDIR\\portable_data-new"')
+        self.assertEqual(install.count(r'Rename "$INSTDIR\portable_data-new" "$INSTDIR\portable_data"'), 1)
         self.assertIn(r'${IfNot} ${FileExists} "$INSTDIR\portable_data\userdata\*.*"', install)
         self.assertNotRegex(self.CODE, r'(RMDir|Delete|Rename)[^\n]*(\$Old|PROGRAMFILES)')          # the Kodi 21 build is only read
-        self.assertRegex(remove, r'(?s)MB_DEFBUTTON2.*IDNO keep\s+RMDir /r "\$INSTDIR\\portable_data"\s+keep:')
+        self.assertRegex(remove, r'(?s)MB_DEFBUTTON2.*IDNO keep\s+RMDir /r "\$INSTDIR\\portable_data"\s+DeleteRegKey HKCU "\$\{KEY\}"\s+keep:')
 
     def test_it_gets_what_it_asks_for(self):
         call = TEXT.split('makensis', 1)[1].split('windows.nsi')[0]
