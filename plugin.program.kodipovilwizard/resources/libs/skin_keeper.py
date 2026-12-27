@@ -6,8 +6,9 @@ settings at all and writes that over the rest. Measured on 27 Dec 2026 with 22.0
 after a change, and 1 of 5 first starts of Arctic Fuse 3.
 
 The Wizard's watch (host_patch_watch.py) keeps a copy of the last whole file, one for each skin in each profile, and puts
-the settings back when two things are so: Kodi's own log says that it refused the file, and the mark in it is gone. Somebody
-who resets the skin's settings keeps it that way (the names stay in the file then), and so does a backup that was restored.
+the settings back, once while Kodi runs, when two things are so: Kodi's own log says that it refused the file, and the mark
+is gone from what Kodi holds. Somebody who resets the skin's settings keeps it that way, and so does a backup that was
+restored: nothing was refused then.
 """
 import os
 import xml.etree.ElementTree as ET
@@ -17,8 +18,11 @@ import xbmcgui
 import xbmcvfs
 
 MARK = 'POVILKept'
+CHILD = 'povilchild'    # (put back like the rest, but never taken away: that is decided at every start and not here)
 REFUSED = 'failed to load addon settings from special://profile/addon_data/%s/settings.xml'
 TAIL = 4 * 1024 * 1024
+QUIET = ('Window.IsActive(home) + !System.HasActiveModalDialog + !Player.HasMedia + System.IdleTime(3) + '
+         'String.IsEmpty(Window(home).Property(living.hello))')
 _seen = {}          # path: the size and the time of the file that was dealt with last
 _reload = []        # the skin that waits to be drawn anew
 
@@ -40,6 +44,11 @@ def read(path):
     return {n.get('id').lower(): (n.get('id'), n.get('type'), n.text or '') for n in root.iter('setting') if n.get('id')}
 
 
+def whole(path):
+    """Is this file one that Kodi finished, with the mark in it?"""
+    return (read(path) or {}).get(MARK.lower(), ('', '', ''))[2] == 'true'
+
+
 def refusals(skin):
     """How many times Kodi has refused this skin's file since it was opened."""
     try:
@@ -52,52 +61,63 @@ def refusals(skin):
 
 
 def commands(kept, now):
-    """What Kodi is told so that everything is as it was."""
+    """What Kodi is told so that everything is as it was. `now` is the file, and it may say more than Kodi holds: when the
+    skin read half of it and it was finished a moment later. So whatever was set is set again."""
     for key, (name, kind, value) in sorted(kept.items()):
-        if key == MARK.lower() or value == now.get(key, ('', '', ''))[2]:
+        if key == MARK.lower():
             continue
         if kind == 'bool' and value == 'true':
             yield 'Skin.SetBool(%s)' % name
         elif kind == 'string' and value:
             yield 'Skin.SetString(%s,"%s")' % (name, value.replace('\\', '\\\\').replace('"', '\\"'))
-        elif key in now:
+        elif key != CHILD and now.get(key, ('', '', value))[2] != value:
             yield 'Skin.Reset(%s)' % name
 
 
+def keep(path, copy):
+    """The copy, whole on the disk before it takes the place of the one before."""
+    with open(path, 'rb') as source:
+        text = source.read()
+    if not text.rstrip().endswith(b'</settings>'):
+        return
+    os.makedirs(os.path.dirname(copy), exist_ok=True)
+    with open(copy + '.new', 'wb') as out:
+        out.write(text)
+        out.flush()
+        os.fsync(out.fileno())
+    os.replace(copy + '.new', copy)
+
+
 def look():
-    """One look, every ten seconds: nothing but the file's size and time, unless they changed. True when settings came back."""
+    """One look, every ten seconds: the file's size and time and one question to Kodi, unless something changed.
+    True when settings came back."""
     skin = xbmc.getSkinDir()
     if _reload:
         draw(skin)
-    path = path_of(skin)
+    if not skin:
+        return False
+    path, copy, home = path_of(skin), copy_of(skin), xbmcgui.Window(10000)
     try:
         stat = os.stat(path)
+        stamp = (stat.st_size, stat.st_mtime)
     except OSError:
-        return False
-    stamp = (stat.st_size, stat.st_mtime)
-    if not skin or _seen.get(path) == stamp:
-        return False
-    now, home, name = read(path), xbmcgui.Window(10000), 'povil.skin.refused.' + skin
-    if now is None and _seen.get(path + '?') != stamp:
-        _seen[path + '?'] = stamp           # perhaps it is being written: once more in ten seconds
-        return False
-    now, copy = now or {}, copy_of(skin)
-    if now.get(MARK.lower(), ('', '', ''))[2] == 'true':
-        with open(path, 'rb') as source:
-            text = source.read()
-        if text.rstrip().endswith(b'</settings>'):
-            os.makedirs(os.path.dirname(copy), exist_ok=True)
-            with open(copy + '.new', 'wb') as out:
-                out.write(text)
-            os.replace(copy + '.new', copy)
+        stamp = None
+    counted, once = 'povil.skin.refused.' + path, 'povil.skin.back.' + path
+    if xbmc.getCondVisibility('Skin.HasSetting(%s)' % MARK):        # Kodi holds what the viewer set
+        if _seen.get(path) == stamp:
+            return False
+        if whole(path) or _seen.get(path + '?') == stamp:           # (else it is being written: once more in ten seconds)
             _seen[path] = stamp
+            home.setProperty(counted, str(refusals(skin)))
+            if whole(path):
+                keep(path, copy)
+        _seen[path + '?'] = stamp
         return False
-    kept, back = read(copy) or {}, []
-    if MARK.lower() in kept and MARK.lower() not in now:
-        count = refusals(skin)
-        if count > int(home.getProperty(name) or 0):
-            back = list(commands(kept, now))
-        home.setProperty(name, str(count))
+    kept, now, back, count = read(copy), read(path) or {}, [], refusals(skin)
+    if kept and count > int(home.getProperty(counted) or 0) and not home.getProperty(once):
+        back = list(commands(kept, now))
+        home.setProperty(once, 'true')
+    home.setProperty(counted, str(count))
     for command in back:
         xbmc.executebuiltin(command)
     xbmc.executebuiltin('Skin.SetBool(%s)' % MARK)
@@ -108,8 +128,9 @@ def look():
 
 
 def draw(skin):
-    """The skin is drawn anew with what came back, ten seconds later (long after Kodi has written it), and not over a film."""
-    if skin == _reload[0] and xbmc.getCondVisibility('System.HasActiveModalDialog | Window.IsActive(fullscreenvideo)'):
+    """The skin is drawn anew with what came back: at a quiet moment on the home screen, and only after Kodi has really
+    written it. (A full disk: it is all in Kodi's memory, and a skin that is loaded anew would lose it again.)"""
+    if skin == _reload[0] and not xbmc.getCondVisibility(QUIET):
         return
-    if skin == _reload.pop():
+    if skin == _reload.pop() and whole(path_of(skin)):
         xbmc.executebuiltin('ReloadSkin()')
