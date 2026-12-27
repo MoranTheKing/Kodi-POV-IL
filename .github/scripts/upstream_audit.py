@@ -58,6 +58,8 @@ AUDITED = {
     # Kodi's own repository (the mirror director sends each request to a mirror)
     'plugin.video.youtube': (
         'https://mirrors.kodi.tv/addons/omega/',),
+    'script.xbmc.unpausejumpback': (
+        'https://mirrors.kodi.tv/addons/omega/',),
 }
 TITLE = 'Upstream {0}: our patches need attention'
 
@@ -110,7 +112,8 @@ def wizard_problems(addon_id, host, root=ROOT):
     gate (verify_pov_patches.verify): applied twice, nothing missing, the
     second pass changes nothing, every .py still parses."""
     wizard = root / 'plugin.program.kodipovilwizard'
-    config = [entry for entry in
+    # (only_inside: the patches of the Kodi 22 app, off everywhere else. Here all of them have to fit)
+    config = [dict(entry, only_inside=False) for entry in
               runpy.run_path(str(wizard / 'resources/libs/patches/patches_config.py'))['PATCH_CONFIG']
               if entry.get('addon_id') == addon_id]
     active = sum(entry.get('enabled', True) for entry in config)

@@ -1,33 +1,48 @@
 # -*- coding: utf-8 -*-
 
-# The Kodi 22 app: a service that nobody needs in the first seconds begins once the home's rows are there (home_first.py)
-_HOME_FIRST = ("try:\n"
-               "    import sys, xbmcvfs\n"
-               "    _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
-               "    if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
-               "    import home_first\n"
-               "    _povil_go = home_first.wait()\n"
-               "except Exception:\n"
-               "    _povil_go = True\n"
-               "if not _povil_go: sys.exit()\n")
-
 # Registry schema for Engine v2 patches
 PATCH_CONFIG = [
+    # Three for the Kodi 22 app only: a service that nobody needs in the first seconds begins once the home's rows are there (home_first.py)
     {'id': 'youtube_home_first', 'name': "YouTube's service begins after the home's rows (Kodi 22 app)",
      'addon_id': 'plugin.video.youtube', 'enabled': True, 'optional': True, 'only_inside': True,
      'target_file': 'resources/lib/service.py', 'marker': '# WIZARD_YOUTUBE_HOME_FIRST_v1',
-     'anchor': 'from youtube_plugin.kodion import service_runner', 'action': 'prepend_before', 'hook': _HOME_FIRST},
+     'anchor': 'from youtube_plugin.kodion import service_runner', 'action': 'prepend_before',
+     'hook': ("try:\n"
+              "    import sys, xbmcvfs\n"
+              "    _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "    if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
+              "    import home_first\n"
+              "    _povil_go = home_first.wait()\n"
+              "except Exception:\n"
+              "    _povil_go = True\n"
+              "if not _povil_go: sys.exit()\n")},
     {'id': 'jumpback_home_first', 'name': "The pause helper's service begins after the home's rows (Kodi 22 app)",
      'addon_id': 'script.xbmc.unpausejumpback', 'enabled': True, 'optional': True, 'only_inside': True,
      'target_file': 'default.py', 'marker': '# WIZARD_JUMPBACK_HOME_FIRST_v1',
-     'anchor': 'from bossanova808 import exception_logger', 'action': 'prepend_before', 'hook': _HOME_FIRST},
+     'anchor': 'from bossanova808 import exception_logger', 'action': 'prepend_before',
+     'hook': ("try:\n"
+              "    import sys, xbmcvfs\n"
+              "    _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "    if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
+              "    import home_first\n"
+              "    _povil_go = home_first.wait()\n"
+              "except Exception:\n"
+              "    _povil_go = True\n"
+              "if not _povil_go: sys.exit()\n")},
     {'id': 'idanplus_home_first', 'name': "Idan Plus's service begins after the home's rows (Kodi 22 app)",
      'addon_id': 'plugin.video.idanplus', 'enabled': True, 'optional': True, 'only_inside': True,
      'target_file': 'resources/lib/service.py', 'marker': '# WIZARD_IDANPLUS_HOME_FIRST_v1',
      'anchor': 'import common', 'action': 'prepend_before',
      # (whoever chose a channel to start with is not kept waiting for it)
-     'hook': _HOME_FIRST.replace("_povil_go = home_first.wait()", "_povil_go = any(xbmcaddon.Addon('plugin.video.idanplus').getSettingBool(s) for s in ('is_startup_ch', 'is_startup_rd')) or home_first.wait()")
-                        .replace('import sys, xbmcvfs', 'import sys, xbmcaddon, xbmcvfs')},
+     'hook': ("try:\n"
+              "    import sys, xbmcaddon, xbmcvfs\n"
+              "    _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "    if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
+              "    import home_first\n"
+              "    _povil_go = any(xbmcaddon.Addon('plugin.video.idanplus').getSettingBool(s) for s in ('is_startup_ch', 'is_startup_rd')) or home_first.wait()\n"
+              "except Exception:\n"
+              "    _povil_go = True\n"
+              "if not _povil_go: sys.exit()\n")},
     # Otaku's start-up threads wait two minutes (patches/otaku_quiet_start.py; Wizard 0.5.67): Kodi updating Otaku at start
     # stopped its busy service ("let's kill it") and Kodi froze -- the owner and many viewers, 5 Dec 2026. Optional: an
     # Otaku whose service file changed is left as it is and never holds a fresh install up.
