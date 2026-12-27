@@ -105,6 +105,7 @@ class SkinKeeper(unittest.TestCase):
         self.assertEqual(self.kodi.look(2), [False, False])     # marked, and then copied
         self.copy = self.kodi.root / 'addon_data/plugin.program.kodipovilwizard/skin_settings' / (SKIN + '.xml')
         self.assertEqual(self.copy.read_bytes(), self.kodi.file.read_bytes())
+        self.again = Path(str(self.copy) + '.again')
         self.kodi.told.clear()
 
     def mine(self):
@@ -152,6 +153,83 @@ class SkinKeeper(unittest.TestCase):
                 self.assertEqual(self.kodi.told.count('ReloadSkin()'), 0)
                 self.assertLess(len(self.kodi.told), 8, self.kodi.told)
                 self.assertIn(b'Night5', self.copy.read_bytes())
+
+    def test_a_second_time_in_one_session_waits_for_the_next_start(self):
+        self.kodi.refuse()
+        self.kodi.look(5)
+        good = self.copy.read_bytes()
+        self.kodi.told.clear()
+        self.kodi.refuse({'Starts': ('string', '2')})
+        self.assertEqual(self.kodi.look(20), [False] * 20)
+        self.assertEqual(self.kodi.told, [])
+        self.assertEqual(self.copy.read_bytes(), good, 'what is left of them never takes the good copy\'s place')
+        self.kodi.log.write_text('started\n', encoding='utf-8')       # Kodi is opened again: nothing is refused now
+        self.kodi.props.clear()
+        self.kodi.load()
+        self.kodi.wizard_starts()
+        self.assertEqual(self.kodi.look(), [True])
+        self.assertEqual(self.mine()['Night5'], ('bool', 'true'))
+        self.kodi.look(5)
+        self.assertEqual(self.kodi.told.count('ReloadSkin()'), 1)
+        self.assertEqual(sorted(p.name for p in self.copy.parent.iterdir()), [self.copy.name])
+
+    def twice(self):
+        self.kodi.refuse()
+        self.kodi.look(5)
+        self.kodi.refuse({'Starts': ('string', '2')})
+        self.kodi.look(3)
+        self.assertTrue(self.again.is_file())
+
+    def next_start(self):
+        self.kodi.log.write_text('started\n', encoding='utf-8')
+        self.kodi.props.clear()
+        self.kodi.load()
+        self.kodi.wizard_starts()
+
+    def test_what_was_set_after_the_second_time_is_kept(self):
+        self.twice()
+        self.kodi.do('Skin.SetBool(New)')
+        self.kodi.do('Skin.SetString(Starts,"9")')
+        self.next_start()
+        self.assertEqual(self.kodi.look(), [True])
+        self.assertEqual(self.mine()['Night5'], ('bool', 'true'))
+        self.assertEqual((self.mine()['New'], self.mine()['Starts']), (('bool', 'true'), ('string', '9')))
+        self.kodi.look(5)
+        self.assertFalse(self.again.exists())
+
+    def test_a_name_a_window_only_asked_for_is_nothing_the_viewer_set(self):
+        self.twice()
+        self.kodi.now.update({'Night5': ('bool', 'false'), 'POVILRow_movies_1_path': ('string', '')})
+        self.kodi.do('Skin.SetBool(New)')
+        self.next_start()
+        self.assertEqual(self.kodi.look(), [True])
+        self.kodi.look(5)
+        for name in ('Night5', 'POVILRow_movies_1_path'):
+            self.assertEqual(self.mine()[name], self.MINE[name])
+        self.assertEqual(self.mine()['New'], ('bool', 'true'))
+        self.assertIn(b'plugin.video.pov', self.copy.read_bytes())
+
+    def test_whole_again_in_the_same_session_nothing_waits_and_a_reset_later_stays(self):
+        whole = self.kodi.file.read_bytes()
+        self.twice()
+        self.kodi.file.write_bytes(whole)
+        self.kodi.load()
+        self.kodi.touch()
+        self.kodi.look(2)
+        self.assertFalse(self.again.exists())
+        self.next_start()
+        self.kodi.look(2)
+        self.kodi.told.clear()
+        self.kodi.now = {k: (t, 'false' if t == 'bool' else '') for k, (t, v) in self.kodi.now.items()}
+        self.kodi.write()
+        self.assertEqual(self.kodi.look(4), [False] * 4)
+        self.assertEqual(self.kodi.told, ['Skin.SetBool(POVILKept)'])
+
+    def test_while_it_waits_nothing_is_read(self):
+        self.twice()
+        with patch.object(self.kodi.keeper, 'refusals', side_effect=AssertionError('the log is read')), \
+                patch.object(self.kodi.keeper, 'read', side_effect=AssertionError('read again')):
+            self.kodi.look(5)
 
     def test_whoever_resets_the_skin_keeps_it_so(self):
         for refused_before in (False, True):

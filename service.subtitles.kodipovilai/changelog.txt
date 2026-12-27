@@ -1,3 +1,6 @@
+0.3.133
+- Only in the Kodi 22 app (which is not out yet): the service begins after the home screen has its first rows, at most 40 seconds after Kodi, and leaves Kodi's update setting to the app. On Kodi 21 nothing changes.
+
 0.3.132
 - Getting ready for Kodi 22, whose app will carry the whole build inside: the patches and the checks ask where an add-on is (addon_presence.py) in place of taking the viewer's folder for granted. On Kodi 21 the answer is the same as before.
 - Arctic Fuse 3: the small headings (the date, the rating) were squares on a Hebrew Kodi, because their font has no Hebrew letters. They take the same font as the rest of the skin now.

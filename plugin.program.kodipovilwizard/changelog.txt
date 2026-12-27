@@ -1,3 +1,8 @@
+0.5.111
+- What was set in a skin (0.5.110): a settings file that is lost a second time is put back as well, a name that a window only asked for is not taken for a choice of the viewer's, and nothing waits longer than it has to.
+- Kodi that is closed in its first seconds closes at once: the start-up steps of the Wizard no longer hold it open.
+- Only in the Kodi 22 app (which is not out yet): the home screen comes first. Services that nobody needs yet wait for its first rows (patches/home_first.py), and Kodi looks for add-on updates at a quiet moment in place of its first minute (quiet_updates.py). On the test Android the first row of a first start came after about 60 seconds in place of 90. On Kodi 21 both do nothing.
+
 0.5.110
 - Getting ready for Kodi 22, whose app will carry the whole build inside. On Kodi 21 nothing changes on the screen. Kodi 22 rewrites the viewer's settings file before any add-on runs, and a value that equals the new app's own default is no longer told apart from one the viewer never touched. So the Wizard writes the viewer's Kodi settings down at every start (addon_data/plugin.program.kodipovilwizard/kodi21_settings.json, inside_app.py), and the app puts them back on its first start. The file stays on the device and is sent nowhere.
 - Every script asks where an add-on is (patches/povil_place.py) in place of taking the viewer's folder for granted: the higher version, and the viewer's folder at a tie, exactly as Kodi chooses. On Kodi 21 the answer is always the viewer's folder.

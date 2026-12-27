@@ -134,7 +134,7 @@ def keep_settings(mark):
         return 0                # an older Wizard moved: Kodi kept every choice but these, and they are the build's now
     root, own, moved = ET.Element('settings'), mark.get('kodi') or {}, _at_default()
     for ident, value in had.items():
-        if ident in moved and own.get(ident, '') != '' and _same(value, own[ident]):
+        if ident != 'general.addonupdates' and ident in moved and own.get(ident, '') != '' and _same(value, own[ident]):
             ET.SubElement(root, 'setting', id=ident).text = own[ident]
     from resources.libs import fresh_install
     changed, refused = fresh_install.apply_live_settings(root) or (0, [])

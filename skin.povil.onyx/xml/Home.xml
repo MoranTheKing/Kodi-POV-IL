@@ -8,6 +8,7 @@
   <onload condition="String.IsEqual(Window(home).Property(living.count),2) + !String.IsEqual(Skin.String(LivingStarts),2)">Skin.SetString(LivingStarts,2)</onload>
   <onload>RunScript(special://skin/scripts/deep62.py)</onload>
   <onload condition="String.IsEmpty(Window(home).Property(inf.seen))">RunScript(special://skin/scripts/open62.py)</onload>
+  <onload condition="String.IsEmpty(Window(home).Property(povil.waited)) + !System.HasAlarm(povil.waited)">AlarmClock(povil.waited,SetProperty(povil.waited,1,home),01:00,silent)</onload>
   <onload condition="String.IsEmpty(Window(home).Property(inf.seen))">AlarmClock(inf.open,SetProperty(inf.seen,1,home),00:09,silent)</onload>
   <onload condition="String.IsEmpty(Window(home).Property(living.whole))">RunScript(special://skin/scripts/look60.py,resume)</onload>
   <onload condition="!Skin.HasSetting(Hello5) + !Skin.HasSetting(LivingOnyx3) + !Skin.HasSetting(LivingClassic) + !Skin.HasSetting(POVILChild) + !Skin.HasSetting(LivingOnyx4)">RunScript(special://skin/scripts/hello5.py)</onload>
@@ -30395,7 +30396,7 @@
           </control>
         </control>
         <control type="group" description="nothing here">
-          <visible>Control.IsVisible(871013) + Control.IsVisible(870097) + ![String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)]</visible>
+          <visible>Control.IsVisible(871013) + Control.IsVisible(870097) + [!String.IsEmpty(Window(home).Property(povil.rows.last)) | !String.IsEmpty(Window(home).Property(povil.waited))] + ![String.IsEqual(Window(home).Property(povil.tab),favourites) | String.IsEqual(Window(home).Property(povil.tab),continue) | String.IsEqual(Window(home).Property(povil.tab),settings) | String.IsEqual(Window(home).Property(povil.tab),own1) | String.IsEqual(Window(home).Property(povil.tab),own2)]</visible>
           <animation type="Visible">
             <effect type="fade" start="0" end="100" time="300" delay="260" tween="cubic" easing="out" />
           </animation>

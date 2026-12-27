@@ -44,6 +44,8 @@ WATCH = (
     # (Kodi's own repository: the build patches it since Wizard 0.5.13, patches_config youtube_whole_streams)
     ('plugin.video.youtube', (
         'https://mirrors.kodi.tv/addons/omega/addons.xml.gz',)),
+    ('script.xbmc.unpausejumpback', (
+        'https://mirrors.kodi.tv/addons/omega/addons.xml.gz',)),
 )
 
 _ADDON = re.compile(r'<addon\b[^>]*>', re.S)

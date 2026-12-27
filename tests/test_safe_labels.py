@@ -121,11 +121,12 @@ class MoranSubs(unittest.TestCase):
     def test_the_service_loads_it_first(self):
         seen = []
         handoff = types.SimpleNamespace(maybe_yield=lambda: seen.append(self.safe()) or True)      # (True: the service itself does not start)
-        with mock.patch.dict(sys.modules, {'resources.lib.modular_service_handoff': handoff}):
+        home_first = types.SimpleNamespace(wait=lambda: seen.append(self.safe()) or True)
+        with mock.patch.dict(sys.modules, {'resources.lib.modular_service_handoff': handoff, 'resources.lib.home_first': home_first}):
             import resources.lib
-            with mock.patch.object(resources.lib, 'modular_service_handoff', handoff, create=True):
+            with mock.patch.object(resources.lib, 'modular_service_handoff', handoff, create=True), mock.patch.object(resources.lib, 'home_first', home_first, create=True):
                 self.run_file('service')
-        self.assertEqual([True], seen)
+        self.assertEqual([True, True], seen)
 
 
 if __name__ == '__main__':

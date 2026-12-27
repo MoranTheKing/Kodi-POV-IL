@@ -4574,6 +4574,12 @@ try:
 except Exception:
     pass
 try:
+    from resources.lib import home_first        # (the Kodi 22 app: once the home's rows are there)
+    if not home_first.wait():
+        sys.exit()
+except Exception:
+    pass
+try:
     from resources.lib import modular_service_handoff
     _modular_service_yield = modular_service_handoff.maybe_yield()
 except Exception:

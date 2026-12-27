@@ -153,7 +153,7 @@ class ProfileStoreTests(unittest.TestCase):
             fn=_load_function(LIBS/'build_profiles.py','repair_single_login',dict(os=os,
                 _master_path=lambda:raw,is_master=lambda:True,xbmc=sdk,
                 xbmcgui=types.SimpleNamespace(getCurrentWindowDialogId=lambda:0),
-                _native_settings=lambda:True,profile_store=store))
+                _native_settings=lambda monitor=None:True,profile_store=store))
             self.assertTrue(fn());self.assertTrue(state['login'])
             self.assertTrue((Path(raw)/'kodipovil.login_default_v2').exists())
             state['login']=False;sdk.executebuiltin.reset_mock()
@@ -166,7 +166,7 @@ class ProfileStoreTests(unittest.TestCase):
             fn=_load_function(LIBS/'build_profiles.py','repair_single_login',dict(os=os,
                 _master_path=lambda:raw,is_master=lambda:True,xbmc=sdk,
                 xbmcgui=types.SimpleNamespace(getCurrentWindowDialogId=lambda:0),
-                _native_settings=lambda:True,profile_store=store))
+                _native_settings=lambda monitor=None:True,profile_store=store))
             self.assertFalse(fn())
             self.assertFalse((Path(raw)/'kodipovil.login_default_v2').exists())
 

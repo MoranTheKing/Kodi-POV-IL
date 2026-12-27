@@ -46,6 +46,18 @@ from resources.libs.common import tools
 from resources.libs import skin
 from resources.libs import update
 
+# Made before anything else runs: Kodi tells only the monitors it knows that it is closing. One that is made a moment too
+# late never hears of it, and whoever waits with it holds Kodi open (27 Dec 2026: 15 seconds, closed in the first start).
+_MONITOR = xbmc.Monitor()
+
+
+def _stop_if_closing():
+    """Kodi is closing: the rest of the start is for the next one."""
+    if _MONITOR.abortRequested():
+        logging.log('[Startup] Kodi is closing: the rest is left for the next start', level=xbmc.LOGINFO)
+        sys.exit()
+
+
 
 # What this Wizard can do for the Onyx skin's settings tiles (Onyx 1.0.26, tools/skin_onyx/gen_home.py WIZARD_MODES):
 # a tile asks the Wizard only for what it says here, else the skin's own dialog answers. The skin may be newer
@@ -595,7 +607,7 @@ def wait_for_gui_ready(timeout=90):
     up."""
     logging.log('[GUI Ready] entering Home wait', level=xbmc.LOGINFO)
     try:
-        monitor = xbmc.Monitor()
+        monitor = _MONITOR
         waited = 0
         login_checked = False
         while waited < timeout:
@@ -638,6 +650,8 @@ def _start_watch(name, target):
     (QA, Oct 2026). Not a daemon: it keeps this service alive after the
     startup steps below finish or exit early."""
     import threading
+    if _MONITOR.abortRequested():
+        return
     try:
         worker = threading.Thread(target=target, name=name)
         worker.start()
@@ -687,7 +701,7 @@ try:
     from resources.libs import build_profiles
     build_profiles.install_login_hooks()
     build_profiles.repair_active()
-    if not build_profiles.prepare_first_login():
+    if not build_profiles.prepare_first_login(_MONITOR):
         logging.log('[Profiles] add-on registration incomplete; retrying next startup', level=xbmc.LOGWARNING)
 except Exception as profile_err:
     logging.log('[Profiles] active repair failed: {}'.format(type(profile_err).__name__), level=xbmc.LOGERROR)
@@ -771,7 +785,9 @@ if not wait_for_gui_ready():
     sys.exit()
 
 try:
-    build_profiles.repair_single_login()
+    _stop_if_closing()
+    build_profiles.repair_single_login(_MONITOR)
+    _stop_if_closing()
     build_profiles.prepare_inactive()
     profile_defaults = os.path.join(CONFIG.USERDATA, 'kodipovil.profile_gui_defaults.xml')
     if not build_profiles.is_master() and os.path.isfile(profile_defaults):
@@ -810,6 +826,7 @@ _notes_enabled = bool(
 if not _notes_enabled:
     logging.log('[Notifications] Not Enabled', level=xbmc.LOGINFO)
     
+_stop_if_closing()
 ######################################
 # KODI-RD-IL - FIRST BUILD LAUNCH BUILD SKIN SWITCH NOTIFICATION
 logging.log('[Startup] first-launch notice gate: buildname={0}, dismissed={1}'.format(
@@ -1008,12 +1025,18 @@ if CONFIG.get_setting('buildname'):
                     level=xbmc.LOGERROR)
 ######################################
 
+_stop_if_closing()
 if _inside:
     # Updates come in while Kodi goes on running; the news of one are told once it is here.
     def _live_updates():
         from resources.libs import live_update
         live_update.watch(current=show_notification if _notes_enabled else None)
     _start_watch('POVILLiveUpdate', _live_updates)
+    # Kodi's own look for add-on updates: at a quiet moment, not while it starts
+    def _quiet_updates():
+        from resources.libs import quiet_updates
+        quiet_updates.run(_MONITOR)
+    _start_watch('POVILQuietUpdates', _quiet_updates)
     __import__('threading').Thread(target=inside_app.tidy, name='POVILTidy', daemon=True).start()
 elif _notes_enabled:
     try:
@@ -1038,6 +1061,7 @@ if tools.platform() in ['android', 'windows'] and CONFIG.get_setting('buildname'
                     level=xbmc.LOGWARNING)
 ######################################
 
+_stop_if_closing()
 # INSTALLED BUILD CHECK
 if CONFIG.get_setting('installed') == 'true':
     logging.log("[Build Installed Check] Started", level=xbmc.LOGINFO)

@@ -584,5 +584,39 @@ class Leaving(unittest.TestCase):
             self.assertEqual(len(told), ends)
 
 
+class ClosedWhileItStarts(unittest.TestCase):
+    """Kodi that is told to close in its first seconds: the rest of the Wizard's start does not hold it open."""
+    SOURCE = (Path(__file__).resolve().parents[1] / 'plugin.program.kodipovilwizard/startup.py').read_text(encoding='utf-8').replace('\r\n', '\n')
+
+    def parts(self, closing):
+        tree = ast.parse(self.SOURCE)
+        made = []
+        scope = {'sys': sys, '_MONITOR': types.SimpleNamespace(abortRequested=lambda: closing),
+                 'logging': types.SimpleNamespace(log=lambda *a, **k: None), 'xbmc': types.SimpleNamespace(LOGINFO=1, LOGWARNING=2)}
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef) and node.name in ('_stop_if_closing', '_start_watch'):
+                exec(compile(ast.Module([node], []), 'startup.py', 'exec'), scope)
+        thread = types.SimpleNamespace(Thread=lambda target, name: types.SimpleNamespace(start=lambda: made.append(name)))
+        with patch.dict(sys.modules, {'threading': thread}):
+            scope['_start_watch']('POVILSync', lambda: None)
+        return scope['_stop_if_closing'], made
+
+    def test_nothing_new_begins_once_kodi_is_closing(self):
+        stop, made = self.parts(True)
+        self.assertEqual(made, [])
+        with self.assertRaises(SystemExit):
+            stop()
+        stop, made = self.parts(False)
+        self.assertEqual(made, ['POVILSync'])
+        self.assertIsNone(stop())
+
+    def test_the_monitor_is_made_before_the_first_wait_and_asked_before_each_long_step(self):
+        s = self.SOURCE
+        self.assertLess(s.index('_MONITOR = xbmc.Monitor()'), s.index('\ncheck_for_video()\n'))
+        for step in ('    build_profiles.repair_single_login(_MONITOR)', '    build_profiles.prepare_inactive()'):
+            self.assertIn('    _stop_if_closing()\n' + step + '\n', s)
+        self.assertLess(s.index('_stop_if_closing()\nif _inside:'), s.index("_start_watch('POVILLiveUpdate'"))
+
+
 if __name__ == '__main__':
     unittest.main()
