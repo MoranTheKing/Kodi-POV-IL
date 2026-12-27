@@ -101,10 +101,29 @@ def prepare_inactive():
             xbmc.log('[Profiles] inactive home preparation deferred', xbmc.LOGWARNING)
 
 
-def install_login_hooks():
-    """Keep profile bootstrap and the native branded picker in build skins."""
+def install_bootstrap(path):
+    """The home screen of a skin starts profile_bootstrap.py with it."""
     import re
     import tempfile
+    with open(path, encoding='utf-8-sig') as source:
+        text = source.read()
+    if 'profile_bootstrap.py' not in text:
+        bootstrap = '<onload>RunScript(%sprofile_bootstrap.py)</onload>' % povil_place.special('special://home/addons/plugin.program.kodipovilwizard/')
+        changed, count = re.subn(r'(<window(?:\s[^>]*)?>)', r'\1\n    ' + bootstrap, text, count=1)
+        if count == 1:
+            ET.fromstring(changed)
+            fd, temporary = tempfile.mkstemp(prefix='.povil-profile-', dir=os.path.dirname(path))
+            try:
+                with os.fdopen(fd, 'w', encoding='utf-8') as output:
+                    output.write(changed)
+                os.replace(temporary, path)
+            finally:
+                if os.path.exists(temporary):
+                    os.unlink(temporary)
+
+
+def install_login_hooks():
+    """Keep profile bootstrap and the native branded picker in build skins."""
     addons = xbmcvfs.translatePath('special://home/addons/')
     active_home_changed = False
     for ident, _label in SKINS:
@@ -116,21 +135,7 @@ def install_login_hooks():
                 from resources.libs import child_profiles
                 if child_profiles.install_home(path) and ident == xbmc.getSkinDir():
                     active_home_changed = True
-                with open(path, encoding='utf-8-sig') as source:
-                    text = source.read()
-                if 'profile_bootstrap.py' not in text:
-                    bootstrap = '<onload>RunScript(%sprofile_bootstrap.py)</onload>' % povil_place.special('special://home/addons/plugin.program.kodipovilwizard/')
-                    changed, count = re.subn(r'(<window(?:\s[^>]*)?>)', r'\1\n    ' + bootstrap, text, count=1)
-                    if count == 1:
-                        ET.fromstring(changed)
-                        fd, temporary = tempfile.mkstemp(prefix='.povil-profile-', dir=os.path.dirname(path))
-                        try:
-                            with os.fdopen(fd, 'w', encoding='utf-8') as output:
-                                output.write(changed)
-                            os.replace(temporary, path)
-                        finally:
-                            if os.path.exists(temporary):
-                                os.unlink(temporary)
+                install_bootstrap(path)
             except (OSError, ValueError, ET.ParseError):
                 xbmc.log('[Profiles] startup hook deferred for ' + ident, xbmc.LOGWARNING)
         for folder in ('xml', '1080i', '720p'):

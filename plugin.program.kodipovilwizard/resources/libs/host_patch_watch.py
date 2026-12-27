@@ -357,6 +357,15 @@ def signature(addons):
             result.append((addon, None, None))
     return tuple(result)
 
+def keep_skin_settings():
+    try:
+        from resources.libs import skin_keeper
+        skin_keeper.look()
+    except Exception as error:
+        import xbmc
+        xbmc.log('[POV IL] skin settings: %s: %s' % (type(error).__name__, error), xbmc.LOGWARNING)
+
+
 def run():
     import xbmc
     import xbmcgui
@@ -396,6 +405,7 @@ def run():
     try:
         while not monitor.waitForAbort(interval):
             interval = 10
+            keep_skin_settings()
             current = signature(addons)
             if current == previous:
                 pending = None

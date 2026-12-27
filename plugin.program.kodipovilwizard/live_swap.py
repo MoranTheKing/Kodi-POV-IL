@@ -63,10 +63,12 @@ def heal(path):
 
 
 def finish(path, plan):
-    """The plan leaves the disk when everything it had stopped runs again; until then the next start goes on with it."""
+    """The plan leaves the disk when everything it had stopped runs again; until then the next start goes on with it, ten
+    times at most (what cannot start any more, or was switched off by the viewer since, is left alone)."""
     left = [i for i in plan.get('stopped') or [] if details(i).get('enabled') is False]
-    if left:
-        return save(path, dict(plan, stopped=left))
+    tries = plan.get('tries', 0) + 1
+    if left and tries < 10:
+        return save(path, dict(plan, stopped=left, tries=tries))
     try:
         os.remove(path)
     except FileNotFoundError:           # (the Wizard's start and the home screen may both have looked)
@@ -80,7 +82,7 @@ def swap(path, monitor, staged, loaded_skin):
         plan = json.load(source)
     if xbmc.getCondVisibility('Player.HasMedia | System.HasActiveModalDialog'):
         os.remove(path)
-        return {'done': [], 'refused': {'': 'somebody began something'}}
+        return {'done': [], 'refused': {'': 'somebody began something'}, 'later': True}
     began, home, whose = time.time(), xbmcvfs.translatePath('special://home/addons/'), viewer()
     goods = {a['id']: a for a in plan['addons']}
     skin = xbmc.getSkinDir() if xbmc.getSkinDir() in goods else None

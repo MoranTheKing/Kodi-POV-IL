@@ -96,6 +96,9 @@ def dress(folder, ident):
     inside_dress.ready_databases(folder, ident)
     if ident == ESTUARY:
         inside_dress.stand_before(folder, OURS)
+    if ident == 'skin.fentastic':       # its home screen heals a swap that was cut off, from its first picture on
+        from resources.libs import build_profiles
+        build_profiles.install_bootstrap(os.path.join(folder, 'xml', 'Home.xml'))
     inside_dress.first_settings(folder, ident, povil_place.addon(CONFIG.ADDON_ID, 'resources', 'bootstrap', 'config.zip'))
     if ident not in PINS:
         return
@@ -188,17 +191,24 @@ def put_in(entries, monitor):
         shutil.copyfile(source, os.path.join(stage, os.path.basename(source)))
     home.clearProperty('povil.live.report')
     home.setProperty(live_swap.GOING, 'asked')
-    with open(plan_path(), 'w', encoding='utf-8') as out:
-        json.dump({'addons': [{'id': e['id'], 'version': str(e['version']), 'sha256': str(e['sha256']).lower(),
-                               'stands': (OURS if e['id'] == ESTUARY else '') + str(e['version'])} for e in entries],
-                   # MoranSubs has hooks of its own in these two, and puts them in when it starts
-                   'restart': ['service.subtitles.kodipovilai'] if any(e['id'] in PINS for e in entries) else []}, out)
+    try:
+        live_swap.save(plan_path(), {
+            'addons': [{'id': e['id'], 'version': str(e['version']), 'sha256': str(e['sha256']).lower(),
+                        'stands': (OURS if e['id'] == ESTUARY else '') + str(e['version'])} for e in entries],
+            # MoranSubs has hooks of its own in these two, and puts them in when it starts
+            'restart': ['service.subtitles.kodipovilai'] if any(e['id'] in PINS for e in entries) else []})
+    except Exception:                   # (a full disk)
+        home.clearProperty(live_swap.GOING)
+        raise
     root = 'special://profile/addon_data/%s/' % CONFIG.ADDON_ID
     xbmc.executebuiltin('RunScript(%slive/live_swap.py,%s)' % (root, xbmcvfs.translatePath(root + 'live_swap.json').replace('\\', '/')))
     for _ in range(120):                # when the Wizard is one of them this copy ends here, and the new one goes on
         report = home.getProperty('povil.live.report')
         if report:
-            return not json.loads(report).get('refused')
+            report = json.loads(report)
+            if report.get('later'):
+                return put_in(entries, monitor)         # a film began at the last moment: the next quiet one
+            return not report.get('refused')
         if monitor.waitForAbort(.5):
             return False
     if home.getProperty(live_swap.GOING) == 'asked':        # it never began
@@ -280,21 +290,27 @@ def first_files(ident):
     """An add-on that comes from its maker's repository, before it is here: the build's first settings for it are waiting (our
     own carry them: inside_dress.py). Kodi 21 as well, where the installation laid them out."""
     import zipfile
+
+    def whole(path, data):      # beside it first: a power cut leaves what was there, never half a file
+        with open(path + '.povil', 'wb') as out:
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(path + '.povil', path)
+
     start = 'addon_data/%s/' % ident
     with zipfile.ZipFile(povil_place.addon(CONFIG.ADDON_ID, 'resources', 'bootstrap', 'config.zip')) as pack:
         for name in pack.namelist():
             path = os.path.join(CONFIG.USERDATA, *name.split('/'))
             if name.startswith(start) and not name.endswith('/') and not os.path.exists(path):
                 os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, 'wb') as out:
-                    out.write(pack.read(name))
+                whole(path, pack.read(name))
     if ident == ARCTIC:         # since 3.8 it opens with six pages of questions in English, and puts its own rows on the home
         path = os.path.join(CONFIG.USERDATA, 'addon_data', ident, 'settings.xml')
-        with open(path, encoding='utf-8') as source:
+        with open(path, 'rb') as source:
             text = source.read()
-        if ARCTIC_ASKED not in text and '</settings>' in text:
-            with open(path, 'w', encoding='utf-8') as out:
-                out.write(text.replace('</settings>', '    <setting id="%s" type="bool">true</setting>\n</settings>' % ARCTIC_ASKED))
+        if ARCTIC_ASKED.encode() not in text and b'</settings>' in text:
+            whole(path, text.replace(b'</settings>', b'    <setting id="%s" type="bool">true</setting>\n</settings>' % ARCTIC_ASKED.encode()))
 
 
 def bring(part):
@@ -316,7 +332,10 @@ def bring(part):
         others = [ident for ident in others if not xbmc.getCondVisibility('System.HasAddon(%s)' % ident)]
         if others:
             for ident in others:
-                first_files(ident)
+                try:
+                    first_files(ident)
+                except Exception as error:      # (it comes all the same, with its maker's first settings)
+                    say('first settings of %s: %s: %s' % (ident, type(error).__name__, error), xbmc.LOGWARNING)
             updater.post_install_provisioning(per_addon_timeout=240, ids=others)
         for _ in range(60):             # Kodi looks at its add-ons folder in its own time
             if all([build_skin.enable_skin(ident) for ident in listed]) and here(part):

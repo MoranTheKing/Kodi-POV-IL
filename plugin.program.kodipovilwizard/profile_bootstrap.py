@@ -68,6 +68,7 @@ def resume():
     from resources.libs.common import safe_labels       # before anything is read: Kodi 21 can fall over a new question
     from resources.libs import build_skin
     if build_skin.prepare_active_skin_defaults():
+        xbmc.sleep(700)     # Kodi writes what was just set half a second later: not while it reads it (skin_keeper.py)
         xbmc.executebuiltin('ReloadSkin()')
     from resources.libs import child_profiles
     child_profiles.focus_home()

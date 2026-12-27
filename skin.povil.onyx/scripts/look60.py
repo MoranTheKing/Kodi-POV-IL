@@ -341,7 +341,7 @@ def change(name, quiet, chose=True):
             home.clearProperty('povil.touch')        # every look has its own rules for a finger: its home writes them again
             guests(root, name != 'classic')
             seen()
-            xbmc.sleep(250)
+            xbmc.sleep(800)            # Kodi writes what was just set half a second later: not while it reads it
             xbmc.executebuiltin('ReloadSkin()', True)
             xbmc.sleep(700)
         elif not quiet:

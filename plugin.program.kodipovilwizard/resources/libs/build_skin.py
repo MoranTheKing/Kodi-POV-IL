@@ -241,6 +241,7 @@ def refresh_home():
     if not prepare_layout():
         return False
     xbmc.executebuiltin('ActivateWindow(home)')
+    xbmc.sleep(700)         # Kodi writes what was just set half a second later: not while it reads it (skin_keeper.py)
     xbmc.executebuiltin('ReloadSkin()')
     return True
 

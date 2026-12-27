@@ -1409,6 +1409,10 @@ def _rebuild_af3_shortcuts():
     _seed_af3_layout_once()
     stamp = '{0}-{1}'.format(PATCH_VERSION, int(time.time()))
     xbmc.executebuiltin('Skin.SetString(Shortcuts.RebuildDateTime,{0})'.format(stamp))
+    # Kodi writes what was just set half a second later. The builder below loads
+    # the skin anew by itself when it is done, and a skin that is loaded while
+    # its settings are being written loses all of them.
+    xbmc.sleep(700)
     xbmc.executebuiltin('RunScript(script.skinvariables,action=buildtemplate,force=True,background=true)')
     xbmc.sleep(1200)
     xbmc.executebuiltin('ReloadSkin()')

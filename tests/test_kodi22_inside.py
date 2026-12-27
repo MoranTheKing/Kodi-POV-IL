@@ -453,12 +453,47 @@ class Swap(unittest.TestCase):
         self.on.update({POV: False, SUBS: False})
         with patch.object(self.actor, 'switch', lambda ident, on: ident == SUBS and self.on.update({SUBS: on}) is None):
             self.assertEqual(self.heal(plan), [SUBS])
-        self.assertEqual(json.loads(plan.read_text())['stopped'], [POV])
+            self.assertEqual(json.loads(plan.read_text())['stopped'], [POV])
+            for _ in range(8):
+                self.heal(plan)
+                self.assertTrue(plan.exists())
+            self.heal(plan)
+        self.assertFalse(plan.exists(), 'ten times, and then it is left alone')
 
     def test_a_film_that_began_meanwhile(self):
         self.busy = True
-        self.assertEqual(self.swap([ONYX, POV])['done'], [])
+        report = self.swap([ONYX, POV])
+        self.assertEqual((report['done'], report['later']), ([], True))
         self.assertEqual(self.steps, [])
+
+    def put_in(self, reports, disk=None):
+        tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
+        moments = []
+        def started(what):
+            self.props['povil.live.report'] = json.dumps(reports.pop(0))
+        def the_moment(skin, monitor):
+            self.props.pop('povil.live.on', None)
+            return moments.append(skin) is None
+        swap = types.SimpleNamespace(GOING='povil.live.on', save=disk or (lambda path, plan: None))
+        scope = dict(os=os, json=json, shutil=types.SimpleNamespace(copyfile=lambda a, b: None), staged=types.SimpleNamespace(__file__='staged.py'), PINS={}, ESTUARY='', OURS='',
+                     CONFIG=types.SimpleNamespace(ADDON_ID=WIZ, PLUGIN_DATA=str(self.root)), the_moment=the_moment, plan_path=lambda: 'plan',
+                     povil_place=types.SimpleNamespace(addon=lambda *a: '/'.join(a)), xbmcvfs=self.modules['xbmcvfs'], xbmcgui=self.modules['xbmcgui'],
+                     xbmc=types.SimpleNamespace(getSkinDir=lambda: ONYX, executebuiltin=started))
+        exec(compile(ast.Module([n for n in tree.body if getattr(n, 'name', '') == 'put_in'], []), 'live_update.py', 'exec'), scope)
+        with patch.dict(sys.modules, {'live_swap': swap}):
+            return scope['put_in']([{'id': POV, 'version': '1', 'sha256': 'X'}], self.monitor), len(moments)
+
+    def test_an_update_that_met_a_film_waits_for_the_next_quiet_moment(self):
+        later, done = {'refused': {'': 'x'}, 'later': True}, {'refused': {}}
+        self.assertEqual(self.put_in([later, later, done]), (True, 3))
+        self.assertEqual(self.put_in([{'refused': {POV: 'damaged'}}]), (False, 1))
+
+    def test_a_full_disk_leaves_no_mark_that_it_is_going_on(self):
+        def full(path, plan):
+            raise OSError('no room')
+        with self.assertRaises(OSError):
+            self.put_in([], full)
+        self.assertNotIn('povil.live.on', self.props)
 
     def test_another_viewer_came_in_the_middle(self):
         def turn(*what):
@@ -504,6 +539,25 @@ class FirstFiles(unittest.TestCase):
             path.write_text('<settings>\n    <setting id="mine" type="string">x</setting>\n</settings>', encoding='utf-8')
             scope['first_files']('skin.arctic.fuse.3')
             self.assertEqual({n.get('id'): n.text for n in ET.parse(path).getroot()}, {'mine': 'x', 'DefaultConfig.InitDone': 'true'})
+            # the power goes in the middle: what the viewer had stays whole
+            mine = b'<settings>\n    <setting id="mine" type="string">\xff</setting>\n</settings>'
+            path.write_bytes(mine)
+            with patch.object(os, 'fsync', side_effect=OSError('no room')), self.assertRaises(OSError):
+                scope['first_files']('skin.arctic.fuse.3')
+            self.assertEqual(path.read_bytes(), mine)
+
+    def test_the_home_of_fentastic_brings_its_own_help(self):
+        with tempfile.TemporaryDirectory() as raw:
+            path = Path(raw) / 'Home.xml'
+            path.write_bytes((ROOT / 'skin.fentastic/xml/Home.xml').read_bytes())
+            tree = ast.parse((LIBS / 'build_profiles.py').read_text('utf-8'))
+            scope = dict(os=os, ET=ET, povil_place=types.SimpleNamespace(special=lambda address: address.replace('home', 'xbmc')))
+            exec(compile(ast.Module([n for n in tree.body if getattr(n, 'name', '') == 'install_bootstrap'], []), 'build_profiles.py', 'exec'), scope)
+            for _ in range(2):
+                scope['install_bootstrap'](str(path))
+                lines = [n.text for n in ET.parse(path).getroot().findall('onload')]
+                self.assertEqual(lines[0], 'RunScript(special://xbmc/addons/plugin.program.kodipovilwizard/profile_bootstrap.py)')
+                self.assertEqual(sum('profile_bootstrap.py' in line for line in lines), 1)
 
 
 class Leaving(unittest.TestCase):
