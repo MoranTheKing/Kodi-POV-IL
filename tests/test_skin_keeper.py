@@ -153,6 +153,25 @@ class SkinKeeper(unittest.TestCase):
                 self.assertLess(len(self.kodi.told), 8, self.kodi.told)
                 self.assertIn(b'Night5', self.copy.read_bytes())
 
+    def test_a_second_time_in_one_session_waits_for_the_next_start(self):
+        self.kodi.refuse()
+        self.kodi.look(5)
+        good = self.copy.read_bytes()
+        self.kodi.told.clear()
+        self.kodi.refuse({'Starts': ('string', '2')})
+        self.assertEqual(self.kodi.look(20), [False] * 20)
+        self.assertEqual(self.kodi.told, [])
+        self.assertEqual(self.copy.read_bytes(), good, 'what is left of them never takes the good copy\'s place')
+        self.kodi.log.write_text('started\n', encoding='utf-8')       # Kodi is opened again: nothing is refused now
+        self.kodi.props.clear()
+        self.kodi.load()
+        self.kodi.wizard_starts()
+        self.assertEqual(self.kodi.look(), [True])
+        self.assertEqual(self.mine()['Night5'], ('bool', 'true'))
+        self.kodi.look(5)
+        self.assertEqual(self.kodi.told.count('ReloadSkin()'), 1)
+        self.assertEqual(sorted(p.name for p in self.copy.parent.iterdir()), [self.copy.name])
+
     def test_whoever_resets_the_skin_keeps_it_so(self):
         for refused_before in (False, True):
             with self.subTest(refused_before):

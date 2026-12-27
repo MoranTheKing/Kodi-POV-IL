@@ -280,8 +280,8 @@ def prepare_first_login():
     return False
 
 
-def _native_settings():
-    monitor = xbmc.Monitor()
+def _native_settings(monitor=None):
+    monitor = monitor or xbmc.Monitor()
     # Dialog.ok/select return before their close animation releases Kodi's
     # modal window. ActivateWindow during that interval is silently refused.
     closing = time.monotonic() + 3
@@ -305,7 +305,7 @@ def _native_settings():
     return False
 
 
-def repair_single_login():
+def repair_single_login(monitor=None):
     """Enable login once for this rollout; retain later manual OFF choices."""
     receipt = 'kodipovil.login_default_v2'
     master = _master_path()
@@ -321,7 +321,7 @@ def repair_single_login():
     # Onyx draws only its background in that window meanwhile: half a second of a settings screen looked like a fault
     xbmc.executebuiltin('SetProperty(povil.quiet,1,home)')
     try:
-        if not _native_settings():
+        if not _native_settings(monitor):
             return False
         # Native control 4 updates both ProfileManager memory and profiles.xml.
         if (is_master() and xbmc.getCondVisibility('Window.IsActive(10034)') and
