@@ -203,7 +203,7 @@ def addon_enabled(ident):
         return False
 
 
-def prepare_first_login():
+def prepare_first_login(monitor=None):
     """Register/enable installed build add-ons in the new profile's own DB.
 
     Kodi creates a separate Addons DB and initially disables third-party
@@ -249,7 +249,7 @@ def prepare_first_login():
         profile_store.write_missing(active, 'kodipovil.profile_addons_ready', b'1')
         return True
     xbmc.executebuiltin('UpdateLocalAddons')
-    monitor = xbmc.Monitor()
+    monitor = monitor or xbmc.Monitor()
     if monitor.waitForAbort(0.5):
         return False
     done, visiting = set(), set()

@@ -9,7 +9,7 @@ The Wizard's watch (host_patch_watch.py) keeps a copy of the last whole file, on
 the settings back, once while Kodi runs, when two things are so: Kodi's own log says that it refused the file, and the mark
 is gone from what Kodi holds. Somebody who resets the skin's settings keeps it that way, and so does a backup that was
 restored: nothing was refused then. A second time while the same Kodi runs is left for its next start (a file beside the
-copy says so), and the good copy stays as it is until then.
+copy says so, and shows what was there), and the good copy stays as it is until then.
 """
 import os
 import xml.etree.ElementTree as ET
@@ -89,11 +89,13 @@ def keep(path, copy):
     os.replace(copy + '.new', copy)
 
 
-def note(path, on):
-    """The next start of Kodi has settings to put back, or it has done so."""
+def note(path, of=None):
+    """The next start of Kodi has settings to put back: the file as it is right after they were lost, so that whatever the
+    viewer sets from now on can be told from it. Without `of`: it has done so."""
     try:
-        if on:
-            open(path, 'w').close()
+        if of:
+            with open(path, 'wb') as out, open(of, 'rb') as source:
+                out.write(source.read())
         elif os.path.isfile(path):
             os.remove(path)
     except OSError:
@@ -114,7 +116,7 @@ def look():
         stamp = (stat.st_size, stat.st_mtime)
     except OSError:
         stamp = None
-    counted, once = 'povil.skin.refused.' + path, 'povil.skin.back.' + path
+    counted, once, again = 'povil.skin.refused.' + path, 'povil.skin.back.' + path, copy + '.again'
     if xbmc.getCondVisibility('Skin.HasSetting(%s)' % MARK):        # Kodi holds what the viewer set
         if _seen.get(path) == stamp:
             return False
@@ -123,20 +125,24 @@ def look():
             home.setProperty(counted, str(refusals(skin)))
             if whole(path):
                 keep(path, copy)
+                note(again)
         _seen[path + '?'] = stamp
         return False
-    kept, now, back, count, again = read(copy), read(path) or {}, [], refusals(skin), copy + '.again'
+    if home.getProperty(once) and os.path.isfile(again):            # (without the mark what is there now never takes the
+        return False                                                # good copy's place)
+    kept, now, back, count = read(copy), read(path) or {}, [], refusals(skin)
     new = count > int(home.getProperty(counted) or 0)
     home.setProperty(counted, str(count))
     if kept and home.getProperty(once):
         if new:
-            note(again, True)
-        if os.path.isfile(again):       # (without the mark what is there now never takes the good copy's place)
+            note(again, path)
             return False
     elif kept and (new or os.path.isfile(again)):
+        lost = read(again)
+        if lost:                        # what was set after they were lost is newer than the copy
+            kept.update((key, value) for key, value in now.items() if lost.get(key) != value)
         back = list(commands(kept, now))
         home.setProperty(once, 'true')
-        note(again, False)
     for command in back:
         xbmc.executebuiltin(command)
     xbmc.executebuiltin('Skin.SetBool(%s)' % MARK)

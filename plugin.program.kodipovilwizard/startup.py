@@ -607,7 +607,7 @@ def wait_for_gui_ready(timeout=90):
     up."""
     logging.log('[GUI Ready] entering Home wait', level=xbmc.LOGINFO)
     try:
-        monitor = xbmc.Monitor()
+        monitor = _MONITOR
         waited = 0
         login_checked = False
         while waited < timeout:
@@ -701,7 +701,7 @@ try:
     from resources.libs import build_profiles
     build_profiles.install_login_hooks()
     build_profiles.repair_active()
-    if not build_profiles.prepare_first_login():
+    if not build_profiles.prepare_first_login(_MONITOR):
         logging.log('[Profiles] add-on registration incomplete; retrying next startup', level=xbmc.LOGWARNING)
 except Exception as profile_err:
     logging.log('[Profiles] active repair failed: {}'.format(type(profile_err).__name__), level=xbmc.LOGERROR)
