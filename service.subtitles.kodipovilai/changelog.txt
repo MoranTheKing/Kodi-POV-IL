@@ -1,3 +1,9 @@
+0.3.132
+- Getting ready for Kodi 22, whose app will carry the whole build inside: the patches and the checks ask where an add-on is (addon_presence.py) in place of taking the viewer's folder for granted. On Kodi 21 the answer is the same as before.
+- Arctic Fuse 3: the small headings (the date, the rating) were squares on a Hebrew Kodi, because their font has no Hebrew letters. They take the same font as the rest of the skin now.
+- Arctic Fuse 3: its menu is built only after Kodi has written the skin's settings, so they are not lost when the skin is loaded anew.
+- The service stops at once when Kodi is closed while the start-up repairs are still running.
+
 0.3.131
 - Subtitles that are put right now sit closer to the voice, and one that was right is left alone far more often. The tracks inside one file do not begin together: held against the sound of 29 films and episodes, most begin up to 0.3 s before the voice, but in 4 of 25 files an English track begins 0.4 to 0.8 s before it. The check took the English one for the truth, so Tulsa King S01E05 was put half a second early, and in Frisco King S01E02 a right subtitle was moved half a second. Now the place is what most languages of the file share, of two that differ the later one, and of more that all differ the middle one. Where English is the only language, a subtitle that comes up to 0.6 s after it stays as it is; of one that fits everywhere but in one part only that part is moved, and a part that cannot be right (before the English line, or more than 0.7 s after it) is put right as before. By the sound: of 63 corrected pairs 45 match the voice clearly better than before the correction and none clearly worse, 61 end up to 0.3 s before the voice, and of 188 pairs of strangers none was answered.
 
