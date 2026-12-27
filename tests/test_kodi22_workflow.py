@@ -28,6 +28,13 @@ class Workflow(unittest.TestCase):
         self.assertEqual(len(re.findall(r"KODI_SHA256_\d\d: '[0-9a-f]{64}'", TEXT)), 2)
         self.assertIn('sha256sum -c', TEXT)
 
+    def test_every_build_tests_with_the_same_libraries(self):
+        """Ubuntu's own Pillow is older: the first build of the app stopped at one test (27 Dec 2026)."""
+        for name in ('build-kodi22.yml', 'build-apk.yml', 'build-and-release.yml'):
+            text = (ROOT / '.github/workflows' / name).read_text('utf-8')
+            self.assertEqual(text.count('-m unittest discover'), 1, name)
+            self.assertIn('tests/requirements.txt', text.split('-m unittest discover')[0], name)
+
     def test_its_steps_fit_the_tools(self):
         for tool in re.findall(r'python3 src/(\S+\.py)', TEXT):
             self.assertTrue((ROOT / tool).is_file(), tool)
