@@ -117,6 +117,14 @@ def remember():
     return len(has)
 
 
+def _at_default():
+    """The settings that stand at this app's default now. Whatever stands elsewhere came through the move as it was, and may be
+    newer than the Wizard's list (somebody who changed it on their last evening with Kodi 21)."""
+    answer = json.loads(xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Settings.GetSettings',
+                                                        'params': {'level': 'expert'}})))
+    return {s['id'] for s in (answer.get('result') or {}).get('settings') or () if s.get('value') == s.get('default')}
+
+
 def keep_settings(mark):
     """The build's choices are this app's defaults, and a setting that stood at Kodi 21's own default follows the default.
     Whoever had chosen Kodi's own there (English, another skin) keeps it. Returns how many were put back."""
@@ -124,16 +132,16 @@ def keep_settings(mark):
         had = json.loads(_read(os.path.join(CONFIG.USERDATA, 'addon_data', CONFIG.ADDON_ID, REMEMBERED)))
     except ValueError:
         return 0                # an older Wizard moved: Kodi kept every choice but these, and they are the build's now
-    root, own = ET.Element('settings'), mark.get('kodi') or {}
+    root, own, moved = ET.Element('settings'), mark.get('kodi') or {}, _at_default()
     for ident, value in had.items():
-        if ident in own and own[ident] != '' and _same(value, own[ident]):
+        if ident in moved and own.get(ident, '') != '' and _same(value, own[ident]):
             ET.SubElement(root, 'setting', id=ident).text = own[ident]
     from resources.libs import fresh_install
     changed, refused = fresh_install.apply_live_settings(root) or (0, [])
     if refused:
         say('settings that stay with the build: %s' % refused, xbmc.LOGWARNING)
     skin = had.get('lookandfeel.skin')
-    if skin and skin == own.get('lookandfeel.skin') and skin != xbmc.getSkinDir():
+    if skin and skin == own.get('lookandfeel.skin') and skin != xbmc.getSkinDir() and 'lookandfeel.skin' in moved:
         from resources.libs import build_skin
         changed += bool(build_skin.activate(skin))
     return changed

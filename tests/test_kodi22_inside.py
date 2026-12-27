@@ -215,7 +215,7 @@ class Dressing(Disk):
 class FirstStart(Disk):
     def setUp(self):
         super().setUp()
-        self.settings, self.builtins, self.rpc, self.live = {}, [], [], []
+        self.settings, self.builtins, self.rpc, self.live, self.changed = {}, [], [], [], ()
         self.data = self.user / 'addon_data' / WIZ
         self.data.mkdir(parents=True)
         config = types.SimpleNamespace(ADDON_ID=WIZ, USERDATA=str(self.user) + os.sep, ADDONS=str(self.home / 'addons'), BUILDNAME_DEFAULT='Kodi POV IL', BUILDVERSION_DEFAULT='0.1.45',
@@ -243,6 +243,9 @@ class FirstStart(Disk):
     def answer(self, text):
         ask = json.loads(text)
         self.rpc.append(ask)
+        if ask['method'] == 'Settings.GetSettings':
+            return json.dumps({'result': {'settings': [{'id': i, 'default': 'app', 'value': 'mine' if i in self.changed else 'app'}
+                                                       for i in ('locale.language', 'subtitles.fontsize', 'subtitles.bordersize', 'lookandfeel.skin')]}})
         ident = ask['params'].get('setting')
         return json.dumps({'result': {'value': self.has[ident]}} if ident in self.has else {'error': {}} if ident else {'result': 'OK'})
 
@@ -320,6 +323,13 @@ class FirstStart(Disk):
         (self.data / 'kodi21_settings.json').write_text(json.dumps({'lookandfeel.skin': 'skin.estuary'}))
         self.run_it()
         self.assertEqual([x for x in self.live if x[0] == 'skin'], [('skin', 'skin.estuary')])
+
+    def test_what_was_changed_on_the_last_evening_with_kodi_21_stays(self):
+        (self.user / 'kodipovil.provisioned').write_text('1')
+        (self.data / 'kodi21_settings.json').write_text(json.dumps({'lookandfeel.skin': 'skin.estuary', 'locale.language': 'resource.language.en_gb'}))
+        self.changed = ('lookandfeel.skin', 'locale.language')
+        self.run_it()
+        self.assertEqual(self.live, [], 'both came through the move by themselves, and are newer than the list')
 
     def test_the_old_copies_leave_at_the_next_start(self):
         (self.user / 'kodipovil.provisioned').write_text('1')
