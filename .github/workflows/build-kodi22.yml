@@ -1,0 +1,132 @@
+name: Build the Kodi 22 app (volunteers)
+
+# Kodi POV IL 22: Kodi's own Android package with the whole build inside (tools/kodi22). It is an application of its own
+# beside the Kodi 21 one, for whoever volunteers to try it. Nothing here touches the Kodi 21 installers, their release or
+# the downloads page: the result is a DRAFT that only the owner sees, or, when asked for in the form, a pre-release that is
+# never the "latest" one.
+# Uses only system tools and `gh`, no `actions/*` imports, like build-apk.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      number:
+        description: 'Number of this app: 1 makes 22.0-povil.1. It must grow with every release'
+        required: true
+        default: '1'
+      publish:
+        description: 'draft: only the owner sees it. prerelease: for the volunteers'
+        required: true
+        default: 'draft'
+        type: choice
+        options: ['draft', 'prerelease']
+
+permissions:
+  contents: write
+
+env:
+  # As long as org.xbmc.kodi: the id is replaced in place (pack_apk.py)
+  PACKAGE_ID: 'org.xbmc.povb'
+  APP_NAME: 'Kodi POV IL 22'
+  KODI_NAME: 'kodi-22.0-Piers_rc2'
+  KODI_SHA256_32: '49d3bd7e34606a4ab38b133b5c768ba84de0ba52393aba11fc02a95d80d7d73b'
+  KODI_SHA256_64: '396c13fae5e9c00b21d1ce923bb476120b59b73162422df5204de54c46f8f262'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check the form
+        env:
+          NUMBER: ${{ github.event.inputs.number }}
+        run: |
+          set -euo pipefail
+          [[ "$NUMBER" =~ ^[1-9][0-9]{0,3}$ ]] || { echo "::error::The number has to be 1 to 9999"; exit 1; }
+          echo "VERSION=22.0-povil.${NUMBER}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$((2200000 + NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Install build prerequisites
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            openjdk-17-jdk-headless aapt zipalign apksigner python3-pil unzip curl git
+
+      - name: Clone this branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone -q --depth=1 --branch="${{ github.ref_name }}" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" src
+
+      - name: Run the tests
+        run: python3 -m unittest discover -s src/tests
+
+      - name: Draw the build's icons and pictures
+        run: |
+          set -euo pipefail
+          python3 src/.github/scripts/platform_branding.py generate \
+            --logo src/.github/assets/ic_launcher_master.png \
+            --splash src/wizard/assets/build_menu_screenshots/pov_il_splash.jpg \
+            --out "$RUNNER_TEMP/branding"
+
+      - name: Decrypt release keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEYSTORE_PASSWORD" ] || { echo "::error::KEYSTORE_PASSWORD secret is not set"; exit 1; }
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in src/.secrets/release.keystore.enc \
+            -out "$RUNNER_TEMP/release.keystore" -pass env:KEYSTORE_PASSWORD
+          test -s "$RUNNER_TEMP/release.keystore"
+
+      - name: Build both packages
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          mkdir -p out
+          one() {   # <folder on the mirror> <its sha256> <platform of the add-ons> <32bit|64bit>
+            local arch="$1" sha="$2" platform="$3" label="$4" work="$RUNNER_TEMP/$1"
+            mkdir -p "$work"
+            curl -fsSL --retry 3 -o "$work/kodi.apk" "https://mirrors.kodi.tv/releases/android/${arch/armeabi-v7a/arm}/${KODI_NAME}-${arch}.apk"
+            echo "$sha  $work/kodi.apk" | sha256sum -c -
+            unzip -q "$work/kodi.apk" 'assets/addons/*' 'assets/system/*' -d "$work/kodi"
+            python3 src/tools/kodi22/build_inside.py "$work/kodi/assets" "$work/packages" "$work/inside" \
+              --fetch "$work/packages" --platform "$platform" --build "$VERSION"
+            python3 src/tools/kodi22/pack_apk.py "$work/kodi.apk" "$work/inside" "$work/unsigned.apk" \
+              --package "$PACKAGE_ID" --name "$APP_NAME" --version "$VERSION" --code "$VERSION_CODE" \
+              --icons src/.github/assets/ic_launcher --branding "$RUNNER_TEMP/branding"
+            zipalign -p -f 4 "$work/unsigned.apk" "$work/aligned.apk"
+            local apk="out/Kodi-POV-IL-${VERSION}-${label}.apk"
+            apksigner sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias kodipovil \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$apk" "$work/aligned.apk"
+            apksigner verify --print-certs "$apk" | head -5
+            python3 src/.github/scripts/verify_android_apk_metadata.py --aapt aapt --apk "$apk" --package-id "$PACKAGE_ID" \
+              --version-code "$VERSION_CODE" --version-name "$VERSION" --app-name "$APP_NAME" --native-code "$arch"
+          }
+          one armeabi-v7a "$KODI_SHA256_32" android-armv7 32bit
+          one arm64-v8a "$KODI_SHA256_64" android-aarch64 64bit
+          rm -f "$RUNNER_TEMP/release.keystore"
+          ls -la out/
+
+      - name: Put it on GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOW: ${{ github.event.inputs.publish }}
+        working-directory: src
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::$TAG is there already. Choose a higher number."
+            exit 1
+          fi
+          FLAGS=(--prerelease --latest=false)
+          [ "$HOW" = "prerelease" ] || FLAGS+=(--draft)
+          gh release create "$TAG" "${FLAGS[@]}" --target "$GITHUB_SHA" --title "Kodi POV IL ${VERSION} (Kodi 22, ניסיון)" \
+            --notes "אפליקציה נפרדת, לצד Kodi POV IL הרגיל, למי שרוצה לנסות את הבילד על קודי 22. האפליקציה הקיימת לא משתנה." \
+            "../out/Kodi-POV-IL-${VERSION}-32bit.apk" "../out/Kodi-POV-IL-${VERSION}-64bit.apk"

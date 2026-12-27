@@ -1,10 +1,12 @@
 """The Kodi 22 app that carries the build inside: where an add-on is, the first start, what a live update does to a copy."""
+import ast
 import importlib.util
 import io
 import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import types
@@ -424,6 +426,30 @@ class Swap(unittest.TestCase):
         plan.write_text(json.dumps({'addons': [], 'pid': os.getpid(), 'stopped': [POV]}))
         self.on[POV] = False
         self.assertEqual(self.actor.heal(str(plan)), [], 'it is going on right now')
+
+
+class Leaving(unittest.TestCase):
+    """Kodi that closes, and one that does not manage to."""
+    LIVE = WIZARD / 'resources/libs/live_update.py'
+
+    def piece(self, name, **scope):
+        node = next(n for n in ast.parse(self.LIVE.read_text('utf-8')).body if getattr(n, 'name', '') == name)
+        exec(compile(ast.Module([node], []), 'live_update.py', 'exec'), scope)
+        return scope[name]
+
+    def test_a_kodi_that_does_not_close_is_ended(self):
+        node = next(n for n in ast.parse(self.LIVE.read_text('utf-8')).body if getattr(n, 'name', '') == 'close_for_sure')
+        code = 'import os, time\ndef say(*a): print(a)\nclass xbmc: LOGWARNING = 2\n%s\nclose_for_sure(1)\ntime.sleep(20)\nprint("still here")'
+        done = subprocess.run([sys.executable, '-c', code % ast.unparse(node)], capture_output=True, text=True, timeout=30)
+        self.assertEqual((done.stdout, done.stderr), ('', ''))
+        self.assertNotEqual(done.returncode, 0)
+
+    def test_only_when_kodi_itself_closes(self):
+        for asked, quits, ends in ((True, True, 1), (True, False, 0), (False, True, 0)):
+            monitor = types.SimpleNamespace(abortRequested=lambda: asked, really=lambda: quits)
+            told = []
+            self.piece('watch', Closing=lambda: monitor, _watch=lambda m, current: None, close_for_sure=lambda: told.append(1))()
+            self.assertEqual(len(told), ends)
 
 
 if __name__ == '__main__':
