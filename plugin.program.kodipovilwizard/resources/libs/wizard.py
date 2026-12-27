@@ -983,6 +983,11 @@ def ensure_arctic_fuse_3_installed():
     if xbmc.getCondVisibility('System.HasAddon({0})'.format(AF3_SKIN_ID)):
         return True
     try:
+        from resources.libs import live_update
+        live_update.first_files(AF3_SKIN_ID)
+    except Exception as err:
+        logging.log('[AF3] first settings: {0}'.format(err), level=xbmc.LOGWARNING)
+    try:
         from resources.libs.modular_updater import ModularUpdater
         # Longer timeout than the content-addon default: the AF3 skin + tmdbhelper
         # + font/studio resources are a sizeable native download.

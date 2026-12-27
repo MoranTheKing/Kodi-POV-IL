@@ -11,6 +11,7 @@ import sys
 import tempfile
 import types
 import unittest
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
@@ -483,6 +484,26 @@ class Swap(unittest.TestCase):
         self.assertEqual(asked, [str(plan)])
         first = next(n for n in ast.parse(text).body if getattr(n, 'name', '') == 'resume').body[0]
         self.assertEqual(ast.unparse(first), 'after_a_cut()', 'before it returns for a profile that is ready')
+
+
+class FirstFiles(unittest.TestCase):
+    """Arctic Fuse 3, chosen for the first time: the build's own settings wait for it, and it asks nothing."""
+    def test_arctic_starts_with_the_builds_settings(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
+            body = [n for n in tree.body if getattr(n, 'name', '') == 'first_files' or isinstance(n, ast.Assign) and 'ARCTIC' in ast.unparse(n.targets[0])]
+            scope = dict(os=os, CONFIG=types.SimpleNamespace(ADDON_ID=WIZ, USERDATA=raw), povil_place=types.SimpleNamespace(addon=lambda ident, *more: str(WIZARD.joinpath(*more))))
+            exec(compile(ast.Module(body, []), 'live_update.py', 'exec'), scope)
+            path = Path(raw) / 'addon_data/skin.arctic.fuse.3/settings.xml'
+            for _ in range(2):
+                scope['first_files']('skin.arctic.fuse.3')
+                found = {n.get('id'): n.text for n in ET.parse(path).getroot()}
+                self.assertEqual(found['DefaultConfig.InitDone'], 'true')
+                self.assertIn('plugin.video.pov', found['HomeSwitcher.Home.Spotlight.Path'])
+                self.assertEqual(path.read_text('utf-8').count('DefaultConfig.InitDone'), 1)
+            path.write_text('<settings>\n    <setting id="mine" type="string">x</setting>\n</settings>', encoding='utf-8')
+            scope['first_files']('skin.arctic.fuse.3')
+            self.assertEqual({n.get('id'): n.text for n in ET.parse(path).getroot()}, {'mine': 'x', 'DefaultConfig.InitDone': 'true'})
 
 
 class Leaving(unittest.TestCase):

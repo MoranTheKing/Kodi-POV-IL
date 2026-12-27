@@ -26,12 +26,13 @@ SETTLED = 60                # Kodi's first minute belongs to whoever opened it
 REST, REST_SKIN = 5, 30     # nobody has pressed anything for so many seconds; a new skin draws the whole screen again
 AGAIN = 6 * 3600            # a streamer that is never switched off looks again
 NOW = 'povil_update_now'    # NotifyAll of the "quick update" tile
+ARCTIC, ARCTIC_ASKED = 'skin.arctic.fuse.3', 'DefaultConfig.InitDone'
 ESTUARY, OURS = 'skin.estuary', '22.'       # Kodi 22 has a newer Estuary of its own: the build's stands before it by this
 # The parts of the build that stay a choice: what each is made of, out of the build's list and then out of a repository
 PARTS = {'skin.fentastic': (('script.fentastic.helper', 'skin.fentastic'), ()),
          ESTUARY: ((ESTUARY,), ()),
          'script.module.acctmgr': (('script.module.acctvwr', 'script.module.acctmgr'), ('script.module.qrcode',)),
-         'skin.arctic.fuse.3': (('repository.jurialmunkey',), ('skin.arctic.fuse.3',)),
+         ARCTIC: (('repository.jurialmunkey',), (ARCTIC,)),
          'plugin.video.otaku': (('repository.otaku',), ('plugin.video.otaku',))}
 STARTED = time.time()
 
@@ -275,6 +276,27 @@ def here(ident):
     return bool(xbmc.getCondVisibility('System.HasAddon(%s)' % ident))
 
 
+def first_files(ident):
+    """An add-on that comes from its maker's repository, before it is here: the build's first settings for it are waiting (our
+    own carry them: inside_dress.py). Kodi 21 as well, where the installation laid them out."""
+    import zipfile
+    start = 'addon_data/%s/' % ident
+    with zipfile.ZipFile(povil_place.addon(CONFIG.ADDON_ID, 'resources', 'bootstrap', 'config.zip')) as pack:
+        for name in pack.namelist():
+            path = os.path.join(CONFIG.USERDATA, *name.split('/'))
+            if name.startswith(start) and not name.endswith('/') and not os.path.exists(path):
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'wb') as out:
+                    out.write(pack.read(name))
+    if ident == ARCTIC:         # since 3.8 it opens with six pages of questions in English, and puts its own rows on the home
+        path = os.path.join(CONFIG.USERDATA, 'addon_data', ident, 'settings.xml')
+        with open(path, encoding='utf-8') as source:
+            text = source.read()
+        if ARCTIC_ASKED not in text and '</settings>' in text:
+            with open(path, 'w', encoding='utf-8') as out:
+                out.write(text.replace('</settings>', '    <setting id="%s" type="bool">true</setting>\n</settings>' % ARCTIC_ASKED))
+
+
 def bring(part):
     """A part of the build that stays a choice, at the moment somebody chooses it. Returns whether it is here."""
     if here(part):
@@ -293,6 +315,8 @@ def bring(part):
         xbmc.executebuiltin('UpdateLocalAddons')
         others = [ident for ident in others if not xbmc.getCondVisibility('System.HasAddon(%s)' % ident)]
         if others:
+            for ident in others:
+                first_files(ident)
             updater.post_install_provisioning(per_addon_timeout=240, ids=others)
         for _ in range(60):             # Kodi looks at its add-ons folder in its own time
             if all([build_skin.enable_skin(ident) for ident in listed]) and here(part):
