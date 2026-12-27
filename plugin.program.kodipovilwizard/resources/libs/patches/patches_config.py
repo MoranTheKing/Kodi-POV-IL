@@ -24,7 +24,10 @@ PATCH_CONFIG = [
     {'id': 'idanplus_home_first', 'name': "Idan Plus's service begins after the home's rows (Kodi 22 app)",
      'addon_id': 'plugin.video.idanplus', 'enabled': True, 'optional': True, 'only_inside': True,
      'target_file': 'resources/lib/service.py', 'marker': '# WIZARD_IDANPLUS_HOME_FIRST_v1',
-     'anchor': 'import common', 'action': 'prepend_before', 'hook': _HOME_FIRST},
+     'anchor': 'import common', 'action': 'prepend_before',
+     # (whoever chose a channel to start with is not kept waiting for it)
+     'hook': _HOME_FIRST.replace("_povil_go = home_first.wait()", "_povil_go = any(xbmcaddon.Addon('plugin.video.idanplus').getSettingBool(s) for s in ('is_startup_ch', 'is_startup_rd')) or home_first.wait()")
+                        .replace('import sys, xbmcvfs', 'import sys, xbmcaddon, xbmcvfs')},
     # Otaku's start-up threads wait two minutes (patches/otaku_quiet_start.py; Wizard 0.5.67): Kodi updating Otaku at start
     # stopped its busy service ("let's kill it") and Kodi froze -- the owner and many viewers, 5 Dec 2026. Optional: an
     # Otaku whose service file changed is left as it is and never holds a fresh install up.

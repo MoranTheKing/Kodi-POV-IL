@@ -85,7 +85,14 @@ class Picker(unittest.TestCase):
         """No script of the skin runs before somebody is chosen: whatever the window shows is Kodi's own, and the viewer's switch for quiet pictures."""
         text = DRAWN.read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'Property\(([\w.]+)\)', text)), {'studio.eco'})
-        self.assertEqual(set(re.findall(r'\$(?:VAR|EXP|PARAM)\[', text)) | set(re.findall(r'<include', text)), set())
+        self.assertEqual(set(re.findall(r'\$(?:EXP|PARAM)\[', text)) | set(re.findall(r'<include', text)), set())
+        names = {'POVILWho': 'ListItem', 'POVILWhoBefore': 'ListItemNoWrap(-1)', 'POVILWhoAfter': 'ListItemNoWrap(1)'}
+        self.assertEqual(set(re.findall(r'\$VAR\[(\w+)', text)), set(names))
+        self.assertNotRegex(text, r'\$INFO\[Container\(52\)\.ListItem(?:NoWrap\(-?1\))?\.Label\]', 'a name nobody gave would show in English')
+        kept = {v.get('name'): v for v in ET.parse(SKIN / 'xml/Includes_Variables.xml').getroot().iter('variable')}
+        for name, who in names.items():          # Kodi's own name for whoever gave none, and the name itself for everybody else
+            label = 'Container(52).%s.Label' % who
+            self.assertEqual([(v.get('condition'), v.text) for v in kept[name]], [('String.IsEqual(%s,Master user)' % label, 'הפרופיל הראשי'), (None, '$INFO[%s]' % label)])
         fonts = {f.findtext('name') for f in ET.parse(SKIN / 'xml/Font.xml').getroot().iter('font')}
         self.assertEqual({f.text for f in picker().iter('font')} - fonts, set())
         for at in ('texture', 'texturefocus', 'texturenofocus', 'bordertexture'):

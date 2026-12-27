@@ -27,6 +27,7 @@ env:
   # As long as org.xbmc.kodi: the id is replaced in place (pack_apk.py)
   PACKAGE_ID: 'org.xbmc.povb'
   APP_NAME: 'Kodi POV IL 22'
+  # Another Kodi: pack_apk.py stops when a text it knows has changed. A NEW text would stay in English, so look at its first start
   KODI_NAME: 'kodi-22.0-Piers_rc2'
   KODI_SHA256_32: '49d3bd7e34606a4ab38b133b5c768ba84de0ba52393aba11fc02a95d80d7d73b'
   KODI_SHA256_64: '396c13fae5e9c00b21d1ce923bb476120b59b73162422df5204de54c46f8f262'

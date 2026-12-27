@@ -30,7 +30,7 @@ def wait():
             last = 0
         if last and not 0 <= time.time() - last < SETTLE:
             break
-        if home.getProperty('povil.tr.on') or xbmc.getCondVisibility('Player.HasMedia') or xbmc.getCondVisibility('Window.IsActive(loginscreen)'):
+        if home.getProperty('povil.tr.ask') or home.getProperty('povil.tr.on') or xbmc.getCondVisibility('Player.HasMedia') or xbmc.getCondVisibility('Window.IsActive(loginscreen)'):
             break
         if monitor.waitForAbort(STEP):
             return False

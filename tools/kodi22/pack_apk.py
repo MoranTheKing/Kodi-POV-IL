@@ -45,6 +45,7 @@ TEXTS = {
     'Info': 'רגע לפני שמתחילים',
     'Permission denied!! Exiting…': 'בלי האישור הזה אי אפשר להמשיך. יוצאים…',
     'Preparing for first run. Please wait…': 'מכינים את הבילד בפעם הראשונה. זה לוקח רגע…',
+    'Starting %1$s…': 'כבר מתחילים…',
     'Waiting for external storage…': 'מחכים לזיכרון של המכשיר…',
 }
 DENSITY = {120: 'ldpi', 160: 'mdpi', 240: 'hdpi', 320: 'xhdpi', 480: 'xxhdpi', 640: 'xxxhdpi'}

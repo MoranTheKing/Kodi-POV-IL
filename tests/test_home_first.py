@@ -28,8 +28,8 @@ def load(path, name):
 class Kodi:
     """A clock that only waiting moves on, and a home whose rows come when the test says so."""
 
-    def __init__(self, app=True, rows_at=None, shows=(), closing_at=None, trailer=''):
-        self.app, self.rows_at, self.shows, self.closing_at, self.trailer, self.now = app, rows_at, shows, closing_at, trailer, 0.0
+    def __init__(self, app=True, rows_at=None, shows=(), closing_at=None, trailer='', asks=''):
+        self.app, self.rows_at, self.shows, self.closing_at, self.trailer, self.asks, self.now = app, rows_at, shows, closing_at, trailer, asks, 0.0
 
     def modules(self):
         kodi = self
@@ -43,8 +43,8 @@ class Kodi:
                 return kodi.closing_at is not None and kodi.now >= kodi.closing_at
 
         def prop(name):
-            if name == 'povil.tr.on':
-                return kodi.trailer
+            if name in ('povil.tr.on', 'povil.tr.ask'):
+                return kodi.trailer if name == 'povil.tr.on' else kodi.asks
             return str(1000 + kodi.rows_at) if kodi.rows_at is not None and kodi.now >= kodi.rows_at else ''
         return {'xbmc': types.SimpleNamespace(Monitor=Monitor, getCondVisibility=lambda c: c in kodi.shows),
                 'xbmcgui': types.SimpleNamespace(Window=lambda n: types.SimpleNamespace(getProperty=prop)),
@@ -70,10 +70,22 @@ class HomeFirstTests(unittest.TestCase):
         self.assertTrue(go)
         self.assertEqual(when, 40)
 
+    def test_whoever_chose_a_channel_to_start_with_gets_it_at_once(self):
+        config = load(WIZARD / 'resources/libs/patches/patches_config.py', 'patches_config').PATCH_CONFIG
+        hook = next(p['hook'] for p in config if p['id'] == 'idanplus_home_first')
+        for chosen, waited in (((), 1), (('is_startup_ch',), 0), (('is_startup_rd',), 0)):
+            asked = []
+            addon = types.SimpleNamespace(getSettingBool=lambda name: name in chosen)
+            with patch.dict(sys.modules, {'xbmcvfs': types.SimpleNamespace(translatePath=str), 'xbmcaddon': types.SimpleNamespace(Addon=lambda ident: addon),
+                                          'home_first': types.SimpleNamespace(wait=lambda: asked.append(1) or True)}), patch.object(sys, 'path', list(sys.path)):
+                exec(hook, {})
+            self.assertEqual(len(asked), waited, chosen)
+
     def test_at_once_when_somebody_needs_them(self):
         for shows in (('Player.HasMedia',), ('Window.IsActive(loginscreen)',)):
             self.assertEqual(Kodi(shows=shows).wait(), (True, 0), shows)
         self.assertEqual(Kodi(trailer='1').wait(), (True, 0))
+        self.assertEqual(Kodi(asks='plugin://a trailer').wait(), (True, 0), 'its player waits for one of these services')
 
     def test_a_service_that_begins_anew_later_does_not_wait(self):
         kodi = Kodi(rows_at=5)
@@ -159,6 +171,39 @@ class QuietUpdatesTests(unittest.TestCase):
         self.assertTrue(self.quiet.due(self.file, NOW))
         self.rows()
         self.assertTrue(self.quiet.due(self.file, NOW))
+
+    def installed(self):
+        db = sqlite3.connect(self.file)
+        db.execute('CREATE TABLE installed (addonID text, enabled integer)')
+        db.executemany('INSERT INTO installed VALUES (?, 1)', [(b'repository.%d' % i,) for i in range(2)])
+        db.execute("UPDATE repo SET version='1.0'")
+        db.commit()
+        db.close()
+        for i in range(2):
+            folder = self.base / ('repository.%d' % i)
+            folder.mkdir(exist_ok=True)
+            (folder / 'addon.xml').write_text('<addon id="repository.%d" version="1.0"></addon>' % i)
+        return sys.modules['resources.libs.update_question'].state(self.file, [str(self.base)], NOW)
+
+    def test_a_box_that_forgot_the_time_is_asked_all_the_same(self):
+        """Not used for five days, and it starts with an old date: Kodi set its timer by that date, and it would never end."""
+        self.rows((-120 * H, -24 * H), (-120 * H, -24 * H))
+        self.assertTrue(self.quiet.due(self.file, NOW))
+        state = self.installed()
+        self.assertEqual(state, 'wait')
+        turn = self.quiet.Turn()
+        asked = [second for second in range(0, 3000, 20) if turn.ask(second, state, second != 1200)]
+        self.assertEqual(asked, [1220, 2440], 'twenty minutes for Kodi itself, then at a quiet moment, and never twice in a row')
+
+    def test_when_kodi_is_asked(self):
+        turn = self.quiet.Turn()
+        self.assertFalse(turn.ask(0, 'ask', False))
+        self.assertTrue(turn.ask(20, 'ask', True))
+        self.assertEqual([s for s in range(40, 700, 20) if turn.ask(s, 'ask', True)], [620], 'nobody answered yet')
+        turn = self.quiet.Turn()
+        self.assertFalse(turn.ask(0, 'wait', True))
+        self.assertFalse(turn.ask(1000, 'done', True))
+        self.assertFalse(turn.ask(1300, 'wait', True), 'Kodi looked in between: counted anew')
 
     def test_switched_on_once(self):
         folder = str(self.base / 'wizard')
