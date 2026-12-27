@@ -159,7 +159,7 @@ class SkinProfileCompletionTests(unittest.TestCase):
             def translate(path):
                 return str(master if 'masterprofile' in path else active)
             fn = _load_function(ROOT / 'plugin.program.kodipovilwizard/profile_bootstrap.py', 'resume',
-                dict(os=__import__('os'), xbmcvfs=types.SimpleNamespace(translatePath=translate),
+                dict(os=__import__('os'), xbmcvfs=types.SimpleNamespace(translatePath=translate), after_a_cut=lambda: None,
                      _settled_adult=lambda *_args: False,
                      xbmcgui=types.SimpleNamespace(Window=lambda _: types.SimpleNamespace(getProperty=lambda _: ''),
                          getCurrentWindowDialogId=lambda: 9999),

@@ -43,7 +43,16 @@ def _settled_adult(master, active):
             xbmc.getCondVisibility('Skin.HasSetting(POVIL.BuildSidebarReadyV2)'))
 
 
+def after_a_cut():
+    """The Kodi 22 app: a power cut in the second of a live update may have left the Wizard itself switched off."""
+    plan = xbmcvfs.translatePath('special://profile/addon_data/plugin.program.kodipovilwizard/live_swap.json')
+    if os.path.isfile(plan):
+        import live_swap
+        live_swap.heal(plan)
+
+
 def resume():
+    after_a_cut()
     # A Home onload runs before Kodi's skin retention dialog. Reloading here
     # closes that dialog and silently reverts the user's requested skin.
     # The switch owner initializes this same layout after native confirmation.

@@ -675,8 +675,12 @@ def _community_watch():
 
 check_for_video()
 # The Kodi 22 app that carries the build inside: its first start, before anything asks whether there is a build here.
-from resources.libs import inside_app
-_inside = inside_app.run()
+_inside = False
+try:
+    from resources.libs import inside_app
+    _inside = inside_app.run()
+except Exception as inside_err:
+    logging.log('[Inside] {}: {}'.format(type(inside_err).__name__, inside_err), level=xbmc.LOGERROR)
 # A native secondary profile does not include build addon_data/favourites.
 # Repair missing defaults before interpreting it as a fresh APK installation.
 try:

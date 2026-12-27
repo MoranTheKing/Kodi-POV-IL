@@ -272,8 +272,8 @@ def _activate(target, stage, backup):
         if backup.exists() and not target.exists():
             os.replace(str(backup), str(target))
         raise
-    if backup.exists():
-        shutil.rmtree(str(backup))
+    if backup.exists():         # the new one stands: what Windows still holds of the old one goes at the next start (recover)
+        shutil.rmtree(str(backup), ignore_errors=True)
     try:
         _ready_path(stage).unlink()
     except OSError:

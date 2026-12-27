@@ -415,7 +415,7 @@ def _maybe_repair_addon_autoupdate():
             pass
 
 
-def _run_build_startup_repairs():
+def _run_build_startup_repairs(monitor=None):
     """Run build-only UI/POV repairs early in Kodi startup.
 
     These repairs are idempotent and should settle the skin/menus before
@@ -423,8 +423,10 @@ def _run_build_startup_repairs():
     so a future post-quick-update freeze can be traced to a concrete
     patcher instead of becoming guesswork.
     """
+    # main()'s own monitor: one that is made while Kodi is already closing never
+    # hears of it, and the whole pass then runs in the way of the closing.
     try:
-        monitor = xbmc.Monitor()
+        monitor = monitor or xbmc.Monitor()
     except Exception:
         monitor = None
 
@@ -4388,7 +4390,7 @@ def main():
         # are kept: the pass still does not publish, and the service still
         # starts.
         try:
-            _run_build_startup_repairs()
+            _run_build_startup_repairs(monitor)
         except BaseException as e:
             try:
                 from resources.lib import kodi_utils
@@ -4399,6 +4401,9 @@ def main():
                     level='WARNING')
             except Exception:
                 pass
+
+    if monitor.abortRequested():
+        return
 
     # Same idea for POV: if we patched its sources.py and the user opted into
     # remember-source, cycle POV (deferred, idle-only) so it re-imports the

@@ -359,7 +359,11 @@ class Swap(unittest.TestCase):
         self.actor = load(WIZARD / 'live_swap.py', 'live_swap_test')
         self.actor.rpc = self.rpc
         xbmc = types.SimpleNamespace(getSkinDir=lambda: self.skin, executebuiltin=lambda what, wait=False: self.steps.append(what), Monitor=lambda: None, log=lambda *a: None, LOGINFO=1)
-        self.modules = {'xbmc': xbmc, 'xbmcvfs': types.SimpleNamespace(translatePath=lambda path: str(self.root) + '/')}
+        self.busy, self.viewer, self.props = False, 'one', {}
+        xbmc.getCondVisibility = lambda what: self.busy
+        window = types.SimpleNamespace(getProperty=lambda k: self.props.get(k, ''), setProperty=self.props.__setitem__, clearProperty=lambda k: self.props.pop(k, None))
+        self.modules = {'xbmc': xbmc, 'xbmcgui': types.SimpleNamespace(Window=lambda number: window),
+                        'xbmcvfs': types.SimpleNamespace(translatePath=lambda path: self.viewer if 'profile' in path else str(self.root) + '/')}
         self.monitor = types.SimpleNamespace(waitForAbort=lambda seconds: False)
         self.fail = {}
         self.loaded = types.SimpleNamespace(windows=lambda: True, load=lambda skin: self.steps.append('load ' + skin))
@@ -377,12 +381,16 @@ class Swap(unittest.TestCase):
         self.steps.append('swap ' + ident)
         self.version[ident] = version
 
-    def swap(self, idents, restart=()):
+    def heal(self, plan):
+        with patch.dict(sys.modules, self.modules):
+            return self.actor.heal(str(plan))
+
+    def swap(self, idents, restart=(), stays=False):
         plan = self.root / 'plan.json'
         plan.write_text(json.dumps({'addons': [{'id': i, 'version': '9', 'sha256': 'x'} for i in idents], 'restart': list(restart)}))
         with patch.dict(sys.modules, self.modules):
             report = self.actor.swap(str(plan), self.monitor, self.staged, self.loaded)
-        self.assertFalse(plan.exists())
+        self.assertEqual(plan.exists(), stays)
         return report
 
     def test_the_wizard_stops_last_and_starts_first(self):
@@ -418,14 +426,53 @@ class Swap(unittest.TestCase):
 
     def test_what_a_power_cut_left_switched_off_is_switched_on(self):
         plan = self.root / 'plan.json'
-        plan.write_text(json.dumps({'addons': [], 'pid': -5, 'stopped': [POV, SUBS]}))
+        plan.write_text(json.dumps({'addons': [], 'stopped': [POV, SUBS]}))
         self.on.update({POV: False, SUBS: True})
-        self.assertEqual(self.actor.heal(str(plan)), [POV])
+        self.assertEqual(self.heal(plan), [POV])
         self.assertTrue(self.on[POV])
         self.assertFalse(plan.exists())
-        plan.write_text(json.dumps({'addons': [], 'pid': os.getpid(), 'stopped': [POV]}))
-        self.on[POV] = False
-        self.assertEqual(self.actor.heal(str(plan)), [], 'it is going on right now')
+        plan.write_text(json.dumps({'addons': [], 'stopped': [POV]}))
+        self.on[POV], self.props['povil.live.on'] = False, 'going'
+        self.assertEqual(self.heal(plan), [], 'it is going on right now')
+        self.assertTrue(plan.exists())
+
+    def test_what_does_not_start_again_is_tried_at_the_next_start(self):
+        plan = self.root / 'plan.json'
+        plan.write_text(json.dumps({'addons': [], 'stopped': [POV, SUBS]}))
+        self.on.update({POV: False, SUBS: False})
+        with patch.object(self.actor, 'switch', lambda ident, on: ident == SUBS and self.on.update({SUBS: on}) is None):
+            self.assertEqual(self.heal(plan), [SUBS])
+        self.assertEqual(json.loads(plan.read_text())['stopped'], [POV])
+
+    def test_a_film_that_began_meanwhile(self):
+        self.busy = True
+        self.assertEqual(self.swap([ONYX, POV])['done'], [])
+        self.assertEqual(self.steps, [])
+
+    def test_another_viewer_came_in_the_middle(self):
+        def turn(*what):
+            self.activate(*what)
+            self.viewer = 'two'
+        self.staged.activate_prepared = turn
+        self.swap([POV], stays=True)
+        self.assertEqual(self.steps, ['off ' + POV, 'swap ' + POV, 'UpdateLocalAddons'], 'what the other one has switched off is theirs')
+        self.assertEqual(json.loads((self.root / 'plan.json').read_text())['stopped'], [POV])
+
+    def test_the_home_screen_puts_it_right_when_the_wizard_is_off(self):
+        text = (WIZARD / 'profile_bootstrap.py').read_text('utf-8')
+        asked = []
+        scope = {'__name__': 'x'}
+        plan = self.root / 'live_swap.json'
+        modules = dict(self.modules, live_swap=types.SimpleNamespace(heal=asked.append))
+        modules['xbmcvfs'] = types.SimpleNamespace(translatePath=lambda path: str(plan) if path.endswith('live_swap.json') else path)
+        with patch.dict(sys.modules, modules):
+            exec(compile(text, 'profile_bootstrap.py', 'exec'), scope)
+            scope['after_a_cut']()
+            plan.write_text('{}')
+            scope['after_a_cut']()
+        self.assertEqual(asked, [str(plan)])
+        first = next(n for n in ast.parse(text).body if getattr(n, 'name', '') == 'resume').body[0]
+        self.assertEqual(ast.unparse(first), 'after_a_cut()', 'before it returns for a profile that is ready')
 
 
 class Leaving(unittest.TestCase):
@@ -448,7 +495,7 @@ class Leaving(unittest.TestCase):
         for asked, quits, ends in ((True, True, 1), (True, False, 0), (False, True, 0)):
             monitor = types.SimpleNamespace(abortRequested=lambda: asked, really=lambda: quits)
             told = []
-            self.piece('watch', Closing=lambda: monitor, _watch=lambda m, current: None, close_for_sure=lambda: told.append(1))()
+            self.piece('watch', os=os, Closing=lambda: monitor, _watch=lambda m, current: None, close_for_sure=lambda: told.append(1))()
             self.assertEqual(len(told), ends)
 
 

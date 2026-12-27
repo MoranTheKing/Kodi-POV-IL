@@ -2136,7 +2136,7 @@ def gen_home():
     x(1, '<onload condition="String.IsEmpty(Window(home).Property(povil.tab))">SetProperty(povil.tab,%s,home)</onload>' % TABS[0]['id'])
     x(1, '<onload condition="String.IsEmpty(Window(home).Property(povil.tab.%s))">SetProperty(povil.tab.%s,1,home)</onload>' % (TABS[0]['id'], TABS[0]['id']))
     x(1, '<backgroundcolor>FF000000</backgroundcolor>')
-    x(1, '<onload>RunScript(special://home/addons/plugin.program.kodipovilwizard/profile_bootstrap.py)</onload>')
+    x(1, '<onload>RunScript(special://skin/scripts/povil_wizard.py,profile_bootstrap.py)</onload>')
     x(1, '<onload condition="!%s + System.HasAddon(plugin.video.youtube) + String.IsEmpty(Window(home).Property(povil.tr.desk))">'
          'RunScript(%s)</onload>' % (WIZ, TRAILER_DESK))
     # Onyx's one-time defaults (used by its other windows)

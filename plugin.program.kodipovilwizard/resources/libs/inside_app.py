@@ -36,7 +36,7 @@ def _read(path):
     try:
         with open(path, encoding='utf-8') as source:
             return source.read()
-    except OSError:
+    except (OSError, ValueError):       # (ValueError: not a text at all)
         return ''
 
 
@@ -44,6 +44,8 @@ def _write(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + '.povil-tmp', 'wb') as out:
         out.write(data)
+        out.flush()
+        os.fsync(out.fileno())
     os.replace(path + '.povil-tmp', path)
 
 
@@ -147,6 +149,8 @@ def settle_kept():
             text = _read(path)
             new = povil_place.settle(text)
             if new != text:
+                if not os.path.exists(path + '.kodi21'):        # as it came, should anybody ever need it
+                    shutil.copyfile(path, path + '.kodi21')
                 _write(path, new.encode('utf-8'))
                 count += 1
     _settled = _settled or bool(count)

@@ -155,30 +155,43 @@ class Closing(xbmc.Monitor):
         return self.closing
 
 
-def put_in(entries, monitor):
-    """The updates that are ready, in their places. Returns whether they are."""
-    skin = any(e['id'] == xbmc.getSkinDir() for e in entries)
-    while not quiet(skin, monitor.asked):
-        if monitor.waitForAbort(1):
-            if monitor.really():
-                on_the_way_out(entries)
-            return False
-    if skin:
+def the_moment(skin, monitor):
+    """Waits until it bothers nobody. False: Kodi wants us to stop."""
+    while True:
+        while not quiet(skin, monitor.asked):
+            if monitor.waitForAbort(1):
+                return False
+        if not skin:
+            return True
         tell('נכנס עדכון קטן. עוד רגע ממשיכים.')
         if monitor.waitForAbort(1.5):
             return False
+        if quiet(skin, monitor.asked):          # (nobody began anything meanwhile)
+            return True
+
+
+def put_in(entries, monitor):
+    """The updates that are ready, in their places. Returns whether they are."""
+    if not the_moment(any(e['id'] == xbmc.getSkinDir() for e in entries), monitor):
+        if monitor.really():
+            on_the_way_out(entries)
+        return False
+    import live_swap
+    home = xbmcgui.Window(10000)
+    if home.getProperty(live_swap.GOING):
+        return False                    # an earlier one that takes its time
     stage = os.path.join(CONFIG.PLUGIN_DATA, 'live')
     os.makedirs(stage, exist_ok=True)
     for source in (povil_place.addon(CONFIG.ADDON_ID, 'live_swap.py'), staged.__file__,
                    povil_place.addon(CONFIG.ADDON_ID, 'resources', 'libs', 'loaded_skin.py')):
         shutil.copyfile(source, os.path.join(stage, os.path.basename(source)))
+    home.clearProperty('povil.live.report')
+    home.setProperty(live_swap.GOING, 'asked')
     with open(plan_path(), 'w', encoding='utf-8') as out:
         json.dump({'addons': [{'id': e['id'], 'version': str(e['version']), 'sha256': str(e['sha256']).lower(),
                                'stands': (OURS if e['id'] == ESTUARY else '') + str(e['version'])} for e in entries],
                    # MoranSubs has hooks of its own in these two, and puts them in when it starts
                    'restart': ['service.subtitles.kodipovilai'] if any(e['id'] in PINS for e in entries) else []}, out)
-    home = xbmcgui.Window(10000)
-    home.clearProperty('povil.live.report')
     root = 'special://profile/addon_data/%s/' % CONFIG.ADDON_ID
     xbmc.executebuiltin('RunScript(%slive/live_swap.py,%s)' % (root, xbmcvfs.translatePath(root + 'live_swap.json').replace('\\', '/')))
     for _ in range(120):                # when the Wizard is one of them this copy ends here, and the new one goes on
@@ -187,6 +200,9 @@ def put_in(entries, monitor):
             return not json.loads(report).get('refused')
         if monitor.waitForAbort(.5):
             return False
+    if home.getProperty(live_swap.GOING) == 'asked':        # it never began
+        home.clearProperty(live_swap.GOING)
+        os.remove(plan_path())
     return False
 
 
@@ -205,6 +221,8 @@ def on_the_way_out(entries):
 def heal():
     """What a power cut may have left in the middle."""
     import live_swap
+    if xbmcgui.Window(10000).getProperty(live_swap.GOING):
+        return                          # nothing was cut off: it is going on, and we are its new Wizard
     back = live_swap.heal(plan_path())
     if back:
         say('started again after a swap that was cut off: %s' % ', '.join(back), xbmc.LOGWARNING)
@@ -312,6 +330,9 @@ def watch(current=None):
     """The Wizard's thread for it. `current` is called once, when everything on this device is the newest (the news of an
     update are told only to whoever has it)."""
     monitor = Closing()
+    if os.name != 'nt':
+        import signal
+        signal.alarm(0)                 # (should a system open Kodi again in the same process: that end is not for it)
     try:
         _watch(monitor, current)
     finally:

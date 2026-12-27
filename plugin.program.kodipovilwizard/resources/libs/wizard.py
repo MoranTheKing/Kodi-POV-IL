@@ -634,7 +634,7 @@ def install_acctmgr_pilot():
     dialog = xbmcgui.Dialog()
     yes_pressed = dialog.yesno(
         CONFIG.ADDONTITLE,
-        '[B]להתקין מחדש את [COLOR gold]Account Manager[/COLOR]?[/B]\n'
+        '[B]להתקין את [COLOR gold]Account Manager[/COLOR]?[/B]\n'
         'מחברים את חשבונות הדבריד פעם אחת במקום אחד, והוא מעביר אותם '
         'לכל התוספים המותקנים - גם POV וגם Umbrella. עד שתחברו חשבון, '
         'שום הגדרה קיימת לא משתנה.',

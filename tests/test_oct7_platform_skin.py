@@ -58,7 +58,7 @@ class PlatformSkinIncidents(unittest.TestCase):
         gui = types.SimpleNamespace(Window=lambda _: types.SimpleNamespace(
             getProperty=lambda _: requested[0]), getCurrentWindowDialogId=lambda: 10100)
         fn = _load_function(ROOT / 'plugin.program.kodipovilwizard/profile_bootstrap.py',
-                            'resume', dict(xbmc=kodi, xbmcgui=gui))
+                            'resume', dict(xbmc=kodi, xbmcgui=gui, after_a_cut=lambda: None))
         self.assertFalse(fn())
         requested[0] = ''  # Kodi's own manual skin picker has no scoped request.
         self.assertFalse(fn())
