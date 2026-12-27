@@ -8,6 +8,8 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
+from resources.libs import kodi_command
+
 SKINS = ('skin.povil.onyx', 'skin.povil.onyx2', 'skin.estuary', 'skin.fentastic', 'skin.arctic.fuse.3')
 # Kodi's native settings controls are generated from negative IDs (-180).
 # Positive IDs belong to dialog chrome/templates, not the editable settings.
@@ -144,7 +146,7 @@ def sync_active():
     current = xbmc.getCondVisibility('Skin.HasSetting(POVILChild)')
     if current == wanted:
         return False
-    xbmc.executebuiltin('Skin.SetBool(POVILChild)' if wanted else 'Skin.Reset(POVILChild)', True)
+    kodi_command.finish('Skin.SetBool(POVILChild)' if wanted else 'Skin.Reset(POVILChild)')
     return True
 
 
@@ -186,10 +188,10 @@ def preset_native_locks(state):
             # Python ControlList.size/getListItem expose Python-owned items,
             # not Kodi's native list. Focus Kodi's All row and verify its label
             # through the native information manager before selecting it.
-            xbmc.executebuiltin('SetFocus({},1,absolute)'.format(ident), True)
+            kodi_command.finish('SetFocus({},1,absolute)'.format(ident))
             if xbmc.getInfoLabel('Container({}).ListItem.Label'.format(ident)) != xbmc.getLocalizedString(593):
                 return False
-            xbmc.executebuiltin('Action(Select,12000)', True)
+            kodi_command.finish('Action(Select,12000)')
             state['settings_pending'] = False
             state['completed'] = True
             return True
@@ -216,7 +218,7 @@ def preset_native_locks(state):
             if not control.isSelected():
                 control.setSelected(True)
                 # Notify Kodi's settings model so the value survives Save.
-                xbmc.executebuiltin('SendClick(10131,{})'.format(ident), True)
+                kodi_command.finish('SendClick(10131,{})'.format(ident))
         state['settings_pending'] = True
         xbmc.executebuiltin('SendClick(10131,-173)')
     except (RuntimeError, AttributeError):

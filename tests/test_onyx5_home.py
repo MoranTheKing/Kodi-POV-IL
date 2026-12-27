@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
+import kodi_command_for_tests
 from onyx_looks import opened, whole
 from onyx_windows import flat, window
 
@@ -692,6 +693,7 @@ class TheRoomOfTheChildren(Skin):
         done = []
         fakes = {n: mock.MagicMock() for n in ('xbmc', 'xbmcgui', 'xbmcvfs', 'xbmcaddon')}
         fakes['xbmc'].executebuiltin = done.append
+        fakes.update(kodi_command_for_tests.modules(fakes['xbmc']))
         with mock.patch.dict(sys.modules, fakes), mock.patch.object(sys, 'dont_write_bytecode', True), tempfile.TemporaryDirectory() as raw:
             spec.loader.exec_module(module)
             for name in ('xml/Home.xml', 'resources/ChildHome.xml'):

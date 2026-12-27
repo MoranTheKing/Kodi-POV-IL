@@ -11,6 +11,8 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+import kodi_command_for_tests
+
 
 SOURCE = (Path(__file__).resolve().parents[1] /
           'plugin.program.kodipovilwizard/resources/libs/staged_addon_install.py')
@@ -143,14 +145,14 @@ class StagedInstallTests(unittest.TestCase):
             getCondVisibility=lambda condition: True,
             executebuiltin=mock.Mock(), log=mock.Mock(), LOGWARNING=2)
         self.bundle_with()
-        with mock.patch.dict(sys.modules, xbmc=fake),                 mock.patch.object(installer.time, 'monotonic', lambda: next(clock)),                 mock.patch.object(installer.time, 'sleep', lambda s: None):
+        with mock.patch.dict(sys.modules, dict(kodi_command_for_tests.modules(fake), xbmc=fake)),                 mock.patch.object(installer.time, 'monotonic', lambda: next(clock)),                 mock.patch.object(installer.time, 'sleep', lambda s: None):
             self.assertEqual(self.install(), 2)
         fake.executebuiltin.assert_called_once()
         fake.log.assert_called_once()
         self.assertEqual((self.old / 'service.py').read_text(), 'new code')
         # the next attempt clears the abandoned private root and works again
         self.bundle_with()
-        with mock.patch.dict(sys.modules, xbmc=fake),                 mock.patch.object(installer.time, 'monotonic', lambda: next(clock)),                 mock.patch.object(installer.time, 'sleep', lambda s: None):
+        with mock.patch.dict(sys.modules, dict(kodi_command_for_tests.modules(fake), xbmc=fake)),                 mock.patch.object(installer.time, 'monotonic', lambda: next(clock)),                 mock.patch.object(installer.time, 'sleep', lambda s: None):
             self.assertEqual(self.install(), 2)
 
     def test_locked_abandoned_root_uses_reader(self):

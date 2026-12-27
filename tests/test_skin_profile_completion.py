@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
+import kodi_command_for_tests
 from test_provisioning_gate import _load_function, ROOT
 from test_build_profiles import store, ARCHIVE
 
@@ -38,15 +39,15 @@ class SkinProfileCompletionTests(unittest.TestCase):
 
     def test_estuary_sidebar_initialized_per_profile_once(self):
         flags = set(); calls = []
-        def builtin(command, wait):
-            self.assertTrue(wait)
+        def builtin(command):
             calls.append(command)
             if command.startswith('Skin.SetBool('):
                 flags.add(command[13:-1])
             elif command.startswith('Skin.Reset('):
                 flags.discard(command[11:-1])
         fn = _load_function(LIBS / 'build_skin.py', 'prepare_active_skin_defaults', dict(
-            xbmc=types.SimpleNamespace(getSkinDir=lambda: 'skin.estuary', executebuiltin=builtin,
+            kodi_command=types.SimpleNamespace(finish=builtin),
+            xbmc=types.SimpleNamespace(getSkinDir=lambda: 'skin.estuary',
                 getCondVisibility=lambda condition: condition[16:-1] in flags)))
         with patch.dict('sys.modules', {'resources.libs': types.SimpleNamespace(
                 child_profiles=types.SimpleNamespace(sync_active=lambda:False))}):
@@ -85,10 +86,10 @@ class SkinProfileCompletionTests(unittest.TestCase):
             calls = []
             fn = _load_function(LIBS / 'build_skin.py', 'persist_live_settings',
                 dict(ET=ET, xbmcvfs=types.SimpleNamespace(translatePath=lambda _: str(path)),
-                     xbmc=types.SimpleNamespace(getSkinDir=lambda: 'skin.estuary',
-                         executebuiltin=lambda *args: calls.append(args))))
+                     xbmc=types.SimpleNamespace(getSkinDir=lambda: 'skin.estuary'),
+                     kodi_command=types.SimpleNamespace(finish=calls.append)))
             self.assertTrue(fn())
-            self.assertEqual(calls, [('Skin.SetBool(POVIL.SettingsCommitted,true)', True)])
+            self.assertEqual(calls, ['Skin.SetBool(POVIL.SettingsCommitted,true)'])
             path.write_text('<settings><setting id="lookandfeel.skin">skin.povil.onyx</setting></settings>')
             self.assertFalse(fn())
 
@@ -110,11 +111,12 @@ class SkinProfileCompletionTests(unittest.TestCase):
 
     def test_existing_estuary_v1_only_corrects_movie_and_tv_flags_once(self):
         flags={'POVIL.BuildSidebarReady'}; calls=[]
-        def builtin(command, wait):
+        def builtin(command):
             calls.append(command)
             if command.startswith('Skin.SetBool('): flags.add(command[13:-1])
         fn=_load_function(LIBS/'build_skin.py', 'prepare_active_skin_defaults', dict(
-            xbmc=types.SimpleNamespace(getSkinDir=lambda:'skin.estuary', executebuiltin=builtin,
+            kodi_command=types.SimpleNamespace(finish=builtin),
+            xbmc=types.SimpleNamespace(getSkinDir=lambda:'skin.estuary',
                 getCondVisibility=lambda condition:condition[16:-1] in flags)))
         with patch.dict('sys.modules', {'resources.libs':types.SimpleNamespace(
                 child_profiles=types.SimpleNamespace(sync_active=lambda:False))}):

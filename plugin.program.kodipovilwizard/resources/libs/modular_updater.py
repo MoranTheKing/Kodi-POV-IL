@@ -4,7 +4,7 @@ import xbmcgui
 import json
 
 from resources.libs.common.config import CONFIG
-from resources.libs import youtube_platform
+from resources.libs import kodi_command, youtube_platform
 from resources.libs.common import logging
 from resources.libs.common import tools
 # Download/extraction and config modules are imported at their call sites.
@@ -1089,7 +1089,7 @@ class ModularUpdater:
 
         # Make sure repo indexes are fresh so InstallAddon can find the addons.
         try:
-            xbmc.executebuiltin('UpdateAddonRepos', True)
+            kodi_command.finish('UpdateAddonRepos')
         except Exception:
             pass
         if monitor.waitForAbort(2):
@@ -1274,7 +1274,9 @@ class ModularUpdater:
         monitor = xbmc.Monitor()
         logging.log('[ModularUpdater] {0} is the loaded skin: unloading it for the swap'
                     .format(addon_id), level=xbmc.LOGINFO)
-        xbmc.executebuiltin('UnloadSkin()', True)
+        if monitor.abortRequested():    # (a skin that is put away now would have nobody to bring it back)
+            raise RuntimeError('the Wizard is being stopped')
+        kodi_command.finish('UnloadSkin()')
         leaving = False
         try:
             refused = None

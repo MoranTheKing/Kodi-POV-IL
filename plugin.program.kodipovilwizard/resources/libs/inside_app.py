@@ -14,6 +14,7 @@ import zipfile
 import xbmc
 import xbmcvfs
 
+from resources.libs import kodi_command
 from resources.libs.common import logging
 from resources.libs.common.config import CONFIG
 from resources.libs.patches import povil_place
@@ -181,7 +182,7 @@ def settle_addons():
         if count:
             changed.append(ident)
     if ESTUARY in changed:
-        xbmc.executebuiltin('UpdateLocalAddons', True)
+        kodi_command.finish('UpdateLocalAddons')
         if xbmc.getSkinDir() == ESTUARY:
             xbmc.executebuiltin('ReloadSkin()')
     return changed

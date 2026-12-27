@@ -229,8 +229,10 @@ def _extract_kodi(zip_path, stage, addon_id, expected_files):
         root.mkdir()
     except OSError:
         return False
+    from resources.libs import kodi_command
     command = 'Extract({},{})'.format(zip_path, root)
-    xbmc.executebuiltin(command, True)
+    if not kodi_command.finish(command, 900) and xbmc.Monitor().abortRequested():
+        raise RuntimeError('Kodi is closing')
     extracted = root / addon_id
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:

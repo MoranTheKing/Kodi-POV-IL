@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 
 import xbmc
 import xbmcvfs
+from resources.libs import kodi_command
 from resources.libs.patches import povil_place
 import xbmcgui
 
@@ -105,7 +106,7 @@ def persist_live_settings():
     """Use Kodi's native save path before a profile unload discards live values."""
     # Settings.SetSettingValue changes memory only in Kodi 21. Skin.SetBool
     # calls CSettings::Save on the GUI thread, preserving all current values.
-    xbmc.executebuiltin('Skin.SetBool(POVIL.SettingsCommitted,true)', True)
+    kodi_command.finish('Skin.SetBool(POVIL.SettingsCommitted,true)')
     try:
         path = xbmcvfs.translatePath('special://profile/guisettings.xml')
         saved = ET.parse(path).getroot().find("setting[@id='lookandfeel.skin']")
@@ -180,15 +181,15 @@ def prepare_active_skin_defaults():
                      'HomeMenuNoTVButton', 'HomeMenuNoRadioButton',
                      'HomeMenuNoGamesButton', 'HomeMenuNoPicturesButton',
                      'HomeMenuNoVideosButton', 'HomeMenuNoWeatherButton'):
-            xbmc.executebuiltin('Skin.SetBool({})'.format(name), True)
+            kodi_command.finish('Skin.SetBool({})'.format(name))
         for name in ('HomeMenuNoFavButton', 'HomeMenuNoProgramsButton'):
-            xbmc.executebuiltin('Skin.Reset({})'.format(name), True)
+            kodi_command.finish('Skin.Reset({})'.format(name))
     # Restore the simple tile-based build home. V1 incorrectly enabled stock
     # movie/TV library pages; correct those two flags once in existing profiles.
     for name in ('HomeMenuNoMovieButton', 'HomeMenuNoTVShowButton'):
-        xbmc.executebuiltin('Skin.SetBool({})'.format(name), True)
-    xbmc.executebuiltin('Skin.SetBool(POVIL.BuildSidebarReady)', True)
-    xbmc.executebuiltin('Skin.SetBool(POVIL.BuildSidebarReadyV2)', True)
+        kodi_command.finish('Skin.SetBool({})'.format(name))
+    kodi_command.finish('Skin.SetBool(POVIL.BuildSidebarReady)')
+    kodi_command.finish('Skin.SetBool(POVIL.BuildSidebarReadyV2)')
     return True
 
 

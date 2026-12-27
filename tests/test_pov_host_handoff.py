@@ -10,6 +10,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import kodi_command_for_tests
+
 
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = ROOT / 'plugin.program.kodipovilwizard/resources/libs'
@@ -29,6 +31,7 @@ class POVHostHandoffTests(unittest.TestCase):
         resources = types.ModuleType('resources')
         libs = types.ModuleType('resources.libs')
         libs.modular_host_migration = migration
+        libs.kodi_command = kodi_command_for_tests.of()
         patch_engine = types.ModuleType('resources.libs.patch_engine')
         patch_engine.PatchEngine = type('UnusedPatchEngine', (), {})
         with mock.patch.dict(sys.modules, {
@@ -65,6 +68,7 @@ class POVHostHandoffTests(unittest.TestCase):
         resources = types.ModuleType('resources')
         libs = types.ModuleType('resources.libs')
         libs.modular_host_migration = migration
+        libs.kodi_command = kodi_command_for_tests.of()
         patch_engine = types.ModuleType('resources.libs.patch_engine')
         patch_engine.PatchEngine = type('UnusedPatchEngine', (), {})
         with mock.patch.dict(sys.modules, {
@@ -103,6 +107,7 @@ class POVHostHandoffTests(unittest.TestCase):
         resources = types.ModuleType('resources')
         libs = types.ModuleType('resources.libs')
         libs.modular_host_migration = migration
+        libs.kodi_command = kodi_command_for_tests.of()
         patch_engine = types.ModuleType('resources.libs.patch_engine')
         patch_engine.PatchEngine = type('UnusedPatchEngine', (), {})
         with mock.patch.dict(sys.modules, {
@@ -209,6 +214,7 @@ class POVHostHandoffTests(unittest.TestCase):
         resources = types.ModuleType('resources')
         libs = types.ModuleType('resources.libs')
         libs.modular_host_migration = migration
+        libs.kodi_command = kodi_command_for_tests.of()
         patch_engine = types.ModuleType('resources.libs.patch_engine')
         patch_engine.PatchEngine = type('UnusedPatchEngine', (), {})
         with mock.patch.dict(sys.modules, {
