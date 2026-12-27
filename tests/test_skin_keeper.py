@@ -197,6 +197,18 @@ class SkinKeeper(unittest.TestCase):
         self.kodi.look(5)
         self.assertFalse(self.again.exists())
 
+    def test_a_name_a_window_only_asked_for_is_nothing_the_viewer_set(self):
+        self.twice()
+        self.kodi.now.update({'Night5': ('bool', 'false'), 'POVILRow_movies_1_path': ('string', '')})
+        self.kodi.do('Skin.SetBool(New)')
+        self.next_start()
+        self.assertEqual(self.kodi.look(), [True])
+        self.kodi.look(5)
+        for name in ('Night5', 'POVILRow_movies_1_path'):
+            self.assertEqual(self.mine()[name], self.MINE[name])
+        self.assertEqual(self.mine()['New'], ('bool', 'true'))
+        self.assertIn(b'plugin.video.pov', self.copy.read_bytes())
+
     def test_whole_again_in_the_same_session_nothing_waits_and_a_reset_later_stays(self):
         whole = self.kodi.file.read_bytes()
         self.twice()

@@ -140,7 +140,9 @@ def look():
     elif kept and (new or os.path.isfile(again)):
         lost = read(again)
         if lost:                        # what was set after they were lost is newer than the copy
-            kept.update((key, value) for key, value in now.items() if lost.get(key) != value)
+            # (Kodi writes down every name a window only asks for, as false or empty: that is nothing the viewer set)
+            kept.update((key, value) for key, value in now.items()
+                        if value != lost.get(key, value[:2] + ('false' if value[1] == 'bool' else '',)))
         back = list(commands(kept, now))
         home.setProperty(once, 'true')
     for command in back:
