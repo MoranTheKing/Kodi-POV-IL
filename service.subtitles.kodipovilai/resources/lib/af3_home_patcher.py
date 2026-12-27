@@ -84,6 +84,7 @@ FONT_XML = '''<?xml version="1.0" encoding="UTF-8"?>
             <param name="font_bold">NotoSans-Regular.ttf</param>
             <param name="font_regular">NotoSans-Regular.ttf</param>
             <param name="font_light">NotoSans-Regular.ttf</param>
+            <param name="font_bold_spaced">NotoSans-Regular.ttf</param>
             <param name="style_light">light</param>
 
             <param name="plot_linespacing_head">1.03</param>
@@ -99,6 +100,7 @@ FONT_XML = '''<?xml version="1.0" encoding="UTF-8"?>
             <param name="font_bold">NotoSans-Regular.ttf</param>
             <param name="font_regular">NotoSans-Regular.ttf</param>
             <param name="font_light">NotoSans-Regular.ttf</param>
+            <param name="font_bold_spaced">NotoSans-Regular.ttf</param>
             <param name="style_light">light</param>
 
             <param name="plot_linespacing_head">1.03</param>
