@@ -163,9 +163,10 @@ def provider(u):
  No account fields, keys, request URLs or responses are stored by the skin.
  """
  if not u.allowed()or not u.vis('System.AddonIsEnabled(plugin.video.pov)'):raise RuntimeError
- ad=Path(u.tr('special://home/addons/'))
- paths=[ad/'plugin.video.pov/resources/lib',ad/'plugin.program.kodipovilwizard/resources/libs/patches']
- paths+=[ad/('script.module.'+name)/'lib'for name in ('requests','urllib3','certifi','chardet','idna')]
+ import povil_place
+ ad=lambda name:Path(povil_place.addon(name))
+ paths=[ad('plugin.video.pov')/'resources/lib',ad('plugin.program.kodipovilwizard')/'resources/libs/patches']
+ paths+=[ad('script.module.'+name)/'lib'for name in ('requests','urllib3','certifi','chardet','idna')]
  # Umbrella exports packages named modules and indexers too. Prefer POV's
  # explicit library in this skin RunScript, regardless of add-on load order.
  povlib=str(paths[0])

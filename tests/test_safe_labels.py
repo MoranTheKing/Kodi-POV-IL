@@ -78,7 +78,7 @@ class SafeLabels(unittest.TestCase):
         addon = (WIZARD / 'addon.xml').read_text('utf-8')
         started = set(re.findall(r'library="(\w+\.py)"', addon))
         for path in list(WIZARD.rglob('*.py')) + list(WIZARD.rglob('*.xml')):
-            started |= set(re.findall(r'RunScript\(special://home/addons/plugin\.program\.kodipovilwizard/(\w+\.py)', path.read_text('utf-8', errors='replace')))
+            started |= set(re.findall(r'RunScript\((?:special://home/addons/plugin\.program\.kodipovilwizard/|%s)(\w+\.py)', path.read_text('utf-8', errors='replace')))
         self.assertGreaterEqual(started, {'default.py', 'startup.py', 'profile_bootstrap.py'})
         for name in sorted(started):
             if self.reads(name, set()):

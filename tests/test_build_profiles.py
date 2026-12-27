@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 from xml.etree import ElementTree as ET
+import povil_place_for_tests
 from test_provisioning_gate import _load_function
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -206,6 +207,9 @@ class ProfileStoreTests(unittest.TestCase):
             self.assertLess(clock['now'],601)
 
     def setUp(self):
+        place = mock.patch.dict(sys.modules, povil_place_for_tests.modules())
+        place.start()
+        self.addCleanup(place.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.master = Path(self.tmp.name)
@@ -425,7 +429,7 @@ class ProfilePermissionTests(unittest.TestCase):
                    'xbmcgui': types.SimpleNamespace(WindowXMLDialog=object, Dialog=lambda: dialog),
                    'xbmcvfs': mock.Mock(), 'resources': types.ModuleType('resources'),
                    'resources.libs': types.SimpleNamespace(profile_store=store),
-                   'resources.libs.patches': types.SimpleNamespace(profile_age_guard=mock.Mock())}
+                   'resources.libs.patches': types.SimpleNamespace(profile_age_guard=mock.Mock(), povil_place=povil_place_for_tests.place())}
         with mock.patch.dict(sys.modules, modules):
             spec = importlib.util.spec_from_file_location('build_profiles_permission', LIBS / 'build_profiles.py')
             manager = importlib.util.module_from_spec(spec)
@@ -446,7 +450,7 @@ class FirstLoginTests(unittest.TestCase):
             'xbmcgui': types.SimpleNamespace(WindowXMLDialog=object),
             'xbmcvfs': types.SimpleNamespace(translatePath=lambda path: str(addons if 'addons' in path else target)),
             'resources.libs': types.SimpleNamespace(profile_store=store),
-            'resources.libs.patches': types.SimpleNamespace(profile_age_guard=mock.Mock())}
+            'resources.libs.patches': types.SimpleNamespace(profile_age_guard=mock.Mock(), povil_place=povil_place_for_tests.place())}
         with mock.patch.dict(sys.modules, modules):
             spec = importlib.util.spec_from_file_location('profile_login_test', LIBS / 'build_profiles.py')
             manager = importlib.util.module_from_spec(spec); spec.loader.exec_module(manager)

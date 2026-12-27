@@ -19,6 +19,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import povil_place_for_tests
+
 ROOT = Path(__file__).resolve().parents[1]
 STYLES = ROOT / 'plugin.program.kodipovilwizard/resources/libs/player_styles.py'
 ROUTER = ROOT / 'plugin.program.kodipovilwizard/resources/libs/common/router.py'
@@ -132,7 +134,8 @@ def _run(tmp, key, seasons, facts, season_no, quality, broken, no_meta):
     xbmcaddon = types.SimpleNamespace(Addon=lambda aid: types.SimpleNamespace(
         getSetting=lambda k: (out['settings'].append((aid, k)), quality)[1]))
     xbmcgui = types.SimpleNamespace(ListItem=ListItem, Window=lambda i: None, Dialog=lambda: None)
-    with patch.dict(sys.modules, {'xbmc': xbmc, 'xbmcvfs': xbmcvfs, 'xbmcplugin': xbmcplugin,
+    with patch.dict(sys.modules, {**povil_place_for_tests.modules(),
+                                  'xbmc': xbmc, 'xbmcvfs': xbmcvfs, 'xbmcplugin': xbmcplugin,
                                   'xbmcaddon': xbmcaddon, 'xbmcgui': xbmcgui}):
         spec = importlib.util.spec_from_file_location('season_styles_test', STYLES)
         module = importlib.util.module_from_spec(spec)

@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import povil_place_for_tests
 from test_build_profiles import ROOT, LIBS, ARCHIVE, store
 from test_provisioning_gate import _load_function
 
@@ -19,6 +20,9 @@ class ProfileHomeTests(unittest.TestCase):
             target = dict(id=1, directory='profiles/Viewer')
             (master / 'kodipovil.provisioned').write_text('2.0.9')
             (master / 'favourites.xml').write_text('MASTER SENTINEL')
+            place = patch.dict(sys.modules, povil_place_for_tests.modules())
+            place.start()
+            self.addCleanup(place.stop)
             store.seed_profile(str(master), target, str(ARCHIVE), prepare_login=True)
             dest = Path(store.profile_path(str(master), target))
 
@@ -42,6 +46,7 @@ class ProfileHomeTests(unittest.TestCase):
             tree = ast.parse((LIBS / 'patches/pov_visibility_mgr.py').read_text('utf8'))
             sources = next(n.value for n in tree.body if isinstance(n, ast.Assign)
                            and any(isinstance(t, ast.Name) and t.id == '_SOURCES' for t in n.targets))
+            patches.povil_place = povil_place_for_tests.place()
             patches.pov_visibility_mgr = types.SimpleNamespace(_SOURCES=ast.literal_eval(sources))
             atomic = _load_function(LIBS / 'parental_profiles.py', 'atomic_write',
                 dict(os=os, tempfile=tempfile))

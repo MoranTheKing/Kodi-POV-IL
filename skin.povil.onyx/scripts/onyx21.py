@@ -6,7 +6,8 @@ import wait62
 # the observer in one interpreter. Other requests keep their normal scope.
 if __name__=='__main__' and sys.argv[1:2]==['boot42']:
  import xbmc,xbmcvfs
- wiz=xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/')
+ import povil_place
+ wiz=povil_place.path('special://home/addons/plugin.program.kodipovilwizard/')
  if os.path.isfile(os.path.join(wiz,'profile_bootstrap.py')):
   sys.path.insert(0,wiz)
   try:
@@ -66,7 +67,8 @@ def child():
 def allowed():
  if not same() or child() or (root/'povil.child-profile').exists():return False
  try:
-  path=tr('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches')
+  import povil_place
+  path=povil_place.path('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches')
   if path not in sys.path:sys.path.append(path)
   import profile_age_guard
   return profile_age_guard.active_policy() is None
@@ -203,7 +205,7 @@ def restore(low,key):
  if same() and not child() and p('studio.session')==key:setp('studio.preview','1')
 def remember(low,key):
  if count(5011)!=10 or vis('Container(5011).IsUpdating') or not vis('Skin.HasSetting(StudioPreview)') or not allowed():return False
- db=next((root/'Database').glob('Textures*.db'),None)
+ db=max((root/'Database').glob('Textures*.db'),key=lambda f:int('0'+''.join(filter(str.isdigit,f.stem))),default=None)
  if not db:return False
  urls={};ids={};bg=logo=''
  for j in range(10):

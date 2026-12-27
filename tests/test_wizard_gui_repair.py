@@ -14,6 +14,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
+import povil_place_for_tests
+
 ROOT = Path(__file__).resolve().parents[1] / 'plugin.program.kodipovilwizard'
 SOURCE = ROOT / 'resources/libs/gui_repair.py'
 FRESH = ROOT / 'resources/libs/fresh_install.py'
@@ -228,6 +230,7 @@ class ApplyLiveSettingsTests(unittest.TestCase):
         modules.update({'resources': types.ModuleType('resources'), 'resources.libs': libs,
                         'resources.libs.common': common, 'resources.libs.common.logging': common.logging,
                         'resources.libs.common.tools': common.tools, 'resources.libs.common.config': common.config,
+                        'resources.libs.patches': types.SimpleNamespace(povil_place=povil_place_for_tests.place()),
                         'resources.libs.db': libs.db, 'resources.libs.check': libs.check,
                         'resources.libs.youtube_platform': libs.youtube_platform})
         patcher = mock.patch.dict(sys.modules, modules)

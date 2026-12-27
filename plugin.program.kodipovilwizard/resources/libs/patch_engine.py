@@ -39,7 +39,6 @@ import xbmcaddon
 import xbmcvfs
 
 from resources.libs.common import logging
-from resources.libs.patches import povil_place
 
 # Addons that predate the "addon_id" field in patches_config.py were all
 # written against the main build addon -- default to it for backward compat.
@@ -60,6 +59,21 @@ _VALID_ACTIONS = ('prepend_before', 'append_after')
 # Every hook looks for the Wizard's modules in the viewer's add-ons folder. In the Kodi 22 app the Wizard is inside the
 # app until its first update, so there a hook asks which of the two there is.
 _HOOK_PLACE = re.compile(r"(\w+)\.translatePath\('special://home/(addons/plugin\.program\.kodipovilwizard)/([\w/]+)'\)")
+
+
+def _place():
+    """patches/povil_place.py, by its own path: the release tools load this file alone, without the Wizard around it."""
+    global _place_module
+    if _place_module is None:
+        import importlib.util
+        where = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'patches', 'povil_place.py')
+        spec = importlib.util.spec_from_file_location('povil_place_engine', where)
+        _place_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_place_module)
+    return _place_module
+
+
+_place_module = None
 
 
 def app_hook(hook):
@@ -404,7 +418,7 @@ class PatchEngine(object):
                 'marker': entry['marker'],
                 'anchor': entry['anchor'],
                 'action': action,
-                'hook': app_hook(entry['hook']) if povil_place.inside() else entry['hook'],
+                'hook': app_hook(entry['hook']) if _place().inside() else entry['hook'],
                 'enabled': is_enabled,
                 'alternatives': entry.get('alternatives', []),
                 # A host that updates itself (Account Manager): its patch may
@@ -432,9 +446,9 @@ class PatchEngine(object):
     # ------------------------------------------------------------------
     @staticmethod
     def _resolve_paths(addon_id, target_file):
-        addon_dir = povil_place.path('special://home/addons/{0}/'.format(addon_id))
-        target_path = povil_place.path(
-            'special://home/addons/{0}/{1}'.format(addon_id, target_file))
+        addon_dir = _place().path('special://home/addons/{0}/'.format(addon_id), xbmcvfs.translatePath)
+        target_path = _place().path(
+            'special://home/addons/{0}/{1}'.format(addon_id, target_file), xbmcvfs.translatePath)
         return addon_dir, target_path
 
     def _process_target(self, addon_id, target_file, patch_list):

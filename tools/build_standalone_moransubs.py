@@ -85,7 +85,9 @@ STANDALONE_LIB_FILES = (
        # standalone would silently check the timing the old way
        "sync_stairs.py",
        # Kodi 21 can fall over a new question (0.3.130): default.py and service.py load it inside a try
-       "safe_labels.py"}
+       "safe_labels.py",
+       # where an add-on is, home folder or app (0.3.132): default.py and service.py ask it
+       "addon_presence.py"}
 )
 
 # default.py actions only the build has, and the helpers only they use.

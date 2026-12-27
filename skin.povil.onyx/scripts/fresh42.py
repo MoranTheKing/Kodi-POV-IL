@@ -92,7 +92,8 @@ def subtitle_job(u, item):
     import importlib.util
     if not u.vis('System.AddonIsEnabled(service.subtitles.kodipovilai)'):
         return False
-    path = u.tr('special://home/addons/service.subtitles.kodipovilai/resources/lib/he_sub_match.py')
+    import povil_place
+    path = povil_place.path('special://home/addons/service.subtitles.kodipovilai/resources/lib/he_sub_match.py')
     spec = importlib.util.spec_from_file_location('onyx_he_match', path)
     service = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(service)

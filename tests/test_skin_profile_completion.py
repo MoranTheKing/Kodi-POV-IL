@@ -30,7 +30,7 @@ class SkinProfileCompletionTests(unittest.TestCase):
                 return {'addon': {'enabled': ident in enabled}}
             scope = dict(os=__import__('os'), ET=ET, rpc=rpc,
                          xbmcvfs=types.SimpleNamespace(translatePath=lambda path:
-                             str(addons / path.split('special://home/addons/')[1])))
+                             str(addons / path.split('special://home/addons/')[-1])))
             fn = _load_function(LIBS / 'build_skin.py', 'enable_skin', scope)
             fn.__globals__['enable_skin'] = fn
             self.assertTrue(fn('skin.arctic.fuse.3'))

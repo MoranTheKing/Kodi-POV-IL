@@ -157,6 +157,19 @@ class _Response:
         return {'json': True}
 
 
+def _addon_presence():
+    """MoranSubs' resources.lib with its addon_presence, for a file of it that is loaded alone."""
+    where = Path(PATCHER).with_name('addon_presence.py')
+    spec = importlib.util.spec_from_file_location('addon_presence_in_a_test', where)
+    found = importlib.util.module_from_spec(spec)
+    with patch.dict(sys.modules, {'xbmcvfs': types.ModuleType('xbmcvfs'), 'xbmcaddon': types.ModuleType('xbmcaddon'),
+                                  'xbmc': types.ModuleType('xbmc')}):
+        spec.loader.exec_module(found)
+    lib = types.ModuleType('resources.lib')
+    lib.addon_presence = found
+    return {'resources': types.ModuleType('resources'), 'resources.lib': lib, 'resources.lib.addon_presence': found}
+
+
 def _load_patcher(home):
     vfs = types.SimpleNamespace(
         translatePath=lambda p: os.path.join(
@@ -172,6 +185,9 @@ def _load_patcher(home):
 
 class IdanPlusVodPatcherTests(unittest.TestCase):
     def setUp(self):
+        near = patch.dict(sys.modules, _addon_presence())
+        near.start()
+        self.addCleanup(near.stop)
         self.home = tempfile.mkdtemp()
         self.lib = os.path.join(self.home, 'addons', 'plugin.video.idanplus',
                                 'resources', 'lib')

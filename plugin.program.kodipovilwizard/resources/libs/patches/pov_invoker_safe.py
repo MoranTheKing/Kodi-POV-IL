@@ -6,10 +6,6 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 import xbmcvfs
-try:
-    import povil_place                       # in POV: this folder is on its path
-except ImportError:
-    from resources.libs.patches import povil_place
 
 
 def check():
@@ -17,6 +13,10 @@ def check():
     try:
         fast = xbmcaddon.Addon('service.subtitles.kodipovilai').getSetting('pov_fast_navigation') == 'true'
         wanted = 'true' if fast else 'false'
+        try:
+            import povil_place               # in POV: this folder is on its path
+        except ImportError:
+            from resources.libs.patches import povil_place
         path = povil_place.path('special://home/addons/plugin.video.pov/addon.xml')
         with open(path, 'rb') as handle:
             original = handle.read()

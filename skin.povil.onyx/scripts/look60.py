@@ -192,7 +192,8 @@ def guests(root, on):
     n = 0
     base = os.path.join(root, 'resources', 'guests')
     for addon in (os.listdir(base) if os.path.isdir(base) else ()):
-        skins = os.path.join(xbmcvfs.translatePath('special://home/addons/'), addon, 'resources', 'skins')
+        import povil_place
+        skins = povil_place.addon(addon, 'resources', 'skins')
         default = os.path.join(skins, 'Default', '1080i')
         if not os.path.isdir(default):
             continue
