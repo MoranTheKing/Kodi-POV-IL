@@ -66,7 +66,8 @@ class ModularUpdater:
         special://home/addons -- i.e. it was extracted, regardless of whether
         Kodi currently considers it enabled."""
         try:
-            return os.path.exists(os.path.join(CONFIG.ADDONS, addon_id, 'addon.xml'))
+            from resources.libs.patches import povil_place
+            return os.path.exists(os.path.join(povil_place.under(CONFIG.ADDONS, addon_id), 'addon.xml'))
         except Exception:
             return False
 
@@ -111,7 +112,8 @@ class ModularUpdater:
 
         Returns None when the addon is NOT installed on this device.
         """
-        addon_xml = os.path.join(CONFIG.ADDONS, addon_id, 'addon.xml')
+        from resources.libs.patches import povil_place
+        addon_xml = os.path.join(povil_place.under(CONFIG.ADDONS, addon_id), 'addon.xml')
         if not os.path.exists(addon_xml):
             return None
         try:

@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
+import povil_place_for_tests
+
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = ROOT / 'plugin.program.kodipovilwizard/resources/libs'
 # the skin that left: named once, in the module itself
@@ -113,6 +115,7 @@ class Kodi(object):
         guard.active_policy = lambda: {'blocked': False} if k.child else None
         patches = types.ModuleType('resources.libs.patches')
         patches.profile_age_guard = guard
+        patches.povil_place = povil_place_for_tests.place()
         libs = types.ModuleType('resources.libs')
         libs.wizard, libs.build_skin, libs.profile_store, libs.patches = wizard, build_skin, store, patches
         resources = types.ModuleType('resources')

@@ -19,6 +19,19 @@ with patch.dict(sys.modules, _kodi_stubs):
     spec.loader.exec_module(mod)
 
 
+def _addon_presence():
+    """MoranSubs' resources.lib with its addon_presence, for a file of it that is loaded alone."""
+    where = DEFAULT.parent / 'resources/lib/addon_presence.py'
+    spec = importlib.util.spec_from_file_location('addon_presence_in_a_test', where)
+    found = importlib.util.module_from_spec(spec)
+    with patch.dict(sys.modules, {'xbmcvfs': types.ModuleType('xbmcvfs'), 'xbmcaddon': types.ModuleType('xbmcaddon'),
+                                  'xbmc': types.ModuleType('xbmc')}):
+        spec.loader.exec_module(found)
+    lib = types.ModuleType('resources.lib')
+    lib.addon_presence = found
+    return {'resources': types.ModuleType('resources'), 'resources.lib': lib, 'resources.lib.addon_presence': found}
+
+
 class PublicActionTests(unittest.TestCase):
     def test_dispatcher_invokes_the_three_restored_handlers(self):
         for name in ('connect_mdblist', 'remember_source_status', 'torbox_status'):
@@ -107,7 +120,7 @@ class PublicActionTests(unittest.TestCase):
         manager._trigger_favourites_refresh = lambda: order.append('refresh')
         vfs = types.SimpleNamespace(translatePath=lambda _path: '/synthetic/wizard/patches')
         with patch.object(mod, 'xbmcvfs', vfs), patch.dict(
-                sys.modules, {'pov_visibility_mgr': manager}):
+                sys.modules, {'pov_visibility_mgr': manager, **_addon_presence()}):
             mod._mdblist_surface_lists()
         self.assertEqual(order, ['invalidate', 'refresh'])
 

@@ -13,7 +13,11 @@ def check():
     try:
         fast = xbmcaddon.Addon('service.subtitles.kodipovilai').getSetting('pov_fast_navigation') == 'true'
         wanted = 'true' if fast else 'false'
-        path = xbmcvfs.translatePath('special://home/addons/plugin.video.pov/addon.xml')
+        try:
+            import povil_place               # in POV: this folder is on its path
+        except ImportError:
+            from resources.libs.patches import povil_place
+        path = povil_place.path('special://home/addons/plugin.video.pov/addon.xml')
         with open(path, 'rb') as handle:
             original = handle.read()
         pattern = br'(<reuselanguageinvoker\s*>)(\s*)(true|false)(\s*)(</reuselanguageinvoker\s*>)'

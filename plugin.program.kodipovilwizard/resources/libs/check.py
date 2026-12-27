@@ -33,6 +33,7 @@ except ImportError:
     from urllib2 import Request
 
 from resources.libs.common.config import CONFIG
+from resources.libs.patches import povil_place
 
 
 def _version_tuple(value):
@@ -147,7 +148,7 @@ def check_skin():
     
     gotoskin = False
     if not CONFIG.DEFAULTSKIN == '':
-        if os.path.exists(os.path.join(CONFIG.ADDONS, CONFIG.DEFAULTSKIN)):
+        if os.path.exists(povil_place.addon(CONFIG.DEFAULTSKIN)):
             if dialog.yesno(CONFIG.ADDONTITLE,
                                 "[COLOR {0}]It seems that the skin has been set back to [COLOR {1}]{2}[/COLOR]".format(CONFIG.COLOR2, CONFIG.COLOR1, CONFIG.SKIN[5:].title()) + '\n' + "Would you like to set the skin back to:[/COLOR]" + '\n' + '[COLOR {0}]{1}[/COLOR]'.format(CONFIG.COLOR1, CONFIG.DEFAULTNAME)):
                 gotoskin = CONFIG.DEFAULTSKIN

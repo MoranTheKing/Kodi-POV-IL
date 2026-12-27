@@ -26,7 +26,11 @@ def _translate(path):
     return xbmcvfs.translatePath(path)
 
 def _pov_file(rel):
-    base = _translate(f'special://home/addons/{POV_ADDON_ID}/')
+    try:
+        import povil_place               # in POV: this folder is on its path
+    except ImportError:
+        from resources.libs.patches import povil_place
+    base = povil_place.path(f'special://home/addons/{POV_ADDON_ID}/')
     if not base: return ''
     path = os.path.join(base, *rel.split('/'))
     return path if os.path.isfile(path) else ''

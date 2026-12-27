@@ -27,8 +27,8 @@ def slot_key(tab, k):
 def screens(path=None):
     """[(tab, name, rows)]: rows = [{'title', 'custom'}] in the build's order; [] without the skin's file."""
     if path is None:
-        import xbmcvfs
-        path = xbmcvfs.translatePath(ROWS_FILE)
+        from resources.libs.patches import povil_place
+        path = povil_place.path(ROWS_FILE)
     try:
         with open(path, encoding='utf-8') as handle:
             data = json.load(handle)

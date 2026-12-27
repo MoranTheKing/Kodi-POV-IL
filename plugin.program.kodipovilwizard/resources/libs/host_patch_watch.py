@@ -264,7 +264,8 @@ def run_moransubs_repair(addons, window, monitor, script_name, ack_prefix,
     import xbmc
     import uuid
     ack = ack_prefix + uuid.uuid4().hex
-    script = os.path.join(addons, 'service.subtitles.kodipovilai', script_name)
+    from resources.libs.patches import povil_place
+    script = os.path.join(povil_place.under(addons, 'service.subtitles.kodipovilai'), script_name)
     if not os.path.isfile(script):
         return missing
     try:
@@ -289,7 +290,8 @@ def prebuild_lists():
     import xbmc
     import xbmcvfs
     try:
-        patches = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')
+        from resources.libs.patches import povil_place
+        patches = povil_place.path('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')
         if patches not in sys.path:
             sys.path.append(patches)
         import pov_list_snapshot
@@ -307,7 +309,8 @@ def resign_lists():
     import sys
     import xbmcvfs
     try:
-        patches = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')
+        from resources.libs.patches import povil_place
+        patches = povil_place.path('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')
         if patches not in sys.path:
             sys.path.append(patches)
         import pov_list_snapshot
@@ -345,13 +348,23 @@ def signature(addons):
     result = []
     for addon in ('plugin.video.pov', 'plugin.video.umbrella',
                   'skin.fentastic', 'script.fentastic.helper', AF3_ID):
-        path = os.path.join(addons, addon, 'addon.xml')
+        from resources.libs.patches import povil_place
+        path = os.path.join(povil_place.under(addons, addon), 'addon.xml')
         try:
             info = os.stat(path)
             result.append((addon, info.st_mtime_ns, info.st_size))
         except OSError:
             result.append((addon, None, None))
     return tuple(result)
+
+def keep_skin_settings():
+    try:
+        from resources.libs import skin_keeper
+        skin_keeper.look()
+    except Exception as error:
+        import xbmc
+        xbmc.log('[POV IL] skin settings: %s: %s' % (type(error).__name__, error), xbmc.LOGWARNING)
+
 
 def run():
     import xbmc
@@ -392,6 +405,7 @@ def run():
     try:
         while not monitor.waitForAbort(interval):
             interval = 10
+            keep_skin_settings()
             current = signature(addons)
             if current == previous:
                 pending = None

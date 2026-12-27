@@ -40,8 +40,8 @@ def menu(read_file=None):
     """The skin's description of its bar and chips (extras/povil_menu.json); FALLBACK when it cannot be read."""
     try:
         if read_file is None:
-            import xbmcvfs
-            with open(xbmcvfs.translatePath(MENU_FILE), encoding='utf-8') as handle:
+            from resources.libs.patches import povil_place
+            with open(povil_place.path(MENU_FILE), encoding='utf-8') as handle:
                 return json.load(handle)
         return json.loads(read_file())
     except Exception:

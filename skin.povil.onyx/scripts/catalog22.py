@@ -2,6 +2,7 @@
 import datetime,re,time,sys
 from collections import OrderedDict
 from pathlib import Path
+import povil_place
 from studio_core21 import tmdb_art,seconds
 
 GENRES={28:'פעולה',12:'הרפתקאות',16:'אנימציה',35:'קומדיה',80:'פשע',99:'תעודה',18:'דרמה',10751:'משפחה',14:'פנטזיה',36:'היסטוריה',27:'אימה',10402:'מוזיקה',9648:'מסתורין',10749:'רומנטיקה',878:'מדע בדיוני',10770:'סרט טלוויזיה',53:'מתח',10752:'מלחמה',37:'מערבון',10759:'פעולה והרפתקאות',10762:'ילדים',10763:'חדשות',10764:'ריאליטי',10765:'מדע בדיוני ופנטזיה',10766:'אופרת סבון',10767:'אירוח',10768:'מלחמה ופוליטיקה'}
@@ -163,9 +164,9 @@ def provider(u):
  No account fields, keys, request URLs or responses are stored by the skin.
  """
  if not u.allowed()or not u.vis('System.AddonIsEnabled(plugin.video.pov)'):raise RuntimeError
- ad=Path(u.tr('special://home/addons/'))
- paths=[ad/'plugin.video.pov/resources/lib',ad/'plugin.program.kodipovilwizard/resources/libs/patches']
- paths+=[ad/('script.module.'+name)/'lib'for name in ('requests','urllib3','certifi','chardet','idna')]
+ ad=lambda name:Path(povil_place.under(u.tr('special://home/addons/'),name))
+ paths=[ad('plugin.video.pov')/'resources/lib',ad('plugin.program.kodipovilwizard')/'resources/libs/patches']
+ paths+=[ad('script.module.'+name)/'lib'for name in ('requests','urllib3','certifi','chardet','idna')]
  # Umbrella exports packages named modules and indexers too. Prefer POV's
  # explicit library in this skin RunScript, regardless of add-on load order.
  povlib=str(paths[0])

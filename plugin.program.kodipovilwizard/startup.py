@@ -36,6 +36,7 @@ except ImportError:  # Python 2
     from urllib import quote_plus
 
 from resources.libs.common.config import CONFIG
+from resources.libs.patches import povil_place
 from resources.libs import clear
 from resources.libs import check
 from resources.libs import db
@@ -334,10 +335,10 @@ def _is_existing_pre_modular_build():
                        CONFIG.get_setting('installed') == 'true')
     return bool(
         (recorded_legacy or bridge_marker)
-        and os.path.isfile(os.path.join(
-            CONFIG.ADDONS, 'service.subtitles.kodipovilai', 'addon.xml'))
-        and os.path.isfile(os.path.join(
-            CONFIG.ADDONS, 'plugin.video.pov', 'addon.xml'))
+        and os.path.isfile(povil_place.addon(
+            'service.subtitles.kodipovilai', 'addon.xml'))
+        and os.path.isfile(povil_place.addon(
+            'plugin.video.pov', 'addon.xml'))
     )
 
 
@@ -433,7 +434,7 @@ def fresh_build_auto_install_if_needed():
         # must have written the .provisioned marker (i.e. it ran to completion
         # and was NOT force-closed mid-provisioning). If either is missing, leave
         # the flags untouched so the next launch resumes.
-        if not os.path.exists(os.path.join(CONFIG.ADDONS, 'service.subtitles.kodipovilai')):
+        if not os.path.exists(povil_place.addon('service.subtitles.kodipovilai')):
             logging.log(
                 "[Fresh Build Auto Install] build engine missing after install; "
                 "will resume next launch.", level=xbmc.LOGERROR)
@@ -486,7 +487,7 @@ def installed_build_check():
         logging.log("[Build Installed Check] Incorrect skin: {0}".format(CONFIG.SKIN), level=xbmc.LOGINFO)
         defaults = CONFIG.get_setting('defaultskin')
         if not defaults == '':
-            if os.path.exists(os.path.join(CONFIG.ADDONS, defaults)):
+            if os.path.exists(povil_place.addon(defaults)):
                 if skin.skin_to_default(defaults):
                     skin.look_and_feel_data('restore')
         if not CONFIG.SKIN == defaults and not CONFIG.BUILDNAME == "":
@@ -673,6 +674,13 @@ def _community_watch():
 
 
 check_for_video()
+# The Kodi 22 app that carries the build inside: its first start, before anything asks whether there is a build here.
+_inside = False
+try:
+    from resources.libs import inside_app
+    _inside = inside_app.run()
+except Exception as inside_err:
+    logging.log('[Inside] {}: {}'.format(type(inside_err).__name__, inside_err), level=xbmc.LOGERROR)
 # A native secondary profile does not include build addon_data/favourites.
 # Repair missing defaults before interpreting it as a fresh APK installation.
 try:
@@ -706,7 +714,9 @@ except Exception as _mali_subtitles_err:
     logging.log('[Mali subtitles] skipped: {0}'.format(_mali_subtitles_err), level=xbmc.LOGWARNING)
 
 # AUTO UPDATE WIZARD
-if CONFIG.AUTOUPDATE == 'Yes':
+if _inside:
+    pass            # live_update.py, below
+elif CONFIG.AUTOUPDATE == 'Yes':
     logging.log("[Auto Update Wizard] Started", level=xbmc.LOGINFO)
     update.wizard_update()
 else:
@@ -718,7 +728,7 @@ def _ask_for_updates():
     update_question.run()
 
 
-if getattr(CONFIG, 'FORCEUPDATEFAST_ONSTARTUP', 'false') == "true":
+if not _inside and getattr(CONFIG, 'FORCEUPDATEFAST_ONSTARTUP', 'false') == "true":
     _start_watch('POVILUpdates', _ask_for_updates)
 
 # KODI-POV-IL - Clean APK/IPK/Windows/wizard first launch hydration.
@@ -728,7 +738,7 @@ if getattr(CONFIG, 'FORCEUPDATEFAST_ONSTARTUP', 'false') == "true":
 # skins that wait can consume its full 90-second budget; source selection must
 # not spend that period using unpatched POV after an upstream self-update.
 # The later pass still repeats after a modular update replaces add-on files.
-if os.path.isfile(os.path.join(CONFIG.ADDONS, 'plugin.video.pov', 'addon.xml')):
+if os.path.isfile(povil_place.addon('plugin.video.pov', 'addon.xml')):
     try:
         from resources.libs.patch_engine import PatchEngine
         PatchEngine().run_if_changed()
@@ -741,8 +751,7 @@ if not os.path.isfile(os.path.join(CONFIG.USERDATA, 'kodipovil.provisioned')):
                 'installed={1}, pov={2}'.format(
                     bool(CONFIG.get_setting('buildname')),
                     CONFIG.get_setting('installed') == 'true',
-                    os.path.isfile(os.path.join(CONFIG.ADDONS,
-                                                'plugin.video.pov', 'addon.xml'))),
+                    os.path.isfile(povil_place.addon('plugin.video.pov', 'addon.xml'))),
                 level=xbmc.LOGINFO)
 
 fresh_build_auto_install_if_needed()
@@ -797,7 +806,7 @@ first_boot_stabilize_if_needed()
 from resources.libs.patches import profile_age_guard
 _notes_enabled = bool(
     profile_age_guard.active_policy() is None and CONFIG.ENABLE_NOTIFICATION == 'Yes' and (CONFIG.get_setting('buildname') or
-        os.path.isfile(os.path.join(CONFIG.ADDONS, 'plugin.video.pov', 'addon.xml'))))
+        os.path.isfile(povil_place.addon('plugin.video.pov', 'addon.xml'))))
 if not _notes_enabled:
     logging.log('[Notifications] Not Enabled', level=xbmc.LOGINFO)
     
@@ -828,7 +837,7 @@ try:
     if (not CONFIG.get_setting('buildname') and
             not os.path.isfile(os.path.join(
                 CONFIG.USERDATA, 'kodipovil.modular_install_started'))):
-        pov_addon_dir = os.path.join(CONFIG.ADDONS, 'plugin.video.pov')
+        pov_addon_dir = povil_place.addon('plugin.video.pov')
         if os.path.exists(pov_addon_dir):
             CONFIG.set_setting('buildname', CONFIG.BUILDNAME_DEFAULT)
             CONFIG.set_setting('installed', 'true')
@@ -958,9 +967,10 @@ if CONFIG.get_setting('buildname'):
                     level=xbmc.LOGWARNING)
     try:
         from resources.libs.modular_updater import ModularUpdater
-        _mu = ModularUpdater(background=True)
-        _mu.run_update_check()        # version bumps for installed addons + config
-        _mu.heal_missing_addons()     # strict HasAddon enforcement -> install missing
+        if not _inside:
+            _mu = ModularUpdater(background=True)
+            _mu.run_update_check()        # version bumps for installed addons + config
+            _mu.heal_missing_addons()     # strict HasAddon enforcement -> install missing
 
     except Exception as _modular_err:
         logging.log("[ModularUpdater] Startup check failed: {0}".format(_modular_err),
@@ -979,6 +989,8 @@ if CONFIG.get_setting('buildname'):
                            else (a.get('id') for a in _addons))
         except Exception:
             _owned = ()
+        if _inside:             # those of the app itself; the rest have their makers' repositories
+            _owned = tuple(i for i in povil_place.bundle()['addons'] if i not in povil_place.bundle().get('switch_on', ()))
         addon_origins.repair(
             os.path.join(CONFIG.DATABASE, _origins_db.latest_db('Addons')),
             _owned, log=lambda _m: logging.log(_m, level=xbmc.LOGINFO))
@@ -996,7 +1008,14 @@ if CONFIG.get_setting('buildname'):
                     level=xbmc.LOGERROR)
 ######################################
 
-if _notes_enabled:
+if _inside:
+    # Updates come in while Kodi goes on running; the news of one are told once it is here.
+    def _live_updates():
+        from resources.libs import live_update
+        live_update.watch(current=show_notification if _notes_enabled else None)
+    _start_watch('POVILLiveUpdate', _live_updates)
+    __import__('threading').Thread(target=inside_app.tidy, name='POVILTidy', daemon=True).start()
+elif _notes_enabled:
     try:
         show_notification(build_current=bool(getattr(_mu, 'build_current', False)))
     except Exception as _note_err:
@@ -1121,7 +1140,7 @@ def _air_time_refresh():
         def _ready():
             # (POV keeps a series' networks only once the patch pov_air_networks is in: until then the one pass waits)
             try:
-                _path = xbmcvfs.translatePath('special://home/addons/plugin.video.pov/resources/lib/indexers/metadata.py')
+                _path = povil_place.path('special://home/addons/plugin.video.pov/resources/lib/indexers/metadata.py')
                 with open(_path, encoding='utf-8') as _f:
                     return 'WIZARD_POV_AIR_NETWORKS_v1' in _f.read()
             except Exception:
@@ -1169,6 +1188,13 @@ try:
         gui_repair.offer_after_reset()
 except Exception as _gui_repair_err:
     logging.log('[GUI Repair] skipped: {0}'.format(_gui_repair_err), level=xbmc.LOGWARNING)
+
+# KODI-POV-IL - before the move to Kodi 22 (inside_app.py): what the build's settings are set to here.
+try:
+    if not _inside and CONFIG.get_setting('buildname'):
+        inside_app.remember()
+except Exception as _remember_err:
+    logging.log('[Inside] settings not remembered: {0}'.format(_remember_err), level=xbmc.LOGWARNING)
 
 # KODI-POV-IL - the subtitles fix above was made since Kodi started: offer to
 # close Kodi. After everything else, because it waits until nobody is watching;

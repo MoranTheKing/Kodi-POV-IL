@@ -275,8 +275,9 @@ def _addon_xml_path():
     # path with a null byte makes os.path.isfile raise ValueError -- both
     # straight out through ensure_patched, whose docstring promises otherwise.
     try:
-        base = xbmcvfs.translatePath(
-            'special://home/addons/' + POV_ADDON_ID + '/')
+        from resources.lib import addon_presence
+        base = addon_presence.place(
+            xbmcvfs.translatePath, 'special://home/addons/' + POV_ADDON_ID + '/')
         path = os.path.join(base, 'addon.xml')
         return path if os.path.isfile(path) else ''
     except Exception:

@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from xml.etree import ElementTree as ET
 
+import povil_place_for_tests
 from test_provisioning_gate import _load_function
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,7 +87,7 @@ class OptionalOnyxTests(unittest.TestCase):
             kodi.getCondVisibility.return_value = False
             ensure, switch = Mock(), Mock()
             guard = types.SimpleNamespace(active_policy=lambda: policy)
-            mods = {'resources.libs.patches': types.SimpleNamespace(profile_age_guard=guard),
+            mods = {'resources.libs.patches': types.SimpleNamespace(profile_age_guard=guard, povil_place=povil_place_for_tests.place()),
                     'resources.libs': types.SimpleNamespace(build_skin=Mock()),
                     'resources.libs.gui': types.SimpleNamespace(window=Mock())}
             with patch.dict(sys.modules, mods):

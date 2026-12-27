@@ -273,6 +273,7 @@ def run():
         monitor = xbmc.Monitor()
         master = os.path.realpath(xbmcvfs.translatePath('special://masterprofile/'))
         active = os.path.realpath(xbmcvfs.translatePath('special://profile/'))
+        from resources.libs.patches import povil_place
         addons = xbmcvfs.translatePath('special://home/addons/')
         if not os.path.isfile(os.path.join(master, 'kodipovil.provisioned')):
             return
@@ -283,10 +284,10 @@ def run():
         on_disk = any(os.path.isdir(os.path.join(addons, ident)) for ident in RETIRED)
         if (not on_disk and not names_retired(master) and xbmc.getSkinDir() not in RETIRED
                 and not os.path.isfile(os.path.join(active, MARKER))
-                and os.path.isfile(os.path.join(addons, DEFAULT, 'addon.xml'))):
+                and os.path.isfile(os.path.join(povil_place.under(addons, DEFAULT), 'addon.xml'))):
             return                                    # nothing left to do: the common start
         def have_default():
-            return os.path.isfile(os.path.join(addons, DEFAULT, 'addon.xml'))
+            return os.path.isfile(os.path.join(povil_place.under(addons, DEFAULT), 'addon.xml'))
 
         moved = move_loaded_profile(monitor, active)
         if moved is None:

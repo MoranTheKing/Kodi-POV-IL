@@ -37,7 +37,7 @@ def remember(u,tab,session):
   url=tmdb_art(item['poster'])
   if not url or url in urls:return False
   urls.append(url)
- db=next((u.root/'Database').glob('Textures*.db'),None)
+ db=max((u.root/'Database').glob('Textures*.db'),key=lambda f:int('0'+''.join(filter(str.isdigit,f.stem))),default=None)
  if not db:return False
  data=dict(rows(db,'SELECT url,cachedurl FROM texture WHERE url IN (?,?,?,?,?)',urls))
  pics=[data.get(url,'')for url in urls]
@@ -98,7 +98,7 @@ class LookAhead:
   if not uri or uri==self.warm:return
   import sqlite3
   try:
-   db=next((u.root/'Database').glob('Textures*.db'))
+   db=max((u.root/'Database').glob('Textures*.db'),key=lambda f:int('0'+''.join(filter(str.isdigit,f.stem))),default=None)
    conn=sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=0)
    try:hit=conn.execute('SELECT cachedurl FROM texture WHERE url=? LIMIT 1',(uri,)).fetchone()
    finally:conn.close()

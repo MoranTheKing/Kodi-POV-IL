@@ -7,6 +7,7 @@ import xbmc
 import xbmcvfs
 
 from resources.libs import profile_store
+from resources.libs.patches import povil_place
 from resources.libs.patches import pov_visibility_mgr
 
 
@@ -61,14 +62,14 @@ def prepare(master, profile):
         return
     addons = xbmcvfs.translatePath('special://home/addons/')
     generator = _module('favourites', os.path.join(
-        addons, 'plugin.program.orderfavourites-hebrew', 'favourites_generator.py'))
+        povil_place.under(addons, 'plugin.program.orderfavourites-hebrew'), 'favourites_generator.py'))
     generator.FAVOURITES_PATH = os.path.join(target, 'favourites.xml')
     generator.STATE_PATH = os.path.join(target, 'addon_data',
         'plugin.program.orderfavourites-hebrew', 'favourites_state.json')
     generator._VIS_MGR = _Connections(target)
     if generator.generate_favourites_xml('skin.povil.onyx', merge=True, write=True) is None:
         raise ValueError('Profile favourites could not be prepared')
-    base = os.path.join(addons, 'service.subtitles.kodipovilai', 'resources', 'lib')
+    base = os.path.join(povil_place.under(addons, 'service.subtitles.kodipovilai'), 'resources', 'lib')
     tonight = _module('tonight', os.path.join(base, 'tonight', 'entrypoints.py'))
     path = os.path.join(target, 'favourites.xml')
     tonight.ensure(profile=target)

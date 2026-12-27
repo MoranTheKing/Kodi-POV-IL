@@ -87,7 +87,7 @@ def accent(file,ms=11):
 def cached(profile,url):
  if not url.startswith('https://image.tmdb.org/t/p/') or '?'in url or len(url)>256:return ''
  p=Path(profile)
- db=next((p/'Database').glob('Textures*.db'),None)
+ db=max((p/'Database').glob('Textures*.db'),key=lambda f:int('0'+''.join(filter(str.isdigit,f.stem))),default=None)
  if not db:return ''
  data=rows(db,'SELECT cachedurl FROM texture WHERE url=? LIMIT 1',(url,))
  if not data:return ''

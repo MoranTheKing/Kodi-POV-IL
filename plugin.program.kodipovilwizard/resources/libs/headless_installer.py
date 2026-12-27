@@ -117,6 +117,15 @@ def _parse_repo_extension(addon_xml_text):
     return out
 
 
+def _dirs_of(addon_xml_text, kodi):
+    """The repository's text with only the <dir> blocks that Kodi itself reads in this version ('21.90.902')."""
+    def fits(found):
+        limits = dict(re.findall(r'\b(minversion|maxversion)="([^"]+)"', found.group(1)))
+        low, high = _version_tuple(limits.get('minversion', '0')), _version_tuple(limits.get('maxversion', '9999'))
+        return found.group(0) if low <= _version_tuple(kodi) <= high else ''
+    return re.sub(r'<dir\b([^>]*)>.*?</dir>', fits, addon_xml_text, flags=re.DOTALL)
+
+
 def _parse_addons_xml(text):
     """Parse an addons.xml document into {id: {'version':, 'requires':[...]}}.
 
@@ -150,6 +159,15 @@ class HeadlessInstaller:
         self.index = {}        # id -> {'version', 'requires', 'datadir'}
         self.unresolved = set()
         self._loaded = False
+        # The Kodi 22 app reads a repository as Kodi does: every folder that is meant for this version, and no other.
+        # (On Kodi 21 the first folder that answers is enough, as it always was; the rest is Kodi's own installer's.)
+        self.kodi = ''
+        try:
+            from resources.libs.patches import povil_place
+            if povil_place.inside():
+                self.kodi = xbmc.getInfoLabel('System.BuildVersionCode')
+        except Exception as e:
+            _log('which Kodi is this: {0}'.format(e))
 
     # ---- repo discovery + index -------------------------------------------- #
     def _addon_roots(self):
@@ -187,6 +205,8 @@ class HeadlessInstaller:
                     continue
                 if 'xbmc.addon.repository' not in txt:
                     continue
+                if self.kodi:
+                    txt = _dirs_of(txt, self.kodi)
                 pairs = [(i, d) for i, d in _parse_repo_extension(txt) if i and d]
                 if pairs:
                     seen.add(name)
@@ -316,7 +336,8 @@ class HeadlessInstaller:
                                        'repo': repo_name}
                     added += 1
                 _log('repo {0}: indexed {1} addons from {2}'.format(repo_name, added, info_url))
-                break
+                if not getattr(self, 'kodi', '') or not wanted or self._targets_indexed(wanted):
+                    break
             if wanted and self._targets_indexed(wanted):
                 break
         self._loaded = True

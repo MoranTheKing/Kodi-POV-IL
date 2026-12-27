@@ -107,7 +107,9 @@ class Home(unittest.TestCase):
 
     def test_nothing_a_viewer_could_press_is_gone(self):
         def actions(root):
-            return {re.sub(r'\s+', ' ', n.text or '') for t in ('onclick', 'onload', 'onunload', 'onback', 'onfocus') for n in root.iter(t)}
+            # (the Wizard's scripts are started by a script of the skin's own, which knows where the Wizard is: povil_wizard.py)
+            return {re.sub(r'\s+', ' ', n.text or '').replace('RunScript(special://home/addons/plugin.program.kodipovilwizard/', 'RunScript(special://skin/scripts/povil_wizard.py,')
+                    for t in ('onclick', 'onload', 'onunload', 'onback', 'onfocus') for n in root.iter(t)}
         # the surprise falls through the films now, the wall of everything watched became a mosaic, five cards stand where nine slabs did
         replaced = {'RunScript(special://skin/scripts/living60.py,pick,movie)', 'RunScript(special://skin/scripts/living60.py,pick,tvshow)',
                     'RunScript(special://skin/scripts/living60.py,wall)', 'RunScript(special://skin/scripts/look60.py,living)',

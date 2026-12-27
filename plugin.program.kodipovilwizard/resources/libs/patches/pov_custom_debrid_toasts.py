@@ -201,13 +201,21 @@ def _get_setting(addon, key, default=''):
 
 def _get_pov_lib_path():
     try:
-        return xbmcvfs.translatePath('special://home/addons/plugin.video.pov/resources/lib')
+        try:
+            import povil_place               # in POV: this folder is on its path
+        except ImportError:
+            from resources.libs.patches import povil_place
+        return povil_place.path('special://home/addons/plugin.video.pov/resources/lib')
     except Exception:
         return ''
 
 def _get_media_icon(filename):
     try:
-        return xbmcvfs.translatePath(f'special://home/addons/plugin.video.pov/resources/skins/Default/media/{filename}')
+        try:
+            import povil_place               # in POV: this folder is on its path
+        except ImportError:
+            from resources.libs.patches import povil_place
+        return povil_place.path(f'special://home/addons/plugin.video.pov/resources/skins/Default/media/{filename}')
     except Exception:
         return None
 

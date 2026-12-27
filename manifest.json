@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-26T21:42:21Z",
+  "generated": "2026-12-27T03:44:56Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -47,13 +47,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.108",
+      "version": "0.5.109",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.108.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.108.zip",
-      "size": 2853352,
-      "sha256": "10a340e3659e02d229a96414d80850f39ac4f15e45913ba5d036dd227ed0c01f",
-      "updated": "2026-12-26T19:54:52Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.109.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.109.zip",
+      "size": 2856324,
+      "sha256": "1660627e64534f20baec91735b63d2d8a4ca619eab835fe086e0e4391605cbf4",
+      "updated": "2026-12-27T03:44:56Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",

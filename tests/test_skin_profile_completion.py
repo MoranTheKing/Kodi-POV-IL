@@ -30,7 +30,7 @@ class SkinProfileCompletionTests(unittest.TestCase):
                 return {'addon': {'enabled': ident in enabled}}
             scope = dict(os=__import__('os'), ET=ET, rpc=rpc,
                          xbmcvfs=types.SimpleNamespace(translatePath=lambda path:
-                             str(addons / path.split('special://home/addons/')[1])))
+                             str(addons / path.split('special://home/addons/')[-1])))
             fn = _load_function(LIBS / 'build_skin.py', 'enable_skin', scope)
             fn.__globals__['enable_skin'] = fn
             self.assertTrue(fn('skin.arctic.fuse.3'))
@@ -159,7 +159,7 @@ class SkinProfileCompletionTests(unittest.TestCase):
             def translate(path):
                 return str(master if 'masterprofile' in path else active)
             fn = _load_function(ROOT / 'plugin.program.kodipovilwizard/profile_bootstrap.py', 'resume',
-                dict(os=__import__('os'), xbmcvfs=types.SimpleNamespace(translatePath=translate),
+                dict(os=__import__('os'), xbmcvfs=types.SimpleNamespace(translatePath=translate), after_a_cut=lambda: None,
                      _settled_adult=lambda *_args: False,
                      xbmcgui=types.SimpleNamespace(Window=lambda _: types.SimpleNamespace(getProperty=lambda _: ''),
                          getCurrentWindowDialogId=lambda: 9999),

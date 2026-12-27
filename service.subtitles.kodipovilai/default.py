@@ -4083,8 +4083,9 @@ def _mdblist_surface_lists():
     """
     try:
         import sys as _sys
-        patch_dir = xbmcvfs.translatePath(
-            'special://home/addons/plugin.program.kodipovilwizard/'
+        from resources.lib import addon_presence
+        patch_dir = addon_presence.place(
+            xbmcvfs.translatePath, 'special://home/addons/plugin.program.kodipovilwizard/'
             'resources/libs/patches/')
         if patch_dir not in _sys.path:
             _sys.path.append(patch_dir)

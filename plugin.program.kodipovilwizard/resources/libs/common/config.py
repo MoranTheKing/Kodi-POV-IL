@@ -156,7 +156,7 @@ class Config:
                               'saltshd.lite.db-wal', 'queue.db',
                               'commoncache.db', 'access.log', 'trakt.db',
                               'video_cache.db', '.gitignore', '.DS_Store',
-                              'Textures13.db', 'Thumbs.db']
+                              'Textures13.db', 'Textures14.db', 'Thumbs.db']
         self.XMLS = ['advancedsettings.xml', 'sources.xml', 'favourites.xml',
                      'profiles.xml', 'playercorefactory.xml', 'guisettings.xml']
 
@@ -191,7 +191,12 @@ class Config:
         # Constructed paths
         self.ADDONS = os.path.join(self.HOME, 'addons')
         self.KODIADDONS = os.path.join(self.XBMC, 'addons')
-        self.PLUGIN = os.path.join(self.ADDONS, self.ADDON_ID)
+        # this very copy: in the Kodi 22 app the build is inside the app, not in the viewer's folder
+        self.PLUGIN = os.path.abspath(__file__)
+        for _ in range(4):
+            self.PLUGIN = os.path.dirname(self.PLUGIN)
+        if os.path.basename(self.PLUGIN) != self.ADDON_ID:
+            self.PLUGIN = os.path.join(self.ADDONS, self.ADDON_ID)
         self.PACKAGES = os.path.join(self.ADDONS, 'packages')
         self.ADDON_DATA = os.path.join(self.USERDATA, 'addon_data')
         self.PLUGIN_DATA = os.path.join(self.ADDON_DATA, self.ADDON_ID)

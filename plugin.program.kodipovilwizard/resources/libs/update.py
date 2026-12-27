@@ -31,6 +31,10 @@ def wizard_update():
     # ModularUpdater (manifest.json); the legacy build.txt self-update is gone.
     # The 'wizardupdate' menu mode now just runs a manifest update check.
     from resources.libs.common import logging
+    from resources.libs.patches import povil_place
+    if povil_place.inside():
+        from resources.libs import live_update
+        return live_update.now()
     try:
         from resources.libs.modular_updater import ModularUpdater
         ModularUpdater(background=False).run_update_check()

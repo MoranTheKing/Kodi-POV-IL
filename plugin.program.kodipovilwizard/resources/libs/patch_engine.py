@@ -56,6 +56,30 @@ END_TAG = '# --- END PATCH ID: {id} ---'
 _REQUIRED_FIELDS = ('id', 'name', 'target_file', 'marker', 'anchor', 'action', 'hook')
 _VALID_ACTIONS = ('prepend_before', 'append_after')
 
+# Every hook looks for the Wizard's modules in the viewer's add-ons folder. In the Kodi 22 app the Wizard is inside the
+# app until its first live update, which leaves povil-live.txt in its folder (live_update.py): there a hook asks for that.
+# (A Wizard without it came along from Kodi 21: older than the app's, and not the one that runs.)
+_HOOK_PLACE = re.compile(r"(\w+)\.translatePath\('special://home/(addons/plugin\.program\.kodipovilwizard)/([\w/]+)'\)")
+
+
+def _place():
+    """patches/povil_place.py, by its own path: the release tools load this file alone, without the Wizard around it."""
+    global _place_module
+    if _place_module is None:
+        import importlib.util
+        where = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'patches', 'povil_place.py')
+        spec = importlib.util.spec_from_file_location('povil_place_engine', where)
+        _place_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_place_module)
+    return _place_module
+
+
+_place_module = None
+
+
+def app_hook(hook):
+    return _HOOK_PLACE.sub(r"\1.translatePath('special://%s/\2/\3' % ('home' if \1.exists('special://home/\2/povil-live.txt') else 'xbmc'))", hook)
+
 _EXPIRY_SETTINGS = ('rd.expires', 'tb.expires', 'pm.expires', 'ad.expires', 'oc.expires')
 
 
@@ -95,6 +119,10 @@ def expand_expiry_ranges(content):
                     content)
     ET.fromstring(result)
     return result, len(changed)
+
+
+# An add-on that is patched before it goes to its place (live_update.py, tools/kodi22/build_inside.py): {id: its folder}
+STAGED = {}
 
 
 class PatchEngine(object):
@@ -395,9 +423,10 @@ class PatchEngine(object):
                 'marker': entry['marker'],
                 'anchor': entry['anchor'],
                 'action': action,
-                'hook': entry['hook'],
+                'hook': app_hook(entry['hook']) if _place().inside() else entry['hook'],
                 'enabled': is_enabled,
-                'alternatives': entry.get('alternatives', []),
+                'alternatives': [dict(other, hook=app_hook(other['hook'])) if other.get('hook') and _place().inside() else other
+                                 for other in entry.get('alternatives') or []],
                 # A host that updates itself (Account Manager): its patch may
                 # find no file or no anchor without that being a failure.
                 'optional': bool(entry.get('optional')),
@@ -423,9 +452,11 @@ class PatchEngine(object):
     # ------------------------------------------------------------------
     @staticmethod
     def _resolve_paths(addon_id, target_file):
-        addon_dir = xbmcvfs.translatePath('special://home/addons/{0}/'.format(addon_id))
-        target_path = xbmcvfs.translatePath(
-            'special://home/addons/{0}/{1}'.format(addon_id, target_file))
+        if addon_id in STAGED:
+            return STAGED[addon_id], os.path.join(STAGED[addon_id], *target_file.split('/'))
+        addon_dir = _place().path('special://home/addons/{0}/'.format(addon_id), xbmcvfs.translatePath)
+        target_path = _place().path(
+            'special://home/addons/{0}/{1}'.format(addon_id, target_file), xbmcvfs.translatePath)
         return addon_dir, target_path
 
     def _process_target(self, addon_id, target_file, patch_list):
@@ -556,8 +587,10 @@ class PatchEngine(object):
             else:
                 return content, False, 'skipped_disabled'
 
-        # UP TO DATE: exact marker already present in the existing block.
-        if existing_match and patch['marker'] in existing_match.group(0):
+        # UP TO DATE: exact marker already present in the existing block (and, in the Kodi 22 app, a block that looks for
+        # the Wizard in the app too: a POV that came along from Kodi 21 looks in the viewer's folder only).
+        if (existing_match and patch['marker'] in existing_match.group(0) and
+                not (_place().inside() and _HOOK_PLACE.search(existing_match.group(0)))):
             return content, False, 'skipped_current'
 
         # Compare host shapes outside our previous block. Otherwise an old

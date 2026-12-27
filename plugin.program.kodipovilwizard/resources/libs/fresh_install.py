@@ -10,6 +10,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 from resources.libs.common.config import CONFIG
+from resources.libs.patches import povil_place
 from resources.libs import youtube_platform
 from resources.libs.common import logging, tools
 
@@ -271,8 +272,7 @@ def seed_fresh_home_shortcuts():
     Load just the existing local writers, without importing the service or
     sharing its resources package with the Wizard.
     """
-    base = os.path.join(CONFIG.ADDONS, 'service.subtitles.kodipovilai',
-                        'resources', 'lib')
+    base = povil_place.addon('service.subtitles.kodipovilai', 'resources', 'lib')
     for name, relative, entry in (
             ('tonight', os.path.join('tonight', 'entrypoints.py'), 'ensure'),
             ('recent_updates', 'recent_updates_tile_patcher.py', 'ensure_patched')):
@@ -307,8 +307,7 @@ def finalize():
             return False
     else:
         raise RuntimeError('Fresh runtime dependencies unavailable')
-    mi_file = os.path.join(CONFIG.ADDONS, 'plugin.program.orderfavourites-hebrew',
-                           'resources', 'lib', 'media_installer.py')
+    mi_file = povil_place.addon('plugin.program.orderfavourites-hebrew', 'resources', 'lib', 'media_installer.py')
     spec = importlib.util.spec_from_file_location('povil_install_media', mi_file)
     media = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(media)

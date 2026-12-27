@@ -48,6 +48,7 @@
 # noise.
 
 import os
+import re
 
 try:
     import xbmcvfs
@@ -58,6 +59,57 @@ except Exception:
 # In lookup order. special://home is where a user or a build installs; the
 # second is where the Kodi package's own bundled add-ons live.
 ADDON_ROOTS = ('special://home/addons/', 'special://xbmc/addons/')
+
+
+def _version(folder):
+    """The version in an add-on's folder, '' when there is no add-on in it."""
+    try:
+        with open(os.path.join(folder, 'addon.xml'), 'rb') as source:
+            found = re.search(r'<addon\b[^>]*?\sversion\s*=\s*["\']([^"\']+)', source.read(65536).decode('utf-8', 'replace'), re.S)
+        return found.group(1) if found else ''
+    except OSError:
+        return ''
+
+
+def _newer(a, b):
+    """Is version a higher than b, as Kodi counts?"""
+    def key(text):
+        return [(2, int(p), '') if p.isdigit() else (0, 0, '') if p == '~' else (1, 1, p.lower())
+                for p in re.findall(r'\d+|[A-Za-z]+|~', text)] + [(1, 0, '')]
+    return key(a) > key(b)
+
+
+def place(translate, path):
+    """`translate(path)` for a special://home/addons/<id>/... path -- or the same file in the app's own copy, when that
+    is the one Kodi uses (the Kodi 22 app carries the build inside; Kodi takes the higher version, and the viewer's copy
+    when they are equal). Never raises more than `translate` does."""
+    own = translate(path)
+    home, app = ADDON_ROOTS
+    if path.startswith(home):
+        addon = path[len(home):].split('/', 1)[0]
+        try:
+            inside = _version(translate(app + addon)) if addon else ''
+            if inside:
+                theirs = _version(translate(home + addon))
+                if not theirs or _newer(inside, theirs):
+                    return translate(app + path[len(home):])
+        except Exception:
+            pass
+    return own
+
+
+def own_lib(vfs):
+    """The Python text with which a hook of ours in somebody else's add-on names this add-on's resources/lib. `vfs` is
+    what xbmcvfs is called there. In the Kodi 22 app this add-on is inside the app until its first live update."""
+    lib = 'addons/service.subtitles.kodipovilai/resources/lib'
+    try:
+        inside = os.path.isfile(xbmcvfs.translatePath('special://xbmc/addons/service.subtitles.kodipovilai/addon.xml'))
+    except Exception:
+        inside = False
+    if not inside:
+        return "%s.translatePath('special://home/%s')" % (vfs, lib)
+    return ("%s.translatePath('special://%%s/%s' %% ('home' if %s.exists("
+            "'special://home/addons/service.subtitles.kodipovilai/povil-live.txt') else 'xbmc'))" % (vfs, lib, vfs))
 
 
 def addon_dir(addon_id):
@@ -79,15 +131,18 @@ def addon_dir(addon_id):
     if (os.path.isabs(addon_id) or '/' in addon_id or '\\' in addon_id
             or addon_id in ('.', '..')):
         return ''
+    best = ''
     for root in ADDON_ROOTS:
         try:
             base = xbmcvfs.translatePath(root)
             candidate = os.path.join(base, addon_id)
             if os.path.isfile(os.path.join(candidate, 'addon.xml')):
-                return candidate
+                # the app's own copy only when it is the higher version: that is the one Kodi uses
+                if not best or _newer(_version(candidate), _version(best)):
+                    best = candidate
         except Exception:
             continue
-    return ''
+    return best
 
 
 def installed(addon_id):

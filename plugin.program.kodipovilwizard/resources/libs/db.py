@@ -31,6 +31,7 @@ from sqlite3 import dbapi2 as database
 from datetime import datetime
 
 from resources.libs.common.config import CONFIG
+from resources.libs.patches import povil_place
 from resources.libs.common import logging
 from resources.libs.common import tools
 
@@ -186,7 +187,7 @@ def purge_db_file(name):
 
 
 def depends_list(plugin):
-    addonxml = os.path.join(CONFIG.ADDONS, plugin, 'addon.xml')
+    addonxml = povil_place.addon(plugin, 'addon.xml')
     if os.path.exists(addonxml):
 
         match  = tools.parse_dom(tools.read_from_file(addonxml), 'import', ret='addon')
@@ -258,7 +259,7 @@ def toggle_addon(id, value, over=None):
 
     logging.log("Toggling {0}".format(id))
     addonid = id
-    addonxml = os.path.join(CONFIG.ADDONS, id, 'addon.xml')
+    addonxml = povil_place.addon(id, 'addon.xml')
     if os.path.exists(addonxml):
         root = ElementTree.parse(addonxml).getroot()
         tid = root.get('id')
@@ -270,9 +271,9 @@ def toggle_addon(id, value, over=None):
                 addonid = tid
             if tservice == 'xbmc.service':
                 logging.log("We got a live one, stopping script: {0}".format(tid))
-                xbmc.executebuiltin('StopScript({0})'.format(os.path.join(CONFIG.ADDONS, addonid)))
+                xbmc.executebuiltin('StopScript({0})'.format(povil_place.addon(addonid)))
                 xbmc.executebuiltin('StopScript({0})'.format(addonid))
-                xbmc.executebuiltin('StopScript({0})'.format(os.path.join(CONFIG.ADDONS, addonid, tservice[0])))
+                xbmc.executebuiltin('StopScript({0})'.format(povil_place.addon(addonid, tservice[0])))
                 xbmc.sleep(500)
         except:
             pass
@@ -292,12 +293,12 @@ def toggle_addon(id, value, over=None):
 def toggle_dependency(name, dp=None):
     from resources.libs.common import tools
 
-    dep = os.path.join(CONFIG.ADDONS, name, 'addon.xml')
+    dep = povil_place.addon(name, 'addon.xml')
     if os.path.exists(dep):
         match = tools.parse_dom(tools.read_from_file(dep), 'import', ret='addon')
         for depends in match:
             if 'xbmc.python' not in depends:
-                dependspath = os.path.join(CONFIG.ADDONS, depends)
+                dependspath = povil_place.addon(depends)
                 if dp is not None:
                     dp.update("",
                               "Checking Dependency [COLOR yellow]{0}[/COLOR] for [COLOR yellow]{1}[/COLOR]".format(depends, name),

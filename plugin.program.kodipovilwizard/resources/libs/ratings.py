@@ -752,7 +752,8 @@ def watch():
 
     def patched():
         target, mark = pov_rating.PATCHED
-        with open(os.path.join(xbmcvfs.translatePath('special://home/addons/plugin.video.pov/'), *target.split('/')),
+        from resources.libs.patches import povil_place
+        with open(os.path.join(povil_place.path('special://home/addons/plugin.video.pov/'), *target.split('/')),
                   encoding='utf-8') as source:
             return mark in source.read()
 

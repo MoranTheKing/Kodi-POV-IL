@@ -47,6 +47,7 @@ except Exception:
     xbmcvfs = None
 
 try:
+    from resources.lib import addon_presence
     from resources.lib import kodi_utils
 except Exception:
     kodi_utils = None
@@ -161,7 +162,7 @@ def _setup_lines(indent, eol):
         '# ' + MARKER,
         'try:',
         '\timport sys as _sm_s, xbmcvfs as _sm_v',
-        "\t_sm_p = _sm_v.translatePath('special://home/addons/service.subtitles.kodipovilai/resources/lib')",
+        '\t_sm_p = ' + addon_presence.own_lib('_sm_v'),
         '\tif _sm_p not in _sm_s.path: _sm_s.path.append(_sm_p)',
         '\timport he_sub_match as _sm_m',
         '\t_sm_names = _sm_m.release_names(self.meta)',

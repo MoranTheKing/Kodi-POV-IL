@@ -13,6 +13,7 @@ finished from that note the next time Home opens, and files of a half-switched s
 Kodi looks for an add-on's window first in its folder resources/skins/<skin id>/xml. Ours go there: no file of the add-on
 changes, another skin never sees them, and a window is used only while everything it shows still exists in the add-on's own."""
 import io, os, re, sys, zipfile, zlib
+import povil_place
 import xbmc, xbmcgui, xbmcvfs
 import ask62              # (before anything is read)
 
@@ -192,7 +193,7 @@ def guests(root, on):
     n = 0
     base = os.path.join(root, 'resources', 'guests')
     for addon in (os.listdir(base) if os.path.isdir(base) else ()):
-        skins = os.path.join(xbmcvfs.translatePath('special://home/addons/'), addon, 'resources', 'skins')
+        skins = os.path.join(povil_place.under(xbmcvfs.translatePath('special://home/addons/'), addon), 'resources', 'skins')
         default = os.path.join(skins, 'Default', '1080i')
         if not os.path.isdir(default):
             continue
@@ -340,7 +341,7 @@ def change(name, quiet, chose=True):
             home.clearProperty('povil.touch')        # every look has its own rules for a finger: its home writes them again
             guests(root, name != 'classic')
             seen()
-            xbmc.sleep(250)
+            xbmc.sleep(800)            # Kodi writes what was just set half a second later: not while it reads it
             xbmc.executebuiltin('ReloadSkin()', True)
             xbmc.sleep(700)
         elif not quiet:

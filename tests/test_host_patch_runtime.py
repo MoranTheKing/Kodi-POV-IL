@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import povil_place_for_tests
+
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = ROOT / 'plugin.program.kodipovilwizard/resources/libs'
 PATCHES = LIBS / 'patches'
@@ -85,7 +87,7 @@ class HostPatchRuntimeTests(unittest.TestCase):
         window=types.SimpleNamespace(getProperty=lambda key:'',clearProperty=Mock())
         self.xbmc.executebuiltin=Mock()
         monitor=types.SimpleNamespace(waitForAbort=lambda delay:False)
-        with patch.dict(sys.modules, {'resources.libs.patch_engine':types.SimpleNamespace(PatchEngine=Mock())}), \
+        with patch.dict(sys.modules, {**povil_place_for_tests.modules(), 'resources.libs.patch_engine':types.SimpleNamespace(PatchEngine=Mock())}), \
              patch.object(watch.os.path,'isfile',return_value=True):
             self.assertFalse(watch.repair_changed('addons',old,new,window,monitor))
             window.getProperty=lambda key:'{"ok":true}'
@@ -166,7 +168,8 @@ class HostPatchRuntimeTests(unittest.TestCase):
             utils=types.SimpleNamespace(translate_path=lambda value:
                 str(legacy) if '/scrapers/' in value else str(root),
                 get_setting=lambda key:'false' if key=='provider.disabled' else 'true',logger=Mock())
-            with patch.dict(sys.modules, {'modules':types.SimpleNamespace(kodi_utils=utils)}):
+            with patch.dict(sys.modules, {'povil_place':povil_place_for_tests.place(),
+                                         'modules':types.SimpleNamespace(kodi_utils=utils)}):
                 settings=helper.enabled_settings(['provider.external'])
                 self.assertEqual(settings.count('provider.collision'),1)
                 self.assertNotIn('provider.disabled',settings)
@@ -187,7 +190,7 @@ class HostPatchRuntimeTests(unittest.TestCase):
         owner=types.SimpleNamespace(meta={'tmdb_id':1})
         props={}
         row={'name':'release','size_label':'2 GB'}
-        with patch.dict(sys.modules, {'he_sub_match':sm}), \
+        with patch.dict(sys.modules, {'he_sub_match':sm,'povil_place':povil_place_for_tests.place()}), \
                 patch.object(helper.time,'monotonic',side_effect=[0,2,3]):
             args={'self':owner,'get':row.get,'set_property':props.__setitem__}
             helper.run(args)

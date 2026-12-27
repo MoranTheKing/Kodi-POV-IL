@@ -9,6 +9,7 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 import xbmcvfs
+from resources.libs.patches import povil_place
 
 from resources.libs import profile_store
 from resources.libs.patches import profile_age_guard
@@ -100,40 +101,45 @@ def prepare_inactive():
             xbmc.log('[Profiles] inactive home preparation deferred', xbmc.LOGWARNING)
 
 
-def install_login_hooks():
-    """Keep profile bootstrap and the native branded picker in build skins."""
+def install_bootstrap(path):
+    """The home screen of a skin starts profile_bootstrap.py with it."""
     import re
     import tempfile
+    with open(path, encoding='utf-8-sig') as source:
+        text = source.read()
+    if 'profile_bootstrap.py' not in text:
+        bootstrap = '<onload>RunScript(%sprofile_bootstrap.py)</onload>' % povil_place.special('special://home/addons/plugin.program.kodipovilwizard/')
+        changed, count = re.subn(r'(<window(?:\s[^>]*)?>)', r'\1\n    ' + bootstrap, text, count=1)
+        if count == 1:
+            ET.fromstring(changed)
+            fd, temporary = tempfile.mkstemp(prefix='.povil-profile-', dir=os.path.dirname(path))
+            try:
+                with os.fdopen(fd, 'w', encoding='utf-8') as output:
+                    output.write(changed)
+                os.replace(temporary, path)
+            finally:
+                if os.path.exists(temporary):
+                    os.unlink(temporary)
+
+
+def install_login_hooks():
+    """Keep profile bootstrap and the native branded picker in build skins."""
     addons = xbmcvfs.translatePath('special://home/addons/')
     active_home_changed = False
     for ident, _label in SKINS:
         for folder in ('xml', '1080i', '720p'):
-            path = os.path.join(addons, ident, folder, 'Home.xml')
+            path = os.path.join(povil_place.under(addons, ident), folder, 'Home.xml')
             if not os.path.isfile(path):
                 continue
             try:
                 from resources.libs import child_profiles
                 if child_profiles.install_home(path) and ident == xbmc.getSkinDir():
                     active_home_changed = True
-                with open(path, encoding='utf-8-sig') as source:
-                    text = source.read()
-                if 'profile_bootstrap.py' not in text:
-                    bootstrap = '<onload>RunScript(special://home/addons/plugin.program.kodipovilwizard/profile_bootstrap.py)</onload>'
-                    changed, count = re.subn(r'(<window(?:\s[^>]*)?>)', r'\1\n    ' + bootstrap, text, count=1)
-                    if count == 1:
-                        ET.fromstring(changed)
-                        fd, temporary = tempfile.mkstemp(prefix='.povil-profile-', dir=os.path.dirname(path))
-                        try:
-                            with os.fdopen(fd, 'w', encoding='utf-8') as output:
-                                output.write(changed)
-                            os.replace(temporary, path)
-                        finally:
-                            if os.path.exists(temporary):
-                                os.unlink(temporary)
+                install_bootstrap(path)
             except (OSError, ValueError, ET.ParseError):
                 xbmc.log('[Profiles] startup hook deferred for ' + ident, xbmc.LOGWARNING)
         for folder in ('xml', '1080i', '720p'):
-            path = os.path.join(addons, ident, folder, 'LoginScreen.xml')
+            path = os.path.join(povil_place.under(addons, ident), folder, 'LoginScreen.xml')
             if not os.path.isfile(path):
                 continue
             try:
@@ -215,8 +221,11 @@ def prepare_first_login():
                 'plugin.program.orderfavourites-hebrew')
     addons = xbmcvfs.translatePath('special://home/addons/')
     graph = {}
-    for name in os.listdir(addons):
-        manifest = os.path.join(addons, name, 'addon.xml')
+    names = set(os.listdir(addons))
+    if povil_place.inside():
+        names.update(os.listdir(xbmcvfs.translatePath(povil_place.APP)))
+    for name in names:
+        manifest = os.path.join(povil_place.under(addons, name), 'addon.xml')
         if not os.path.isfile(manifest):
             continue
         try:
@@ -234,6 +243,8 @@ def prepare_first_login():
                     'plugin.video.themoviedb.helper', 'resource.language.he_il',
                     'skin.estuary', 'skin.fentastic', 'repository.kodipovil')
     required += tuple(ident for ident in build_addons if ident in graph)
+    if povil_place.inside() and 'script.fentastic.helper' not in graph:     # there it comes with FENtastic, when chosen
+        required = tuple(ident for ident in required if ident != 'script.fentastic.helper')
     if all(addon_enabled(ident) for ident in required):
         profile_store.write_missing(active, 'kodipovil.profile_addons_ready', b'1')
         return True
@@ -307,18 +318,23 @@ def repair_single_login():
     if xbmc.getCondVisibility('System.HasLoginScreen'):
         profile_store.write_missing(master, receipt, b'1')
         return True
-    if not _native_settings():
-        return False
-    # Native control 4 updates both ProfileManager memory and profiles.xml.
-    if (is_master() and xbmc.getCondVisibility('Window.IsActive(10034)') and
-            xbmcgui.getCurrentWindowDialogId() in (0, 9999, 10000) and
-            not xbmc.getCondVisibility('System.HasLoginScreen')):
-        xbmc.executebuiltin('SendClick(10034,4)', True)
-    ready = xbmc.getCondVisibility('System.HasLoginScreen')
-    if ready:
-        profile_store.write_missing(master, receipt, b'1')
-    xbmc.executebuiltin('ActivateWindow(home)')
-    return ready
+    # Onyx draws only its background in that window meanwhile: half a second of a settings screen looked like a fault
+    xbmc.executebuiltin('SetProperty(povil.quiet,1,home)')
+    try:
+        if not _native_settings():
+            return False
+        # Native control 4 updates both ProfileManager memory and profiles.xml.
+        if (is_master() and xbmc.getCondVisibility('Window.IsActive(10034)') and
+                xbmcgui.getCurrentWindowDialogId() in (0, 9999, 10000) and
+                not xbmc.getCondVisibility('System.HasLoginScreen')):
+            xbmc.executebuiltin('SendClick(10034,4)', True)
+        ready = xbmc.getCondVisibility('System.HasLoginScreen')
+        if ready:
+            profile_store.write_missing(master, receipt, b'1')
+        xbmc.executebuiltin('ActivateWindow(home)')
+        return ready
+    finally:
+        xbmc.executebuiltin('ClearProperty(povil.quiet,home)')
 
 
 def resume_single_login():

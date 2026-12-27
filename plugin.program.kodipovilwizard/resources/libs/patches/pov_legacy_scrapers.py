@@ -9,7 +9,8 @@ def enabled_settings(settings):
         return result
     try:
         from modules import kodi_utils
-        base = kodi_utils.translate_path('special://home/addons/plugin.video.pov/resources/lib/')
+        import povil_place
+        base = povil_place.path('special://home/addons/plugin.video.pov/resources/lib/', kodi_utils.translate_path)
         for folder in ('debrids', 'scrapers'):
             for _, name, is_pkg in pkgutil.iter_modules([os.path.join(base, folder)]):
                 key = 'provider.' + name
@@ -28,7 +29,8 @@ def run(scraper_proc, native_source_path, append_func, prescrape):
         
         pov_addon_id = 'plugin.video.pov'
         legacy_rel = 'resources/lib/scrapers'
-        legacy_dir = kodi_utils.translate_path(f'special://home/addons/{pov_addon_id}/{legacy_rel}/')
+        import povil_place
+        legacy_dir = povil_place.path(f'special://home/addons/{pov_addon_id}/{legacy_rel}/', kodi_utils.translate_path)
         
         # 1. Ensure the legacy directory exists to prevent ENOENT for 3rd party installers
         if not os.path.isdir(legacy_dir):

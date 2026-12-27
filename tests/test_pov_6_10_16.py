@@ -18,6 +18,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import povil_place_for_tests
+
 ROOT = Path(__file__).resolve().parents[1]
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
 PATCHES = WIZARD / 'resources/libs/patches'
@@ -186,6 +188,9 @@ class AgeGuardFindsMovedEntry(unittest.TestCase):
             for rel, text in files.items():
                 (pov / rel).parent.mkdir(parents=True, exist_ok=True)
                 (pov / rel).write_text(text, encoding='utf-8')
+            place = patch.dict(sys.modules, {'povil_place': povil_place_for_tests.place()})
+            place.start()
+            self.addCleanup(place.stop)
             self.assertTrue(guard.host_integrity(tmp))
             (pov / 'resources/lib/modules/entry.py').write_text('# nothing\n', encoding='utf-8')
             self.assertFalse(guard.host_integrity(tmp))

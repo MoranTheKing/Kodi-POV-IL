@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import povil_place_for_tests
+
 ROOT = Path(__file__).resolve().parents[1]
 PATCHES = ROOT / 'plugin.program.kodipovilwizard/resources/libs/patches'
 
@@ -124,7 +126,7 @@ class ProviderIncidents(unittest.TestCase):
                 getProperty=lambda key: properties.get(key, ''), setProperty=properties.__setitem__),
                 Dialog=lambda: types.SimpleNamespace(notification=notice, ok=Mock(side_effect=AssertionError('modal'))))
             addon = types.SimpleNamespace(getSetting=lambda key: preferences.get(key, ''), setSetting=preferences.__setitem__)
-            modules = {'xbmc': kodi, 'xbmcgui': gui, 'xbmcaddon': types.SimpleNamespace(Addon=lambda _: addon),
+            modules = {'povil_place': povil_place_for_tests.place(), 'xbmc': kodi, 'xbmcgui': gui, 'xbmcaddon': types.SimpleNamespace(Addon=lambda _: addon),
                 'xbmcvfs': types.SimpleNamespace(translatePath=lambda _: str(path)),
                 'modules': types.SimpleNamespace(kodi_utils=types.SimpleNamespace(
                     get_setting=lambda key, default='': settings.get(key, default), set_setting=settings.__setitem__))}

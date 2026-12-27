@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
 DRAWN = SKIN / 'resources/login/ProfileLogin.xml'
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
-WARM = 'RunScript(special://home/addons/plugin.program.kodipovilwizard/login_warm.py)'
+WARM = 'RunScript(special://skin/scripts/povil_wizard.py,login_warm.py)'
 THINGS = ('crown', 'moon', 'favourites', 'star', 'reel', 'home', 'movies', 'kids')
 
 

@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import povil_place_for_tests
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,6 +27,7 @@ def _load_function(path, name, globals_dict, class_name=None):
     module = ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[]))
     namespace = dict(globals_dict)
     namespace.setdefault("youtube_platform", types.SimpleNamespace(eligible=list))
+    namespace.setdefault('povil_place', povil_place_for_tests.for_scope(namespace))
     exec(compile(module, str(path), 'exec'), namespace)
     return namespace[name]
 

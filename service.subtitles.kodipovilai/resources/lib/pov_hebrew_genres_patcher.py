@@ -83,8 +83,9 @@ def _meta_lists_path():
     if xbmcvfs is None:
         return ''
     try:
-        base = xbmcvfs.translatePath(
-            'special://home/addons/' + POV_ADDON_ID + '/')
+        from resources.lib import addon_presence
+        base = addon_presence.place(
+            xbmcvfs.translatePath, 'special://home/addons/' + POV_ADDON_ID + '/')
     except Exception:
         return ''
     p = os.path.join(base, *META_LISTS_REL.split('/'))

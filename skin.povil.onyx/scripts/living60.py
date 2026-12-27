@@ -1132,7 +1132,8 @@ def send():
 def code(text):
     """The Wizard carries the maker of codes. A new name each time: Kodi keeps a picture by its name."""
     import xbmcvfs
-    lib = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/')
+    import povil_place
+    lib = povil_place.path('special://home/addons/plugin.program.kodipovilwizard/')
     if lib not in sys.path:
         sys.path.append(lib)
     import segno

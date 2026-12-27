@@ -145,7 +145,7 @@ class Calendar(unittest.TestCase):
     def test_bootstrap_and_observer_are_mutually_exclusive_with_the_legacy_path(self):
         home = ET.parse(SKIN/'xml/Home.xml')
         actions = {n.text:n.get('condition') for n in home.findall('onload')}
-        normal = actions['RunScript(special://home/addons/plugin.program.kodipovilwizard/profile_bootstrap.py)']
+        normal = actions['RunScript(special://skin/scripts/povil_wizard.py,profile_bootstrap.py)']
         combined = actions['RunScript(special://skin/scripts/onyx21.py,boot42)']
         self.assertEqual(normal, '!['+combined+']')
         self.assertIn('!Skin.HasSetting(POVILChild)',combined)

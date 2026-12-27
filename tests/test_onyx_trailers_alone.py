@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
 LIBS = SKIN / 'scripts/povil_menu/resources/libs'
-COPIES = ('trailers.py', 'trailer_subs.py', 'youtube_port.py', 'trailer_timing.py', 'patches/pov_trailer_pick.py')
+COPIES = ('trailers.py', 'trailer_subs.py', 'youtube_port.py', 'trailer_timing.py', 'patches/pov_trailer_pick.py', 'patches/povil_place.py')
 
 
 class TheCopy(unittest.TestCase):

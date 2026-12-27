@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 
 import xbmc
 import xbmcvfs
+from resources.libs.patches import povil_place
 import xbmcgui
 
 SKINS = ('skin.estuary', 'skin.fentastic', 'skin.arctic.fuse.3', 'skin.povil.onyx', 'skin.povil.onyx2')
@@ -47,7 +48,7 @@ def enable_skin(ident, visiting=None):
         return False
     visiting.add(ident)
     try:
-        path = xbmcvfs.translatePath('special://home/addons/' + ident + '/addon.xml')
+        path = povil_place.path('special://home/addons/' + ident + '/addon.xml')
         if os.path.isfile(path):
             for row in ET.parse(path).getroot().findall('requires/import'):
                 dependency = row.get('addon', '')
@@ -194,7 +195,7 @@ def prepare_active_skin_defaults():
 def prepare_layout():
     """Seed shipped layout only when absent; use the active profile's paths."""
     from resources.libs import profile_store, fentastic_widgets, build_profiles
-    archive = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/bootstrap/config.zip')
+    archive = povil_place.path('special://home/addons/plugin.program.kodipovilwizard/resources/bootstrap/config.zip')
     with open(archive, 'rb') as handle:
         if hashlib.sha256(handle.read()).hexdigest() != profile_store.BOOTSTRAP_SHA256:
             raise RuntimeError('Build layout defaults failed integrity verification')
@@ -231,7 +232,7 @@ def prepare_layout():
 
 def refresh_home():
     """Refresh the active skin's tiles and media without provider requests."""
-    path = xbmcvfs.translatePath('special://home/addons/plugin.program.orderfavourites-hebrew/resources/lib/media_installer.py')
+    path = povil_place.path('special://home/addons/plugin.program.orderfavourites-hebrew/resources/lib/media_installer.py')
     spec = importlib.util.spec_from_file_location('povil_skin_media', path)
     media = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(media)
@@ -240,6 +241,7 @@ def refresh_home():
     if not prepare_layout():
         return False
     xbmc.executebuiltin('ActivateWindow(home)')
+    xbmc.sleep(700)         # Kodi writes what was just set half a second later: not while it reads it (skin_keeper.py)
     xbmc.executebuiltin('ReloadSkin()')
     return True
 

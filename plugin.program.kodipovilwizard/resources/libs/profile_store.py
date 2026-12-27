@@ -163,7 +163,8 @@ def _seed_shortcuts(profile, source):
 def repair_build_shortcuts(addons, profile):
     if shortcuts_seeded(profile):
         return 0
-    archive = os.path.join(addons, WIZARD, 'resources', 'bootstrap', 'config.zip')
+    from resources.libs.patches import povil_place
+    archive = os.path.join(povil_place.under(addons, WIZARD), 'resources', 'bootstrap', 'config.zip')
     with open(archive, 'rb') as handle:
         if hashlib.sha256(handle.read()).hexdigest() != BOOTSTRAP_SHA256:
             raise ValueError('Profile defaults failed integrity verification')
@@ -278,10 +279,11 @@ def seed_profile(master, profile, archive, prepare_login=False):
             if allowed:
                 content = zf.read(name)
                 if name == 'favourites.xml':
-                    favourites = ET.fromstring(content)
+                    from resources.libs.patches import povil_place
+                    favourites = ET.fromstring(povil_place.settle(content.decode('utf-8-sig')).encode('utf-8'))
                     tile = ET.Element('favourite', {
                         'name': '[B]מי צופה? — פרופילים[/B]',
-                        'thumb': 'special://home/addons/plugin.program.kodipovilwizard/resources/skins/Default/media/DefaultUser.png'})
+                        'thumb': povil_place.special('special://home/addons/plugin.program.kodipovilwizard/resources/skins/Default/media/DefaultUser.png')})
                     tile.text = 'RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=profiles)'
                     if not any('mode=profiles' in (row.text or '') for row in favourites):
                         favourites.insert(1, tile)

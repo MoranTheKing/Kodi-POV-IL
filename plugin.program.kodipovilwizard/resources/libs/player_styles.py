@@ -152,7 +152,8 @@ def _idanplus_watch_store():
     Continue watching and next-episode card play."""
     import importlib.util
     import xbmcvfs
-    path = xbmcvfs.translatePath(
+    from resources.libs.patches import povil_place
+    path = povil_place.path(
         'special://home/addons/{0}/resources/lib/watch_store.py'.format(_IDANPLUS))
     spec = importlib.util.spec_from_file_location('povil_idanplus_watch_store', path)
     module = importlib.util.module_from_spec(spec)

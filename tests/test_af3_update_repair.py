@@ -21,6 +21,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import povil_place_for_tests
+
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = ROOT / 'plugin.program.kodipovilwizard/resources/libs'
 MS = ROOT / 'service.subtitles.kodipovilai'
@@ -158,16 +160,18 @@ class HostWatchAF3(unittest.TestCase):
         window = types.SimpleNamespace(getProperty=lambda k: props.get(k, ''),
                                        clearProperty=lambda k: props.pop(k, None))
         monitor = types.SimpleNamespace(waitForAbort=lambda s: False)
-        self.assertTrue(self.watch.run_moransubs_repair(str(self.addons), window, monitor, 'repair_af3.py',
-                                                        'kodipovil.af3_repair.', missing=True))
+        with patch.dict(sys.modules, povil_place_for_tests.modules()):
+            self.assertTrue(self.watch.run_moransubs_repair(str(self.addons), window, monitor, 'repair_af3.py',
+                                                            'kodipovil.af3_repair.', missing=True))
         write(self.addons / 'service.subtitles.kodipovilai' / 'repair_af3.py', '')
 
         def run(action):
             ack = action.rsplit(', ', 1)[1].rstrip(')')
             props[ack] = json.dumps({'ok': True})
         self.xbmc.executebuiltin = run
-        self.assertTrue(self.watch.run_moransubs_repair(str(self.addons), window, monitor, 'repair_af3.py',
-                                                        'kodipovil.af3_repair.', wait=3))
+        with patch.dict(sys.modules, povil_place_for_tests.modules()):
+            self.assertTrue(self.watch.run_moransubs_repair(str(self.addons), window, monitor, 'repair_af3.py',
+                                                            'kodipovil.af3_repair.', wait=3))
         self.assertEqual(props, {})
 
 
