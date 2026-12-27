@@ -66,6 +66,11 @@ class Wizard:
         # addons provisioned via Kodi's native InstallAddon. No wipe, no
         # monolithic zip, no build.txt -- and it is guarded by the same
         # .provisioned marker, so an interrupted run resumes on the next launch.
+        from resources.libs.patches import povil_place
+        if povil_place.inside():
+            self.dialog.ok(CONFIG.ADDONTITLE, 'הבילד כבר נמצא בתוך האפליקציה, אין מה להתקין.\n'
+                                              'העדכונים נכנסים לבד, תוך כדי שימוש.')
+            return
         if not over:
             if not self.dialog.yesno(
                     CONFIG.ADDONTITLE,
@@ -157,6 +162,12 @@ class Wizard:
         # ModularUpdater.execute_updates handles any required restart / skin
         # reload itself, so we deliberately do NOT force-close Kodi here.
         auto = True if auto_quick_update == "true" else False
+
+        from resources.libs.patches import povil_place
+        if povil_place.inside():        # the Kodi 22 app: its service does it, with no window and no restart
+            from resources.libs import live_update
+            live_update.now()
+            return True
 
         try:
             from resources.libs.modular_updater import ModularUpdater
@@ -495,6 +506,10 @@ def ensure_acctmgr_installed():
     """
     if xbmc.getCondVisibility('System.HasAddon({0})'.format(ACCTMGR_ID)):
         return True
+    from resources.libs.patches import povil_place
+    if povil_place.inside():
+        from resources.libs import live_update
+        return live_update.bring(ACCTMGR_ID)
     from resources.libs.modular_updater import ModularUpdater
     updater = ModularUpdater(background=True)
     manifest = updater._load_manifest()
@@ -759,6 +774,21 @@ def ensure_umbrella_for_everyone():
         logging.log('[Umbrella] auto-install failed: {0}'.format(e),
                     level=xbmc.LOGERROR)
         return False
+
+
+def bring_part(ident):
+    """The Kodi 22 app's menu: a part of the build that is not in the app, for whoever wants it."""
+    from resources.libs import live_update
+    if ident not in live_update.PARTS:
+        return False
+    live_update.tell('מורידים ומתקינים. זה לוקח כמה שניות…')
+    done = live_update.bring(ident)
+    if done:
+        live_update.tell('מוכן! אפשר למצוא אותו בתוספים.')
+        xbmc.executebuiltin('Container.Refresh()')
+    else:
+        xbmcgui.Dialog().ok(CONFIG.ADDONTITLE, 'ההתקנה לא הצליחה.\nבדקו את החיבור לאינטרנט ונסו שוב.')
+    return done
 
 
 def install_umbrella_pilot():
@@ -1297,7 +1327,8 @@ def build_switch_skin():
         return
     from resources.libs.gui import window
     msg = f"הסקינים הקיימים בבילד:\n1. Onyx\n2. FENtastic\n3. Arctic Fuse 3\n4. Estuary"
-    if policy is None:
+    from resources.libs.patches import povil_place
+    if policy is None and not povil_place.inside():     # (the app goes straight to the list: it says the same)
         window.show_notification_with_extra_image(msg, 888, CONFIG.BUILD_SKIN_SWITCH_IMAGE_URL)
 
     skin_mapping = {
@@ -1341,7 +1372,14 @@ def build_switch_skin():
         # Arctic Fuse 3 is installed ON DEMAND, natively, from
         # repository.jurialmunkey (Kodi resolves the skin + all its deps) the
         # first time the user switches to it. Idempotent: a no-op once present.
-        if gotoskin == 'skin.arctic.fuse.3':
+        if povil_place.inside():            # the Kodi 22 app: the other skins come the moment somebody chooses them
+            from resources.libs import live_update
+            if gotoskin in live_update.PARTS and not live_update.here(gotoskin):
+                live_update.tell('מורידים את הסקין. זה לוקח כמה שניות…')
+                if not live_update.bring(gotoskin):
+                    dialog.ok(CONFIG.ADDONTITLE, 'לא הצלחנו להוריד את הסקין.\nבדקו את החיבור לאינטרנט ונסו שוב.')
+                    return
+        elif gotoskin == 'skin.arctic.fuse.3':
             if not ensure_arctic_fuse_3_installed():
                 logging.log_notify(
                     CONFIG.ADDONTITLE,
@@ -1424,8 +1462,9 @@ def kodi_version_update_check(kodi_version_update_check_manual="false"):
                 state = {}
         except Exception:
             state = {}
-        kind = ku.install_kind(platform_name, xbmcvfs.translatePath('special://xbmc/'),
-                               xbmcvfs.translatePath('special://home/'))
+        from resources.libs.patches import povil_place
+        kind = 'ours' if povil_place.inside() else ku.install_kind(
+            platform_name, xbmcvfs.translatePath('special://xbmc/'), xbmcvfs.translatePath('special://home/'))
         current = ku.parse_version(xbmc.getInfoLabel('System.BuildVersion'))
         bits = struct.calcsize('P') * 8
         if kind == 'ours':

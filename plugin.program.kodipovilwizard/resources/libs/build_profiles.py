@@ -313,7 +313,10 @@ def repair_single_login():
     if xbmc.getCondVisibility('System.HasLoginScreen'):
         profile_store.write_missing(master, receipt, b'1')
         return True
+    # Onyx draws only its background in that window meanwhile: half a second of a settings screen looked like a fault
+    xbmc.executebuiltin('SetProperty(povil.quiet,1,home)')
     if not _native_settings():
+        xbmc.executebuiltin('ClearProperty(povil.quiet,home)')
         return False
     # Native control 4 updates both ProfileManager memory and profiles.xml.
     if (is_master() and xbmc.getCondVisibility('Window.IsActive(10034)') and
@@ -324,6 +327,7 @@ def repair_single_login():
     if ready:
         profile_store.write_missing(master, receipt, b'1')
     xbmc.executebuiltin('ActivateWindow(home)')
+    xbmc.executebuiltin('ClearProperty(povil.quiet,home)')
     return ready
 
 

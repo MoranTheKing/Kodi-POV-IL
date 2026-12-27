@@ -90,7 +90,7 @@ def swap(path, monitor, staged, loaded_skin):
         xbmc.executebuiltin('UpdateLocalAddons')
         for ident in done:
             for _ in range(200):
-                if details(ident).get('version') == goods[ident]['version'] or monitor.waitForAbort(.05):
+                if details(ident).get('version') == goods[ident].get('stands', goods[ident]['version']) or monitor.waitForAbort(.05):
                     break
     finally:
         for ident in reversed(plan['stopped']):

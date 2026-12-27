@@ -153,6 +153,28 @@ def settle_kept():
     return count
 
 
+def settle_addons():
+    """The parts of the build that stay out of the app, in the folder of somebody who comes from Kodi 21: their texts point
+    into the app, and the build's Estuary stands before the newer one of Kodi 22. Returns the ones that changed."""
+    from resources.libs import inside_dress
+    from resources.libs.live_update import ESTUARY, OURS, PARTS
+    changed = []
+    for ident in sorted({ident for part in PARTS.values() for some in part for ident in some} | {'plugin.video.umbrella', 'context.otaku'}):
+        folder = os.path.join(CONFIG.ADDONS, ident)
+        if not os.path.isfile(os.path.join(folder, 'addon.xml')) or ident in povil_place.bundle().get('addons', {}):
+            continue
+        count = inside_dress.addresses(folder, ident, povil_place.settle, False)
+        if ident == ESTUARY:
+            count += inside_dress.stand_before(folder, OURS)
+        if count:
+            changed.append(ident)
+    if ESTUARY in changed:
+        xbmc.executebuiltin('UpdateLocalAddons', True)
+        if xbmc.getSkinDir() == ESTUARY:
+            xbmc.executebuiltin('ReloadSkin()')
+    return changed
+
+
 def overtaken():
     """The build's add-ons in the viewer's folder that are older than the app's: Kodi does not look at them any more."""
     found = []
@@ -214,7 +236,7 @@ def run():
         elif master and not provisioned:
             welcome(mark)
         if provisioned:
-            say('texts that point into the app now: %s' % settle_kept())
+            say('texts that point into the app now: %s, %s' % (settle_kept(), settle_addons()))
         switch_on(mark)
         _write(receipt, mark['build'].encode('utf-8'))
         say('%s is ready (%s)' % (mark['build'], 'here before: %s' % (before or 'Kodi 21') if provisioned else 'new'))

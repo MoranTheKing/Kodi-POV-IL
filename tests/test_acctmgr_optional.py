@@ -15,7 +15,9 @@ import os
 import sys
 import types
 import unittest
+from unittest.mock import patch
 
+import povil_place_for_tests
 from test_provisioning_gate import _load_function, ROOT
 
 LIBS = ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs'
@@ -130,7 +132,8 @@ class ManualInstall(unittest.TestCase):
             'db': types.SimpleNamespace(addon_database=lambda ids, state, overwrite: calls.append(
                 ('db', list(ids), state, overwrite))),
             'logging': types.SimpleNamespace(log=lambda m, **kw: calls.append(('log', m)))})
-        return f(), calls
+        with patch.dict(sys.modules, povil_place_for_tests.modules()):
+            return f(), calls
 
     ENTRY = {'script.module.acctvwr': {'version': '1.1.6a', 'zip': 'https://h/v.zip', 'sha256': 'b' * 64},
              'script.module.acctmgr': {'version': '1.2.1a', 'zip': 'https://h/a.zip', 'sha256': 'a' * 64}}

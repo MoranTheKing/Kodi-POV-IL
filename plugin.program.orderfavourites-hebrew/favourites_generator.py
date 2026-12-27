@@ -76,6 +76,16 @@ def _load_config(config_path=None):
 _VIS_MGR = None
 
 
+def _folder(ident):
+    """The folder of one of the build's add-ons. The Kodi 22 app carries the build inside, and a copy in the viewer's folder
+    is the one that runs only after a live update, which leaves povil-live.txt in it (live_update.py of the Wizard)."""
+    home, app = 'special://home/addons/%s/' % ident, 'special://xbmc/addons/%s/' % ident
+    if (os.path.isfile(xbmcvfs.translatePath(app + 'addon.xml')) and
+            not os.path.isfile(xbmcvfs.translatePath(home + 'povil-live.txt'))):
+        return app
+    return home
+
+
 def _vis_mgr():
     """Lazy, cross-addon import of the wizard's Dynamic Visibility Manager."""
     global _VIS_MGR
@@ -83,10 +93,7 @@ def _vis_mgr():
         try:
             import sys
             p = xbmcvfs.translatePath(
-                'special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')
-            if not os.path.isdir(p):            # the Kodi 22 app carries the build inside
-                p = xbmcvfs.translatePath(
-                    'special://xbmc/addons/plugin.program.kodipovilwizard/resources/libs/patches/')
+                _folder('plugin.program.kodipovilwizard') + 'resources/libs/patches/')
             if p not in sys.path:
                 sys.path.append(p)
             import pov_visibility_mgr
@@ -345,8 +352,7 @@ def _repair_mdbl_personal(item, desired_by_name):
     shows = name == '[B]הסדרות שלי (MDBList)[/B]'
     action = 'mdblist_my_tvshows' if shows else 'mdblist_my_movies'
     mode = 'build_tvshow_list' if shows else 'build_movie_list'
-    icon = ('special://home/addons/plugin.video.pov/resources/skins/'
-            'Default/media/mdblist.png')
+    icon = _folder('plugin.video.pov') + 'resources/skins/Default/media/mdblist.png'
     if (params.get('action') not in ('mdblist_watchlist', action)
             or params.get('mode') != mode
             or params.get('name') not in ('MDBList', 'MDBList Watchlist')

@@ -193,6 +193,9 @@ class Router:
             elif action == 'install_umbrella':
                 from resources.libs.wizard import install_umbrella_pilot
                 install_umbrella_pilot()
+            elif action == 'bring':     # the Kodi 22 app: a part of the build that comes when it is chosen
+                from resources.libs.wizard import bring_part
+                bring_part(name)
             elif action == 'install_acctmgr':
                 from resources.libs.wizard import install_acctmgr_pilot
                 install_acctmgr_pilot()
@@ -427,13 +430,13 @@ class Router:
             restore.restore(action, external=name == 'external')
 
         elif mode == 'wizardupdate':  # Wizard Update
-            from resources.libs import update
-            update.wizard_update()
+            from resources.libs.wizard import Wizard
+            Wizard().quick_update(name)
 
         # KODI-POV-IL - Manual modular (manifest-based) update trigger
         elif mode == 'modular_update':
-            from resources.libs.modular_updater import ModularUpdater
-            ModularUpdater(background=False).run_update_check()
+            from resources.libs.wizard import Wizard
+            Wizard().quick_update(name)
 
         # LOGGING
         elif mode == 'uploadlog':  # Upload Log File

@@ -218,7 +218,7 @@ class FirstStart(Disk):
         self.data.mkdir(parents=True)
         config = types.SimpleNamespace(ADDON_ID=WIZ, USERDATA=str(self.user) + os.sep, ADDONS=str(self.home / 'addons'), BUILDNAME_DEFAULT='Kodi POV IL', BUILDVERSION_DEFAULT='0.1.45',
                                        get_setting=lambda key: self.settings.get(key, ''), set_setting=self.settings.__setitem__)
-        xbmc = types.SimpleNamespace(LOGINFO=1, LOGWARNING=2, LOGERROR=3, executebuiltin=self.builtins.append, getSkinDir=lambda: ONYX, executeJSONRPC=self.answer,
+        xbmc = types.SimpleNamespace(LOGINFO=1, LOGWARNING=2, LOGERROR=3, executebuiltin=lambda what, wait=False: self.builtins.append(what), getSkinDir=lambda: ONYX, executeJSONRPC=self.answer,
                                      getInfoLabel=lambda label: self.kodi, Monitor=lambda: types.SimpleNamespace(waitForAbort=lambda seconds: False))
         self.kodi, self.has = '22.0', {}
         libs = types.ModuleType('resources.libs')
@@ -229,6 +229,9 @@ class FirstStart(Disk):
         self.modules = {'xbmc': xbmc, 'xbmcvfs': types.SimpleNamespace(translatePath=self.where), 'resources': types.ModuleType('resources'), 'resources.libs': libs,
                         'resources.libs.common': common, 'resources.libs.common.config': types.SimpleNamespace(CONFIG=config),
                         'resources.libs.patches': types.SimpleNamespace(povil_place=self.place),
+                        'resources.libs.inside_dress': load(LIBS / 'inside_dress.py', 'inside_dress_first', {}),
+                        'resources.libs.live_update': types.SimpleNamespace(ESTUARY='skin.estuary', OURS='22.', PARTS={
+                            'skin.fentastic': (('skin.fentastic',), ()), 'skin.estuary': (('skin.estuary',), ())}),
                         'resources.libs.fresh_install': libs.fresh_install, 'resources.libs.build_skin': libs.build_skin}
         self.app_module = load(LIBS / 'inside_app.py', 'inside_app_test', self.modules)
         pack = self.app / 'addons' / WIZ / 'resources/bootstrap'
@@ -287,6 +290,20 @@ class FirstStart(Disk):
             self.assertEqual((folder / 'favourites.xml').read_text('utf-8'), mine.replace('home/addons/' + POV, 'xbmc/addons/' + POV))
         self.assertEqual(self.settings, {'buildname': 'Kodi POV IL'})
         self.assertNotIn('Skin.SetBool(PovilNew)', self.builtins)
+
+    def test_the_parts_outside_the_app_come_along(self):
+        """FENtastic and Estuary stay in the folder of whoever has them: their buttons call the app, and Kodi 22 takes the build's Estuary."""
+        (self.user / 'kodipovil.provisioned').write_text('1')
+        for ident in ('skin.fentastic', 'skin.estuary', 'plugin.video.mine'):
+            an_addon(self.home / 'addons' / ident, '4.0.10')
+            (self.home / 'addons' / ident / 'Home.xml').write_text('<onclick>RunScript(special://home/addons/%s/x.py)</onclick><texture>special://home/addons/%s/a.png</texture>' % (WIZ, ident))
+        self.run_it()
+        for ident in ('skin.fentastic', 'skin.estuary'):
+            self.assertEqual((self.home / 'addons' / ident / 'Home.xml').read_text(), '<onclick>RunScript(special://xbmc/addons/%s/x.py)</onclick><texture>special://home/addons/%s/a.png</texture>' % (WIZ, ident))
+        self.assertIn('special://home/addons/' + WIZ, (self.home / 'addons/plugin.video.mine/Home.xml').read_text(), "the viewer's own add-on is not ours to change")
+        self.assertEqual([self.place.version(str(self.home / 'addons' / i)) for i in ('skin.fentastic', 'skin.estuary')], ['4.0.10', '22.4.0.10'])
+        self.assertIn('UpdateLocalAddons', self.builtins)
+        self.assertNotIn('ReloadSkin()', self.builtins)
 
     def test_without_the_old_wizards_list_nothing_is_guessed(self):
         """Kodi 22 writes guisettings.xml anew before we run, and every choice of the build looks like a default there: guessing

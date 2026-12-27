@@ -1136,7 +1136,7 @@ def _air_time_refresh():
         def _ready():
             # (POV keeps a series' networks only once the patch pov_air_networks is in: until then the one pass waits)
             try:
-                _path = xbmcvfs.translatePath('special://home/addons/plugin.video.pov/resources/lib/indexers/metadata.py')
+                _path = povil_place.path('special://home/addons/plugin.video.pov/resources/lib/indexers/metadata.py')
                 with open(_path, encoding='utf-8') as _f:
                     return 'WIZARD_POV_AIR_NETWORKS_v1' in _f.read()
             except Exception:

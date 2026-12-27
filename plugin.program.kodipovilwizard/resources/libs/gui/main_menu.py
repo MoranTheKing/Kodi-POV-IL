@@ -25,6 +25,31 @@ from resources.libs.common.config import CONFIG
 
 class MainMenu:
 
+    def app_listing(self, errors):
+        """The menu of the Kodi 22 app: the build is part of the app, so there is no build here to install, wipe or replace."""
+        from resources.libs import live_update
+        entries = [('מי צופה? — פרופילים', {'mode': 'profiles'}, CONFIG.ICONSETTINGS),
+                   ('בדיקת עדכונים עכשיו', {'mode': 'install', 'action': 'quick_update'}, CONFIG.ICONBUILDS),
+                   ('החלפת סקין', {'mode': 'install', 'action': 'build_switch_skin'}, CONFIG.ICONBUILDS),
+                   ('חיבור שירותים (Account Manager)', {'mode': 'run_acctmgr'}, CONFIG.ICONMAINT),
+                   ('סנכרון בין מכשירים (Google Drive)', {'mode': 'cloud_sync'}, CONFIG.ICONMAINT)]
+        if not live_update.here('plugin.video.otaku'):
+            entries.append(('הוספת Otaku, תוסף האנימה', {'mode': 'install', 'action': 'bring', 'name': 'plugin.video.otaku'}, CONFIG.ICONADDONS))
+        if not live_update.here(live_update.UMBRELLA):
+            entries.append(('הוספת Umbrella, עוד תוסף לסרטים וסדרות', {'mode': 'install', 'action': 'install_umbrella'}, CONFIG.ICONADDONS))
+        entries += [('שחזור הגדרות קודי של הבילד', {'mode': 'restore_kodi_settings'}, CONFIG.ICONMAINT),
+                    ('בדיקת גרסת קודי', {'mode': 'install', 'action': 'kodi_version_update_check', 'kodi_version_update_check_manual': 'true'},
+                     CONFIG.ICONBUILDS)]
+        for label, where, icon in entries:
+            directory.add_file(label, where, icon=icon, themeit=CONFIG.THEME1)
+        directory.add_separator()
+        directory.add_dir('תפריט שמירת נתונים', {'mode': 'savedata'}, icon=CONFIG.ICONSAVE, themeit=CONFIG.THEME1)
+        directory.add_dir('תחזוקה', {'mode': 'maint'}, icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME1)
+        directory.add_file('שגיאות בלוג: {0}'.format(errors or 'אין'), {'mode': 'viewerrorlog'}, icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME1)
+        if errors > 0:
+            directory.add_file('השגיאה האחרונה בלוג', {'mode': 'viewerrorlast'}, icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME1)
+        directory.add_file('הגדרות האשף', {'mode': 'settings', 'name': CONFIG.ADDON_ID}, icon=CONFIG.ICONSETTINGS, themeit=CONFIG.THEME1)
+
     def get_listing(self):
         from resources.libs import check
         from resources.libs.common import logging
@@ -37,6 +62,9 @@ class MainMenu:
         # (manifest.json) now, not the retired build.txt, so just show the
         # current version (the startup OTA pass bumps it when a new one ships).
         directory.add_file('{0} [v{1}]'.format(CONFIG.ADDONTITLE, CONFIG.ADDON_VERSION), themeit=CONFIG.THEME2)
+        from resources.libs.patches import povil_place
+        if povil_place.inside():
+            return self.app_listing(errors)
         directory.add_file('מי צופה? — פרופילים', {'mode': 'profiles'}, icon=CONFIG.ICONSETTINGS, themeit=CONFIG.THEME1)
         if len(CONFIG.BUILDNAME) > 0:
             version = check.check_build(CONFIG.BUILDNAME, 'version')

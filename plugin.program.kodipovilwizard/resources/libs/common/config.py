@@ -156,7 +156,7 @@ class Config:
                               'saltshd.lite.db-wal', 'queue.db',
                               'commoncache.db', 'access.log', 'trakt.db',
                               'video_cache.db', '.gitignore', '.DS_Store',
-                              'Textures13.db', 'Thumbs.db']
+                              'Textures13.db', 'Textures14.db', 'Thumbs.db']
         self.XMLS = ['advancedsettings.xml', 'sources.xml', 'favourites.xml',
                      'profiles.xml', 'playercorefactory.xml', 'guisettings.xml']
 

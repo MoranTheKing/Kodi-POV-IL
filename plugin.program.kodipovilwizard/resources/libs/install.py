@@ -380,7 +380,7 @@ def wipe():
                     else:
                         os.remove(os.path.join(root, name))
                 except Exception as e:
-                    if not name.startswith('Textures13'):
+                    if not name.startswith(('Textures13', 'Textures14')):
                         logging.log('Failed to delete, Purging DB')
                         logging.log("-> {0}".format(str(e)))
                         db.purge_db_file(os.path.join(root, name))

@@ -41,6 +41,13 @@ def addresses(folder, ident, settle, in_app):
     return sum(_rewrite(path, change) for path in _files(folder, READ_BY_KODI))
 
 
+def stand_before(folder, mark):
+    """An add-on of the build that Kodi has a newer one of: `mark` before its version makes it the one Kodi takes."""
+    def change(raw):
+        return re.sub(rb'(<addon\b[^>]*?\bversion=")(?!%s)' % re.escape(mark.encode()), lambda m: m.group(1) + mark.encode(), raw, count=1, flags=re.S)
+    return _rewrite(os.path.join(folder, 'addon.xml'), change)
+
+
 def own_python(folder, ident):
     """Somebody else's add-on that opens its own files by their full address, in the app's copy of it: written out, or
     put together from its id ('special://home/addons/%s/...', '...addons/' + ADDON_ID)."""

@@ -154,12 +154,14 @@ def _read_ready(stage, addon_id):
     return None
 
 
-def _write_ready(stage, addon_id, version, sha256, files):
+def _write_ready(stage, addon_id, version, sha256, files, stands=None):
     path = _ready_path(stage)
     temp = path.with_name(path.name + '.tmp')
     data = {'schema': 1, 'addon_id': addon_id,
             'version': version, 'sha256': sha256, 'files': files,
             'created': int(time.time())}
+    if stands and stands != version:        # what the last touches made of its version (live_update.py, Estuary)
+        data['stands'] = stands
     with open(temp, 'w', encoding='utf-8') as output:
         json.dump(data, output, sort_keys=True)
         output.flush()
@@ -319,7 +321,7 @@ def activate_prepared(addons_dir, addon_id, expected_version, expected_sha256):
         raise ValueError('no matching prepared MoranSubs package')
     xml = stage / 'addon.xml'
     root = ET.parse(str(xml)).getroot()
-    if (root.get('id') != addon_id or root.get('version') != expected_version or
+    if (root.get('id') != addon_id or root.get('version') != ready.get('stands', expected_version) or
             sum(len(names) for _root, _dirs, names in os.walk(stage)) != ready['files']):
         raise ValueError('prepared MoranSubs package failed identity/count check')
     _activate(target, stage, backup)
@@ -437,7 +439,8 @@ def install(zip_path, addons_dir, addon_id, expected_version, expected_sha256,
         if dress:               # live_update.py: the last touches, before it counts as ready
             dress(str(stage), addon_id)
             files = sum(len(names) for _root, _dirs, names in os.walk(stage))
-        _write_ready(stage, addon_id, expected_version, str(expected_sha256).lower(), files)
+        _write_ready(stage, addon_id, expected_version, str(expected_sha256).lower(), files,
+                     ET.parse(str(addon_xml)).getroot().get('version'))
         prepared = True
         if defer_swap:
             return files
