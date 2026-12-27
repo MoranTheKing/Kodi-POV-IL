@@ -175,7 +175,7 @@ class QuietUpdatesTests(unittest.TestCase):
     def installed(self):
         db = sqlite3.connect(self.file)
         db.execute('CREATE TABLE installed (addonID text, enabled integer)')
-        db.executemany('INSERT INTO installed VALUES (?, 1)', [(b'repository.%d' % i,) for i in range(2)])
+        db.executemany('INSERT INTO installed VALUES (?, 1)', [('repository.%d' % i,) for i in range(2)])       # text, as Kodi writes it: not every SQLite looks for text in bytes
         db.execute("UPDATE repo SET version='1.0'")
         db.commit()
         db.close()
