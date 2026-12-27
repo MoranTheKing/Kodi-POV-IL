@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -y
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            openjdk-17-jdk-headless aapt zipalign apksigner python3-pil unzip curl git
+            openjdk-17-jdk-headless aapt zipalign apksigner python3-pil python3-venv unzip curl git
 
       - name: Clone this branch
         env:
@@ -61,7 +61,12 @@ jobs:
             "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" src
 
       - name: Run the tests
-        run: python3 -m unittest discover -s src/tests
+        # The same versions as in build-and-release.yml: Ubuntu's own Pillow is older, and one test fails with it
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/tests"
+          "$RUNNER_TEMP/tests/bin/python" -m pip install -q -r src/tests/requirements.txt
+          "$RUNNER_TEMP/tests/bin/python" -m unittest discover -s src/tests
 
       - name: Draw the build's icons and pictures
         run: |
