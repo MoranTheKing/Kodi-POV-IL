@@ -67,6 +67,9 @@ class WindowsInstaller(unittest.TestCase):
         self.assertIn('RequestExecutionLevel user', self.CODE)
         self.assertIn(r'$LOCALAPPDATA\Programs', self.CODE)
         self.assertNotIn('HKLM', self.CODE)
+        # a folder closed to this user is taken as well: asked by its name, not by what is in it
+        self.assertRegex(self.CODE, r'\$\{While\} \$\{FileExists\} "\$INSTDIR"\s')
+        self.assertLess(self.CODE.index('WriteRegStr HKCU "${KEY}"'), self.CODE.index('SetOutPath'))
 
     def test_the_viewers_own_things_stay(self):
         install, remove = self.CODE.split('Section "Uninstall"')

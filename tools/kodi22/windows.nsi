@@ -47,6 +47,7 @@ VIAddVersionKey "LegalCopyright" "Kodi is a trademark of the XBMC Foundation"
 
 Var Old
 Var Shared
+Var Given
 Var Runtime
 
 ; $Runtime is 1 when Microsoft's C++ runtime is here and new enough. (Sysnative: the 64-bit System32, as a 32-bit program sees it)
@@ -96,8 +97,10 @@ Function .onInit
   ${EndIf}
   SetRegView 64
   StrCpy $Shared 0
+  StrCpy $Given 0
 
   ${If} $INSTDIR != ""                 ; (/D=<folder>, for tests: an update empties it, so it has to be ours or empty)
+    StrCpy $Given 1
     ${IfNot} ${FileExists} "$INSTDIR\system\povil-inside.json"
       FindFirst $0 $1 "$INSTDIR\*.*"
       ${DoWhile} $1 != ""
@@ -132,7 +135,7 @@ Function .onInit
     SetShellVarContext all
     StrCpy $INSTDIR "$APPDATA\${APP}"
     StrCpy $2 1
-    ${While} ${FileExists} "$INSTDIR\*.*"
+    ${While} ${FileExists} "$INSTDIR"           ; (the name alone: into another user's folder nobody can look)
       IntOp $2 $2 + 1
       StrCpy $INSTDIR "$APPDATA\${APP} $2"
     ${EndWhile}
@@ -159,6 +162,9 @@ Section "Install"
   RMDir /r "$INSTDIR\userdata"
   Delete "$INSTDIR\*.*"
   RMDir /r "$INSTDIR\portable_data-new"
+  ${If} $Given = 0
+    WriteRegStr HKCU "${KEY}" "Folder" "$INSTDIR"         ; before the folder is there: whoever starts again finds it again
+  ${EndIf}
   SetOutPath "$INSTDIR"
   ${If} $Shared = 1
     ReadEnvStr $0 USERDOMAIN
@@ -166,7 +172,6 @@ Section "Install"
     nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /inheritance:r /grant:r "$0\$1:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /Q'
     Pop $0
   ${EndIf}
-  WriteRegStr HKCU "${KEY}" "Folder" "$INSTDIR"
   ClearErrors
   File /r "${TREE}/*"
   File "/oname=povil.ico" "${ICON}"
