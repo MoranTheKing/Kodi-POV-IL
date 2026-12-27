@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-27T14:02:37Z",
+  "generated": "2026-12-27T15:54:04Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -47,24 +47,24 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.110",
+      "version": "0.5.111",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.110.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.110.zip",
-      "size": 2882633,
-      "sha256": "7b8b056d57fcbd0743aeb38d187bc1ce738395d31e416dfe5acdf5e35862c05c",
-      "updated": "2026-12-27T14:02:37Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.111.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.111.zip",
+      "size": 2888085,
+      "sha256": "25d2e52e13d34e72838e079ee39e04ddb8694f552810772ffbf4ecedfb21d621",
+      "updated": "2026-12-27T15:54:04Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
       "name": "מועדפים ואייקונים",
-      "version": "1.4.15",
+      "version": "1.4.16",
       "type": "plugin",
-      "filename": "plugin.program.orderfavourites-hebrew-1.4.15.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.orderfavourites-hebrew-1.4.15.zip",
-      "size": 13338623,
-      "sha256": "dda1312e7b2dbfe3257a4c0d6b58aa3ef7a5520aea0020db4e3f9bacd4315376",
-      "updated": "2026-12-27T14:02:37Z"
+      "filename": "plugin.program.orderfavourites-hebrew-1.4.16.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.orderfavourites-hebrew-1.4.16.zip",
+      "size": 13339850,
+      "sha256": "902da43853e98b516e86e4d4a002ed805e136f09fee89ace0d88a316970d979b",
+      "updated": "2026-12-27T15:54:04Z"
     },
     "repository.709": {
       "id": "repository.709",
@@ -168,13 +168,13 @@
     "service.subtitles.kodipovilai": {
       "id": "service.subtitles.kodipovilai",
       "name": "MoranSubs",
-      "version": "0.3.132",
+      "version": "0.3.133",
       "type": "subtitle",
-      "filename": "service.subtitles.kodipovilai-0.3.132.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.132.zip",
-      "size": 4825586,
-      "sha256": "ad38992f9c665609eff6aa1709b42d6f22fe8a5b2f3a6aa223e6b93fc7246ca7",
-      "updated": "2026-12-27T14:02:37Z"
+      "filename": "service.subtitles.kodipovilai-0.3.133.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.133.zip",
+      "size": 4826975,
+      "sha256": "b236723014d465f4c5a2bcfef7e59c49fe56b17ed9b6d55d19a78a7f81bbd13c",
+      "updated": "2026-12-27T15:54:04Z"
     },
     "skin.estuary": {
       "id": "skin.estuary",
@@ -201,13 +201,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Onyx",
-      "version": "5.0.3",
+      "version": "5.0.4",
       "type": "skin",
-      "filename": "skin.povil.onyx-5.0.3.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-5.0.3.zip",
-      "size": 37363596,
-      "sha256": "b896f8e2c2ebfd133e4768f71513840067006d2bda76e3544fb2db9cfd153417",
-      "updated": "2026-12-27T14:02:37Z"
+      "filename": "skin.povil.onyx-5.0.4.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-5.0.4.zip",
+      "size": 37363976,
+      "sha256": "a61832c553b02f6d9c480fb56b0b2c4979c1e92bf8d53010c5129bc9457976a4",
+      "updated": "2026-12-27T15:54:04Z"
     }
   }
 }
