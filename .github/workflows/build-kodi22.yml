@@ -1,6 +1,7 @@
 name: Build the Kodi 22 app (volunteers)
 
-# Kodi POV IL 22: Kodi's own Android package with the whole build inside (tools/kodi22). It is an application of its own
+# Kodi POV IL 22: Kodi's own package with the whole build inside (tools/kodi22), for Android (32 and 64 bit) and for Windows.
+# It is an application of its own
 # beside the Kodi 21 one, for whoever volunteers to try it. Nothing here touches the Kodi 21 installers, their release or
 # the downloads page: the result is a DRAFT that only the owner sees, or, when asked for in the form, a pre-release that is
 # never the "latest" one.
@@ -31,6 +32,7 @@ env:
   KODI_NAME: 'kodi-22.0-Piers_rc2'
   KODI_SHA256_32: '49d3bd7e34606a4ab38b133b5c768ba84de0ba52393aba11fc02a95d80d7d73b'
   KODI_SHA256_64: '396c13fae5e9c00b21d1ce923bb476120b59b73162422df5204de54c46f8f262'
+  KODI_SHA256_WINDOWS: '2823db44e0b8ed9184f9acb26fddfb6e63875ce070ddf506e8b225ce0773ede6'
 
 jobs:
   build:
@@ -51,7 +53,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -y
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            openjdk-17-jdk-headless aapt zipalign apksigner python3-pil python3-venv unzip curl git
+            openjdk-17-jdk-headless aapt zipalign apksigner python3-pil python3-venv unzip curl git nsis p7zip-full
 
       - name: Clone this branch
         env:
@@ -122,6 +124,31 @@ jobs:
           rm -f "$RUNNER_TEMP/release.keystore"
           ls -la out/
 
+      - name: Build the Windows installer
+        run: |
+          set -euo pipefail
+          PYTHON_314="$(ls -d /opt/hostedtoolcache/Python/3.14.*/x64/bin/python3.14 | sort -V | tail -1)"
+          work="$RUNNER_TEMP/windows"
+          mkdir -p "$work"
+          curl -fsSL --retry 3 -o "$work/kodi.exe" "https://mirrors.kodi.tv/releases/windows/win64/${KODI_NAME}-x64.exe"
+          echo "$KODI_SHA256_WINDOWS  $work/kodi.exe" | sha256sum -c -
+          # Kodi's own installer is only a package here: its files are taken out, it does not run on anybody's computer
+          7z x -y -bso0 -o"$work/opened" "$work/kodi.exe"
+          kodi="$(dirname "$(find "$work/opened" -name kodi.exe | head -1)")"
+          redist="$(find "$work/opened" -name 'vcredist_x64.exe' | head -1)"
+          [ -d "$kodi/addons" ] && [ -d "$kodi/system" ] && [ -s "$redist" ] || { echo "::error::Kodi's installer is not laid out as it was"; exit 1; }
+          mkdir "$work/tree"
+          cp -a "$kodi/." "$work/tree/"
+          # (what the installer kept for itself: its own plug-ins, the runtime, its uninstaller)
+          find "$work/tree" -maxdepth 1 \( -name '$*' -o -iname 'uninst*' \) -exec rm -rf {} +
+          python3 src/tools/kodi22/build_inside.py "$work/tree" "$work/packages" "$work/inside" \
+            --fetch "$work/packages" --platform windows --build "$VERSION" --python "$PYTHON_314"
+          cp -a "$work/inside/." "$work/tree/"
+          makensis -V2 -INPUTCHARSET UTF8 -DTREE="$work/tree" -DREDIST="$redist" -DICON="$RUNNER_TEMP/branding/povil.ico" \
+            -DVERSION="$VERSION" -DFILE_VERSION="22.0.0.${VERSION##*.}" -DOUT="$PWD/out/Kodi-POV-IL-${VERSION}-Setup.exe" \
+            src/tools/kodi22/windows.nsi
+          ls -la out/
+
       - name: Put it on GitHub
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -138,4 +165,5 @@ jobs:
           [ "$HOW" = "prerelease" ] || FLAGS+=(--draft)
           gh release create "$TAG" "${FLAGS[@]}" --target "$GITHUB_SHA" --title "Kodi POV IL ${VERSION} (Kodi 22, ניסיון)" \
             --notes "אפליקציה נפרדת, לצד Kodi POV IL הרגיל, למי שרוצה לנסות את הבילד על קודי 22. האפליקציה הקיימת לא משתנה." \
-            "../out/Kodi-POV-IL-${VERSION}-32bit.apk" "../out/Kodi-POV-IL-${VERSION}-64bit.apk"
+            "../out/Kodi-POV-IL-${VERSION}-32bit.apk" "../out/Kodi-POV-IL-${VERSION}-64bit.apk" \
+            "../out/Kodi-POV-IL-${VERSION}-Setup.exe"

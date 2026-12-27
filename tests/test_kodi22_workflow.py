@@ -25,8 +25,8 @@ class Workflow(unittest.TestCase):
         self.assertNotEqual(package, 'org.xbmc.kodi')
 
     def test_what_comes_from_outside_is_checked(self):
-        self.assertEqual(len(re.findall(r"KODI_SHA256_\d\d: '[0-9a-f]{64}'", TEXT)), 2)
-        self.assertIn('sha256sum -c', TEXT)
+        self.assertEqual(len(re.findall(r"KODI_SHA256_(?:32|64|WINDOWS): '[0-9a-f]{64}'", TEXT)), 3)
+        self.assertEqual(TEXT.count('mirrors.kodi.tv'), TEXT.count('sha256sum -c'))
 
     def test_every_build_tests_with_the_same_libraries(self):
         """Ubuntu's own Pillow is older: the first build of the app stopped at one test (27 Dec 2026)."""
@@ -43,12 +43,46 @@ class Workflow(unittest.TestCase):
             knows = (ROOT / 'tools/kodi22' / tool).read_text('utf-8')
             for option in re.findall(r'(?<= )--[a-z]+', asked):
                 self.assertIn("'%s'" % option, knows, tool)
-        for platform in re.findall(r'one \S+ \S+ (\S+) \d\dbit', TEXT):
+        for platform in re.findall(r'one \S+ \S+ (\S+) \d\dbit', TEXT) + ['windows']:
             self.assertIn("'%s'" % platform, (ROOT / 'tools/kodi22/build_inside.py').read_text('utf-8'))
 
     def test_the_scripts_go_in_compiled(self):
         self.assertIn('--python "$PYTHON_314"', TEXT)
         self.assertIn('/opt/hostedtoolcache/Python/3.14.', TEXT)
+
+
+class WindowsInstaller(unittest.TestCase):
+    RAW = (ROOT / 'tools/kodi22/windows.nsi').read_bytes()
+    NSI = RAW.decode('utf-8-sig')
+    CODE = re.sub(r'(?m)^\s*;.*$', '', NSI)
+
+    def test_the_hebrew_reads_as_hebrew(self):
+        self.assertTrue(self.RAW.startswith(b'\xef\xbb\xbf'))
+        self.assertIn('Unicode true', self.CODE)
+        for box in re.findall(r'MessageBox .*', self.CODE):
+            self.assertRegex(box, r'MB_RTLREADING\|MB_RIGHT "[^"]*[א-ת]', box)
+            self.assertIn('/SD ID', box, 'a silent installation would wait for ever')
+
+    def test_no_administrator(self):
+        self.assertIn('RequestExecutionLevel user', self.CODE)
+        self.assertIn(r'$LOCALAPPDATA\Programs', self.CODE)
+        self.assertNotIn('HKLM', self.CODE)
+
+    def test_the_viewers_own_things_stay(self):
+        install, remove = self.CODE.split('Section "Uninstall"')
+        self.assertEqual(re.findall(r'RMDir /r "([^"]+)"', install), ['$INSTDIR\\' + n for n in ('addons', 'media', 'system', 'userdata', 'portable_data')])
+        # portable_data: only a copy that did not succeed, and only where there was none before
+        self.assertLess(install.index('$Old != ""'), install.index(r'RMDir /r "$INSTDIR\portable_data"'))
+        self.assertIn(r'${IfNot} ${FileExists} "$INSTDIR\portable_data\userdata\*.*"', install)
+        self.assertNotRegex(self.CODE, r'(RMDir|Delete|Rename)[^\n]*(\$Old|PROGRAMFILES)')          # the Kodi 21 build is only read
+        self.assertRegex(remove, r'(?s)MB_DEFBUTTON2.*IDNO keep\s+RMDir /r "\$INSTDIR\\portable_data"\s+keep:')
+
+    def test_it_gets_what_it_asks_for(self):
+        call = TEXT.split('makensis', 1)[1].split('windows.nsi')[0]
+        given = set(re.findall(r'-D(\w+)=', call))
+        used = set(re.findall(r'\$\{(TREE|REDIST|ICON|VERSION|FILE_VERSION|OUT)\}', self.CODE))
+        self.assertEqual(given, used)
+        self.assertIn('-Setup.exe', TEXT.split('gh release create')[1])
 
 
 if __name__ == '__main__':
