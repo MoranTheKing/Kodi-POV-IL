@@ -741,7 +741,7 @@ class Command(unittest.TestCase):
     def test_nobody_waits_with_the_lock(self):
         """xbmc.executebuiltin(x, True) froze Kodi for good when an add-on was being stopped in that moment."""
         found = []
-        for ident in (WIZ, SUBS, 'plugin.program.orderfavourites-hebrew', 'script.fentastic.helper'):
+        for ident in (WIZ, SUBS, 'plugin.program.orderfavourites-hebrew', 'script.fentastic.helper', 'script.module.acctmgr'):
             for path in (ROOT / ident).rglob('*.py'):
                 for node in ast.walk(ast.parse(path.read_bytes())):
                     if isinstance(node, ast.Call) and getattr(node.func, 'attr', '') == 'executebuiltin' and (len(node.args) > 1 or node.keywords):
