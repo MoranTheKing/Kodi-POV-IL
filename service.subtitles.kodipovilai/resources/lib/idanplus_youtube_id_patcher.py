@@ -192,8 +192,9 @@ def _idan_path(rel):
     if xbmcvfs is None:
         return ''
     try:
-        base = xbmcvfs.translatePath(
-            'special://home/addons/' + IDANPLUS_ADDON_ID + '/')
+        from resources.lib import addon_presence
+        base = addon_presence.place(
+            xbmcvfs.translatePath, 'special://home/addons/' + IDANPLUS_ADDON_ID + '/')
     except Exception:
         return ''
     p = os.path.join(base, *rel.split('/'))

@@ -39,6 +39,7 @@ import xbmcaddon
 import xbmcvfs
 
 from resources.libs.common import logging
+from resources.libs.patches import povil_place
 
 # Addons that predate the "addon_id" field in patches_config.py were all
 # written against the main build addon -- default to it for backward compat.
@@ -55,6 +56,14 @@ END_TAG = '# --- END PATCH ID: {id} ---'
 # see _normalize_entry).
 _REQUIRED_FIELDS = ('id', 'name', 'target_file', 'marker', 'anchor', 'action', 'hook')
 _VALID_ACTIONS = ('prepend_before', 'append_after')
+
+# Every hook looks for the Wizard's modules in the viewer's add-ons folder. In the Kodi 22 app the Wizard is inside the
+# app until its first update, so there a hook asks which of the two there is.
+_HOOK_PLACE = re.compile(r"(\w+)\.translatePath\('special://home/(addons/plugin\.program\.kodipovilwizard)/([\w/]+)'\)")
+
+
+def app_hook(hook):
+    return _HOOK_PLACE.sub(r"\1.translatePath('special://%s/\2/\3' % ('home' if \1.exists('special://home/\2/addon.xml') else 'xbmc'))", hook)
 
 _EXPIRY_SETTINGS = ('rd.expires', 'tb.expires', 'pm.expires', 'ad.expires', 'oc.expires')
 
@@ -395,7 +404,7 @@ class PatchEngine(object):
                 'marker': entry['marker'],
                 'anchor': entry['anchor'],
                 'action': action,
-                'hook': entry['hook'],
+                'hook': app_hook(entry['hook']) if povil_place.inside() else entry['hook'],
                 'enabled': is_enabled,
                 'alternatives': entry.get('alternatives', []),
                 # A host that updates itself (Account Manager): its patch may
@@ -423,8 +432,8 @@ class PatchEngine(object):
     # ------------------------------------------------------------------
     @staticmethod
     def _resolve_paths(addon_id, target_file):
-        addon_dir = xbmcvfs.translatePath('special://home/addons/{0}/'.format(addon_id))
-        target_path = xbmcvfs.translatePath(
+        addon_dir = povil_place.path('special://home/addons/{0}/'.format(addon_id))
+        target_path = povil_place.path(
             'special://home/addons/{0}/{1}'.format(addon_id, target_file))
         return addon_dir, target_path
 

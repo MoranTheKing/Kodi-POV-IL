@@ -60,6 +60,22 @@ except Exception:
 ADDON_ROOTS = ('special://home/addons/', 'special://xbmc/addons/')
 
 
+def place(translate, path):
+    """`translate(path)` for a special://home/addons/<id>/... path -- or the same file in the app's own copy, when only
+    the app has that add-on (the Kodi 22 app carries the build inside). Never raises more than `translate` does."""
+    own = translate(path)
+    home, app = ADDON_ROOTS
+    if path.startswith(home):
+        addon = path[len(home):].split('/', 1)[0]
+        try:
+            if (addon and not os.path.isdir(translate(home + addon))
+                    and os.path.isfile(os.path.join(translate(app + addon), 'addon.xml'))):
+                return translate(app + path[len(home):])
+        except Exception:
+            pass
+    return own
+
+
 def addon_dir(addon_id):
     """The directory the add-on's files are in, or '' if it is not there.
 

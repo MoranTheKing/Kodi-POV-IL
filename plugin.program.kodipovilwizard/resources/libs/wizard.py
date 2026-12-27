@@ -37,6 +37,7 @@ from resources.libs import skin
 from resources.libs.common import logging
 from resources.libs.common import tools
 from resources.libs.common.config import CONFIG
+from resources.libs.patches import povil_place
 from resources.libs.downloader import Downloader
 
 
@@ -104,7 +105,7 @@ class Wizard:
         # Completion gate: the build engine must be on disk AND run_fresh_install
         # must have written the .provisioned marker (ran end-to-end). Otherwise do
         # NOT flip the build to installed -- startup resumes it next launch.
-        engine_present = os.path.exists(os.path.join(CONFIG.ADDONS, 'service.subtitles.kodipovilai'))
+        engine_present = os.path.exists(povil_place.addon('service.subtitles.kodipovilai'))
         if not completed or not engine_present or not ModularUpdater.is_provisioned():
             logging.log("[Build] Full install did not complete (engine={0}, marker={1}); "
                         "will resume next launch.".format(engine_present, ModularUpdater.is_provisioned()),
@@ -802,7 +803,7 @@ def _addon_on_disk(addon_id):
     """True when addons/<id>/addon.xml is really there. Never raises."""
     try:
         import xbmcvfs
-        return xbmcvfs.exists(xbmcvfs.translatePath(
+        return xbmcvfs.exists(povil_place.path(
             'special://home/addons/{0}/addon.xml'.format(addon_id)))
     except Exception:
         return False
@@ -1179,7 +1180,7 @@ AF3_TOOLS = [
     {
         'id': 'ai_settings',
         'label': 'הגדרות תרגום AI',
-        'icon': 'special://home/addons/service.subtitles.kodipovilai/icon.png',
+        'icon': povil_place.special('special://home/addons/service.subtitles.kodipovilai/icon.png'),
         'builtin': 'Addon.OpenSettings(service.subtitles.kodipovilai)',
     },
     {

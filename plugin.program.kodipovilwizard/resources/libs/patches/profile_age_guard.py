@@ -146,8 +146,12 @@ def host_integrity(addons):
                                   ('resources/lib/modules/player.py', 'WIZARD_UMBRELLA_PROFILE_PLAY_v1'),
                                   ('resources/lib/modules/control.py', 'WIZARD_UMBRELLA_PROFILE_META_v1')],
         'plugin.video.idanplus': [('default.py', 'WIZARD_IDANPLUS_CHILD_SOURCE_v1')]}
+    try:
+        import povil_place
+    except ImportError:
+        from resources.libs.patches import povil_place
     for addon, rows in required.items():
-        directory = os.path.join(addons, addon)
+        directory = povil_place.under(addons, addon)
         if not os.path.isdir(directory):
             if addon == 'plugin.video.pov':
                 return False

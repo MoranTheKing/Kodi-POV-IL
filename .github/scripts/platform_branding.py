@@ -24,6 +24,8 @@ from PIL import Image
 
 TV_BANNER_SIZE = (320, 180)
 APP_LAUNCH_SIZE = (1920, 1080)
+ADAPTIVE_SIZE = 432
+ADAPTIVE_BACKGROUND = (9, 24, 33)
 WINDOWS_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 MEDIA_ICON_SIZES = {
     "icon16x16.png": 16,
@@ -107,6 +109,18 @@ def generate(logo_path: Path, splash_path: Path, out_dir: Path) -> dict[str, obj
             logo.resize((size, size), _resample()),
             out_dir / "media" / name,
         )
+
+    # Kodi 22 for Android draws its icon out of layers (108 dp, of which a round mask leaves the middle 66)
+    side = ADAPTIVE_SIZE
+    badge = logo.resize((side * 62 // 108,) * 2, _resample())
+    place = ((side - badge.width) // 2,) * 2
+    front = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    front.paste(badge, place)
+    _save_png(front, out_dir / "adaptive" / "foreground.png")
+    _save_png(Image.new("RGB", (side, side), ADAPTIVE_BACKGROUND), out_dir / "adaptive" / "background.png")
+    light = Image.new("RGBA", (side, side), (255, 255, 255, 0))
+    light.putalpha(front.convert("RGB").convert("L"))
+    _save_png(light, out_dir / "adaptive" / "monochrome.png")
 
     ico_path = out_dir / "povil.ico"
     logo.save(

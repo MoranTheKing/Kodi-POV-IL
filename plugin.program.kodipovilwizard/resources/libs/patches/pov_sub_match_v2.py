@@ -3,6 +3,10 @@
 import sys
 import xbmc
 import xbmcvfs
+try:
+    import povil_place                       # in POV: this folder is on its path
+except ImportError:
+    from resources.libs.patches import povil_place
 import time
 
 def _refresh_cached(cache, meta):
@@ -78,7 +82,7 @@ def run(local_vars):
             cache.update(meta=dict(meta), retry_at=now + 1)
 
             # Subtitle module path injection
-            sub_path = xbmcvfs.translatePath('special://home/addons/service.subtitles.kodipovilai/resources/lib')
+            sub_path = povil_place.path('special://home/addons/service.subtitles.kodipovilai/resources/lib')
             if sub_path not in sys.path:
                 sys.path.append(sub_path)
 

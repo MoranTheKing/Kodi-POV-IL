@@ -6,8 +6,8 @@ def run(meta):
     """
     try:
         import sys
-        import xbmcvfs
-        p = xbmcvfs.translatePath('special://home/addons/service.subtitles.kodipovilai/resources/lib')
+        import povil_place
+        p = povil_place.path('special://home/addons/service.subtitles.kodipovilai/resources/lib')
         if p not in sys.path:
             sys.path.append(p)
 

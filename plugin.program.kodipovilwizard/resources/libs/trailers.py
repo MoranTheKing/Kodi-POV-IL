@@ -1418,7 +1418,8 @@ def watch(data=None, stay=None):
                 xbmc.getCondVisibility('System.AddonIsEnabled(%s)' % YOUTUBE))
 
     def resolve(video):
-        folder = xbmcvfs.translatePath('special://home/addons/%s/resources/lib/' % YOUTUBE)
+        from resources.libs.patches import povil_place
+        folder = povil_place.path('special://home/addons/%s/resources/lib/' % YOUTUBE)
         if folder not in sys.path:
             sys.path.append(folder)
         from youtube_plugin.youtube.provider import Provider
@@ -1468,7 +1469,8 @@ def watch(data=None, stay=None):
 
     def youtube_search(query):
         # YouTube's own search (no key): the YouTube add-on's "v1" client, as it browses with it
-        folder = xbmcvfs.translatePath('special://home/addons/%s/resources/lib/' % YOUTUBE)
+        from resources.libs.patches import povil_place
+        folder = povil_place.path('special://home/addons/%s/resources/lib/' % YOUTUBE)
         if folder not in sys.path:
             sys.path.append(folder)
         from youtube_plugin.youtube.provider import Provider
@@ -1669,7 +1671,8 @@ def watch(data=None, stay=None):
     def load_captions(video):
         # the stream's information read again, subtitles asked for -- the YouTube add-on's own code, for a trailer
         # MoranSubs is about to translate only (trailer_subs.capture keeps its caption tracks)
-        folder = xbmcvfs.translatePath('special://home/addons/%s/resources/lib/' % YOUTUBE)
+        from resources.libs.patches import povil_place
+        folder = povil_place.path('special://home/addons/%s/resources/lib/' % YOUTUBE)
         if folder not in sys.path:
             sys.path.append(folder)
         from youtube_plugin.youtube.provider import Provider
@@ -1747,7 +1750,8 @@ def watch(data=None, stay=None):
         # trailer's wait (the modules resolve() names; nothing is asked of YouTube)
         try:
             if enabled():
-                folder = xbmcvfs.translatePath('special://home/addons/%s/resources/lib/' % YOUTUBE)
+                from resources.libs.patches import povil_place
+                folder = povil_place.path('special://home/addons/%s/resources/lib/' % YOUTUBE)
                 if folder not in sys.path:
                     sys.path.append(folder)
                 from youtube_plugin.youtube.provider import Provider     # noqa: F401

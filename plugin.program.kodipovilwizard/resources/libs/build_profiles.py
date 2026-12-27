@@ -9,6 +9,7 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 import xbmcvfs
+from resources.libs.patches import povil_place
 
 from resources.libs import profile_store
 from resources.libs.patches import profile_age_guard
@@ -108,7 +109,7 @@ def install_login_hooks():
     active_home_changed = False
     for ident, _label in SKINS:
         for folder in ('xml', '1080i', '720p'):
-            path = os.path.join(addons, ident, folder, 'Home.xml')
+            path = os.path.join(povil_place.under(addons, ident), folder, 'Home.xml')
             if not os.path.isfile(path):
                 continue
             try:
@@ -118,7 +119,7 @@ def install_login_hooks():
                 with open(path, encoding='utf-8-sig') as source:
                     text = source.read()
                 if 'profile_bootstrap.py' not in text:
-                    bootstrap = '<onload>RunScript(special://home/addons/plugin.program.kodipovilwizard/profile_bootstrap.py)</onload>'
+                    bootstrap = '<onload>RunScript(%sprofile_bootstrap.py)</onload>' % povil_place.special('special://home/addons/plugin.program.kodipovilwizard/')
                     changed, count = re.subn(r'(<window(?:\s[^>]*)?>)', r'\1\n    ' + bootstrap, text, count=1)
                     if count == 1:
                         ET.fromstring(changed)
@@ -215,8 +216,11 @@ def prepare_first_login():
                 'plugin.program.orderfavourites-hebrew')
     addons = xbmcvfs.translatePath('special://home/addons/')
     graph = {}
-    for name in os.listdir(addons):
-        manifest = os.path.join(addons, name, 'addon.xml')
+    names = set(os.listdir(addons))
+    if povil_place.inside():
+        names.update(os.listdir(xbmcvfs.translatePath(povil_place.APP)))
+    for name in names:
+        manifest = os.path.join(povil_place.under(addons, name), 'addon.xml')
         if not os.path.isfile(manifest):
             continue
         try:
@@ -234,6 +238,8 @@ def prepare_first_login():
                     'plugin.video.themoviedb.helper', 'resource.language.he_il',
                     'skin.estuary', 'skin.fentastic', 'repository.kodipovil')
     required += tuple(ident for ident in build_addons if ident in graph)
+    if povil_place.inside() and 'script.fentastic.helper' not in graph:     # there it comes with FENtastic, when chosen
+        required = tuple(ident for ident in required if ident != 'script.fentastic.helper')
     if all(addon_enabled(ident) for ident in required):
         profile_store.write_missing(active, 'kodipovil.profile_addons_ready', b'1')
         return True

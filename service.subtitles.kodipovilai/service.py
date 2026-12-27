@@ -98,8 +98,9 @@ def _is_kodi_pov_il_build():
         if _has_build_marker():
             detected = True
 
-        wizard_addon = _translate_path(
-            'special://home/addons/{0}/addon.xml'.format(BUILD_WIZARD_ID))
+        from resources.lib import addon_presence
+        wizard_addon = addon_presence.place(
+            _translate_path, 'special://home/addons/{0}/addon.xml'.format(BUILD_WIZARD_ID))
         if _safe_exists(wizard_addon):
             detected = True
 
@@ -110,8 +111,8 @@ def _is_kodi_pov_il_build():
         if 'Kodi POV IL' in settings_text or 'FENtastic' in settings_text:
             detected = True
 
-        wizard_uservar = _translate_path(
-            'special://home/addons/{0}/uservar.py'.format(BUILD_WIZARD_ID))
+        wizard_uservar = addon_presence.place(
+            _translate_path, 'special://home/addons/{0}/uservar.py'.format(BUILD_WIZARD_ID))
         uservar_text = _safe_read(wizard_uservar)
         if 'Kodi POV IL' in uservar_text or 'FENtastic' in uservar_text:
             detected = True

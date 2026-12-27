@@ -68,7 +68,8 @@ def base_of(home, xbmcvfs):
     if test.startswith('http://127.0.0.1:'):
         return test.rstrip('/')
     try:
-        with open(xbmcvfs.translatePath(POOL_PY), encoding='utf-8') as f:
+        from resources.libs.patches import povil_place
+        with open(povil_place.path(POOL_PY), encoding='utf-8') as f:
             return worker_base(f.read())
     except OSError:
         return ''

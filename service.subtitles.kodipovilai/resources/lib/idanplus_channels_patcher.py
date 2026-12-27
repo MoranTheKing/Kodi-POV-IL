@@ -51,6 +51,8 @@ except Exception:
 IDAN_ADDON_ID = 'plugin.video.idanplus'
 COMMON_PY = ('special://home/addons/' + IDAN_ADDON_ID +
              '/resources/lib/common.py')
+# (the Kodi 22 app carries the add-on inside, with this already done)
+APP_COMMON_PY = COMMON_PY.replace('special://home/', 'special://xbmc/')
 DISPLAY_CHANNELS_JSON = ('special://profile/addon_data/' + IDAN_ADDON_ID +
                          '/displayChannels.json')
 DISPLAY_CHANNELS_BAK = DISPLAY_CHANNELS_JSON + '.povil-bak'
@@ -169,9 +171,13 @@ def _atomic_write(path, content):
     return False
 
 
+def _common_py():
+    return APP_COMMON_PY if not _exists(COMMON_PY) and _exists(APP_COMMON_PY) else COMMON_PY
+
+
 def _installed():
     """idanplus is present iff its common.py is on disk."""
-    return _exists(COMMON_PY)
+    return _exists(_common_py())
 
 
 def heal_display_channels():
@@ -231,10 +237,10 @@ def harden_common_py():
     'failed'."""
     if xbmcvfs is None:
         return 'failed'
-    if not _exists(COMMON_PY):
+    if not _exists(_common_py()):
         return 'no_target'
     try:
-        src = _read(COMMON_PY)
+        src = _read(_common_py())
     except Exception as e:
         _log('read common.py failed: {0}'.format(e), level='WARNING')
         return 'failed'
@@ -250,12 +256,12 @@ def harden_common_py():
         return 'already' if already else 'no_match'
     # Keep one pristine copy the first time we touch common.py, so the
     # original is always recoverable even in the worst case.
-    if not _exists(COMMON_PY + '.povil-orig'):
+    if not _exists(_common_py() + '.povil-orig'):
         try:
-            _write(COMMON_PY + '.povil-orig', src)
+            _write(_common_py() + '.povil-orig', src)
         except Exception:
             pass
-    if not _atomic_write(COMMON_PY, new_src):
+    if not _atomic_write(_common_py(), new_src):
         _log('write common.py failed', level='WARNING')
         return 'failed'
     _log('hardened common.py (GetDisplayChannels/items dict-safe)')

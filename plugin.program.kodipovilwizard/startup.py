@@ -36,6 +36,7 @@ except ImportError:  # Python 2
     from urllib import quote_plus
 
 from resources.libs.common.config import CONFIG
+from resources.libs.patches import povil_place
 from resources.libs import clear
 from resources.libs import check
 from resources.libs import db
@@ -334,10 +335,10 @@ def _is_existing_pre_modular_build():
                        CONFIG.get_setting('installed') == 'true')
     return bool(
         (recorded_legacy or bridge_marker)
-        and os.path.isfile(os.path.join(
-            CONFIG.ADDONS, 'service.subtitles.kodipovilai', 'addon.xml'))
-        and os.path.isfile(os.path.join(
-            CONFIG.ADDONS, 'plugin.video.pov', 'addon.xml'))
+        and os.path.isfile(povil_place.addon(
+            'service.subtitles.kodipovilai', 'addon.xml'))
+        and os.path.isfile(povil_place.addon(
+            'plugin.video.pov', 'addon.xml'))
     )
 
 
@@ -433,7 +434,7 @@ def fresh_build_auto_install_if_needed():
         # must have written the .provisioned marker (i.e. it ran to completion
         # and was NOT force-closed mid-provisioning). If either is missing, leave
         # the flags untouched so the next launch resumes.
-        if not os.path.exists(os.path.join(CONFIG.ADDONS, 'service.subtitles.kodipovilai')):
+        if not os.path.exists(povil_place.addon('service.subtitles.kodipovilai')):
             logging.log(
                 "[Fresh Build Auto Install] build engine missing after install; "
                 "will resume next launch.", level=xbmc.LOGERROR)
@@ -486,7 +487,7 @@ def installed_build_check():
         logging.log("[Build Installed Check] Incorrect skin: {0}".format(CONFIG.SKIN), level=xbmc.LOGINFO)
         defaults = CONFIG.get_setting('defaultskin')
         if not defaults == '':
-            if os.path.exists(os.path.join(CONFIG.ADDONS, defaults)):
+            if os.path.exists(povil_place.addon(defaults)):
                 if skin.skin_to_default(defaults):
                     skin.look_and_feel_data('restore')
         if not CONFIG.SKIN == defaults and not CONFIG.BUILDNAME == "":
@@ -728,7 +729,7 @@ if getattr(CONFIG, 'FORCEUPDATEFAST_ONSTARTUP', 'false') == "true":
 # skins that wait can consume its full 90-second budget; source selection must
 # not spend that period using unpatched POV after an upstream self-update.
 # The later pass still repeats after a modular update replaces add-on files.
-if os.path.isfile(os.path.join(CONFIG.ADDONS, 'plugin.video.pov', 'addon.xml')):
+if os.path.isfile(povil_place.addon('plugin.video.pov', 'addon.xml')):
     try:
         from resources.libs.patch_engine import PatchEngine
         PatchEngine().run_if_changed()
@@ -741,8 +742,7 @@ if not os.path.isfile(os.path.join(CONFIG.USERDATA, 'kodipovil.provisioned')):
                 'installed={1}, pov={2}'.format(
                     bool(CONFIG.get_setting('buildname')),
                     CONFIG.get_setting('installed') == 'true',
-                    os.path.isfile(os.path.join(CONFIG.ADDONS,
-                                                'plugin.video.pov', 'addon.xml'))),
+                    os.path.isfile(povil_place.addon('plugin.video.pov', 'addon.xml'))),
                 level=xbmc.LOGINFO)
 
 fresh_build_auto_install_if_needed()
@@ -797,7 +797,7 @@ first_boot_stabilize_if_needed()
 from resources.libs.patches import profile_age_guard
 _notes_enabled = bool(
     profile_age_guard.active_policy() is None and CONFIG.ENABLE_NOTIFICATION == 'Yes' and (CONFIG.get_setting('buildname') or
-        os.path.isfile(os.path.join(CONFIG.ADDONS, 'plugin.video.pov', 'addon.xml'))))
+        os.path.isfile(povil_place.addon('plugin.video.pov', 'addon.xml'))))
 if not _notes_enabled:
     logging.log('[Notifications] Not Enabled', level=xbmc.LOGINFO)
     
@@ -828,7 +828,7 @@ try:
     if (not CONFIG.get_setting('buildname') and
             not os.path.isfile(os.path.join(
                 CONFIG.USERDATA, 'kodipovil.modular_install_started'))):
-        pov_addon_dir = os.path.join(CONFIG.ADDONS, 'plugin.video.pov')
+        pov_addon_dir = povil_place.addon('plugin.video.pov')
         if os.path.exists(pov_addon_dir):
             CONFIG.set_setting('buildname', CONFIG.BUILDNAME_DEFAULT)
             CONFIG.set_setting('installed', 'true')

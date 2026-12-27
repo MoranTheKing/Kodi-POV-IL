@@ -84,6 +84,9 @@ def _vis_mgr():
             import sys
             p = xbmcvfs.translatePath(
                 'special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')
+            if not os.path.isdir(p):            # the Kodi 22 app carries the build inside
+                p = xbmcvfs.translatePath(
+                    'special://xbmc/addons/plugin.program.kodipovilwizard/resources/libs/patches/')
             if p not in sys.path:
                 sys.path.append(p)
             import pov_visibility_mgr
@@ -347,7 +350,8 @@ def _repair_mdbl_personal(item, desired_by_name):
     if (params.get('action') not in ('mdblist_watchlist', action)
             or params.get('mode') != mode
             or params.get('name') not in ('MDBList', 'MDBList Watchlist')
-            or ('iconImage' in params and params['iconImage'] != icon)):
+            or ('iconImage' in params
+                and params['iconImage'].replace('special://xbmc/', 'special://home/', 1) != icon)):
         return
     item.text = desired.text
 
