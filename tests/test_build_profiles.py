@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 from xml.etree import ElementTree as ET
+import kodi_command_for_tests
 import povil_place_for_tests
 from test_provisioning_gate import _load_function
 
@@ -132,14 +133,14 @@ class ProfileStoreTests(unittest.TestCase):
             getLocalizedString=lambda ident: 'L'+str(ident), executebuiltin=mock.Mock())
         gui = types.SimpleNamespace(getCurrentWindowDialogId=lambda:10100)
         fn = _load_function(LIBS / 'build_profiles.py','copy_native_profile_defaults',
-            dict(xbmc=sdk, xbmcgui=gui, is_master=lambda:True))
+            dict(xbmc=sdk, xbmcgui=gui, is_master=lambda:True, kodi_command=kodi_command_for_tests.of(sdk)))
         self.assertTrue(fn()); values[9]='L20071'; self.assertTrue(fn())
         # Existing-settings overwrite, master PIN and unrelated questions are left alone.
         for body in ('L20104','PIN','L20118','L13111'):
             values[9]=body;self.assertFalse(fn())
         values[9]='L20048'; values[11]='Wrong button'; self.assertFalse(fn())
         self.assertEqual(sdk.executebuiltin.call_args_list,
-                         [mock.call('SendClick(10100,11)',True)]*2)
+                         [mock.call('SendClick(10100,11)')]*2)
 
     def test_login_default_is_once_and_keeps_manual_off(self):
         import os
@@ -151,7 +152,7 @@ class ProfileStoreTests(unittest.TestCase):
                 if action=='SendClick(10034,4)':state['login']=True
             sdk=types.SimpleNamespace(getCondVisibility=visible,executebuiltin=mock.Mock(side_effect=builtin))
             fn=_load_function(LIBS/'build_profiles.py','repair_single_login',dict(os=os,
-                _master_path=lambda:raw,is_master=lambda:True,xbmc=sdk,
+                _master_path=lambda:raw,is_master=lambda:True,xbmc=sdk,kodi_command=kodi_command_for_tests.of(sdk),
                 xbmcgui=types.SimpleNamespace(getCurrentWindowDialogId=lambda:0),
                 _native_settings=lambda monitor=None:True,profile_store=store))
             self.assertTrue(fn());self.assertTrue(state['login'])
@@ -164,7 +165,7 @@ class ProfileStoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             sdk=types.SimpleNamespace(getCondVisibility=lambda c:c in ('Window.IsActive(home)','Window.IsActive(10034)'),executebuiltin=mock.Mock())
             fn=_load_function(LIBS/'build_profiles.py','repair_single_login',dict(os=os,
-                _master_path=lambda:raw,is_master=lambda:True,xbmc=sdk,
+                _master_path=lambda:raw,is_master=lambda:True,xbmc=sdk,kodi_command=kodi_command_for_tests.of(sdk),
                 xbmcgui=types.SimpleNamespace(getCurrentWindowDialogId=lambda:0),
                 _native_settings=lambda monitor=None:True,profile_store=store))
             self.assertFalse(fn())
@@ -428,7 +429,7 @@ class ProfilePermissionTests(unittest.TestCase):
         modules = {'xbmc': mock.Mock(), 'xbmcaddon': mock.Mock(),
                    'xbmcgui': types.SimpleNamespace(WindowXMLDialog=object, Dialog=lambda: dialog),
                    'xbmcvfs': mock.Mock(), 'resources': types.ModuleType('resources'),
-                   'resources.libs': types.SimpleNamespace(profile_store=store),
+                   'resources.libs': types.SimpleNamespace(profile_store=store, kodi_command=kodi_command_for_tests.of()),
                    'resources.libs.patches': types.SimpleNamespace(profile_age_guard=mock.Mock(), povil_place=povil_place_for_tests.place())}
         with mock.patch.dict(sys.modules, modules):
             spec = importlib.util.spec_from_file_location('build_profiles_permission', LIBS / 'build_profiles.py')
@@ -449,7 +450,7 @@ class FirstLoginTests(unittest.TestCase):
         modules = {'xbmc': kodi, 'xbmcaddon': mock.Mock(),
             'xbmcgui': types.SimpleNamespace(WindowXMLDialog=object),
             'xbmcvfs': types.SimpleNamespace(translatePath=lambda path: str(addons if 'addons' in path else target)),
-            'resources.libs': types.SimpleNamespace(profile_store=store),
+            'resources.libs': types.SimpleNamespace(profile_store=store, kodi_command=kodi_command_for_tests.of()),
             'resources.libs.patches': types.SimpleNamespace(profile_age_guard=mock.Mock(), povil_place=povil_place_for_tests.place())}
         with mock.patch.dict(sys.modules, modules):
             spec = importlib.util.spec_from_file_location('profile_login_test', LIBS / 'build_profiles.py')

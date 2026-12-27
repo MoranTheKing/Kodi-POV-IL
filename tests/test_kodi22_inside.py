@@ -16,6 +16,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
+import kodi_command_for_tests
 import povil_place_for_tests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -225,6 +226,7 @@ class FirstStart(Disk):
                                      getInfoLabel=lambda label: self.kodi, Monitor=lambda: types.SimpleNamespace(waitForAbort=lambda seconds: False))
         self.kodi, self.has = '22.0', {}
         libs = types.ModuleType('resources.libs')
+        libs.kodi_command = kodi_command_for_tests.of()
         self.said = []
         libs.fresh_install = types.SimpleNamespace(apply_live_settings=lambda root: (self.live.extend((n.get('id'), n.text) for n in root) or len(root), []))
         libs.build_skin = types.SimpleNamespace(activate=lambda skin: self.live.append(('skin', skin)) or True)
@@ -375,10 +377,11 @@ class Swap(unittest.TestCase):
         window = types.SimpleNamespace(getProperty=lambda k: self.props.get(k, ''), setProperty=self.props.__setitem__, clearProperty=lambda k: self.props.pop(k, None))
         self.modules = {'xbmc': xbmc, 'xbmcgui': types.SimpleNamespace(Window=lambda number: window),
                         'xbmcvfs': types.SimpleNamespace(translatePath=lambda path: self.viewer if 'profile' in path else str(self.root) + '/')}
-        self.monitor = types.SimpleNamespace(waitForAbort=lambda seconds: False)
+        self.monitor = types.SimpleNamespace(waitForAbort=lambda seconds: False, asked=False)
         self.fail = {}
         self.loaded = types.SimpleNamespace(windows=lambda: True, load=lambda skin: self.steps.append('load ' + skin))
         self.staged = types.SimpleNamespace(activate_prepared=self.activate)
+        self.command = types.SimpleNamespace(finish=lambda what, seconds=60: self.steps.append(what) or True)
 
     def rpc(self, method, **params):
         ident = params['addonid']
@@ -396,11 +399,11 @@ class Swap(unittest.TestCase):
         with patch.dict(sys.modules, self.modules):
             return self.actor.heal(str(plan))
 
-    def swap(self, idents, restart=(), stays=False):
+    def swap(self, idents, restart=(), stays=False, asked=False):
         plan = self.root / 'plan.json'
-        plan.write_text(json.dumps({'addons': [{'id': i, 'version': '9', 'sha256': 'x'} for i in idents], 'restart': list(restart)}))
+        plan.write_text(json.dumps({'addons': [{'id': i, 'version': '9', 'sha256': 'x'} for i in idents], 'restart': list(restart), 'asked': asked}))
         with patch.dict(sys.modules, self.modules):
-            report = self.actor.swap(str(plan), self.monitor, self.staged, self.loaded)
+            report = self.actor.swap(str(plan), self.monitor, self.staged, self.loaded, self.command)
         self.assertEqual(plan.exists(), stays)
         return report
 
@@ -416,6 +419,44 @@ class Swap(unittest.TestCase):
         (self.root / ONYX).mkdir()
         self.swap([ONYX])
         self.assertEqual(self.steps, ['UnloadSkin()', 'swap ' + ONYX, 'UpdateLocalAddons', 'load ' + ONYX])
+
+    def test_the_big_clock_is_nobodys_window(self):
+        asked = []
+        self.modules['xbmc'].getCondVisibility = lambda what: asked.append(what) or False
+        self.swap([POV])
+        self.assertEqual(asked[0], 'Player.HasMedia | [System.HasActiveModalDialog + !Control.HasFocus(6199)] | !System.IdleTime(1)')
+        self.skin = 'skin.fentastic'
+        self.swap([POV])
+        self.assertEqual(asked[-1], 'Player.HasMedia | System.HasActiveModalDialog | !System.IdleTime(1)')
+        self.swap([POV], asked=True)        # their own finger has just pressed the tile
+        self.assertEqual(asked[-1], 'Player.HasMedia | System.HasActiveModalDialog')
+        # the number is the clock's alone, and it is what the clock stands on
+        windows = [p for p in (ROOT / ONYX).rglob('*.xml') if re.search(rb'(?:id="|<defaultcontrol[^>]*>)6199\b', p.read_bytes())]
+        self.assertEqual([p.name for p in windows], ['InfRest.xml'])
+        self.assertEqual(ET.parse(windows[0]).getroot().findtext('defaultcontrol'), '6199')
+
+    def test_the_big_clock_is_closed_before_the_skin_goes(self):
+        """Its script waits for the window's end, and a skin that is taken away does not bring that end."""
+        self.props['inf.rest'] = '1'
+        self.modules['xbmc'].getCondVisibility = lambda what: what == 'Control.HasFocus(6199)'
+        held, turns = [], []
+        def finish(what, seconds=60):
+            self.steps.append(what)
+            held.append(self.props.get('inf.rest'))
+        def wait(seconds):                          # its own script says a moment later that it is over
+            turns.append(seconds)
+            if len(turns) == 3:
+                self.props.pop('inf.rest')
+                self.steps.append('it is over')
+        self.command.finish, self.monitor.waitForAbort = finish, wait
+        (self.root / ONYX).mkdir()
+        self.swap([ONYX, POV])
+        self.assertEqual(self.steps[:5], ['Action(Back)', 'it is over', 'off ' + POV, 'UnloadSkin()', 'swap ' + POV])
+        self.assertEqual((held, self.props['inf.rest']), (['1', '1'], '1'), 'it must not come back in the middle')
+        self.assertEqual(self.steps[-2:], ['load ' + ONYX, 'ClearProperty(inf.rest,home)'], 'and once the skin is there it may')
+        self.steps.clear()
+        self.swap([POV])
+        self.assertNotIn('Action(Back)', self.steps, 'without the skin nothing has to close')
 
     def test_a_scanner_that_holds_a_file(self):
         self.fail = {POV: [PermissionError('busy'), PermissionError('busy')]}
@@ -468,14 +509,15 @@ class Swap(unittest.TestCase):
 
     def put_in(self, reports, disk=None):
         tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
-        moments = []
+        moments, self.copies = [], []
         def started(what):
             self.props['povil.live.report'] = json.dumps(reports.pop(0))
         def the_moment(skin, monitor):
             self.props.pop('povil.live.on', None)
             return moments.append(skin) is None
-        swap = types.SimpleNamespace(GOING='povil.live.on', save=disk or (lambda path, plan: None))
-        scope = dict(os=os, json=json, shutil=types.SimpleNamespace(copyfile=lambda a, b: None), staged=types.SimpleNamespace(__file__='staged.py'), PINS={}, ESTUARY='', OURS='',
+        self.plans = []
+        swap = types.SimpleNamespace(GOING='povil.live.on', save=disk or (lambda path, plan: self.plans.append(plan)))
+        scope = dict(os=os, json=json, shutil=types.SimpleNamespace(copyfile=lambda a, b: self.copies.append(Path(b).name)), staged=types.SimpleNamespace(__file__='staged.py'), PINS={}, ESTUARY='', OURS='',
                      CONFIG=types.SimpleNamespace(ADDON_ID=WIZ, PLUGIN_DATA=str(self.root)), the_moment=the_moment, plan_path=lambda: 'plan',
                      povil_place=types.SimpleNamespace(addon=lambda *a: '/'.join(a)), xbmcvfs=self.modules['xbmcvfs'], xbmcgui=self.modules['xbmcgui'],
                      xbmc=types.SimpleNamespace(getSkinDir=lambda: ONYX, executebuiltin=started))
@@ -487,6 +529,14 @@ class Swap(unittest.TestCase):
         later, done = {'refused': {'': 'x'}, 'later': True}, {'refused': {}}
         self.assertEqual(self.put_in([later, later, done]), (True, 3))
         self.assertEqual(self.put_in([{'refused': {POV: 'damaged'}}]), (False, 1))
+        self.assertIs(self.plans[0]['asked'], False)
+        self.monitor.asked = True
+        self.put_in([done])
+        self.assertIs(self.plans[0]['asked'], True, 'who asked for it is not kept waiting')
+        # all that live_swap.py imports is beside it: by then the Wizard itself may be gone
+        needs = re.findall(r'(?m)^    import (kodi_command|loaded_skin|staged_addon_install)$', (WIZARD / 'live_swap.py').read_text('utf-8'))
+        self.assertEqual(sorted(self.copies), sorted(['live_swap.py', 'staged.py', 'loaded_skin.py', 'kodi_command.py']))
+        self.assertEqual(len(needs), 3)
 
     def test_a_full_disk_leaves_no_mark_that_it_is_going_on(self):
         def full(path, plan):
@@ -519,6 +569,184 @@ class Swap(unittest.TestCase):
         self.assertEqual(asked, [str(plan)])
         first = next(n for n in ast.parse(text).body if getattr(n, 'name', '') == 'resume').body[0]
         self.assertEqual(ast.unparse(first), 'after_a_cut()', 'before it returns for a profile that is ready')
+
+
+class Download(unittest.TestCase):
+    """An update that Python cannot bring comes through Kodi's own reader."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.closing, self.installed, self.said, self.reads = Path(tmp.name), False, [], [], []
+        self.data = os.urandom(600 * 1024)
+        self.entry = {'id': POV, 'version': '2', 'sha256': 'AB', 'size': len(self.data), 'zip': 'https://x/y.zip'}
+        self.python = lambda url, dest, entry: Path(dest).write_bytes(self.data)
+        test = self
+
+        class File:
+            def __init__(self, url):
+                self.left = io.BytesIO(test.sent)
+
+            def readBytes(self, size):
+                test.reads.append(size)
+                return bytearray(self.left.read(size))
+
+            def close(self):
+                test.reads.append('closed')
+        self.sent = self.data
+        tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
+        body = [n for n in tree.body if getattr(n, 'name', '') in ('get', 'through_kodi')]
+        staged = types.SimpleNamespace(prepared_matches=lambda *a: False, install=lambda package, *a, **k: self.installed.append((Path(package).read_bytes() == self.data, a[1:])))
+        self.scope = dict(os=os, staged=staged, dress=None, CONFIG=types.SimpleNamespace(ADDONS='', PLUGIN_DATA=str(self.root)),
+                          say=lambda text, level=None: self.said.append(text), xbmcvfs=types.SimpleNamespace(File=File),
+                          xbmc=types.SimpleNamespace(LOGWARNING=2, Monitor=lambda: types.SimpleNamespace(abortRequested=lambda: self.closing)))
+        exec(compile(ast.Module(body, []), 'live_update.py', 'exec'), self.scope)
+
+    def get(self):
+        updater = types.SimpleNamespace(ModularUpdater=types.SimpleNamespace(_download_background_zip=lambda *a: self.python(*a)))
+        with patch.dict(sys.modules, {'resources': types.ModuleType('resources'), 'resources.libs': types.ModuleType('resources.libs'), 'resources.libs.modular_updater': updater}):
+            try:
+                self.scope['get'](self.entry)
+            finally:
+                self.assertEqual(list((self.root / 'ota-packages').iterdir()), [], 'nothing stays behind')
+
+    def broken(self, *a):
+        raise OSError('record layer failure')
+
+    def test_the_usual_way(self):
+        self.get()
+        self.assertEqual((self.installed, self.reads, self.said), ([(True, (POV, '2', 'ab'))], [], []))
+
+    def test_a_line_python_cannot_use(self):
+        self.python = self.broken
+        self.get()
+        self.assertEqual(self.installed, [(True, (POV, '2', 'ab'))])
+        self.assertEqual(self.reads[-1], 'closed')
+        self.assertIn('record layer failure', self.said[0])
+
+    def test_half_a_file_is_not_installed(self):
+        self.python = self.broken
+        for self.sent in (b'', self.data[:-1], self.data + b'x'):
+            with self.assertRaises(IOError):
+                self.get()
+        self.assertEqual(self.installed, [])
+
+    def test_kodi_that_closes_is_not_kept(self):
+        self.python, self.closing = self.broken, True
+        with self.assertRaises(OSError):
+            self.get()
+        self.assertEqual((self.reads, self.installed), ([], []), 'closing: not even asked')
+
+    def test_kodi_that_closes_in_the_middle(self):
+        """After the first piece: one read, the file closed, and nothing installed."""
+        self.python, test = self.broken, self
+        first = self.scope['xbmcvfs'].File.readBytes
+        def read(source, size):
+            test.closing = True
+            return first(source, size)
+        with patch.object(self.scope['xbmcvfs'].File, 'readBytes', read), self.assertRaises(IOError):
+            self.get()
+        self.assertEqual((self.reads, self.installed), ([64 * 1024, 'closed'], []))
+
+    def test_a_source_without_an_end(self):
+        self.python, piece = self.broken, bytes(64 * 1024)
+        self.entry.pop('size')
+        class Endless:
+            def __init__(self, url): self.count = 0
+            def readBytes(self, size):
+                self.count += 1
+                Endless.most = self.count
+                return piece
+            def close(self): pass
+        self.scope['xbmcvfs'].File = Endless
+        with patch.dict(self.scope, open=lambda *a: io.BytesIO()), self.assertRaises(Exception):
+            self.scope['through_kodi'](dict(self.entry, size=200 * 1024), 'x')
+        self.assertEqual(Endless.most, 4, 'no further than the size the list gives')
+
+    def test_a_list_that_says_something_impossible(self):
+        def python(*a):
+            raise ValueError('unsupported OTA ZIP URL')
+        self.python = python
+        with self.assertRaises(ValueError):
+            self.get()
+        self.assertEqual(self.reads, [], 'and Kodi is not sent there either')
+
+
+class Moment(unittest.TestCase):
+    """What Kodi is asked before an update goes in."""
+    def asked(self, skin, wanted=False, on=ONYX):
+        heard = []
+        window = types.SimpleNamespace(getProperty=lambda k: '')
+        kodi = types.SimpleNamespace(getCondVisibility=lambda what: heard.append(what) or True, getSkinDir=lambda: on)
+        swap = load(WIZARD / 'live_swap.py', 'live_swap_moment')
+        tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
+        scope = dict(xbmc=kodi, xbmcgui=types.SimpleNamespace(Window=lambda n: window), time=types.SimpleNamespace(time=lambda: 1000), STARTED=0, SETTLED=60, REST=5, REST_SKIN=30)
+        exec(compile(ast.Module([n for n in tree.body if getattr(n, 'name', '') == 'quiet'], []), 'live_update.py', 'exec'), scope)
+        with patch.dict(sys.modules, {'live_swap': swap, 'xbmc': kodi}):
+            self.assertTrue(scope['quiet'](skin, wanted))
+            scope['STARTED'] = 990
+            self.assertEqual(scope['quiet'](skin, wanted), wanted, 'the first minute belongs to the start, unless they ask')
+        return heard[0]
+
+    def test_the_questions_word_for_word(self):
+        clock, rest = '![System.HasActiveModalDialog + !Control.HasFocus(6199)]', ' + Window.IsActive(home) + !Player.HasMedia + !Window.IsActive(busydialog) + System.IdleTime(%d)'
+        self.assertEqual(self.asked(False), clock + rest % 5)
+        self.assertEqual(self.asked(True), clock + rest % 30)
+        self.assertEqual(self.asked(True, True), clock + ' + !Player.HasMedia + !Window.IsActive(busydialog)')
+        self.assertEqual(self.asked(True, on='skin.fentastic'), '!System.HasActiveModalDialog' + rest % 30)
+        self.assertEqual(self.asked(False, True, 'skin.fentastic'), '!System.HasActiveModalDialog + !Player.HasMedia + !Window.IsActive(busydialog)')
+
+
+class Command(unittest.TestCase):
+    """A command of Kodi's done to its end, with the lock of all of Kodi's Python left free meanwhile."""
+    def setUp(self):
+        self.props, self.sent, self.turns, self.closing = {}, [], 0, False
+        self.does = lambda command: self.sent.append(command)
+        test = self
+
+        class Monitor:
+            def waitForAbort(self, seconds):        # Kodi's main thread has its turn only here
+                test.turns += 1
+                for command in test.waiting[:]:
+                    test.waiting.remove(command)
+                    test.does(command)
+                    if command.startswith('SetProperty('):
+                        test.props[command[12:].split(',')[0]] = '1'
+                return test.closing
+        self.waiting = []
+        def builtin(command, *wait):
+            self.assertEqual(wait, (), 'this is what stood still')
+            self.waiting.append(command)
+        window = types.SimpleNamespace(getProperty=lambda k: self.props.get(k, ''), clearProperty=lambda k: self.props.pop(k, None))
+        self.modules = {'xbmc': types.SimpleNamespace(executebuiltin=builtin, Monitor=Monitor), 'xbmcgui': types.SimpleNamespace(Window=lambda n: window)}
+        self.command = load(LIBS / 'kodi_command.py', 'kodi_command_test')
+
+    def finish(self, *a):
+        with patch.dict(sys.modules, self.modules):
+            return self.command.finish(*a)
+
+    def test_done_and_in_its_order(self):
+        self.assertTrue(self.finish('UnloadSkin()'))
+        self.assertEqual(self.sent[0], 'UnloadSkin()')
+        self.assertRegex(self.sent[1], r'^SetProperty\(povil\.done\.[0-9a-f.]+,1,home\)$')
+        self.assertEqual((self.props, self.turns), ({}, 1))
+        self.finish('LoadSkin(x)')
+        self.assertNotEqual(self.sent[1], self.sent[3], 'each has its own mark')
+
+    def test_kodi_that_closes_or_takes_too_long(self):
+        self.closing, self.modules['xbmcgui'].Window = True, lambda n: types.SimpleNamespace(getProperty=lambda k: '')
+        self.assertFalse(self.finish('UnloadSkin()'))
+        self.closing = False
+        self.assertFalse(self.finish('UnloadSkin()', 0))
+
+    def test_nobody_waits_with_the_lock(self):
+        """xbmc.executebuiltin(x, True) froze Kodi for good when an add-on was being stopped in that moment."""
+        found = []
+        for ident in (WIZ, SUBS, 'plugin.program.orderfavourites-hebrew', 'script.fentastic.helper'):
+            for path in (ROOT / ident).rglob('*.py'):
+                for node in ast.walk(ast.parse(path.read_bytes())):
+                    if isinstance(node, ast.Call) and getattr(node.func, 'attr', '') == 'executebuiltin' and (len(node.args) > 1 or node.keywords):
+                        found.append('%s:%d' % (path.name, node.lineno))
+        self.assertEqual(found, [])
 
 
 class FirstFiles(unittest.TestCase):

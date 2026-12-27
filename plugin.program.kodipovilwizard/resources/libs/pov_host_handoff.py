@@ -16,6 +16,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from resources.libs import kodi_command
 from resources.libs import modular_host_migration as migration
 from resources.libs.patch_engine import PatchEngine
 
@@ -257,7 +258,7 @@ def complete(host, userdata):
         if plan['was_enabled']:
             if recovered != 'confirmed':
                 _restore_settings(userdata)
-            xbmc.executebuiltin('UpdateLocalAddons', True)
+            kodi_command.finish('UpdateLocalAddons')
             details = _rpc('Addons.GetAddonDetails',
                            {'addonid': migration.ADDON_ID,
                             'properties': ['enabled']})
@@ -296,7 +297,7 @@ def complete(host, userdata):
         migration.confirm_host(host, lambda tree: (
             _identity(tree, plan['version']) and
             _digest_tree(tree) == plan['tree_digest']))
-        xbmc.executebuiltin('UpdateLocalAddons', True)
+        kodi_command.finish('UpdateLocalAddons')
         if was_enabled:
             _rpc('Addons.SetAddonEnabled', {'addonid': addon_id, 'enabled': True})
         _plan_path(userdata).unlink()
@@ -306,7 +307,7 @@ def complete(host, userdata):
             try:
                 migration.rollback_host(host, allow_confirmed=True)
                 _restore_settings(userdata)
-                xbmc.executebuiltin('UpdateLocalAddons', True)
+                kodi_command.finish('UpdateLocalAddons')
             except Exception:
                 pass
         if was_enabled:

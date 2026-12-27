@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from xml.etree import ElementTree as ET
 
+import kodi_command_for_tests
 from onyx_looks import opened
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +27,8 @@ class ChildProfilesTests(unittest.TestCase):
         self.kodi = types.SimpleNamespace(getLocalizedString=lambda n: 'L'+str(n),
             executebuiltin=Mock(), getCondVisibility=Mock(return_value=False))
         self.gui = types.SimpleNamespace(getCurrentWindowDialogId=Mock(return_value=0))
-        self.modules = patch.dict(sys.modules, {'xbmc':self.kodi, 'xbmcgui':self.gui,
+        self.modules = patch.dict(sys.modules, {'xbmc':self.kodi, 'xbmcgui':self.gui, 'resources':types.ModuleType('resources'),
+            'resources.libs':types.SimpleNamespace(kodi_command=kodi_command_for_tests.of(self.kodi)),
             'xbmcaddon':types.SimpleNamespace(Addon=lambda _:types.SimpleNamespace(
                 getAddonInfo=lambda _:str(ROOT/'plugin.program.kodipovilwizard')))})
         self.modules.start(); self.addCleanup(self.modules.stop)

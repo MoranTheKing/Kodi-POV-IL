@@ -80,11 +80,38 @@ def get(entry):
     os.makedirs(folder, exist_ok=True)
     package = os.path.join(folder, ident + '_live.zip')
     try:
-        ModularUpdater._download_background_zip(entry['zip'], package, entry)
+        try:
+            ModularUpdater._download_background_zip(entry['zip'], package, entry)
+        except ValueError:              # the list itself says something impossible: no reader brings that
+            raise
+        except Exception as error:
+            if xbmc.Monitor().abortRequested():
+                raise
+            say('%s: %s: %s. Once more, through Kodi' % (ident, type(error).__name__, error), xbmc.LOGWARNING)
+            through_kodi(entry, package)
         staged.install(package, CONFIG.ADDONS, ident, version, sha, defer_swap=True, dress=dress)
     finally:
         if os.path.isfile(package):
             os.remove(package)
+
+
+def through_kodi(entry, package):
+    """The same file by Kodi's own reader, which tries again by itself. On a line that lost a few bytes in every ten million
+    Python's failed on every package, and this one brought each of them whole. (staged_addon_install checks the sum.)"""
+    size, count, monitor = int(entry.get('size') or 0), 0, xbmc.Monitor()
+    source = xbmcvfs.File(entry['zip'])
+    try:
+        with open(package, 'wb') as out:
+            while not monitor.abortRequested():
+                piece = bytes(source.readBytes(64 * 1024))
+                count += len(piece)
+                if not piece or count > (size or 256 * 1024 * 1024):
+                    break
+                out.write(piece)
+    finally:
+        source.close()
+    if not count or (size and count != size):
+        raise IOError('%d bytes of %d' % (count, size))
 
 
 def dress(folder, ident):
@@ -122,13 +149,14 @@ def dress(folder, ident):
 
 def quiet(skin, asked=False):
     """Would nobody notice now? Whoever asked for it only wants nothing of theirs closed."""
-    home = xbmcgui.Window(10000)
+    import live_swap
+    home, nothing_open = xbmcgui.Window(10000), '!' + live_swap.dialog()
     if asked:
         return (not home.getProperty('POVIL.ProfilesBusy') and
-                xbmc.getCondVisibility('!System.HasActiveModalDialog + !Player.HasMedia + !Window.IsActive(busydialog)'))
+                xbmc.getCondVisibility(nothing_open + ' + !Player.HasMedia + !Window.IsActive(busydialog)'))
     return (time.time() - STARTED > SETTLED and
             not any(home.getProperty(p) for p in ('living.hello', 'POVIL.ProfilesBusy', 'POVIL.RequestedSkin')) and
-            xbmc.getCondVisibility('Window.IsActive(home) + !System.HasActiveModalDialog + !Player.HasMedia + '
+            xbmc.getCondVisibility(nothing_open + ' + Window.IsActive(home) + !Player.HasMedia + '
                                    '!Window.IsActive(busydialog) + System.IdleTime(%d)' % (REST_SKIN if skin else REST)))
 
 
@@ -187,7 +215,7 @@ def put_in(entries, monitor):
     stage = os.path.join(CONFIG.PLUGIN_DATA, 'live')
     os.makedirs(stage, exist_ok=True)
     for source in (povil_place.addon(CONFIG.ADDON_ID, 'live_swap.py'), staged.__file__,
-                   povil_place.addon(CONFIG.ADDON_ID, 'resources', 'libs', 'loaded_skin.py')):
+                   *(povil_place.addon(CONFIG.ADDON_ID, 'resources', 'libs', name) for name in ('loaded_skin.py', 'kodi_command.py'))):
         shutil.copyfile(source, os.path.join(stage, os.path.basename(source)))
     home.clearProperty('povil.live.report')
     home.setProperty(live_swap.GOING, 'asked')
@@ -196,7 +224,8 @@ def put_in(entries, monitor):
             'addons': [{'id': e['id'], 'version': str(e['version']), 'sha256': str(e['sha256']).lower(),
                         'stands': (OURS if e['id'] == ESTUARY else '') + str(e['version'])} for e in entries],
             # MoranSubs has hooks of its own in these two, and puts them in when it starts
-            'restart': ['service.subtitles.kodipovilai'] if any(e['id'] in PINS for e in entries) else []})
+            'restart': ['service.subtitles.kodipovilai'] if any(e['id'] in PINS for e in entries) else [],
+            'asked': bool(monitor.asked)})
     except Exception:                   # (a full disk)
         home.clearProperty(live_swap.GOING)
         raise

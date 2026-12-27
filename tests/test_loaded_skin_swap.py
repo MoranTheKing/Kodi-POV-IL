@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kodi_command_for_tests  # noqa: E402
 from test_provisioning_gate import _load_function  # noqa: E402
 
 LIBS = Path(__file__).resolve().parents[1] / 'plugin.program.kodipovilwizard/resources/libs'
@@ -47,7 +48,7 @@ class Kodi:
         self.calls.append(command)
 
     def Monitor(self):
-        return types.SimpleNamespace(waitForAbort=lambda seconds: self.leaving)
+        return types.SimpleNamespace(waitForAbort=lambda seconds: self.leaving, abortRequested=lambda: self.leaving is None)
 
 
 def loaded_skin(kodi, windows=True):
@@ -63,7 +64,7 @@ def loaded_skin(kodi, windows=True):
 def updater(kodi, install, activate, background=True, prepared=True, installed=lambda: '1.0.11', addons='addons'):
     """ModularUpdater's three methods over a staged installer that behaves as told."""
     config = types.SimpleNamespace(ADDON_DATA='data', ADDON_ID='plugin.program.kodipovilwizard', ADDONS=addons)
-    scope = dict(os=os, CONFIG=config, xbmc=kodi,
+    scope = dict(os=os, CONFIG=config, xbmc=kodi, kodi_command=kodi_command_for_tests.of(kodi),
                  logging=types.SimpleNamespace(log=lambda *a, **k: None))
     names = ('_install_verified_module', '_may_swap_loaded_skin', '_swap_loaded_skin')
     methods = {name: _load_function(LIBS / 'modular_updater.py', name, scope, class_name='ModularUpdater')
@@ -184,6 +185,13 @@ class LoadedSkinSwapTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             run()
         self.assertEqual(kodi.calls, ['UnloadSkin()'])
+
+    def test_a_wizard_that_is_already_being_stopped_leaves_the_skin_where_it_is(self):
+        kodi = Kodi(leaving=None)
+        run, _receipts = updater(kodi, refused, refused)
+        with self.assertRaises(RuntimeError):
+            run()
+        self.assertEqual(kodi.calls, [])
 
     def test_a_swap_that_works_touches_nothing(self):
         kodi = Kodi()

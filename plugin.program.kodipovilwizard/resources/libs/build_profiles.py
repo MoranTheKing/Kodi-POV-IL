@@ -11,7 +11,7 @@ import xbmcgui
 import xbmcvfs
 from resources.libs.patches import povil_place
 
-from resources.libs import profile_store
+from resources.libs import kodi_command, profile_store
 from resources.libs.patches import profile_age_guard
 
 WIZARD = 'plugin.program.kodipovilwizard'
@@ -327,7 +327,7 @@ def repair_single_login(monitor=None):
         if (is_master() and xbmc.getCondVisibility('Window.IsActive(10034)') and
                 xbmcgui.getCurrentWindowDialogId() in (0, 9999, 10000) and
                 not xbmc.getCondVisibility('System.HasLoginScreen')):
-            xbmc.executebuiltin('SendClick(10034,4)', True)
+            kodi_command.finish('SendClick(10034,4)')
         ready = xbmc.getCondVisibility('System.HasLoginScreen')
         if ready:
             profile_store.write_missing(master, receipt, b'1')
@@ -354,7 +354,7 @@ def copy_native_profile_defaults():
     if xbmc.getInfoLabel('Control.GetLabel(11)') != xbmc.getLocalizedString(20064):
         return False
     # Kodi ShowForProfile: no=20044 (start fresh), yes=20064 (copy default).
-    xbmc.executebuiltin('SendClick(10100,11)', True)
+    kodi_command.finish('SendClick(10100,11)')
     return True
 
 

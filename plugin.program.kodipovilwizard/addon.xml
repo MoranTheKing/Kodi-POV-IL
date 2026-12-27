@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.111" provider-name="MoranTheKing">
+<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.112" provider-name="MoranTheKing">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
         <import addon="script.module.requests" />
@@ -16,7 +16,7 @@
         <summary lang="en">[COLOR blue]Kodi POV IL Wizard[/COLOR]</summary>
         <description lang="en">Installs and updates the modular Kodi POV IL build. The new Onyx design is included in fresh installations and updates.</description>
         <platform>all</platform>
-        <news>The settings of the skins are kept even better, and Kodi closes at once also in its first seconds.</news>
+        <news>Kodi no longer freezes when an add-on is updated while the build is busy.</news>
         <reuselanguageinvoker>false</reuselanguageinvoker>
         <source>https://www.github.com/a4k-openproject/plugin.program.openwizard/</source>
         <assets>

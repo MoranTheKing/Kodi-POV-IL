@@ -1,3 +1,7 @@
+0.5.112
+- Kodi could stand still for good when an add-on was updated or switched off at the very moment the Wizard waited for one of Kodi's own commands (21.3 and 22 alike): executebuiltin(command, True) keeps the lock of all of Kodi's Python while it waits for Kodi's main thread, which was itself waiting for the add-on to stop. Found in the memory of a frozen Kodi 22. All twenty places in the Wizard hand the command over, and wait with the lock left free (kodi_command.py).
+- Only in the Kodi 22 app (which is not out yet): an update goes in under Onyx's big clock too, which is closed first and comes back afterwards, not in the second after a key was pressed, and a package that Python cannot bring over a bad line comes through Kodi's own reader.
+
 0.5.111
 - What was set in a skin (0.5.110): a settings file that is lost a second time is put back as well, a name that a window only asked for is not taken for a choice of the viewer's, and nothing waits longer than it has to.
 - Kodi that is closed in its first seconds closes at once: the start-up steps of the Wizard no longer hold it open.

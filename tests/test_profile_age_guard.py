@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import kodi_command_for_tests
+
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = ROOT / 'plugin.program.kodipovilwizard/resources/libs'
 
@@ -132,7 +134,7 @@ class ProfilePolicyTests(unittest.TestCase):
         (self.child / 'guisettings.xml').write_text('<settings><setting id="lookandfeel.skin">skin.estuary</setting></settings>')
         self.modules = patch.dict(sys.modules, {'xbmc': types.SimpleNamespace(), 'xbmcaddon': Mock(),
             'xbmcgui': types.SimpleNamespace(), 'xbmcvfs': types.SimpleNamespace(),
-            'resources.libs': types.SimpleNamespace(profile_store=store),
+            'resources.libs': types.SimpleNamespace(profile_store=store, kodi_command=kodi_command_for_tests.of()),
             'resources.libs.patches': types.SimpleNamespace(profile_age_guard=guard, pov_play_guard=pick)})
         self.modules.start(); self.addCleanup(self.modules.stop)
         self.child_ui = load('child_profiles_test', LIBS / 'child_profiles.py')
