@@ -327,7 +327,7 @@ def activate_prepared(addons_dir, addon_id, expected_version, expected_sha256):
 
 
 def install(zip_path, addons_dir, addon_id, expected_version, expected_sha256,
-            defer_swap=False):
+            defer_swap=False, dress=None):
     target, stage, backup = _paths(addons_dir, zip_path, addon_id)
     recover(addons_dir, zip_path, addon_id)
     ready = _read_ready(stage, addon_id)
@@ -434,6 +434,9 @@ def install(zip_path, addons_dir, addon_id, expected_version, expected_sha256,
         root = ET.parse(str(addon_xml)).getroot()
         if root.get('id') != addon_id or root.get('version') != expected_version:
             raise ValueError('add-on identity or version mismatch')
+        if dress:               # live_update.py: the last touches, before it counts as ready
+            dress(str(stage), addon_id)
+            files = sum(len(names) for _root, _dirs, names in os.walk(stage))
         _write_ready(stage, addon_id, expected_version, str(expected_sha256).lower(), files)
         prepared = True
         if defer_swap:

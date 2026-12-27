@@ -83,7 +83,7 @@ class SkinPackageTests(unittest.TestCase):
 
     def test_home_starts_the_wizard_profile_bootstrap(self):
         home = (XML / 'Home.xml').read_text(encoding='utf-8')
-        self.assertIn('plugin.program.kodipovilwizard/profile_bootstrap.py', home)
+        self.assertIn('RunScript(special://skin/scripts/povil_wizard.py,profile_bootstrap.py)', home)
         self.assertIsNotNone(ET.parse(XML / 'Home.xml').getroot().find('controls'),
                              'child_profiles.install_home needs a root <controls>')
 

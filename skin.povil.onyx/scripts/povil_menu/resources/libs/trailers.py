@@ -1701,9 +1701,8 @@ def watch(data=None, stay=None):
     def skin_draws():
         # (Onyx 1.0.30+ draws the trailer's lines itself: Kodi draws none over a video window on Android)
         try:
-            active = xbmc.getSkinDir()
-            return (active in ('skin.povil.onyx', 'skin.povil.onyx2') and
-                    trailer_subs.version_at_least(xbmc.getInfoLabel('System.AddonVersion(%s)' % active),
+            return (xbmc.getSkinDir() == 'skin.povil.onyx' and
+                    trailer_subs.version_at_least(xbmc.getInfoLabel('System.AddonVersion(skin.povil.onyx)'),
                                                   trailer_subs.DRAWN_FROM))
         except Exception:
             return False

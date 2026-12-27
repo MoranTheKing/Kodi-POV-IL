@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
+import povil_place_for_tests
+
 from onyx_looks import opened
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +42,7 @@ def switch(home):
     """look60.py with the add-ons folder that is given."""
     xbmc = types.SimpleNamespace(log=mock.Mock(), LOGWARNING=2, getInfoLabel=lambda label: '')
     xbmcvfs = types.SimpleNamespace(translatePath=lambda path: path.replace('special://home/', str(home) + '/'))
-    with mock.patch.dict(sys.modules, xbmc=xbmc, xbmcgui=mock.MagicMock(), xbmcvfs=xbmcvfs, ask62=types.ModuleType('ask62')):
+    with mock.patch.dict(sys.modules, xbmc=xbmc, xbmcgui=mock.MagicMock(), xbmcvfs=xbmcvfs, ask62=types.ModuleType('ask62'), povil_place=povil_place_for_tests.place()):
         spec = importlib.util.spec_from_file_location('look60_subtitles', SKIN / 'scripts/look60.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)

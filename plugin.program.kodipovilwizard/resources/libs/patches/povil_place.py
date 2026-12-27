@@ -55,9 +55,11 @@ def version(folder):
 
 
 def newer(a, b):
-    """Is version a higher than b? (numbers as numbers; more parts are higher: 0.5.110.1 comes after 0.5.110)"""
+    """Is version a higher than b, as Kodi counts? (0.5.110.1 after 0.5.110, 1.2a after 1.2, 2.0.0~alpha3 before 2.0.0)"""
     def key(text):
-        return [(1, int(p), '') if p.isdigit() else (0, 0, p.lower()) for p in re.findall(r'\d+|[A-Za-z~]+', text or '')]
+        found = [(2, int(p), '') if p.isdigit() else (0, 0, '') if p == '~' else (1, 1, p.lower())
+                 for p in re.findall(r'\d+|[A-Za-z]+|~', text or '')]
+        return found + [(1, 0, '')]
     return key(a) > key(b)
 
 
@@ -93,9 +95,9 @@ def under(addons, ident):
     return _disk(APP + ident) if inside() and _in_app(ident) else os.path.join(addons, ident)
 
 
-def settle(text, but=None):
+def settle(text, but=None, carried=None):
     """A text that Kodi reads by itself with every add-on that the app carries addressed there. `but`: the add-on the
-    text belongs to, when it is on its way to the viewer's folder."""
-    carried = bundle().get('addons', {})
+    text belongs to, when it is on its way to the viewer's folder. `carried`: for the builder, which has no app yet."""
+    carried = bundle().get('addons', {}) if carried is None else carried
     return _ANY.sub(lambda found: APP + found.group(1) + '/' if found.group(1) in carried and found.group(1) != but
                     else found.group(0), text)

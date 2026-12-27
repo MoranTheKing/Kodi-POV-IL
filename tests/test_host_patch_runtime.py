@@ -87,7 +87,7 @@ class HostPatchRuntimeTests(unittest.TestCase):
         window=types.SimpleNamespace(getProperty=lambda key:'',clearProperty=Mock())
         self.xbmc.executebuiltin=Mock()
         monitor=types.SimpleNamespace(waitForAbort=lambda delay:False)
-        with patch.dict(sys.modules, {'resources.libs.patch_engine':types.SimpleNamespace(PatchEngine=Mock())}), \
+        with patch.dict(sys.modules, {**povil_place_for_tests.modules(), 'resources.libs.patch_engine':types.SimpleNamespace(PatchEngine=Mock())}), \
              patch.object(watch.os.path,'isfile',return_value=True):
             self.assertFalse(watch.repair_changed('addons',old,new,window,monitor))
             window.getProperty=lambda key:'{"ok":true}'

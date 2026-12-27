@@ -264,7 +264,8 @@ def run_moransubs_repair(addons, window, monitor, script_name, ack_prefix,
     import xbmc
     import uuid
     ack = ack_prefix + uuid.uuid4().hex
-    script = os.path.join(addons, 'service.subtitles.kodipovilai', script_name)
+    from resources.libs.patches import povil_place
+    script = os.path.join(povil_place.under(addons, 'service.subtitles.kodipovilai'), script_name)
     if not os.path.isfile(script):
         return missing
     try:

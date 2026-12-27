@@ -1,0 +1,86 @@
+# -*- coding: utf-8 -*-
+"""What an add-on needs for its life with the Kodi 22 app that carries the build inside.
+
+Files only, nothing of Kodi: tools/kodi22/build_inside.py does this to every add-on it puts into the app, live_update.py
+to every update before it goes to the viewer's folder, so both copies behave the same."""
+import os
+import re
+import xml.etree.ElementTree as ET
+import zipfile
+
+READ_BY_KODI = ('.xml', '.json')
+
+
+def _files(folder, endings):
+    for here, dirs, names in os.walk(folder):
+        dirs[:] = [d for d in dirs if d != '__pycache__']
+        for name in names:
+            if name.endswith(endings):
+                yield os.path.join(here, name)
+
+
+def _rewrite(path, change):
+    with open(path, 'rb') as source:
+        old = source.read()
+    new = change(old)
+    if new == old:
+        return 0
+    with open(path + '.povil-tmp', 'wb') as out:
+        out.write(new)
+    os.replace(path + '.povil-tmp', path)
+    return 1
+
+
+def addresses(folder, ident, settle, in_app):
+    """The texts Kodi reads by itself name an add-on's folder in full: the app's for whatever the app carries. The add-on's
+    own folder too, unless this copy is on its way to the viewer's folder. Returns how many files changed."""
+    def change(raw):
+        if b'special://home/addons/' not in raw:
+            return raw
+        return settle(raw.decode('utf-8'), None if in_app else ident).encode('utf-8')
+    return sum(_rewrite(path, change) for path in _files(folder, READ_BY_KODI))
+
+
+def own_python(folder, ident):
+    """Somebody else's add-on that opens its own files by their full address, in the app's copy of it: written out, or
+    put together from its id ('special://home/addons/%s/...', '...addons/' + ADDON_ID)."""
+    own = re.compile(rb'special://home/addons/(?=%s(?![A-Za-z0-9_.\-])|%%s|\{|["\'])' % re.escape(ident.encode()))
+    return sum(_rewrite(path, lambda raw: own.sub(b'special://xbmc/addons/', raw)) for path in _files(folder, ('.py',)))
+
+
+def first_settings(folder, ident, pack):
+    """The build's first settings for an add-on (the config pack) as that add-on's own defaults: right from its first moment,
+    with no file to be written before its service looks. Returns how many defaults changed."""
+    path = os.path.join(folder, 'resources', 'settings.xml')
+    try:
+        with zipfile.ZipFile(pack) as archive:
+            chosen = archive.read('addon_data/%s/settings.xml' % ident)
+        with open(path, 'rb') as source:
+            text = source.read().decode('utf-8')
+    except (KeyError, OSError, zipfile.BadZipFile):
+        return 0
+    count = 0
+    for node in ET.fromstring(chosen).iter('setting'):
+        if node.get('default') == 'true' or not node.get('id'):
+            continue
+        value = (node.text or '').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+        found = re.search(r'<setting\b[^>]*?\bid="%s"[^>]*>' % re.escape(node.get('id')), text)
+        if not found:
+            continue
+        tag = found.group(0)
+        if re.search(r'\sdefault="', tag):                  # the old way of writing settings
+            new = re.sub(r'(\sdefault=")[^"]*', lambda m: m.group(1) + value.replace('"', '&quot;'), tag, count=1)
+            changed = text[:found.start()] + new + text[found.end():]
+        elif not tag.endswith('/>'):
+            end = text.index('</setting>', found.end())
+            body = re.sub(r'<default\s*/>|<default>.*?</default>', lambda m: '<default>%s</default>' % value,
+                          text[found.end():end], count=1, flags=re.S)
+            changed = text[:found.end()] + body + text[end:]
+        else:
+            continue
+        count += changed != text
+        text = changed
+    if count:
+        ET.fromstring(text.encode('utf-8'))
+        _rewrite(path, lambda raw: text.encode('utf-8'))
+    return count

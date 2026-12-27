@@ -3,6 +3,8 @@ ONYX_EVERY=1 stops it at every single step (minutes); without it at every fourth
 import importlib.util, os, re, shutil, sys, tempfile, types, unittest, zipfile
 from pathlib import Path
 from unittest import mock
+
+import povil_place_for_tests
 SUT = Path(__file__).resolve().parents[1] / 'skin.povil.onyx/scripts/look60.py'
 EVERY = int(os.environ.get('ONYX_EVERY') or 4)   # 1: a switch is stopped at every one of its steps
 
@@ -43,6 +45,7 @@ class Switch(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('look62_under_test', SUT)
         self.sut = importlib.util.module_from_spec(spec)
         fake['ask62'] = types.ModuleType('ask62')
+        fake['povil_place'] = povil_place_for_tests.place()
         with mock.patch.dict(sys.modules, fake), mock.patch.object(sys, 'dont_write_bytecode', True):   # nothing of a test stays in the skin's folder
             spec.loader.exec_module(self.sut)
         real = types.SimpleNamespace(replace=os.replace, fsync=lambda fd: None, remove=os.remove)   # (waiting for a real disk thousands of times proves nothing)

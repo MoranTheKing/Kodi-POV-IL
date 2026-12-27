@@ -134,7 +134,7 @@ def install_login_hooks():
             except (OSError, ValueError, ET.ParseError):
                 xbmc.log('[Profiles] startup hook deferred for ' + ident, xbmc.LOGWARNING)
         for folder in ('xml', '1080i', '720p'):
-            path = os.path.join(addons, ident, folder, 'LoginScreen.xml')
+            path = os.path.join(povil_place.under(addons, ident), folder, 'LoginScreen.xml')
             if not os.path.isfile(path):
                 continue
             try:

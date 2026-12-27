@@ -181,6 +181,13 @@ ONYX_FIVE_FILES = {
     'skin.povil.onyx/scripts/out5.py',
     'skin.povil.onyx/scripts/stuck5.py',
 }
+# 27 Dec 2026, Kodi 22: the build may be inside the app itself. Where an add-on is (povil_place.py, the Wizard's file, for the
+# skin's own scripts and for the menu's copy of the Wizard's), and the Wizard's script from the copy that is used.
+ONYX_PLACE_FILES = {
+    'skin.povil.onyx/scripts/povil_place.py',
+    'skin.povil.onyx/scripts/povil_wizard.py',
+    'skin.povil.onyx/scripts/povil_menu/resources/libs/patches/povil_place.py',
+}
 ONYX_FIVE_FILES_MAX_MB = 0.5
 ONYX_MAX_FILES = 425
 ONYX_MAX_MB = 19.5              # 13 before 3.0, 14.5 before the stage, 16.5 before the giants: every window stands on their floor,
@@ -246,7 +253,7 @@ class RepositoryStaysSmallTests(unittest.TestCase):
                                                               ONYX_FOUR, ONYX_GIANTS, ONYX_KIT, ONYX_TILES, ONYX_SOUNDS))}
         living |= ONYX_LIVING_FILES | ONYX_STAGE_FILES | ONYX_FIVE_FILES
         onyx = [f for f in self.files if f.startswith('skin.povil.onyx/') and f not in living]
-        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES - ONYX_HOME_FILES - ONYX_CINEMA_FILES - ONYX_BUTTON_FILES), ONYX_MAX_FILES, 'Onyx source files')
+        self.assertLessEqual(len(set(onyx) - ONYX_WEEKLY_FILES - ONYX_CALENDAR_FILES - ONYX_ARRIVAL_FILES - ONYX_HOME_FILES - ONYX_CINEMA_FILES - ONYX_BUTTON_FILES - ONYX_PLACE_FILES), ONYX_MAX_FILES, 'Onyx source files')
         self.assertLessEqual(sum((ROOT / f).stat().st_size for f in ONYX_CINEMA_FILES), 332 * 1024)      # (232 before its window stood on the stage)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_HOME_FILES), 240 * 1024)
         # (3.0: the ranking's first places stand on pillars, each drawn in the window itself; 5.0: these windows stand on

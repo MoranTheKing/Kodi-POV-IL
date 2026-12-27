@@ -120,6 +120,10 @@ def expand_expiry_ranges(content):
     return result, len(changed)
 
 
+# An add-on that is patched before it goes to its place (live_update.py, tools/kodi22/build_inside.py): {id: its folder}
+STAGED = {}
+
+
 class PatchEngine(object):
     """Applies every patch in PATCH_CONFIG to its target addon file.
 
@@ -446,6 +450,8 @@ class PatchEngine(object):
     # ------------------------------------------------------------------
     @staticmethod
     def _resolve_paths(addon_id, target_file):
+        if addon_id in STAGED:
+            return STAGED[addon_id], os.path.join(STAGED[addon_id], *target_file.split('/'))
         addon_dir = _place().path('special://home/addons/{0}/'.format(addon_id), xbmcvfs.translatePath)
         target_path = _place().path(
             'special://home/addons/{0}/{1}'.format(addon_id, target_file), xbmcvfs.translatePath)
