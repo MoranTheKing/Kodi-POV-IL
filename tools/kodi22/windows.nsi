@@ -120,6 +120,13 @@ Function .onInit
   ReadRegStr $INSTDIR HKCU "${KEY}" "Folder"
   ${If} $INSTDIR != ""
   ${AndIf} ${FileExists} "$INSTDIR\*.*"
+    SetShellVarContext all
+    StrLen $0 "$APPDATA\"
+    StrCpy $1 "$INSTDIR" $0
+    ${If} $1 == "$APPDATA\"             ; (closed to the others again, in case the first time stopped in between)
+      StrCpy $Shared 1
+    ${EndIf}
+    SetShellVarContext current
     Return
   ${EndIf}
 
