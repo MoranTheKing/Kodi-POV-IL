@@ -46,6 +46,10 @@ class Workflow(unittest.TestCase):
         for platform in re.findall(r'one \S+ \S+ (\S+) \d\dbit', TEXT):
             self.assertIn("'%s'" % platform, (ROOT / 'tools/kodi22/build_inside.py').read_text('utf-8'))
 
+    def test_the_scripts_go_in_compiled(self):
+        self.assertIn('--python "$PYTHON_314"', TEXT)
+        self.assertIn('/opt/hostedtoolcache/Python/3.14.', TEXT)
+
 
 if __name__ == '__main__':
     unittest.main()

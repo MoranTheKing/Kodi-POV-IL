@@ -94,6 +94,9 @@ jobs:
           set -euo pipefail
           echo "::add-mask::$KEYSTORE_PASSWORD"
           mkdir -p out
+          # Kodi 22 has Python 3.14 inside: the scripts go in compiled by the same one (compile_all.py refuses any other)
+          PYTHON_314="$(ls -d /opt/hostedtoolcache/Python/3.14.*/x64/bin/python3.14 2>/dev/null | sort -V | tail -1 || true)"
+          [ -x "$PYTHON_314" ] || { echo "::error::This machine of GitHub has no Python 3.14"; exit 1; }
           one() {   # <folder on the mirror> <its sha256> <platform of the add-ons> <32bit|64bit>
             local arch="$1" sha="$2" platform="$3" label="$4" work="$RUNNER_TEMP/$1"
             mkdir -p "$work"
@@ -101,7 +104,7 @@ jobs:
             echo "$sha  $work/kodi.apk" | sha256sum -c -
             unzip -q "$work/kodi.apk" 'assets/addons/*' 'assets/system/*' -d "$work/kodi"
             python3 src/tools/kodi22/build_inside.py "$work/kodi/assets" "$work/packages" "$work/inside" \
-              --fetch "$work/packages" --platform "$platform" --build "$VERSION"
+              --fetch "$work/packages" --platform "$platform" --build "$VERSION" --python "$PYTHON_314"
             python3 src/tools/kodi22/pack_apk.py "$work/kodi.apk" "$work/inside" "$work/unsigned.apk" \
               --package "$PACKAGE_ID" --name "$APP_NAME" --version "$VERSION" --code "$VERSION_CODE" \
               --icons src/.github/assets/ic_launcher --branding "$RUNNER_TEMP/branding"
