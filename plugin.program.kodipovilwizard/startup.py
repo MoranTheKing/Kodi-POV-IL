@@ -674,6 +674,9 @@ def _community_watch():
 
 
 check_for_video()
+# The Kodi 22 app that carries the build inside: its first start, before anything asks whether there is a build here.
+from resources.libs import inside_app
+_inside = inside_app.run()
 # A native secondary profile does not include build addon_data/favourites.
 # Repair missing defaults before interpreting it as a fresh APK installation.
 try:
@@ -707,7 +710,9 @@ except Exception as _mali_subtitles_err:
     logging.log('[Mali subtitles] skipped: {0}'.format(_mali_subtitles_err), level=xbmc.LOGWARNING)
 
 # AUTO UPDATE WIZARD
-if CONFIG.AUTOUPDATE == 'Yes':
+if _inside:
+    pass            # live_update.py, below
+elif CONFIG.AUTOUPDATE == 'Yes':
     logging.log("[Auto Update Wizard] Started", level=xbmc.LOGINFO)
     update.wizard_update()
 else:
@@ -719,7 +724,7 @@ def _ask_for_updates():
     update_question.run()
 
 
-if getattr(CONFIG, 'FORCEUPDATEFAST_ONSTARTUP', 'false') == "true":
+if not _inside and getattr(CONFIG, 'FORCEUPDATEFAST_ONSTARTUP', 'false') == "true":
     _start_watch('POVILUpdates', _ask_for_updates)
 
 # KODI-POV-IL - Clean APK/IPK/Windows/wizard first launch hydration.
@@ -958,9 +963,10 @@ if CONFIG.get_setting('buildname'):
                     level=xbmc.LOGWARNING)
     try:
         from resources.libs.modular_updater import ModularUpdater
-        _mu = ModularUpdater(background=True)
-        _mu.run_update_check()        # version bumps for installed addons + config
-        _mu.heal_missing_addons()     # strict HasAddon enforcement -> install missing
+        if not _inside:
+            _mu = ModularUpdater(background=True)
+            _mu.run_update_check()        # version bumps for installed addons + config
+            _mu.heal_missing_addons()     # strict HasAddon enforcement -> install missing
 
     except Exception as _modular_err:
         logging.log("[ModularUpdater] Startup check failed: {0}".format(_modular_err),
@@ -979,6 +985,8 @@ if CONFIG.get_setting('buildname'):
                            else (a.get('id') for a in _addons))
         except Exception:
             _owned = ()
+        if _inside:             # those of the app itself; the rest have their makers' repositories
+            _owned = tuple(i for i in povil_place.bundle()['addons'] if i not in povil_place.bundle().get('switch_on', ()))
         addon_origins.repair(
             os.path.join(CONFIG.DATABASE, _origins_db.latest_db('Addons')),
             _owned, log=lambda _m: logging.log(_m, level=xbmc.LOGINFO))
@@ -996,7 +1004,14 @@ if CONFIG.get_setting('buildname'):
                     level=xbmc.LOGERROR)
 ######################################
 
-if _notes_enabled:
+if _inside:
+    # Updates come in while Kodi goes on running; the news of one are told once it is here.
+    def _live_updates():
+        from resources.libs import live_update
+        live_update.watch(current=show_notification if _notes_enabled else None)
+    _start_watch('POVILLiveUpdate', _live_updates)
+    __import__('threading').Thread(target=inside_app.tidy, name='POVILTidy', daemon=True).start()
+elif _notes_enabled:
     try:
         show_notification(build_current=bool(getattr(_mu, 'build_current', False)))
     except Exception as _note_err:
@@ -1169,6 +1184,13 @@ try:
         gui_repair.offer_after_reset()
 except Exception as _gui_repair_err:
     logging.log('[GUI Repair] skipped: {0}'.format(_gui_repair_err), level=xbmc.LOGWARNING)
+
+# KODI-POV-IL - before the move to Kodi 22 (inside_app.py): what the build's settings are set to here.
+try:
+    if not _inside and CONFIG.get_setting('buildname'):
+        inside_app.remember()
+except Exception as _remember_err:
+    logging.log('[Inside] settings not remembered: {0}'.format(_remember_err), level=xbmc.LOGWARNING)
 
 # KODI-POV-IL - the subtitles fix above was made since Kodi started: offer to
 # close Kodi. After everything else, because it waits until nobody is watching;

@@ -57,7 +57,8 @@ _REQUIRED_FIELDS = ('id', 'name', 'target_file', 'marker', 'anchor', 'action', '
 _VALID_ACTIONS = ('prepend_before', 'append_after')
 
 # Every hook looks for the Wizard's modules in the viewer's add-ons folder. In the Kodi 22 app the Wizard is inside the
-# app until its first update, so there a hook asks which of the two there is.
+# app until its first live update, which leaves povil-live.txt in its folder (live_update.py): there a hook asks for that.
+# (A Wizard without it came along from Kodi 21: older than the app's, and not the one that runs.)
 _HOOK_PLACE = re.compile(r"(\w+)\.translatePath\('special://home/(addons/plugin\.program\.kodipovilwizard)/([\w/]+)'\)")
 
 
@@ -77,7 +78,7 @@ _place_module = None
 
 
 def app_hook(hook):
-    return _HOOK_PLACE.sub(r"\1.translatePath('special://%s/\2/\3' % ('home' if \1.exists('special://home/\2/addon.xml') else 'xbmc'))", hook)
+    return _HOOK_PLACE.sub(r"\1.translatePath('special://%s/\2/\3' % ('home' if \1.exists('special://home/\2/povil-live.txt') else 'xbmc'))", hook)
 
 _EXPIRY_SETTINGS = ('rd.expires', 'tb.expires', 'pm.expires', 'ad.expires', 'oc.expires')
 
@@ -424,7 +425,8 @@ class PatchEngine(object):
                 'action': action,
                 'hook': app_hook(entry['hook']) if _place().inside() else entry['hook'],
                 'enabled': is_enabled,
-                'alternatives': entry.get('alternatives', []),
+                'alternatives': [dict(other, hook=app_hook(other['hook'])) if other.get('hook') and _place().inside() else other
+                                 for other in entry.get('alternatives') or []],
                 # A host that updates itself (Account Manager): its patch may
                 # find no file or no anchor without that being a failure.
                 'optional': bool(entry.get('optional')),
@@ -585,8 +587,10 @@ class PatchEngine(object):
             else:
                 return content, False, 'skipped_disabled'
 
-        # UP TO DATE: exact marker already present in the existing block.
-        if existing_match and patch['marker'] in existing_match.group(0):
+        # UP TO DATE: exact marker already present in the existing block (and, in the Kodi 22 app, a block that looks for
+        # the Wizard in the app too: a POV that came along from Kodi 21 looks in the viewer's folder only).
+        if (existing_match and patch['marker'] in existing_match.group(0) and
+                not (_place().inside() and _HOOK_PLACE.search(existing_match.group(0)))):
             return content, False, 'skipped_current'
 
         # Compare host shapes outside our previous block. Otherwise an old

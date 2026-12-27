@@ -110,7 +110,8 @@ def _load_defaults(addons, folder, archive=None, expected_sha=None):
     if archive is None:
         from resources.libs.profile_store import BOOTSTRAP_SHA256
         expected_sha = BOOTSTRAP_SHA256
-        archive = os.path.join(addons, 'plugin.program.kodipovilwizard',
+        from resources.libs.patches import povil_place
+        archive = os.path.join(povil_place.under(addons, 'plugin.program.kodipovilwizard'),
                                'resources', 'bootstrap', 'config.zip')
     with open(archive, 'rb') as handle:
         if not expected_sha or hashlib.sha256(handle.read()).hexdigest() != expected_sha:

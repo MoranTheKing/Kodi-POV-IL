@@ -15,18 +15,22 @@ PAGES = (          # what stands there, in which light, its name, what is said
     ('star', 'amber', 'מתחילים?', 'הדירוגים, הרשימות, הכפתורים וההגדרות נשארו.[CR]אפשר לחזור לעיצוב הקודם עכשיו,[CR]או בכל רגע מההגדרות.'),
 )
 
+FIRST = ('', '', 'אוניקס 5', 'ברוכים הבאים![CR]לכל סרט ולכל סדרה יש כאן עולם משלהם, והדמויות עומדות ממש מולכם.')
+LAST = ('star', 'amber', 'מתחילים?', 'נשאר רק לחבר את השירותים שלכם,[CR]כמו Real-Debrid, TorBox ו־Trakt.[CR]אפשר עכשיו, ואפשר בכל רגע מההגדרות.')
+NEW = 'Skin.HasSetting(PovilNew)'          # (somebody whose first Kodi POV IL this is: inside_app.py of the Wizard)
+
 
 class Hello(xbmcgui.WindowXMLDialog):
     """6401 on, 6402 enough (on the last page: the look as it was)."""
-    page, old, end, film = 0, False, False, ('', '')
+    page, old, end, film, pages, new = 0, False, False, ('', ''), PAGES, False
 
     def onInit(self):
         if not self.getProperty('page'):
             self.show(0)
 
     def show(self, n):
-        self.page = max(0, min(len(PAGES) - 1, n))
-        thing, world, name, text = PAGES[self.page]
+        self.page = max(0, min(len(self.pages) - 1, n))
+        thing, world, name, text = self.pages[self.page]
         side = 'b' if self.getProperty('side') == 'a' else 'a'
         put = self.setProperty
         if thing:
@@ -40,7 +44,8 @@ class Hello(xbmcgui.WindowXMLDialog):
             put('fang', name + SEP + self.film[0])
         put('name', name)
         put('text', text)
-        put('last', '1' if self.page == len(PAGES) - 1 else '')
+        put('new', '1' if self.new else '')
+        put('last', '1' if self.page == len(self.pages) - 1 else '')
         put('first', '' if self.page else '1')
         put('side', side if thing else '')
         put('page', str(self.page + 1))
@@ -93,13 +98,20 @@ def main():
             return
         w = Hello('OnyxHello5.xml', l.u.tr('special://skin/'), 'Default', '1080i')
         w.film = whom()
+        w.new = bool(l.vis(NEW))
+        if w.new:
+            w.pages = (FIRST,) + PAGES[1:-1] + (LAST,)
         w.doModal()
-        old = w.old
+        old, new = w.old, w.new
         del w
         if not l.u.same():
             return
         l.call('Skin.SetBool(Hello5)')
-        if old:
+        if new:
+            l.call('Skin.Reset(PovilNew)')
+            if old:
+                l.call('RunPlugin(plugin://plugin.video.pov/?mode=myservices)')
+        elif old:
             import look60
             look60.change('onyx4', False)
     finally:

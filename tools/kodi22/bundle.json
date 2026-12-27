@@ -1,0 +1,92 @@
+{
+ "_about": "Other people's add-ons inside the Kodi 22 app (build_inside.py): from Kodi's own repository for 22 and from Idan Plus's maker, each the exact file the build was checked with",
+ "addons": {
+  "inputstream.adaptive": {
+   "android-armv7": {
+    "version": "22.3.24",
+    "zip": "https://mirrors.kodi.tv/addons/piers/inputstream.adaptive+android-armv7/inputstream.adaptive-22.3.24.zip",
+    "sha256": "2c42194c96e402669f998b1096baa0f5964542a8730d79ffe54e57488f1cebb5"
+   },
+   "android-aarch64": {
+    "version": "22.3.24",
+    "zip": "https://mirrors.kodi.tv/addons/piers/inputstream.adaptive+android-aarch64/inputstream.adaptive-22.3.24.zip",
+    "sha256": "b19019cc0d581c40b15244f0c1564525aaa0b3229774c8f92f752a6a36cec8bd"
+   },
+   "windows": {
+    "version": "22.3.24",
+    "zip": "https://mirrors.kodi.tv/addons/piers/inputstream.adaptive+windows-x86_64/inputstream.adaptive-22.3.24.zip",
+    "sha256": "eceda1df324bdb6b2340b33d610905fe6c60f5a3b5407675482353df5218cdd9"
+   }
+  },
+  "plugin.video.idanplus": {
+   "version": "4.0.6",
+   "zip": "https://raw.githubusercontent.com/fishenzon/repo/master/zips/plugin.video.idanplus/plugin.video.idanplus-4.0.6.zip",
+   "sha256": "c0a657d019ab1789f9aceaed7e83ef5bcffce749cad37bcf25663ea812660af8"
+  },
+  "plugin.video.youtube": {
+   "version": "7.4.4",
+   "zip": "https://mirrors.kodi.tv/addons/piers/plugin.video.youtube/plugin.video.youtube-7.4.4.zip",
+   "sha256": "6322340ae2374e15f509b578c04e22064f717f9e4ef8e9643ba4349216084794"
+  },
+  "resource.language.he_il": {
+   "version": "11.0.82",
+   "zip": "https://mirrors.kodi.tv/addons/piers/resource.language.he_il/resource.language.he_il-11.0.82.zip",
+   "sha256": "d68eade40ffc40cc5b4430c494d9700d6976aaae60bf8499598a4b2bd78e32ca"
+  },
+  "script.module.bossanova808": {
+   "version": "1.0.6",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.bossanova808/script.module.bossanova808-1.0.6.zip",
+   "sha256": "c31a52baa406c48ce7f81a4cb5fd2fb14284ceae800e82ce921f2fd361e57e6a"
+  },
+  "script.module.certifi": {
+   "version": "2026.11.20",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.certifi/script.module.certifi-2026.11.20.zip",
+   "sha256": "2485e8a479d2c2a24c5d04b9ff512d419efc91d3d8b137cf00b1b8de61b06c1b"
+  },
+  "script.module.chardet": {
+   "version": "5.1.0",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.chardet/script.module.chardet-5.1.0.zip",
+   "sha256": "63bd8c75819256e39095ed0651ae7a2206e12adbf88d527582b4803b8b2a9824"
+  },
+  "script.module.idna": {
+   "version": "3.10.0",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.idna/script.module.idna-3.10.0.zip",
+   "sha256": "a1267f062f960fb51103b4c6609d385b33a36acc3d74b27e2a4f2cbf66b10f98"
+  },
+  "script.module.inputstreamhelper": {
+   "version": "0.8.6",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.inputstreamhelper/script.module.inputstreamhelper-0.8.6.zip",
+   "sha256": "1571610fb4019530f2bde22e40cabc05e2f42e42cb149083e4fa2ba8442821b2"
+  },
+  "script.module.pysocks": {
+   "version": "1.7.0+matrix.1",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.pysocks/script.module.pysocks-1.7.0+matrix.1.zip",
+   "sha256": "ff47271a72d062c32b4c1d6a815883b319c9a99040e20acee0d2936c96df57ac"
+  },
+  "script.module.requests": {
+   "version": "2.31.0",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.requests/script.module.requests-2.31.0.zip",
+   "sha256": "30fab89549032cfcf8926da6f2f0ca8775bfd1a0b8ed199ea7a89fb14c124967"
+  },
+  "script.module.six": {
+   "version": "1.16.0+matrix.1",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.six/script.module.six-1.16.0+matrix.1.zip",
+   "sha256": "15fa60d61fb067d4e81233109fc28c02310e3374798b2a88d9f399abf22958ef"
+  },
+  "script.module.urllib3": {
+   "version": "2.2.3",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.urllib3/script.module.urllib3-2.2.3.zip",
+   "sha256": "cbc08498e4b39a12f246eb0e721f47ba653a92706c5fea5684fee3b2318695cf"
+  },
+  "script.module.xmltodict": {
+   "version": "0.12.0+matrix.2",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.module.xmltodict/script.module.xmltodict-0.12.0+matrix.2.zip",
+   "sha256": "433380e80a67eec280d60926da55a74837dafcd68a181e3b32306fd01007858e"
+  },
+  "script.xbmc.unpausejumpback": {
+   "version": "3.0.8",
+   "zip": "https://mirrors.kodi.tv/addons/piers/script.xbmc.unpausejumpback/script.xbmc.unpausejumpback-3.0.8.zip",
+   "sha256": "1c62ce0c4eb16f5b31f63b1951141ea46344299b2ed076c394a55c3b719d50a4"
+  }
+ }
+}

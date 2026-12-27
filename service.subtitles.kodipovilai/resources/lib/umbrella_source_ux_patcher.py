@@ -45,6 +45,7 @@ except Exception:
     xbmcvfs = None
 
 try:
+    from resources.lib import addon_presence
     from resources.lib import kodi_utils
 except Exception:
     kodi_utils = None
@@ -123,7 +124,7 @@ def _prewarm_lines(indent, eol):
         '# ' + PREWARM_MARKER,
         'try:',
         '\timport sys as _pw_s, xbmcvfs as _pw_v',
-        "\t_pw_p = _pw_v.translatePath('special://home/addons/service.subtitles.kodipovilai/resources/lib')",
+        '\t_pw_p = ' + addon_presence.own_lib('_pw_v'),
         '\tif _pw_p not in _pw_s.path: _pw_s.path.append(_pw_p)',
         '\timport he_sub_match as _pw_m; _pw_m.prewarm(self.meta)',
         'except Exception:',

@@ -364,7 +364,8 @@ def notify(msg, title=None, icon=None, time_ms=4000):
         if title is None:
             title = 'Kodi POV IL'
         if icon is None:
-            icon = xbmcvfs.translatePath('special://home/addons/' + ADDON_ID + '/icon.png')
+            from resources.lib import addon_presence
+            icon = addon_presence.place(xbmcvfs.translatePath, 'special://home/addons/' + ADDON_ID + '/icon.png')
         # Force RTL paragraph direction. The previous version used
         # U+200F (RLM) as a prefix -- that's just a strong-RTL
         # invisible character that BIASES the BiDi algorithm but

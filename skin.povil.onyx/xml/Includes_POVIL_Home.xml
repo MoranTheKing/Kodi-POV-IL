@@ -27405,6 +27405,7 @@
     <value>הלאה</value>
   </variable>
   <variable name="Hello5No">
+    <value condition="!String.IsEmpty(Window.Property(last)) + !String.IsEmpty(Window.Property(new))">לחבר עכשיו</value>
     <value condition="!String.IsEmpty(Window.Property(last))">לעיצוב הקודם</value>
     <value>לדלג</value>
   </variable>

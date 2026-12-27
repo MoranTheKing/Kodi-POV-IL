@@ -250,14 +250,12 @@ def _lib_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
-def _addons_root():
-    if xbmcvfs is None:
-        return ''
-    try:
-        p = xbmcvfs.translatePath('special://home/addons/')
-    except Exception:
-        return ''
-    return p if os.path.isdir(p) else ''
+def _host_folder(addon_id, root=''):
+    """The folder of an add-on: under `root`, or wherever Kodi has it ('' when it is nowhere)."""
+    if root:
+        return os.path.join(root, addon_id)
+    from resources.lib import addon_presence
+    return addon_presence.addon_dir(addon_id)
 
 
 def _state_path():
@@ -319,11 +317,9 @@ def host_version(addon_id, root=''):
     full of <import addon="xbmc.python" version="3.0.0"/> lines and the first
     bare match is usually one of those.
     """
-    root = root or _addons_root()
-    if not root:
-        return ''
-    path = os.path.join(root, addon_id, 'addon.xml')
-    if not os.path.isfile(path):
+    folder = _host_folder(addon_id, root)
+    path = os.path.join(folder, 'addon.xml')
+    if not folder or not os.path.isfile(path):
         return ''
     try:
         with io.open(path, encoding='utf-8', errors='replace') as fh:
@@ -338,9 +334,8 @@ def _host_text(addon_id, root='', _cache=None):
     """Every scannable byte of a host add-on, concatenated once."""
     if _cache is not None and addon_id in _cache:
         return _cache[addon_id]
-    root = root or _addons_root()
     out = []
-    base = os.path.join(root, addon_id) if root else ''
+    base = _host_folder(addon_id, root)
     if base and os.path.isdir(base):
         for dp, dns, fns in os.walk(base):
             dns[:] = [d for d in dns if d != '__pycache__']
@@ -453,7 +448,6 @@ def collect(lib_dir='', addons_root=''):
     Returns a list of dicts. Never raises.
     """
     lib_dir = lib_dir or _lib_dir()
-    addons_root = addons_root or _addons_root()
     cache = {}
     rows = []
     try:

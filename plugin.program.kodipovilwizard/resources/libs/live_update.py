@@ -76,7 +76,10 @@ def get(entry):
 def dress(folder, ident):
     """Before it counts as ready: the addresses, the first settings, and the build's hooks in somebody else's add-on."""
     from resources.libs import inside_dress
+    with open(os.path.join(folder, 'povil-live.txt'), 'w', encoding='utf-8') as out:    # (the hooks look for it: patch_engine.app_hook)
+        out.write('A live update of the Kodi POV IL app.\n')
     inside_dress.addresses(folder, ident, povil_place.settle, False)
+    inside_dress.ready_databases(folder, ident)
     inside_dress.first_settings(folder, ident, povil_place.addon(CONFIG.ADDON_ID, 'resources', 'bootstrap', 'config.zip'))
     if ident not in PINS:
         return

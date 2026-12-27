@@ -84,3 +84,38 @@ def first_settings(folder, ident, pack):
         ET.fromstring(text.encode('utf-8'))
         _rewrite(path, lambda raw: text.encode('utf-8'))
     return count
+
+
+POV = 'plugin.video.pov'
+READY = '''
+
+# WIZARD_POV_READY_DATABASES_v1
+def _povil_ready():
+	"""The Kodi 22 app: a new profile starts with databases that are there already, the build's shortcuts and views in them."""
+	import os, shutil, time
+	there, ready = translate_path(databases_path), translate_path('special://xbmc/addons/plugin.video.pov/resources/first/')
+	if os.path.exists(os.path.join(there, 'views.db')) or not os.path.isdir(ready): return
+	os.makedirs(there, exist_ok=True)
+	lock = os.path.join(there, 'first.lock')
+	try: os.mkdir(lock)
+	except OSError:			# (the service and the home's first row start together: one of them does it)
+		end = time.time() + 3
+		while os.path.isdir(lock) and time.time() < end: time.sleep(0.02)
+		return
+	try:
+		for name in sorted(os.listdir(ready), key=lambda n: n == 'views.db'):
+			if not os.path.exists(os.path.join(there, name)): shutil.copyfile(os.path.join(ready, name), os.path.join(there, name))
+	finally: os.rmdir(lock)
+
+try: _povil_ready()
+except Exception: pass
+'''
+
+
+def ready_databases(folder, ident):
+    """POV takes its first databases ready-made out of the app (the builder puts them there: resources/first). Making ten
+    of them one by one took five seconds of the first start, before the home could have its first row."""
+    if ident != POV:
+        return 0
+    return _rewrite(os.path.join(folder, 'resources', 'lib', 'modules', 'kodi_utils.py'),
+                    lambda raw: raw if b'WIZARD_POV_READY_DATABASES' in raw else raw.rstrip() + b'\n' + READY.encode('utf-8'))

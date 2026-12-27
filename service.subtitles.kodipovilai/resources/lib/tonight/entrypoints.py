@@ -13,6 +13,8 @@ NAME='הערב שלי'
 LEGACY_ICON='special://home/addons/service.subtitles.kodipovilai/icon.png'
 ICON=('special://home/addons/service.subtitles.kodipovilai/'
       'resources/media/tonight.png')
+# the Kodi 22 app carries this add-on inside, and that copy is always there
+APP_ICON=ICON.replace('special://home/','special://xbmc/')
 
 
 def insert(content, offered=False):
@@ -51,6 +53,8 @@ def ensure(profile=None):
         'plugin.program.orderfavourites-hebrew/tonight_tile_offered.txt'))
     offered=os.path.isfile(state)
     after=insert(before, offered=offered)
+    if after!=before and os.path.isfile(xbmcvfs.translatePath(APP_ICON)):
+        after=after.replace('thumb="'+ICON+'"','thumb="'+APP_ICON+'"')
     if not offered and (ACTION in before or MARKER in before or after!=before):
         os.makedirs(os.path.dirname(state),exist_ok=True)
         fd,record=tempfile.mkstemp(prefix='.tonight-offered-',dir=os.path.dirname(state))
