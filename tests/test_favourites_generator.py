@@ -251,6 +251,34 @@ class FavouritesGeneratorTests(unittest.TestCase):
                 kodi.remove(new[0]); self._refresh(); kodi.start()          # and what the viewer takes away stays away
                 self.assertNotIn(new[0], _names(self._refresh())); self.assertIn(new[1], _names(self._refresh()))
 
+    def test_what_the_viewer_changes_in_this_very_moment_stays(self):
+        """Kodi writes its list over the file at once.  Whoever had read the file before that wrote the old one back."""
+        new = {'tmdb': {'[B]הסדרות שלי (TMDB)[/B]', '[B]הסרטים שלי (TMDB)[/B]'}, 'umbrella': {'[B][COLOR orange]Umbrella[/COLOR][/B]'}}
+        for service, nth, moment, change in (('tmdb', 2, '_merge_favourites', 'add'), ('tmdb', 2, '_merge_favourites', 'remove'),
+                                             ('tmdb', 2, '_tell_kodi', 'add'), ('tmdb', 2, '_tell_kodi', 'remove'),
+                                             ('umbrella', 1, '_merge_favourites', 'add'), ('umbrella', 1, '_merge_favourites', 'remove')):
+            with self.subTest(service=service, moment=moment, change=change):
+                Path(generator._state_file()).unlink(missing_ok=True); self._installed().unlink(missing_ok=True)
+                self.visibility.active.update(new); self.visibility.active.discard(service)
+                self._kodi(); away = _names(self._refresh())[nth]
+                kodi, first, native = self._kodi(), [1], getattr(generator, moment)
+                self.visibility.active.add(service)
+
+                def meanwhile(*args, **kw):
+                    if first:
+                        first.clear()
+                        if change == 'add': kodi.add('Mine', 'ActivateWindow(10025,"plugin://x/?my=list",return)')
+                        else: kodi.remove(away)
+                    return native(*args, **kw)
+                with mock.patch.object(generator, moment, meanwhile):
+                    self._refresh()
+                for _ in range(2):              # as it stands now, and after another start of Kodi
+                    rows = _names(self._installed().read_text('utf8'))
+                    self.assertEqual('Mine' in rows, change == 'add', rows)
+                    self.assertEqual(away in rows, change == 'add', rows)
+                    self.assertLessEqual(new[service], set(rows)); self.assertEqual(len(rows), len(set(rows)))
+                    kodi.start(); self._refresh()
+
     def test_a_shortcut_of_the_viewers_own_to_the_same_list_is_not_taken_away(self):
         self.visibility.active.discard('tmdb')
         kodi = self._kodi(); first = self._refresh(); kodi.start()
@@ -280,6 +308,7 @@ class FavouritesGeneratorTests(unittest.TestCase):
             path = list(sys.path)
             with mock.patch.dict(sys.modules):
                 sys.modules.pop('pov_visibility_mgr', None)
+                sys.path[:] = [p for p in path if not (Path(p) / 'pov_visibility_mgr.py').is_file()]     # (other tests' folders)
                 try: return _names(self._refresh())
                 finally: sys.path[:] = path
         all_of_them = _names(self._refresh()); lists = [n for n in all_of_them if '(TMDB)' in n]

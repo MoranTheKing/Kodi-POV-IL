@@ -192,6 +192,7 @@ class NamesInTheHostsOwnFiles(unittest.TestCase):
     def test_every_way_to_have_a_name_counts(self):
         text = ('import os.path, json as j\nfrom re import sub as s\ntry: import q\nexcept ImportError as e: q = str(e)\n'
                 'for i, (k, l) in (): pass\nwith open(__file__) as h: pass\ndef late():\n\tglobal made\n\tmade = 1\n'
+                'print([o for o in () if (v := o)], v)\nclass D:\n\tn = __qualname__, __module__\n'
                 'class C:\n\tn = 1\n\tm = n\n\tdef f(self, *a, **kw):\n\t\tw = [z for z in a if (y := z)]\n'
                 '\t\tdef g(): return w, y, kw, self, made, os, j, s, q, i, k, l, h, C, late, len, __name__\n\t\treturn g\n')
         self.assertEqual(self.undefined(a=text), set())

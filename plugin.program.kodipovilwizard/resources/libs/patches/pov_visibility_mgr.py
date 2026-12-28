@@ -283,7 +283,8 @@ def _snapshot():
 				# one flag per service for skins (Onyx's favourites chips): a
 				# condition reads a plain property cheaply, never the JSON
 				for _svc, _on in new_svc.items():
-					win.setProperty('povil.svc.%s' % _svc, '1' if _on else '')
+					if _on is not None:         # (nobody can say: what the screen shows stays)
+						win.setProperty('povil.svc.%s' % _svc, '1' if _on else '')
 			except Exception:
 				pass
 

@@ -624,7 +624,7 @@ def generate_favourites_xml(skin_id, merge=True, write=True, config_path=None):
         return None
 
 
-def _generate_favourites_xml(skin_id, merge=True, write=True, config_path=None):
+def _generate_favourites_xml(skin_id, merge=True, write=True, config_path=None, again=3, held_then=frozenset()):
     """Build favourites.xml for skin_id from favourites_config.json.
 
     merge=True preserves user order, edits, additions and deletions by
@@ -642,6 +642,7 @@ def _generate_favourites_xml(skin_id, merge=True, write=True, config_path=None):
 
     state = _read_state() if merge else {}
     previous = state.get('baseline')
+    held = _held() if merge and write else None
     existing = _read_existing() if merge else None
     try:
         identities = _tile_identities(config, (previous, existing), state.get('identities')) if merge else {}
@@ -669,6 +670,8 @@ def _generate_favourites_xml(skin_id, merge=True, write=True, config_path=None):
             lost = _lost(config, set(tiles_in(existing, 'installed')) if existing is not None else set())
             deleted = {name for name in deleted if identities.get(name, name) not in lost}
             seen = set(before) - lost
+        holds = {identities.get(name, name) for name, _ in held or ()}
+        seen |= holds | held_then
         come_and_go = _tiles_of(config)
         xml, deleted = _merge_favourites(
             existing, previous, desired, deleted, repair_tail=layout_version < 2,
@@ -680,24 +683,26 @@ def _generate_favourites_xml(skin_id, merge=True, write=True, config_path=None):
     if not write:
         return xml
 
-    if existing != xml and not _write_favourites(xml):
-        _log('failed to write favourites for skin "{0}"'.format(skin_id), error=True)
-        return None
-    held = _held()
-    if held is not None:
-        holds = {identities.get(name, name) for name, _ in held}
-        strangers = [after[tile] for tile in come_and_go & set(after) if tile not in holds]
-        if strangers and skin_id == xbmc.getSkinDir():
-            told = True
-            try:
-                told = _tell_kodi(strangers, held)
-                if told:
-                    holds = {identities.get(name, name) for name, _ in _held() or held}
-            except Exception as exc:
-                _log('Kodi did not take a new favourite: {0}'.format(exc))
-            if told and not _write_favourites(xml):     # (it has written its own list, with the old places)
-                return None
-        seen |= holds
+    if existing != xml:
+        if again and _read_existing() != existing:      # the viewer has changed something just now: once more, with it
+            return _generate_favourites_xml(skin_id, merge, write, config_path, again - 1, held_then | holds)
+        if not _write_favourites(xml):
+            _log('failed to write favourites for skin "{0}"'.format(skin_id), error=True)
+            return None
+    strangers = come_and_go & set(after) - holds
+    if held is not None and strangers and skin_id == xbmc.getSkinDir():
+        told = True
+        try:
+            told = _tell_kodi([after[tile] for tile in after if tile in strangers], held)
+        except Exception as exc:
+            _log('Kodi did not take a new favourite: {0}'.format(exc))
+        now = _held() or held
+        others = [sorted(str(row) for row in rows if identities.get(row[0], row[0]) not in strangers) for rows in (held, now)]
+        # Kodi has written its own list, with the old places: ours goes over it, unless the viewer has added or removed
+        # something in this very moment. That stands in Kodi's list alone.
+        if told and others[0] == others[1] and not _write_favourites(xml):
+            return None
+        seen |= {identities.get(name, name) for name, _ in now}
     seen = set(defaults) if xbmc is None else seen & set(defaults)
     for tiles in (before, defaults):
         for tile, item in tiles.items():

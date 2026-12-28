@@ -87,6 +87,7 @@ class ServiceVisibilityTests(unittest.TestCase):
                 self.save('plugin.video.pov','')            # Kodi is just writing it
                 module._mem.clear()
                 self.assertIs(module.connection('tmdb'),known);self.assertIs(module.connection('!tmdb'),known if known is None else False)
+                self.assertEqual(self.props['povil.svc.tmdb'],'1')          # nor on the screen
                 rows=[{'mode':'build_movie_list','action':'tmdb_my_movies'}]
                 self.assertEqual(module.filter_navigator_list(rows),rows);self.assertTrue(module.is_item_visible(rows[0]))
                 self.save('plugin.video.pov',{'trakt.token':'QA'});module._mem.clear()      # and is asked again at once

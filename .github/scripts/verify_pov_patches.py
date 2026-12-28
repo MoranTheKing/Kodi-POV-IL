@@ -339,7 +339,10 @@ def undefined_names(tree):
             continue
         if any(isinstance(node, ast.ImportFrom) and node.names[0].name == '*' for node in ast.walk(module)):
             continue
-        have = set(dir(builtins)) | {'__file__', '__name__', '__doc__', '__path__', '__package__', '__spec__'}
+        have = set(dir(builtins)) | {'__file__', '__name__', '__doc__', '__path__', '__package__', '__spec__', '__loader__',
+                                     '__cached__', '__builtins__', '__annotations__', '__module__', '__qualname__'}
+        # (a name that := gives inside a comprehension belongs to the scope around it, and the table does not say so)
+        have |= {node.target.id for node in ast.walk(module) if isinstance(node, ast.NamedExpr)}
         want, scopes = set(), [table]
         while scopes:
             scope = scopes.pop()
