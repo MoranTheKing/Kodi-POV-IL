@@ -1,6 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <window>
 	<onload>ClearProperty(inf.was,home)</onload>
+	<onload>ClearProperty(povil.top.used.5011,home)</onload>
+	<onload>ClearProperty(povil.top.used.5021,home)</onload>
 	<onload>ClearProperty(inf.kept,home)</onload>
 	<onload condition="![!String.IsEmpty(Window(home).Property(inf.kept)) + !String.IsEmpty(Window(home).Property(inf.been))]">ClearProperty(inf.begun,home)</onload>
 	<onload condition="![!String.IsEmpty(Window(home).Property(inf.kept)) + !String.IsEmpty(Window(home).Property(inf.been))]">ClearProperty(povil.rows.last,home)</onload>

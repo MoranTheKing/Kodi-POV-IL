@@ -63,6 +63,15 @@ def _drop(folder, name):
         pass
 
 
+def _claim(folder):
+    """True for one only: the first list of this start - or whoever says that nobody may ask any more."""
+    try:
+        os.close(os.open(os.path.join(folder, 'claim'), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        return True
+    except OSError:
+        return False
+
+
 # ------------------------------------------------------------------------- the router's side
 
 def answered(argv):
@@ -76,8 +85,9 @@ def answered(argv):
     folder = xbmcvfs.translatePath(FOLDER)
     if (_get(folder, 'ready') or '').split(' ')[0] != str(os.getpid()):
         return False
-    try:                            # the first list of this start, and only that one
-        os.close(os.open(os.path.join(folder, 'claim'), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    if not _claim(folder):          # the first list of this start, and only that one
+        return False
+    try:
         _put(folder, 'asked', '\n'.join((argv[1], argv[0], argv[2])))
     except OSError:
         return False
@@ -169,8 +179,9 @@ _over = []
 
 
 def give_up():
-    """The home has its first row, and nobody has asked for ours: on a device that was busy the list was quicker than we
-    were. Nobody will ask any more: prepare(), in another thread of this script, ends."""
+    """A list of the home has been answered. When it was not by us, the first one was quicker than we were (a device that
+    was busy), and nobody will ask any more: prepare(), in another thread of this script, ends - unless somebody is just
+    waiting for its answer: several lists may ask at the same time."""
     _over.append(True)
 
 
@@ -192,12 +203,17 @@ def prepare(then=None, still=None):
         if then:
             then(row.titles())
         since = look = time.time()
+        patience = LONGEST
         while not monitor.abortRequested():
             now = time.time()
             if now >= look:
                 look = now + .1
-                if _over or _get(folder, 'ready') != me:
+                if _get(folder, 'ready') != me:
                     return False    # (the home of somebody else is being prepared: their own script does it)
+                if (_over or now - since > patience) and patience:
+                    if _claim(folder):
+                        return False                # nobody has asked, and nobody can any more
+                    patience, since = 0, now        # (somebody is just asking: their question lies there in a moment)
                 if still is not None:
                     since = now
                     if not still():
@@ -210,7 +226,7 @@ def prepare(then=None, still=None):
                             since = time.time()
             if os.path.exists(os.path.join(folder, 'asked')):
                 break
-            if now - since > LONGEST:
+            if not patience and now - since > 2:
                 return False
             monitor.waitForAbort(.004 if still is None else .05)       # (Kodi 21 tells a script of the skin only while it waits this way)
         else:

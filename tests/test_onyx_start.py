@@ -263,6 +263,11 @@ class NothingToContinue(unittest.TestCase):
             for name in ('povil_open', 'povil_go'):
                 with self.subTest(tab, timer=name):
                     opens = lambda *more, tab=tab: holds(starts[name], self.HOME | {self.TAB % tab} | set(more))
+                    deep = 'povil_deep_' + tab
+                    self.assertFalse(opens('String.IsEmpty(Window(home).Property(povil.deep.%s))' % tab), 'the rows further down have not been asked for yet')
+                    self.assertFalse(opens('Skin.TimerIsRunning(%s)' % deep), 'they are asked for in this very turn')
+                    self.assertIn(deep, starts)
+                    self.assertLess(deep, name, '(Kodi goes through its timers by their names: whoever has only just let them load is still running then)')
                     asked = 'String.IsEmpty(%s)' % self.SAID
                     self.assertFalse(opens(asked), 'nobody has answered yet')
                     self.assertTrue(opens(), 'there is nothing, and nothing comes')
@@ -378,6 +383,13 @@ class ItsPicture(unittest.TestCase):
             kodi.strings = theirs
             kodi.startup()
             self.assertEqual((self.says(kodi), kodi.homes()), (says, 1))
+
+    def test_somebody_had_gone_into_the_row_before(self):
+        """It is said in the home's window, which outlives a change of the profile: the next one's row stood at its tenth film, and their picture went at once."""
+        kodi = Kodi(KNOWN, profiles=2, window='loginscreen', HomeWas='0123abcd')
+        kodi.home.update({'povil.top.used.5011': '1', 'povil.top.used.5021': '1'})
+        kodi.startup()
+        self.assertEqual([x for x in kodi.home if x.startswith('povil.top.used')], [])
 
     def pictures(self, file):
         return [g for g in E.parse(XML / file).getroot().iter('control') if g.get('description') == 'the home as it was']

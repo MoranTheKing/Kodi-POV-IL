@@ -427,6 +427,48 @@ class FirstRow(unittest.TestCase):
         self.assertFalse(self.start(ask=False)[0], 'and when it was said before the script came to it')
         self.assertLess(time.time() - begun, 8)
 
+    def slowly(self, asks, over):
+        """The row takes six tenths of a second to be made. The first list asks after so many seconds, and after so many another one of the home has been answered."""
+        self.known()
+        made, took = self.maker._make, []
+
+        def make(*args):
+            time.sleep(.6)
+            return made(*args)
+
+        def ask():
+            begun = time.time()
+            said = self.router.answered([BASE, '23', QUERY, 'resume:false'])
+            took.append((said, time.time() - begun))
+        list_, other = threading.Timer(asks, ask), threading.Timer(over, self.maker.give_up)
+        with mock.patch.object(self.maker, '_make', make):
+            list_.start()
+            other.start()
+            said, _, _ = self.start(ask=False)
+        list_.join(30)
+        return said, took[0][0], took[0][1]
+
+    def test_two_lists_ask_and_the_second_one_is_answered_first(self):
+        """Several rows are asked for at once where the home begins with "continue watching": the first waits for us, the next one is told to help itself, and is quicker. That is no reason to
+        go: whoever waits here would wait for eight seconds, and build the row then."""
+        said, answered, waited = self.slowly(asks=.2, over=.4)
+        self.assertEqual((said, answered, self.labels(self.env.sent)), (True, True, ['Movie 2', 'Movie 1', 'Movie 0']))
+        self.assertLess(waited, 3)
+
+    def test_somebody_asks_when_it_is_over(self):
+        said, answered, waited = self.slowly(asks=1.2, over=.1)
+        self.assertEqual((said, answered, self.env.sent), (False, False, []))
+        self.assertLess(waited, 1, 'they are told at once that nobody stands here')
+
+    def test_somebody_was_about_to_ask_and_was_stopped(self):
+        """(Kodi ends a script: the first list had its number already and never said its question.)"""
+        self.known()
+        begun = time.time()
+        threading.Timer(.2, lambda: (self.folder / 'claim').write_bytes(b'')).start()
+        threading.Timer(.3, self.maker.give_up).start()
+        self.assertEqual((self.start(ask=False)[0], self.env.sent), (False, []))
+        self.assertLess(time.time() - begun, 8)
+
 
 class TheRouter(unittest.TestCase):
     """The lines in POV's router.py: first of all the finished titles, and otherwise everything as before."""
