@@ -32,7 +32,7 @@ class _VFS:
     def File(self, special, mode='r'):
         path = Path(self.translatePath(special))
         path.parent.mkdir(parents=True, exist_ok=True)
-        return open(path, mode, encoding='utf-8')
+        return open(path, mode, encoding='utf-8', newline='')       # (Kodi reads a file as it is)
 
 
 class _Visibility:
@@ -254,28 +254,35 @@ class FavouritesGeneratorTests(unittest.TestCase):
     def test_what_the_viewer_changes_in_this_very_moment_stays(self):
         """Kodi writes its list over the file at once.  Whoever had read the file before that wrote the old one back."""
         new = {'tmdb': {'[B]הסדרות שלי (TMDB)[/B]', '[B]הסרטים שלי (TMDB)[/B]'}, 'umbrella': {'[B][COLOR orange]Umbrella[/COLOR][/B]'}}
-        for service, nth, moment, change in (('tmdb', 2, '_merge_favourites', 'add'), ('tmdb', 2, '_merge_favourites', 'remove'),
-                                             ('tmdb', 2, '_tell_kodi', 'add'), ('tmdb', 2, '_tell_kodi', 'remove'),
-                                             ('umbrella', 1, '_merge_favourites', 'add'), ('umbrella', 1, '_merge_favourites', 'remove')):
+        # (1: before the first writing, while the disk has it already; 2: the same with the second one, after Kodi has been told)
+        for service, nth, moment, change in [('tmdb', 2, moment, change) for moment in ('_merge_favourites', '_tell_kodi', 1, 2)
+                                             for change in ('add', 'remove', 'move')] + [
+                                             ('umbrella', 1, moment, change) for moment in ('_merge_favourites', 1) for change in ('add', 'remove', 'move')]:
             with self.subTest(service=service, moment=moment, change=change):
                 Path(generator._state_file()).unlink(missing_ok=True); self._installed().unlink(missing_ok=True)
                 self.visibility.active.update(new); self.visibility.active.discard(service)
                 self._kodi(); away = _names(self._refresh())[nth]
-                kodi, first, native = self._kodi(), [1], getattr(generator, moment)
+                kodi, times = self._kodi(), [moment if type(moment) is int else 1]
+                where = (generator.os, 'fsync') if type(moment) is int else (generator, moment)
+                native = getattr(*where)
                 self.visibility.active.add(service)
 
                 def meanwhile(*args, **kw):
-                    if first:
-                        first.clear()
+                    times[0] -= 1
+                    if not times[0]:
                         if change == 'add': kodi.add('Mine', 'ActivateWindow(10025,"plugin://x/?my=list",return)')
-                        else: kodi.remove(away)
+                        elif change == 'remove': kodi.remove(away)
+                        else: kodi.rows.insert(0, kodi.rows.pop()); kodi.write(); moved.append(kodi.rows[0].get('name'))
                     return native(*args, **kw)
-                with mock.patch.object(generator, moment, meanwhile):
+                moved = []
+                with mock.patch.object(*where, meanwhile):
                     self._refresh()
+                self.assertLess(times[0], 1)
                 for _ in range(2):              # as it stands now, and after another start of Kodi
                     rows = _names(self._installed().read_text('utf8'))
                     self.assertEqual('Mine' in rows, change == 'add', rows)
-                    self.assertEqual(away in rows, change == 'add', rows)
+                    self.assertEqual(away in rows, change != 'remove', rows)
+                    self.assertEqual(rows[:1] == moved, change == 'move', rows)
                     self.assertLessEqual(new[service], set(rows)); self.assertEqual(len(rows), len(set(rows)))
                     kodi.start(); self._refresh()
 
@@ -290,8 +297,9 @@ class FavouritesGeneratorTests(unittest.TestCase):
         self.assertEqual(sum(i.text == action for i in _items(rows)), 1)
         kodi.asked.clear()
         own = next(i for i in kodi.rows if i.get('name') == 'My films')
-        self.assertFalse(generator._tell_kodi([i for i in _items(rows) if i.text == action], [('Known to Kodi alone', kodi.address(own))]))
-        self.assertEqual(kodi.asked, [])
+        told = []
+        generator._tell_kodi([i for i in _items(rows) if i.text == action], [('Known to Kodi alone', kodi.address(own))], told)
+        self.assertEqual((kodi.asked, told), ([], []))
 
     def test_the_wizard_that_kodi_runs_is_asked_and_not_an_old_one_inside_the_app(self):
         """Our Android app of Kodi 21 carries the Wizard of the day it was made: every shortcut with a condition was gone at every start."""

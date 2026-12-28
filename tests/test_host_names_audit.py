@@ -186,7 +186,7 @@ class NamesInTheHostsOwnFiles(unittest.TestCase):
         self.assertEqual(self.undefined(a=self.ENTRY % ('Timer', 'Timer')), set())
         self.assertEqual(self.undefined(a=self.ENTRY % ('Timer', 'Thread')), {('a.py', 'Thread')})
         for text in ('print(gone)\n', 'class A:\n\tx = gone\n', 'def f(a=gone): pass\n', '@gone\ndef f(): pass\n',
-                     'f = lambda: [gone for _ in ()]\n', 'def f():\n\tdef g():\n\t\treturn gone.x\n\treturn g\n'):
+                     'f = lambda: [gone for _ in ()]\n', 'def f(a):\n\treturn [a for a in a if (gone := a)]\nprint(gone)\n', 'def f():\n\tdef g():\n\t\treturn gone.x\n\treturn g\n'):
             self.assertEqual(self.undefined(a=text), {('a.py', 'gone')}, text)
 
     def test_every_way_to_have_a_name_counts(self):

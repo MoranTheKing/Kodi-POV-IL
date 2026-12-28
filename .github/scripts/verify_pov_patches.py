@@ -342,7 +342,12 @@ def undefined_names(tree):
         have = set(dir(builtins)) | {'__file__', '__name__', '__doc__', '__path__', '__package__', '__spec__', '__loader__',
                                      '__cached__', '__builtins__', '__annotations__', '__module__', '__qualname__'}
         # (a name that := gives inside a comprehension belongs to the scope around it, and the table does not say so)
-        have |= {node.target.id for node in ast.walk(module) if isinstance(node, ast.NamedExpr)}
+        def outside(node):
+            for child in ast.iter_child_nodes(node):
+                if not isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                    yield child
+                    yield from outside(child)
+        have |= {node.target.id for node in outside(module) if isinstance(node, ast.NamedExpr)}
         want, scopes = set(), [table]
         while scopes:
             scope = scopes.pop()

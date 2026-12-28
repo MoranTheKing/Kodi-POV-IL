@@ -356,10 +356,9 @@ def _held():
         return None
 
 
-def _tell_kodi(items, held):
+def _tell_kodi(items, held, told):
     """Kodi holds these tiles too from now on: they are there without another start, and its next writing keeps them.
-    True when there was something to say."""
-    told = False
+    They stand at the end of its list then, as they come into told."""
     for item in items:
         said = re.fullmatch(r'ActivateWindow\((\d+),"([^"]+)",return\)', (item.text or '').strip())
         # (AddFavourite takes a shortcut away where Kodi has one with this address already)
@@ -367,8 +366,7 @@ def _tell_kodi(items, held):
             _ask_kodi('Favourites.AddFavourite', {
                 'title': item.get('name'), 'type': 'window', 'window': said.group(1),
                 'windowparameter': said.group(2), 'thumbnail': item.get('thumb') or ''})
-            told = True
-    return told
+            told.append((item.get('name'), said.group(2)))
 
 
 def _mdbl_personal(item):
@@ -561,7 +559,8 @@ def _merge_favourites(existing, previous, desired, deleted, repair_tail=False, i
     return ET.tostring(user_root, encoding='unicode'), deleted
 
 
-def _write_favourites(text):
+def _write_favourites(text, still=None):
+    """True when it is written, False when that failed. None: not still() any more, right before it (the disk can take its time)."""
     if xbmcvfs is None:
         _log('xbmcvfs unavailable -- not writing favourites', error=True)
         return False
@@ -571,10 +570,13 @@ def _write_favourites(text):
         folder = os.path.dirname(path)
         os.makedirs(folder, exist_ok=True)
         fd, tmp = tempfile.mkstemp(prefix='.favourites-', dir=folder)
-        with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+        # (Kodi gives the file back as it is: with Windows' line ends it never equalled the text, and was written again every time)
+        with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as fh:
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())
+        if still is not None and not still():
+            return None
         os.replace(tmp, path)
         return True
     except Exception as e:
@@ -684,25 +686,24 @@ def _generate_favourites_xml(skin_id, merge=True, write=True, config_path=None, 
         return xml
 
     if existing != xml:
-        if again and _read_existing() != existing:      # the viewer has changed something just now: once more, with it
+        done = _write_favourites(xml, lambda: not again or _read_existing() == existing)
+        if done is None:            # the viewer has changed something just now: once more, with it
             return _generate_favourites_xml(skin_id, merge, write, config_path, again - 1, held_then | holds)
-        if not _write_favourites(xml):
+        if not done:
             _log('failed to write favourites for skin "{0}"'.format(skin_id), error=True)
             return None
     strangers = come_and_go & set(after) - holds
     if held is not None and strangers and skin_id == xbmc.getSkinDir():
-        told = True
+        told = []
         try:
-            told = _tell_kodi([after[tile] for tile in after if tile in strangers], held)
+            _tell_kodi([after[tile] for tile in after if tile in strangers], held, told)
         except Exception as exc:
             _log('Kodi did not take a new favourite: {0}'.format(exc))
-        now = _held() or held
-        others = [sorted(str(row) for row in rows if identities.get(row[0], row[0]) not in strangers) for rows in (held, now)]
-        # Kodi has written its own list, with the old places: ours goes over it, unless the viewer has added or removed
-        # something in this very moment. That stands in Kodi's list alone.
-        if told and others[0] == others[1] and not _write_favourites(xml):
+        # Kodi has written its own list, with the new ones at the end: ours goes over it, unless the viewer has added, moved
+        # or removed something in this very moment. That stands in Kodi's list alone.
+        if told and _write_favourites(xml, lambda: _held() == held + told) is False:
             return None
-        seen |= {identities.get(name, name) for name, _ in now}
+        seen |= {identities.get(name, name) for name, _ in _held() or held}
     seen = set(defaults) if xbmc is None else seen & set(defaults)
     for tiles in (before, defaults):
         for tile, item in tiles.items():
