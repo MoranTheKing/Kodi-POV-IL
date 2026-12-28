@@ -1,4 +1,5 @@
 """Another skin of the build is chosen (Wizard 0.5.115): everything it reads is laid out before it comes, and it is loaded once."""
+import contextlib
 import importlib.util
 import io
 import json
@@ -585,16 +586,47 @@ class Packages(unittest.TestCase):
                     place.mkdir()
                     (place / 'addon.xml').write_text('old')
                 refused.clear()
+                stays = before and times == 99          # (never over what stands there)
                 with mock.patch.object(self.module.os, 'replace', scanner(times)):
-                    self.module._to_its_place(str(new), str(place), str(old))
-                self.assertEqual((place / 'addon.xml').read_text(), 'new')
+                    with self.assertRaises(OSError) if stays else contextlib.nullcontext():
+                        self.module._to_its_place(str(new), str(place), str(old))
+                self.assertEqual((place / 'addon.xml').read_text(), 'old' if stays else 'new')
                 for path in (new, place, old):
                     shutil.rmtree(path, ignore_errors=True)
-        new.mkdir()
-        with mock.patch.object(self.module.os, 'replace', scanner(99)), mock.patch.object(self.module.shutil, 'copytree', side_effect=OSError(28, 'x')):
-            with self.assertRaises(OSError):
-                self.module._to_its_place(str(new), str(place), str(old))
-        self.assertFalse(place.exists())
+        for before, which in ((False, 'new'), (True, 'new'), (True, 'place')):      # no room for the copy either, or the old one stays where it is
+            new.mkdir()
+            refused.clear()
+            if before:
+                place.mkdir()
+                (place / 'addon.xml').write_text('old')
+            took = lambda a, b: real(a, b) if Path(a).name != which else refused.append(a) or (_ for _ in ()).throw(PermissionError(13, 'x'))
+            with mock.patch.object(self.module.os, 'replace', took), mock.patch.object(self.module.shutil, 'copytree', side_effect=OSError(28, 'x')) as copied:
+                with self.assertRaises(OSError):
+                    self.module._to_its_place(str(new), str(place), str(old))
+            self.assertEqual((len(refused), place.exists(), old.exists(), copied.called), (10, before, False, which == 'new'))
+            if before:
+                self.assertEqual((place / 'addon.xml').read_text(), 'old')
+                shutil.rmtree(place)
+            shutil.rmtree(new)
+
+    def test_a_reader_of_a_try_that_was_cancelled_touches_nothing_of_the_next_one(self):
+        first, second = self.module.HeadlessInstaller(), self.module.HeadlessInstaller()
+        names = {i._package('skin') for i in (first, second)}
+        self.assertEqual(len(names), 2)
+        for name in names:                      # (storage_guard.py clears both kinds when they are old)
+            self.assertRegex(Path(name).name, r'^skin_[0-9a-f]{6}_provision\.zip$')
+
+    def test_two_that_unpack_at_the_same_time_do_not_meet(self):
+        other = self.root / '.povil-new' / 'abcdef' / 'good'        # what the build itself is bringing back right now, half of it
+        other.mkdir(parents=True)
+        (other / 'addon.xml').write_text('half')
+        (self.root / 'addons' / 'good').mkdir(parents=True)
+        (self.root / 'addons' / 'good' / 'addon.xml').write_text('whole')
+        self.installer.step = lambda done, of: True
+        self.assertEqual(self.installer.install(['skin'])[1], [])
+        self.assertEqual((self.root / 'addons' / 'good' / 'addon.xml').read_text(), 'whole')
+        self.assertEqual([str(p.relative_to(self.root / '.povil-new')).replace('\\', '/') for p in sorted((self.root / '.povil-new').rglob('*'))],
+                         ['abcdef', 'abcdef/good', 'abcdef/good/addon.xml'])
 
     def test_cancel_is_heard_while_a_package_is_unpacked_and_while_the_lists_are_read(self):
         half = []
@@ -612,6 +644,36 @@ class Packages(unittest.TestCase):
         began = time.monotonic()
         self.assertEqual(self.installer.install(['skin']), ([], []))
         self.assertLess(time.monotonic() - began, 3)
+
+    def test_a_line_that_is_silent_is_asked_once(self):
+        """A list was asked for six times, one after the other, on a line that let everybody wait: 56 seconds until the word."""
+        for patience, step, asked_for in ((13, lambda done, of: True, ['j1']), (13, None, ['j1', 'j2', 'o']), (1, lambda done, of: True, ['j1', 'j2'])):
+            installer, asked, clock = self.module.HeadlessInstaller(), [], [0.]
+            installer._iter_installed_repos = lambda: [('repository.other', [('o', '')]), ('repository.jurialmunkey', [('j1', ''), ('j2', '')])]
+            installer._fetch_text, installer.step = lambda url: asked.append(url) or clock.__setitem__(0, clock[0] + patience), step
+            with mock.patch.dict(sys.modules, time=types.SimpleNamespace(time=lambda: clock[0])):
+                installer.load_index([ARCTIC])
+            self.assertEqual((asked, installer.broken), (asked_for, step is not None))
+        # and one list has two readers, a third only where they were quick to say no
+        for patience, step, opened in ((6, lambda done, of: True, 0), (1, lambda done, of: True, 1), (6, None, 2)):
+            installer, clock, asked = self.module.HeadlessInstaller(), [0.], []
+            installer.step = step
+            waits = lambda *a, **k: clock.__setitem__(0, clock[0] + patience) or (_ for _ in ()).throw(OSError('timed out'))
+            with mock.patch.dict(sys.modules, time=types.SimpleNamespace(time=lambda: clock[0], sleep=lambda s: None)), \
+                    mock.patch('urllib.request.build_opener', waits), mock.patch.object(self.module, 'xbmcvfs', types.SimpleNamespace(File=waits)), \
+                    mock.patch.object(self.module, 'tools', types.SimpleNamespace(open_url=asked.append)):
+                self.assertFalse(installer._fetch_text('https://x/addons.xml'))
+            self.assertEqual(len(asked), opened)
+        # and none of them begins once nobody wants it
+        installer, asked = self.module.HeadlessInstaller(), []
+
+        def first(url):
+            installer.unwanted = True
+            raise OSError('timed out')
+        with mock.patch('urllib.request.build_opener', asked.append), mock.patch.object(self.module, 'xbmcvfs', types.SimpleNamespace(File=first)), \
+                mock.patch.object(self.module, 'tools', types.SimpleNamespace(open_url=asked.append)):
+            self.assertFalse(installer._fetch_text('https://x/addons.xml'))
+        self.assertEqual(asked, [])
 
     def test_a_repository_that_does_not_answer(self):
         for step, asked_for in ((lambda done, of: True, ['j1', 'j2']), (None, ['j1', 'j2', 'x', 'o'])):

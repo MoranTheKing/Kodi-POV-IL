@@ -188,12 +188,12 @@ def no_room(error):
     return getattr(error, 'errno', None) == errno.ENOSPC or 'No space left' in str(error)
 
 
-BESIDE = '.povil-new'       # in Kodi's own folder, so on the same drive, and Kodi does not look for add-ons there
+BESIDE = '.povil-new'       # in Kodi's own folder, so on the same drive, and Kodi does not look for add-ons there (storage_guard.py)
 
 
 def _to_its_place(new, place, old):
     """In one step, so that there never is half of it. Windows may refuse as long as a virus scanner reads in it: a few more
-    times then, and at last file by file."""
+    times then, and at last file by file, but never over what stands there."""
     for again in range(10):
         try:
             if os.path.exists(place):
@@ -202,10 +202,14 @@ def _to_its_place(new, place, old):
         except OSError as e:
             _log('{0}: {1}'.format(os.path.basename(place), e))
             xbmc.sleep(200)
+    if os.path.exists(place):
+        raise IOError('{0}: the one that is here cannot be moved'.format(os.path.basename(place)))
     try:
-        shutil.copytree(new, place, dirs_exist_ok=True)
+        shutil.copytree(new, place)
     except Exception:
         tools.remove_folder(place)
+        if os.path.exists(old):
+            os.replace(old, place)
         raise
 
 
@@ -307,6 +311,9 @@ class Ahead:
         return ident in self.whole
 
 
+SILENCE = 10        # seconds without an answer, for somebody who is looking at a window
+
+
 class Stopped(Exception):
     """Whoever chose it does not want it any more."""
 
@@ -334,6 +341,10 @@ class HeadlessInstaller:
         self.index = {}        # id -> {'version', 'requires', 'datadir'}
         self.unresolved = set()
         self._loaded = False
+        # Of this try alone, in the names of its files and folders: the build may be bringing something back at the same time,
+        # and a reader of a try that was cancelled a moment ago may still be waiting for its line, and clears up after itself
+        # when it wakes up.
+        self.mark = os.urandom(3).hex()
         # A repository is read as Kodi reads it: every folder that is meant for this version, and no other. (Kodi 21 had
         # to do with the first one that answered: Arctic Fuse 3 stands in the second, so it was left to Kodi's own
         # installer, with its questions and its minutes, and one slow file of the twelve was enough to end in nothing.)
@@ -389,7 +400,7 @@ class HeadlessInstaller:
     def _fetch_text(self, url):
         """Fetch a repository index without a separate, slow HEAD probe."""
         import time
-        data = None
+        data, began = None, time.time()
 
         # Kodi's C++ VFS has its own TLS stack. On some 32-bit Windows Kodi
         # builds Python can spend tens of seconds creating an SSL context, so
@@ -414,7 +425,7 @@ class HeadlessInstaller:
         # entire timeout even when the repository is otherwise reachable.
         # Try one bounded GET if VFS had no data; retain the old proxy-aware
         # route for users whose network needs it.
-        if not data:
+        if not data and not self.unwanted:
             try:
                 from urllib.request import Request, ProxyHandler, build_opener
                 request = Request(url, headers={'User-Agent': CONFIG.USER_AGENT,
@@ -429,7 +440,10 @@ class HeadlessInstaller:
                 _log('direct repository fetch failed for {0}: {1}'.format(url, e),
                      level=xbmc.LOGWARNING)
 
-        for attempt in range(0 if data else 1 if self.step else 2):     # (somebody is looking at a window)
+        tries = 0 if data or self.unwanted else 2       # (Kodi cannot close while a reader of ours is waiting for its line)
+        if self.step and tries:         # somebody is looking at a window: a line that has let both of them wait does not answer
+            tries = 0 if time.time() - began > SILENCE else 1
+        for attempt in range(tries):
             try:
                 r = tools.open_url(url)
                 if r and r.content:
@@ -488,6 +502,7 @@ class HeadlessInstaller:
         preferred = {repo for aid in wanted for repo in hints.get(aid, '').split()}
         repos = list(self._iter_installed_repos())
         repos.sort(key=lambda entry: entry[0] not in preferred)
+        import time
         for repo_name, pairs in repos:
             answered = False
             # Stop at the first pair (codename) that yields a usable index, so the
@@ -496,9 +511,12 @@ class HeadlessInstaller:
             for info_url, datadir in pairs:
                 if self.unwanted:
                     return
+                began = time.time()
                 text = self._fetch_text(info_url)
                 if not text:
                     _log('repo {0}: could not load {1}'.format(repo_name, info_url), level=xbmc.LOGERROR)
+                    if self.step and time.time() - began > SILENCE:
+                        break           # (its other folders lie behind the same line)
                     continue
                 sub = _parse_addons_xml(text)
                 if not sub:
@@ -609,9 +627,8 @@ class HeadlessInstaller:
         return order
 
     # ---- download + extract ------------------------------------------------ #
-    @staticmethod
-    def _package(addon_id):
-        return os.path.join(CONFIG.PACKAGES, '{0}_provision.zip'.format(addon_id))
+    def _package(self, addon_id):
+        return os.path.join(CONFIG.PACKAGES, '{0}_{1}_provision.zip'.format(addon_id, self.mark))
 
     def _tell(self, place, of):
         """The window hears how far the whole is: two thirds for what came down, a third for what was unpacked.
@@ -623,8 +640,8 @@ class HeadlessInstaller:
     def _unpack(self, addon_id, package, tell):
         """Beside the add-ons folder first, then to its place in one step. (Where the room ended or the power went in the
         middle, half an add-on stood in its place and counted as installed from then on.)"""
-        beside = os.path.join(os.path.dirname(os.path.abspath(CONFIG.ADDONS)), BESIDE)
-        tools.remove_folder(beside)
+        beside = os.path.join(os.path.dirname(os.path.abspath(CONFIG.ADDONS)), BESIDE, self.mark)
+        new = os.path.join(beside, addon_id)
         try:
             if tell:
                 _percent, errors, words = extract.all_with_progress(package, beside, Share(tell), True, None, True)
@@ -632,13 +649,15 @@ class HeadlessInstaller:
                 _percent, errors, words = extract.all(package, beside, ignore=True, progress_dialog_bg=True)
             if errors:
                 raise IOError('{0} error(s): {1}'.format(errors, words))
-            names = [name for name in os.listdir(beside) if os.path.isfile(os.path.join(beside, name, 'addon.xml'))]
-            if not names:
+            if not os.path.isfile(os.path.join(new, 'addon.xml')):
                 raise IOError('no add-on in it')
-            for name in names:
-                _to_its_place(os.path.join(beside, name), os.path.join(CONFIG.ADDONS, name), os.path.join(beside, name + '.old'))
+            _to_its_place(new, os.path.join(CONFIG.ADDONS, addon_id), new + '.old')
         finally:
             tools.remove_folder(beside)
+            try:
+                os.rmdir(os.path.dirname(beside))       # (not while another try has something in it)
+            except OSError:
+                pass
 
     def _download_extract(self, addon_id, meta, tell=None):
         if Downloader is None or extract is None:

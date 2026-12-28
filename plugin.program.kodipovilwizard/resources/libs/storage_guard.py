@@ -170,8 +170,21 @@ def warn(free=None, force=False):
     return True
 
 
+def clear_half_unpacked(now=None):
+    """What headless_installer.py was unpacking when the power went. (One of the last hour may be at work right now.)"""
+    beside, now = os.path.join(CONFIG.HOME, '.povil-new'), time.time() if now is None else now
+    try:
+        for name in os.listdir(beside):
+            path = os.path.join(beside, name)
+            if now - os.path.getmtime(path) > _STALE_DOWNLOAD_S:
+                shutil.rmtree(path, ignore_errors=True)
+        os.rmdir(beside)
+    except OSError:         # there is none, or somebody is at work in it
+        pass
+
+
 def run_at_startup():
-    shutil.rmtree(os.path.join(CONFIG.HOME, '.povil-new'), ignore_errors=True)      # (headless_installer.py, cut in its middle)
+    clear_half_unpacked()
     removed, freed = prune_packages(CONFIG.PACKAGES, CONFIG.ADDONS)
     if removed:
         logging.log('[Storage] removed {0} old add-on package(s), {1} MB freed'

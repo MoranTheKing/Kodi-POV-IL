@@ -1081,10 +1081,11 @@ class ModularUpdater:
 
     @staticmethod
     def _traces():
-        """What Kodi's own installer leaves on the disk while it works: packages that grow, and new add-ons."""
+        """What Kodi's own installer leaves on the disk while it works: packages that grow, what it unpacks, and new add-ons."""
         try:
             sizes = [(name, os.path.getsize(os.path.join(CONFIG.PACKAGES, name))) for name in sorted(os.listdir(CONFIG.PACKAGES))]
-            return sizes, sorted(os.listdir(CONFIG.ADDONS))
+            unpacked = sum(len(files) for _path, _folders, files in os.walk(os.path.join(CONFIG.ADDONS, 'temp')))
+            return sizes, unpacked, sorted(os.listdir(CONFIG.ADDONS))
         except OSError:
             return None
 

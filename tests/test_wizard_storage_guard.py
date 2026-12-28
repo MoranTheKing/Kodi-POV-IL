@@ -98,10 +98,16 @@ class StorageGuardTests(unittest.TestCase):
                          ['my-backup.zip', 'plugin.video.pov_update.zip', 'resource.images.arctic.splash_provision.zip.part'])
 
     def test_what_was_being_unpacked_when_the_power_went_is_cleared_away(self):
-        half = os.path.join(self.mod.CONFIG.HOME, '.povil-new', 'skin.arctic.fuse.3')
-        os.makedirs(half)
+        beside = os.path.join(self.mod.CONFIG.HOME, '.povil-new')
+        for mark, age in (('aaaaaa', 7200), ('bbbbbb', 60)):
+            os.makedirs(os.path.join(beside, mark, 'skin.arctic.fuse.3'))
+            os.utime(os.path.join(beside, mark), (time.time() - age,) * 2)
         self.mod.run_at_startup()
-        self.assertFalse(os.path.exists(os.path.dirname(half)))
+        self.assertEqual(os.listdir(beside), ['bbbbbb'])            # (that one may be at work)
+        os.utime(os.path.join(beside, 'bbbbbb'), (time.time() - 7200,) * 2)
+        self.mod.run_at_startup()
+        self.assertFalse(os.path.exists(beside))
+        self.mod.run_at_startup()
         self.assertIn("BESIDE = '.povil-new'", SOURCE.with_name('headless_installer.py').read_text('utf-8'))
 
     def test_a_zip_written_in_the_last_hour_is_never_touched(self):
