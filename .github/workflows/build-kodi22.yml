@@ -3,8 +3,9 @@ name: Build the Kodi 22 app (volunteers)
 # Kodi POV IL 22: Kodi's own package with the whole build inside (tools/kodi22), for Android (32 and 64 bit) and for Windows.
 # It is an application of its own
 # beside the Kodi 21 one, for whoever volunteers to try it. Nothing here touches the Kodi 21 installers, their release or
-# the downloads page: the result is a DRAFT that only the owner sees, or, when asked for in the form, a pre-release that is
-# never the "latest" one.
+# the downloads page: the result is a DRAFT that only the owner sees. The Windows installer is then tried on a computer that
+# has nothing of ours, and only after that, and only when asked for in the form, the draft becomes a pre-release, never the
+# "latest" one.
 # Uses only system tools and `gh`, no `actions/*` imports, like build-apk.yml.
 
 on:
@@ -149,10 +150,9 @@ jobs:
             src/tools/kodi22/windows.nsi
           ls -la out/
 
-      - name: Put it on GitHub
+      - name: Put it on GitHub, for the owner alone
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HOW: ${{ github.event.inputs.publish }}
         working-directory: src
         run: |
           set -euo pipefail
@@ -161,9 +161,23 @@ jobs:
             echo "::error::$TAG is there already. Choose a higher number."
             exit 1
           fi
-          FLAGS=(--prerelease --latest=false)
-          [ "$HOW" = "prerelease" ] || FLAGS+=(--draft)
-          gh release create "$TAG" "${FLAGS[@]}" --target "$GITHUB_SHA" --title "Kodi POV IL ${VERSION} (Kodi 22, ניסיון)" \
+          gh release create "$TAG" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Kodi POV IL ${VERSION} (Kodi 22, ניסיון)" \
             --notes "אפליקציה נפרדת, לצד Kodi POV IL הרגיל, למי שרוצה לנסות את הבילד על קודי 22. האפליקציה הקיימת לא משתנה." \
             "../out/Kodi-POV-IL-${VERSION}-32bit.apk" "../out/Kodi-POV-IL-${VERSION}-64bit.apk" \
             "../out/Kodi-POV-IL-${VERSION}-Setup.exe"
+
+  try:
+    needs: build
+    uses: ./.github/workflows/try-kodi22-windows.yml
+    with:
+      number: ${{ github.event.inputs.number }}
+
+  publish:
+    needs: [build, try]
+    if: github.event.inputs.publish == 'prerelease'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Show it to the volunteers
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "v22.0-povil.${{ github.event.inputs.number }}" --repo "${{ github.repository }}" --draft=false --prerelease --latest=false

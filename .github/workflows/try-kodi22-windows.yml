@@ -1,0 +1,38 @@
+name: Try the Kodi 22 installer (Windows)
+
+# The Windows installer of a draft the way a person uses it, on a computer that has nothing of ours: install, open, update,
+# remove, move an old build in (tools/kodi22/try_setup.py). build-kodi22.yml calls it before anybody gets the app; started by
+# hand it tries a draft again. It changes nothing on GitHub.
+
+on:
+  workflow_call:
+    inputs:
+      number:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      number:
+        description: 'Number of the app: 4 tries 22.0-povil.4'
+        required: true
+
+permissions:
+  contents: write          # (a draft is shown only to whoever may write)
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - name: Try it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ inputs.number }}
+        run: |
+          set -euo pipefail
+          [[ "$NUMBER" =~ ^[1-9][0-9]{0,3}$ ]] || { echo "::error::The number has to be 1 to 9999"; exit 1; }
+          gh release download "v22.0-povil.${NUMBER}" --repo "$GITHUB_REPOSITORY" --pattern '*-Setup.exe' --dir setup
+          gh api "repos/$GITHUB_REPOSITORY/contents/tools/kodi22/try_setup.py?ref=$GITHUB_SHA" \
+            -H 'Accept: application/vnd.github.raw' > try_setup.py
+          python -X utf8 try_setup.py setup/*-Setup.exe

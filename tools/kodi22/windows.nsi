@@ -22,7 +22,8 @@ Unicode true
 !define KEY "Software\KodiPOVIL22"          ; where the build is. It outlives an uninstall that kept the viewer's things
 ; The C++ runtime kodi.exe was linked for (14.42). An older one on the computer may make it fall at once.
 !define RUNTIME "14.42.0.0"
-!define BOX "MB_RTLREADING|MB_RIGHT"
+; The boxes have no flags for right to left: with a language like Hebrew NSIS sets them by itself, and one that is given as
+; well is taken away again (util.c, my_MessageBox).
 
 Name "${APP}"
 OutFile "${OUT}"
@@ -32,7 +33,7 @@ ManifestDPIAware true
 AutoCloseWindow true
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
-BrandingText "${VERSION}"
+BrandingText "${U+202A}${VERSION}${U+202C}"          ; (left to right, or it reads povil.3-22.0)
 VIProductVersion "${FILE_VERSION}"
 VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "FileDescription" "${APP}"
@@ -42,7 +43,15 @@ VIAddVersionKey "LegalCopyright" "Kodi is a trademark of the XBMC Foundation"
 
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
+!define MUI_PAGE_HEADER_TEXT "מתקינים את הבילד"
+!define MUI_PAGE_HEADER_SUBTEXT "בסוף קודי ייפתח לבד."
+!define MUI_INSTFILESPAGE_ABORTHEADER_TEXT "לא הצלחנו לסיים"          ; (once for both: NSIS clears the others behind a page, these two it keeps)
+!define MUI_INSTFILESPAGE_ABORTHEADER_SUBTEXT "אפשר לסגור את החלון ולנסות שוב."
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_PAGE_HEADER_TEXT "מסירים את הבילד"
+!define MUI_PAGE_HEADER_SUBTEXT "זה לוקח כמה שניות."
+!define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "הבילד הוסר"
+!define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "אפשר לסגור את החלון."
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Hebrew"
 
@@ -51,6 +60,13 @@ Var From
 Var Shared
 Var Given
 Var Runtime
+
+; The line above the bar says what is going on, and not the name of every file.
+!macro SAY WORDS
+  SetDetailsPrint textonly
+  DetailPrint "${WORDS}"
+  SetDetailsPrint none
+!macroend
 
 ; $Runtime is 1 when Microsoft's C++ runtime is here and new enough. (Sysnative: the 64-bit System32, as a 32-bit program sees it)
 Function LookForRuntime
@@ -82,7 +98,7 @@ Function ${UN}WaitUntilClosed
   Pop $1
   ${${UN}WordFind} "$1" "kodi.exe" "E+1{" $2
   IfErrors closed
-  MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION|${BOX} "קודי פתוח עכשיו.$\r$\nסגרו אותו ולחצו על 'נסה שוב'." /SD IDCANCEL IDRETRY again
+  MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "קודי פתוח עכשיו.$\r$\nסגרו אותו ולחצו על 'נסה שוב'." /SD IDCANCEL IDRETRY again
   Abort
   closed:
   ClearErrors
@@ -94,7 +110,7 @@ FunctionEnd
 Function .onInit
   ${IfNot} ${RunningX64}
   ${OrIfNot} ${AtLeastWin10}
-    MessageBox MB_OK|MB_ICONSTOP|${BOX} "הבילד הזה מתאים ל-Windows 10 ומעלה, 64 ביט." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "הבילד הזה מתאים ל-Windows 10 ומעלה, 64 ביט." /SD IDOK
     Abort
   ${EndIf}
   SetRegView 64
@@ -109,7 +125,7 @@ Function .onInit
         ${If} $1 != "."
         ${AndIf} $1 != ".."
         ${AndIf} $1 != "portable_data"
-          MessageBox MB_OK|MB_ICONSTOP|${BOX} "בתיקייה שנבחרה יש כבר דברים אחרים. בחרו תיקייה ריקה." /SD IDOK
+          MessageBox MB_OK|MB_ICONSTOP "בתיקייה שנבחרה יש כבר דברים אחרים. בחרו תיקייה ריקה." /SD IDOK
           Abort
         ${EndIf}
         FindNext $0 $1
@@ -167,11 +183,12 @@ Section "Install"
   StrCpy $Old ""
   ${IfNot} ${FileExists} "$INSTDIR\portable_data\userdata\*.*"
   ${AndIf} ${FileExists} "$From\userdata\guisettings.xml"
-    MessageBox MB_YESNO|MB_ICONQUESTION|${BOX} "מצאנו במחשב את הבילד הקודם.$\r$\nלהעביר לכאן את החשבונות, ההיסטוריה והקיצורים שלכם?$\r$\n$\r$\nהבילד הקודם יישאר במקומו." /SD IDNO IDNO fresh
+    MessageBox MB_YESNO|MB_ICONQUESTION "מצאנו במחשב את הבילד הקודם.$\r$\nלהעביר לכאן את החשבונות, ההיסטוריה והקיצורים שלכם?$\r$\n$\r$\nהבילד הקודם יישאר במקומו." /SD IDNO IDNO fresh
     StrCpy $Old $From
     fresh:
   ${EndIf}
 
+  !insertmacro SAY "מעתיקים את הקבצים…"
   ; An update: Kodi's own folders are replaced whole, portable_data (everything of the viewer's) is not touched
   RMDir /r "$INSTDIR\addons"
   RMDir /r "$INSTDIR\media"
@@ -194,13 +211,14 @@ Section "Install"
   File "/oname=povil.ico" "${ICON}"
   ${If} ${Errors}
   ${OrIfNot} ${FileExists} "$INSTDIR\system\povil-inside.json"
-    MessageBox MB_OK|MB_ICONSTOP|${BOX} "ההתקנה לא הושלמה. בדקו שיש מספיק מקום במחשב ונסו שוב." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "ההתקנה לא הושלמה. בדקו שיש מספיק מקום במחשב ונסו שוב." /SD IDOK
     Abort
   ${EndIf}
 
   ${If} $Old != ""
     ; What Kodi makes again by itself stays behind (pictures, packages, the log), and so do the old build's backups. The copy
     ; gets its name only when it is whole: a computer that went off in the middle is asked again, and never opens on half.
+    !insertmacro SAY "מעבירים את החשבונות וההיסטוריה…"
     nsExec::Exec '"$SYSDIR\robocopy.exe" "$Old" "$INSTDIR\portable_data-new" /E /R:1 /W:1 /XJ /XD "$Old\temp" "$Old\addons\temp" "$Old\addons\packages" "$Old\userdata\Thumbnails" "$Old\My_Builds"'
     Pop $0
     ${If} $0 != "error"
@@ -215,7 +233,7 @@ Section "Install"
     ${If} $0 == "error"
     ${OrIf} $0 >= 8
       RMDir /r "$INSTDIR\portable_data-new"
-      MessageBox MB_OK|MB_ICONINFORMATION|${BOX} "לא הצלחנו להעביר את החשבונות וההיסטוריה.$\r$\nהבילד החדש ייפתח נקי, והבילד הקודם נשאר בדיוק כמו שהיה." /SD IDOK
+      MessageBox MB_OK|MB_ICONINFORMATION "לא הצלחנו להעביר את החשבונות וההיסטוריה.$\r$\nהבילד החדש ייפתח נקי, והבילד הקודם נשאר בדיוק כמו שהיה." /SD IDOK
     ${EndIf}
   ${EndIf}
   CreateDirectory "$INSTDIR\portable_data"
@@ -223,6 +241,7 @@ Section "Install"
   ; Microsoft's C++ runtime: nearly every computer has it. Only where it is missing or old does Windows ask for a permission.
   Call LookForRuntime
   ${If} $Runtime = 0
+    !insertmacro SAY "מוסיפים למחשב רכיב של מיקרוסופט…"
     InitPluginsDir
     File "/oname=$PLUGINSDIR\vcredist_x64.exe" "${REDIST}"
     ExecShellWait "" "$PLUGINSDIR\vcredist_x64.exe" "/install /quiet /norestart"
@@ -242,7 +261,7 @@ Section "Install"
   WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
 
   ${If} $Runtime = 0
-    MessageBox MB_OK|MB_ICONINFORMATION|${BOX} "הבילד הותקן, אבל חסר במחשב רכיב של מיקרוסופט שקודי צריך כדי להיפתח.$\r$\nהריצו את ההתקנה שוב, וכש-Windows מבקש אישור לחצו 'כן'." /SD IDOK
+    MessageBox MB_OK|MB_ICONINFORMATION "הבילד הותקן, אבל חסר במחשב רכיב של מיקרוסופט שקודי צריך כדי להיפתח.$\r$\nהריצו את ההתקנה שוב, וכש-Windows מבקש אישור לחצו 'כן'." /SD IDOK
   ${ElseIfNot} ${Silent}
     Exec '"$INSTDIR\kodi.exe" -p'
   ${EndIf}
@@ -255,10 +274,12 @@ Section "Uninstall"
   ${IfNot} ${FileExists} "$INSTDIR\system\povil-inside.json"
     Abort
   ${EndIf}
-  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2|${BOX} "למחוק גם את החשבונות, ההיסטוריה וההגדרות שלכם בבילד הזה?" /SD IDNO IDNO keep
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "למחוק גם את החשבונות, ההיסטוריה וההגדרות שלכם בבילד הזה?" /SD IDNO IDNO keep
+  !insertmacro SAY "מוחקים את הקבצים…"
   RMDir /r "$INSTDIR\portable_data"
   DeleteRegKey HKCU "${KEY}"
   keep:
+  !insertmacro SAY "מוחקים את הקבצים…"
   RMDir /r "$INSTDIR\addons"
   RMDir /r "$INSTDIR\media"
   RMDir /r "$INSTDIR\system"

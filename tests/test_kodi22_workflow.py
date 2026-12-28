@@ -1,10 +1,15 @@
 """The workflow that builds the Kodi 22 app: it may not touch what everybody else downloads."""
+import ast
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEXT = (ROOT / '.github/workflows/build-kodi22.yml').read_text('utf-8')
+TRY = (ROOT / '.github/workflows/try-kodi22-windows.yml').read_text('utf-8')
 
 
 class Workflow(unittest.TestCase):
@@ -12,10 +17,21 @@ class Workflow(unittest.TestCase):
         self.assertIn('workflow_dispatch', TEXT)
         self.assertNotRegex(TEXT, r'(?m)^  (push|schedule|release|pull_request):')
         self.assertEqual(TEXT.count('gh release create'), 1)
-        self.assertIn('--prerelease --latest=false', TEXT)         # .../releases/latest stays the Kodi 21 one
+        self.assertIn('gh release create "$TAG" --draft --prerelease --latest=false', TEXT)       # .../releases/latest stays the Kodi 21 one
         self.assertIn("default: 'draft'", TEXT)
-        self.assertNotRegex(TEXT, r'gh release (delete|edit|upload)|deploy-pages|latest_\w+_version')
-        self.assertNotIn('uses:', TEXT)
+        self.assertNotRegex(TEXT + TRY, r'gh release (delete|upload)|deploy-pages|latest_\w+_version')
+        self.assertEqual(re.findall(r'uses: (.*)', TEXT + TRY), ['./.github/workflows/try-kodi22-windows.yml'])
+        self.assertNotRegex(TRY, r'(?m)^  (push|schedule|release|pull_request):')
+        self.assertNotRegex(TRY, r'gh release (create|edit)')
+
+    def test_the_volunteers_get_it_only_after_it_was_tried(self):
+        build, rest = TEXT.split('\n  try:\n')
+        trial, publish = rest.split('\n  publish:\n')
+        self.assertNotIn('--draft=false', build)
+        self.assertIn('needs: build', trial)
+        self.assertIn('needs: [build, try]', publish)
+        self.assertIn("if: github.event.inputs.publish == 'prerelease'", publish)
+        self.assertEqual(re.findall(r'gh release edit .*?(--draft.*)', TEXT), ['--draft=false --prerelease --latest=false'])
 
     def test_an_app_of_its_own(self):
         package = re.search(r"PACKAGE_ID: '([^']+)'", TEXT).group(1)
@@ -59,9 +75,28 @@ class WindowsInstaller(unittest.TestCase):
     def test_the_hebrew_reads_as_hebrew(self):
         self.assertTrue(self.RAW.startswith(b'\xef\xbb\xbf'))
         self.assertIn('Unicode true', self.CODE)
-        for box in re.findall(r'MessageBox .*', self.CODE):
-            self.assertRegex(box, r'\$\{BOX\} "[^"]*[א-ת]', box)
+        boxes = re.findall(r'MessageBox .*', self.CODE)
+        self.assertEqual(len(boxes), 8)
+        for box in boxes:
+            self.assertRegex(box, r'^MessageBox [A-Z0-9_|]+ "[^"]*[א-ת]', box)
             self.assertIn('/SD ID', box, 'a silent installation would wait for ever')
+        # NSIS turns the boxes of a Hebrew installer around by itself: with these two as well they were left to right (28 Dec 2026)
+        self.assertNotRegex(self.CODE, r'MB_RTLREADING|MB_RIGHT')
+        self.assertIn('MUI_LANGUAGE "Hebrew"', self.CODE)
+
+    @unittest.skipUnless(shutil.which('makensis'), 'only the machine that builds it has NSIS')
+    def test_it_compiles(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as room:
+            room = Path(room)
+            (room / 'tree/system').mkdir(parents=True)
+            (room / 'tree/system/povil-inside.json').write_text('{}')
+            (room / 'redist.exe').write_bytes(b'x')
+            Image.new('RGBA', (32, 32)).save(room / 'povil.ico')
+            done = subprocess.run(['makensis', '-V2', '-INPUTCHARSET', 'UTF8', '-DTREE=%s' % (room / 'tree'), '-DREDIST=%s' % (room / 'redist.exe'),
+                                   '-DICON=%s' % (room / 'povil.ico'), '-DVERSION=22.0-povil.1', '-DFILE_VERSION=22.0.0.1', '-DOUT=%s' % (room / 'out.exe'),
+                                   str(ROOT / 'tools/kodi22/windows.nsi')], capture_output=True, text=True, errors='replace')
+            self.assertEqual((done.returncode, 'warning' in done.stdout.lower()), (0, False), done.stdout[-3000:] + done.stderr[-1000:])
 
     def test_no_administrator(self):
         self.assertIn('RequestExecutionLevel user', self.CODE)
@@ -79,13 +114,28 @@ class WindowsInstaller(unittest.TestCase):
         self.assertEqual(install.count(r'Rename "$INSTDIR\portable_data-new" "$INSTDIR\portable_data"'), 1)
         self.assertIn(r'${IfNot} ${FileExists} "$INSTDIR\portable_data\userdata\*.*"', install)
         self.assertNotRegex(self.CODE, r'(RMDir|Delete|Rename)[^\n]*(\$Old|\$From|PROGRAMFILES)')   # the Kodi 21 build is only read
-        self.assertRegex(remove, r'(?s)MB_DEFBUTTON2.*IDNO keep\s+RMDir /r "\$INSTDIR\\portable_data"\s+DeleteRegKey HKCU "\$\{KEY\}"\s+keep:')
+        self.assertRegex(remove, r'(?s)MB_DEFBUTTON2.*IDNO keep\s+(!insertmacro SAY [^\n]*\s+)?RMDir /r "\$INSTDIR\\portable_data"\s+DeleteRegKey HKCU "\$\{KEY\}"\s+keep:')
 
     def test_nobodys_accounts_are_copied_unasked(self):
         question = re.search(r'(?s)(StrCpy \$Old "").*?MessageBox MB_YESNO[^\n]* /SD (\w+) (\w+) (\w+)\s+StrCpy \$Old \$From\s+(\w+):', self.CODE)
         self.assertEqual(question.groups()[1:], ('IDNO', 'IDNO', 'fresh', 'fresh'))
         self.assertLess(question.end(), self.CODE.index('robocopy.exe'))
         self.assertEqual(self.CODE.count('StrCpy $Old '), 2)
+
+    def test_the_trial_knows_this_installer(self):
+        """try_setup.py looks for what windows.nsi writes; what it cannot find it would take for a fault."""
+        tree = ast.parse((ROOT / 'tools/kodi22/try_setup.py').read_text('utf-8'))
+        knows = {}
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                names, values = node.targets[0], node.value
+                pairs = zip(names.elts, values.elts) if isinstance(names, ast.Tuple) else [(names, values)]
+                knows.update({name.id: one.value for name, one in pairs if isinstance(one, ast.Constant)})
+        defines = dict(re.findall(r'!define (\w+) "([^"]*)"', self.CODE))
+        self.assertEqual((knows['APP'], knows['KEY'], knows['LISTED']), (defines['APP'], defines['KEY'], defines['UNKEY']))
+        self.assertIn(r'$LOCALAPPDATA\Programs\${APP}', self.CODE)
+        self.assertIn('"/OLD="', self.CODE)
+        self.assertIn('tools/kodi22/try_setup.py', TRY)
 
     def test_it_gets_what_it_asks_for(self):
         call = TEXT.split('makensis', 1)[1].split('windows.nsi')[0]
