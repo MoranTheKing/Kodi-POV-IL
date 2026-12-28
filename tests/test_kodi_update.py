@@ -3,6 +3,7 @@ told once at start-up, and steps that work for this install (a viewer on Google 
 the Kodi version" and nothing could update)."""
 import importlib.util
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -141,7 +142,22 @@ class Glue(unittest.TestCase):
         self.assertIn("state['failed'] = now", self.src)
         startup = (WIZARD / 'startup.py').read_text(encoding='utf-8')
         call = startup.index('    kodi_version_update_check()')
-        self.assertIn('try:', startup[call - 200:call])
+        self.assertIn('try:', startup[call - 300:call])
+
+    def test_a_start_brings_the_check_in_only_when_something_is_to_be_asked(self):
+        # (its module takes half of the Wizard with it: 0.27 s of every start on a weak box; the app of Kodi 22 never asks)
+        startup = (WIZARD / 'startup.py').read_text(encoding='utf-8')
+        call = startup.index('from resources.libs.wizard import kodi_version_update_check')
+        self.assertIn('if not _inside and tools.platform()', startup[call - 400:call])
+        self.assertIn("if kodi_update.due(os.path.join(CONFIG.PLUGIN_DATA, 'kodi_update.json'), time.time()):", startup[call - 200:call])
+        self.assertIn("state_path = os.path.join(CONFIG.PLUGIN_DATA, 'kodi_update.json')", self.src)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'kodi_update.json'
+            self.assertTrue(ku.due(str(path), 1000))                        # never asked
+            for text, now, said in (('{"checked": 1000}', 1000 + ku.DAY - 1, False), ('{"checked": 1000}', 1000 + ku.DAY, True), ('{"failed": 1000}', 1000 + ku.RETRY - 1, False),
+                                    ('{"failed": 1000}', 1000 + ku.RETRY, True), ('{"checked": "x"}', 1001, True), ('{"check', 1001, True), ('[]', 1001, True)):
+                path.write_text(text, encoding='utf-8')
+                self.assertEqual(ku.due(str(path), now), said, text)
 
     def test_the_menu_item_checks_rather_than_promises(self):
         menu = (WIZARD / 'resources' / 'libs' / 'gui' / 'main_menu.py').read_text(encoding='utf-8')

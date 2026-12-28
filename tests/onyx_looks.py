@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import types
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -75,6 +76,68 @@ def of_the_look_before(space, *names):
         space[kind + 'OfOnyx4'] = type(kind + 'OfOnyx4', (there,), dict(others, __module__=twin))
         for test in tests:
             setattr(space[kind], test, None)
+
+
+def moves(animation):
+    """The movements of one <animation>, written on it or as <effect> lines in it: a dict for each, 'kind' (fade, slide, zoom, ...) and the rest as it stands there.
+    The skin's files do not say what Kodi assumes anyway (build of 28 Dec 2026): no time and no delay are 0."""
+    return [dict({'time': '0', 'delay': '0'}, **e.attrib, kind=e.get('effect') or e.get('type')) for e in animation.findall('effect') or [animation]]
+
+
+def when(animation):
+    """Conditional, Visible, Hidden, Focus, ..."""
+    return (animation.get('type') if animation.find('effect') is not None else (animation.text or '').strip()) or ''
+
+
+def number(control, name):
+    """A place or a size of a control: nothing is said where it is 0."""
+    return int(control.findtext(name) or 0)
+
+
+def variables(*files):
+    """The skin's variables, {name: [(condition, text)]}."""
+    roots = [ET.parse(SKIN / 'xml' / name).getroot() for name in files or ('Includes_POVIL_Home.xml',)]
+    return {v.get('name'): [(line.get('condition') or '', line.text or '') for line in v] for root in roots for v in root.iter('variable')}
+
+
+def _part(base, text):
+    found = re.fullmatch(r'\$VAR\[(%s_(?:\d+|z))\]' % re.escape(base), text or '')
+    return found[1] if found else None
+
+
+def written_out(variables, name):
+    """The lines of a skin variable [(condition, text)]. A long one is kept in several ($VAR[name_1], $VAR[name_2] ... and what they all end with, $VAR[name_z]:
+    Kodi looks through all the lines of a variable each time it draws it). Here they stand one after another again."""
+    lines, last = [], []
+
+    def add(one):
+        for condition, text in variables[one]:
+            part = _part(name, text)
+            if part and part.endswith('_z'):
+                last.append(part)
+            elif part:
+                add(part)
+            else:
+                lines.append((condition, text))
+    add(name)
+    while last:
+        add(last.pop())
+    return list(dict.fromkeys(lines))
+
+
+def answer(variables, name, true, base=None):
+    """What such a variable says when this is true: the first line that holds, and in the part it leads to the first again."""
+    base = base or name
+    for condition, text in variables[name]:
+        if not condition or holds(condition, true):
+            part = _part(base, text)
+            return answer(variables, part, true, base) if part else text
+    return ''
+
+
+def picture(name):
+    """A picture's own name. Many begin with a property that is always empty: so Kodi loads them when they are first seen and not together with the window."""
+    return (name or '').replace('$INFO[Window(home).Property(inf.none)]', '')
 
 
 def holds(condition, true):

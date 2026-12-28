@@ -11,9 +11,8 @@
 					<width>1920</width>
 					<height>1080</height>
 					<fadetime>200</fadetime>
-					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="fade" time="300">Visible</animation>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="fade" time="300">Visible</animation>
 					<animation effect="fade" time="300">Hidden</animation>
-					<aspectratio>stretch</aspectratio>
 					<texture background="true">$INFO[ListItem.Property(Fanart_Image)]</texture>
 				</control>
 				<control type="image">
@@ -47,7 +46,7 @@
 							<fadetime>50</fadetime>
 							<texture background="true" diffuse="img/Round_240x356.png">$VAR[Thumb]</texture>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="483,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="483,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 				</control>
 				<control type="group" description="Media info">
 					<posx>390</posx>
@@ -72,7 +71,7 @@
 							<height>130</height>
 							<aspectratio align="left" aligny="bottom">keep</aspectratio>
 							<texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="300,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="300,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
 							<visible>!$EXP[ShowClearLogo]</visible>
 							<visible>true</visible>
 							<posy>45</posy>
@@ -118,26 +117,26 @@
 				</control>
 			</control>
 			<control type="group" description="Slider and Container">
-				<animation effect="slide" start="0,0" end="0,-162" time="0" condition="String.IsEqual(Container.NumItems,1)">conditional</animation>
-				<animation effect="slide" start="0,0" end="0,-81" time="0" condition="String.IsEqual(Container.NumItems,3)">conditional</animation>
-				<animation effect="slide" start="0,0" end="0,-81" time="0" condition="String.IsEqual(Container.NumItems,2)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-162" condition="String.IsEqual(Container.NumItems,1)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-81" condition="String.IsEqual(Container.NumItems,3)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-81" condition="String.IsEqual(Container.NumItems,2)">conditional</animation>
 				<posx>1020</posx>
 				<posy>627</posy>
 				<control type="group" description="Slider">
-					<animation condition="Control.HasFocus(60)" effect="slide" start="0,0" end="930,225" time="300" reversible="true">Conditional</animation>
-					<animation condition="Control.HasFocus(60)" effect="zoom" start="100" end="0" time="300" reversible="true">Conditional</animation>
+					<animation condition="Control.HasFocus(60)" effect="slide" start="0,0" end="930,225" time="300">Conditional</animation>
+					<animation condition="Control.HasFocus(60)" effect="zoom" start="100" end="0" time="300">Conditional</animation>
 					<include>Slider4</include>
-					<animation condition="Container(59).Position(0)" effect="slide" start="0,0" end="0,-405" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(1)" effect="slide" start="0,0" end="0,-324" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(2)" effect="slide" start="0,0" end="0,-243" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(3)" effect="slide" start="0,0" end="0,-162" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(4)" effect="slide" start="0,0" end="0,-81" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(5)" effect="slide" start="0,0" end="0,0" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(6)" effect="slide" start="0,0" end="0,81" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(7)" effect="slide" start="0,0" end="0,162" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(8)" effect="slide" start="0,0" end="0,243" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(9)" effect="slide" start="0,0" end="0,324" time="0" reversible="true">Conditional</animation>
-					<animation condition="Container(59).Position(10)" effect="slide" start="0,0" end="0,405" time="0" reversible="true">Conditional</animation>
+					<animation condition="Container(59).Position(0)" effect="slide" start="0,0" end="0,-405">Conditional</animation>
+					<animation condition="Container(59).Position(1)" effect="slide" start="0,0" end="0,-324">Conditional</animation>
+					<animation condition="Container(59).Position(2)" effect="slide" start="0,0" end="0,-243">Conditional</animation>
+					<animation condition="Container(59).Position(3)" effect="slide" start="0,0" end="0,-162">Conditional</animation>
+					<animation condition="Container(59).Position(4)" effect="slide" start="0,0" end="0,-81">Conditional</animation>
+					<animation condition="Container(59).Position(5)" effect="slide" start="0,0" end="0,0">Conditional</animation>
+					<animation condition="Container(59).Position(6)" effect="slide" start="0,0" end="0,81">Conditional</animation>
+					<animation condition="Container(59).Position(7)" effect="slide" start="0,0" end="0,162">Conditional</animation>
+					<animation condition="Container(59).Position(8)" effect="slide" start="0,0" end="0,243">Conditional</animation>
+					<animation condition="Container(59).Position(9)" effect="slide" start="0,0" end="0,324">Conditional</animation>
+					<animation condition="Container(59).Position(10)" effect="slide" start="0,0" end="0,405">Conditional</animation>
 				</control>
 				<control type="fixedlist" id="59">
 					<visible>container.content(seasons) | container.content(TVshows) | container.content(Movies)</visible>
@@ -146,9 +145,9 @@
 					<width>802</width>
 					<height>405</height>
 					<onleft condition="!Skin.HasSetting(ViewOptions_Hide)">9000</onleft>
-					<onleft condition="Skin.HasSetting(ViewOptions_Hide)"/>
+					<onleft condition="Skin.HasSetting(ViewOptions_Hide)" />
 					<onright condition="$EXP[isEnabledScrollbar]">9001</onright>
-					<onright condition="!$EXP[isEnabledScrollbar]"/>
+					<onright condition="!$EXP[isEnabledScrollbar]" />
 					<onup>59</onup>
 					<ondown>59</ondown>
 					<pagecontrol>60</pagecontrol>
@@ -190,14 +189,14 @@
 							<include>52MainLabelFO</include>
 							<label>$VAR[FocusListLabel]</label>
 							<scroll>false</scroll>
-							<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+							<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 						</control>
 						<control type="label" description="Main Label">
 							<visible>$EXP[IsVideoHD] | ListItem.IsFolder</visible>
 							<include>52MainLabelFO</include>
 							<label>$VAR[FocusListLabel]</label>
 							<scroll>true</scroll>
-							<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+							<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 						</control>
 						<control type="label" description="Main Label">
 							<visible>![$EXP[IsVideoHD] | ListItem.IsFolder]</visible>
@@ -205,7 +204,7 @@
 							<include>52MainLabelFO</include>
 							<label>$VAR[FocusListLabel]</label>
 							<scroll>false</scroll>
-							<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+							<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 						</control>
 						<control type="label" description="Main Label">
 							<visible>![$EXP[IsVideoHD] | ListItem.IsFolder]</visible>
@@ -213,7 +212,7 @@
 							<include>52MainLabelFO</include>
 							<label>$VAR[FocusListLabel]</label>
 							<scroll>true</scroll>
-							<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+							<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 						</control>
 						<control type="label" description="Label2">
 							<visible>container.content(songs) | container.content(musicvideos)</visible>

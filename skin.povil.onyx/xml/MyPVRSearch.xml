@@ -5,7 +5,7 @@
 	<allowoverlay>no</allowoverlay>
 	<views>50</views>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<include>FullBackground</include>
 			<include>Header</include>
 			<include>OpenClose</include>
@@ -15,8 +15,6 @@
 				<include>VisibleFadeEffect</include>
 				<control type="group">
 					<visible>ListItem.HasEPG</visible>
-					<left>0</left>
-					<top>0</top>
 					<control type="image">
 						<posx>60</posx>
 						<posy>40</posy>
@@ -24,8 +22,7 @@
 						<height>320</height>
 						<texture background="true">$INFO[ListItem.Icon]</texture>
 						
-						<aspectratio>stretch</aspectratio>
-					</control>
+						</control>
 					<control type="label">
 						<left>340</left>
 						<top>100</top>

@@ -212,6 +212,23 @@ class Dressing(Disk):
         (data / 'navigator.db').write_bytes(b'changed')
         exec(code, {'WHERE': self.where})
         self.assertEqual((data / 'navigator.db').read_bytes(), b'changed')
+        # one that somebody else had laid first was taken for all of them, and the home's first row found no tables
+        for name in ('navigator.db', 'watched.db'):
+            (data / name).unlink()
+        (data / 'views.db').write_bytes(b'somebody else')
+        exec(code, {'WHERE': self.where})
+        self.assertEqual({p.name: p.read_bytes() for p in data.iterdir()},
+                         {'navigator.db': b'ready navigator.db', 'views.db': b'somebody else', 'watched.db': b'ready watched.db'})
+        # a Kodi that was ended in the middle left its lock: it is taken away, and the next one goes on
+        (data / 'navigator.db').unlink()
+        (data / 'first.lock').mkdir()
+        os.utime(data / 'first.lock', (1, 1))
+        clock = iter(range(10 ** 9, 10 ** 9 + 100))
+        with patch('time.time', lambda: next(clock)), patch('time.sleep', lambda seconds: None):
+            exec(code, {'WHERE': self.where})
+        self.assertFalse((data / 'first.lock').exists())
+        exec(code, {'WHERE': self.where})
+        self.assertEqual((data / 'navigator.db').read_bytes(), b'ready navigator.db')
 
 
 class FirstStart(Disk):
@@ -741,7 +758,7 @@ class Command(unittest.TestCase):
     def test_nobody_waits_with_the_lock(self):
         """xbmc.executebuiltin(x, True) froze Kodi for good when an add-on was being stopped in that moment."""
         found = []
-        for ident in (WIZ, SUBS, 'plugin.program.orderfavourites-hebrew', 'script.fentastic.helper', 'script.module.acctmgr'):
+        for ident in (WIZ, SUBS, 'plugin.program.orderfavourites-hebrew', 'script.fentastic.helper', 'script.module.acctmgr', ONYX):
             for path in (ROOT / ident).rglob('*.py'):
                 for node in ast.walk(ast.parse(path.read_bytes())):
                     if isinstance(node, ast.Call) and getattr(node.func, 'attr', '') == 'executebuiltin' and (len(node.args) > 1 or node.keywords):

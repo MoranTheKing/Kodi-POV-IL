@@ -7,12 +7,16 @@ QA Kodi 21 (the Wizard's addon.xml hidden, so Kodi does not see it): "the skin p
 focused title's trailer on the screen, its subtitles looked up; the Wizard back while Kodi ran -- "the Wizard is here: its
 own trailers take over" within seconds; a start with the Wizard -- the skin's copy never started, the Wizard's played.
 """
+import itertools
 import re
 import sys
 import types
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
+
+from onyx_looks import holds
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
@@ -133,10 +137,17 @@ class TheHome(unittest.TestCase):
         self.assertIn('!Window.IsVisible(extendedprogressdialog)', ask)
 
     def test_the_home_starts_it_only_without_the_wizard_and_with_youtube(self):
-        home = (SKIN / 'xml/Home.xml').read_text(encoding='utf-8')
-        self.assertIn('<onload condition="!System.HasAddon(plugin.program.kodipovilwizard) + System.HasAddon(plugin.video.youtube) + '
-                      'String.IsEmpty(Window(home).Property(povil.tr.desk))">RunScript(special://skin/scripts/povil_trailers.py)'
-                      '</onload>', home)
+        """When the home opens or, while its first row is still on its way, once it is there (Timers.xml, povil_go)."""
+        opens = ET.parse(SKIN / 'xml/Home.xml').getroot().findall('onload')
+        clock = next(t for t in ET.parse(SKIN / 'xml/Timers.xml').getroot() if t.findtext('name') == 'povil_go').findall('onstart')
+        at_once, later = ([a.get('condition') for a in lines if 'special://skin/scripts/povil_trailers.py' in a.text] for lines in (opens, clock))
+        self.assertEqual((len(at_once), len(later)), (1, 1))
+        asked = ('System.HasAddon(plugin.program.kodipovilwizard)', 'System.HasAddon(plugin.video.youtube)', 'String.IsEmpty(Window(home).Property(povil.tr.desk))', 'String.IsEmpty(Window(home).Property(inf.begun))')
+        for yes in itertools.product((False, True), repeat=4):
+            true = {question for question, said in zip(asked, yes) if said}
+            wizard, youtube, nobody, early = yes
+            starts = not wizard and youtube and nobody
+            self.assertEqual((holds(at_once[0], true), holds(later[0], true)), (starts and not early, starts), true)
 
     def test_the_trailer_tiles_show_without_the_wizard_too(self):
         source = (ROOT / 'tools/skin_onyx/gen_home.py').read_text(encoding='utf-8')

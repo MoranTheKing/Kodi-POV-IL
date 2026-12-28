@@ -7,7 +7,7 @@
 
 try:
     from resources.lib import home_first        # (the Kodi 22 app: once the home's rows are there)
-    if not home_first.wait():
+    if not home_first.wait(6.5):
         raise SystemExit
 except Exception:
     pass

@@ -24,6 +24,7 @@ import xbmcvfs
 import os
 
 import uservar
+from resources.libs.patches import home_first
 
 
 class Config:
@@ -178,8 +179,9 @@ class Config:
         # configuration, favourites and update receipts belong to the active
         # profile; only profiles.xml is shared by Kodi itself.
         self.USERDATA = self.PROFILE
-        self.DATABASE = xbmcvfs.translatePath('special://database/')
-        self.THUMBNAILS = xbmcvfs.translatePath('special://thumbnails/')
+        early = home_first.folders      # (a service that asks for these two while the profile is changed stops Kodi for good: home_first.early)
+        self.DATABASE = early.get('database') or xbmcvfs.translatePath('special://database/')
+        self.THUMBNAILS = early.get('thumbnails') or xbmcvfs.translatePath('special://thumbnails/')
         self.RECORDINGS = xbmcvfs.translatePath('special://recordings/')
         self.SCREENSHOTS = xbmcvfs.translatePath('special://screenshots/')
         self.MUSICPLAYLISTS = xbmcvfs.translatePath('special://musicplaylists/')

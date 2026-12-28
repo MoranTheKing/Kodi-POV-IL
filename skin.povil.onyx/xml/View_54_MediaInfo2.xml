@@ -8,8 +8,8 @@
 				<control description="Posters" type="group">
 					<posx>60</posx>
 					<posy>240</posy>
-					<animation condition="!Skin.HasSetting(LowPowerMode) + System.IdleTime(2) + !ListItem.IsParentFolder " easing="in" reversible="false" time="400" center="518,-234" end="62" start="100" effect="zoom">Conditional</animation>
-					<animation condition="!Skin.HasSetting(LowPowerMode) + ![System.IdleTime(2) + !ListItem.IsParentFolder ]" easing="in" reversible="false" time="50" center="518,-234" end="100" start="62" effect="zoom">Conditional</animation>
+					<animation condition="!Skin.HasSetting(LowPowerMode) + System.IdleTime(2) + !ListItem.IsParentFolder " reversible="false" time="400" center="518,-234" end="62" start="100" effect="zoom">Conditional</animation>
+					<animation condition="!Skin.HasSetting(LowPowerMode) + ![System.IdleTime(2) + !ListItem.IsParentFolder ]" reversible="false" time="50" center="518,-234" end="100" start="62" effect="zoom">Conditional</animation>
 					<animation condition="System.IdleTime(2) + !ListItem.IsParentFolder + !String.IsEmpty(ListItem.Property(fanart_image)) " reversible="false" time="260" end="0" start="100" effect="fade">Conditional</animation>
 					<animation condition="![System.IdleTime(2) + !ListItem.IsParentFolder + !String.IsEmpty(ListItem.Property(fanart_image)) ]" reversible="false" time="340" end="100" start="0" effect="fade">Conditional</animation>
 					<control description="Thumb Reflection" type="image">
@@ -35,7 +35,7 @@
 						<include>Icon_Fade</include>
 						<texture flipy="true" diffuse="img/ReflectRound_495x729.png" background="true">$INFO[ListItem.Thumb]</texture> 
 						<aspectratio aligny="top" scalediffuse="false">scale</aspectratio>
-					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="427.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control description="Thumb" type="image">
+					<animation effect="zoom" start="123.46,100" end="123.46,100" center="427.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control description="Thumb" type="image">
 						<posx>180</posx>
 						<posy>0</posy>
 						<width>495</width>
@@ -52,13 +52,13 @@
 						<include>Icon_Fade</include>
 						<texture colordiffuse="$VAR[IconColor]" background="true" diffuse="img/Round_495x729.png">$VAR[Thumb]</texture>
 						<aspectratio aligny="bottom" scalediffuse="false">scale</aspectratio>
-					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="427.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" center="427.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 				<control description="Fanart" type="group">
 					<visible>System.IdleTime(1) + !ListItem.IsParentFolder</visible>
 					<posx>114</posx>
 					<posy>85</posy>
-					<animation condition="System.IdleTime(2)" easing="out" time="1000" end="100" start="0" effect="fade">Conditional</animation>
-					<animation condition="!System.IdleTime(2)" time="0" end="0" start="100" effect="fade">Conditional</animation>
+					<animation condition="System.IdleTime(2)" time="1000" end="100" start="0" effect="fade">Conditional</animation>
+					<animation condition="!System.IdleTime(2)" end="0" start="100" effect="fade">Conditional</animation>
 					<control description="FA Reflection" type="image">
 						<visible>!Skin.HasSetting(LowPowerMode)</visible>
 						<posx>0</posx>
@@ -81,8 +81,8 @@
 				</control>
 				<control description="Media info" type="group">
 					<visible>System.IdleTime(2) + !ListItem.IsParentFolder</visible>
-					<animation condition="System.IdleTime(2)" easing="out" time="1000" end="100" start="0" effect="fade">Conditional</animation>
-					<animation condition="!System.IdleTime(2)" time="0" end="0" start="100" effect="fade">Conditional</animation>
+					<animation condition="System.IdleTime(2)" time="1000" end="100" start="0" effect="fade">Conditional</animation>
+					<animation condition="!System.IdleTime(2)" end="0" start="100" effect="fade">Conditional</animation>
 					<posx>112</posx>
 					<posy>-120</posy>
 					<control description="Media info Top" type="group">
@@ -105,7 +105,7 @@
 							<height>90</height>
 							<aspectratio align="left" aligny="bottom">keep</aspectratio>
 							<texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="375,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control description="Main Label" type="label">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="375,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control description="Main Label" type="label">
 							<visible>!$EXP[ShowClearLogo]</visible>
 							<width>750</width>
 							<font>size22B</font>
@@ -190,7 +190,7 @@
 			<control description="NON Movies section" type="group">
 				<visible>!container.content(movies)</visible>
 				<animation time="400" effect="fade">Visible</animation>
-				<animation time="0" effect="fade">Hidden</animation>
+				<animation effect="fade">Hidden</animation>
 				<posx>112</posx>
 				<posy>-81</posy>
 				<control description="FA" type="group">
@@ -247,7 +247,7 @@
 						<height>110</height>
 						<aspectratio align="left" aligny="bottom">keep</aspectratio>
 						<texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
-					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="375,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control description="Main Label" type="label">
+					<animation effect="zoom" start="123.46,100" end="123.46,100" center="375,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control description="Main Label" type="label">
 						<visible>!$EXP[ShowClearLogo]</visible>
 						<width>750</width>
 						<font>size22B</font>

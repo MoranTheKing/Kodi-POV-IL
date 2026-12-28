@@ -5,7 +5,7 @@
 	<defaultcontrol always="true">50</defaultcontrol>
 	<views>50</views>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
 		<control type="group">
 			<posx>0</posx>
 			<posy>0</posy>
@@ -32,7 +32,7 @@
 					<bordertexture border="12">img/ThumbBorder.png</bordertexture>
 					<bordersize>9</bordersize>
 					<aspectratio aligny="top">keep</aspectratio>
-				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="490.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><include>MusicInfo</include>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" center="490.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><include>MusicInfo</include>
 				<control type="group" description="Slider and List">
 					<include>LargeListItemCount</include>
 					<posx>1020</posx>
@@ -71,7 +71,7 @@
 								<bordersize>6</bordersize>
 								<texture background="true">$INFO[ListItem.Icon]</texture>
 								<aspectratio>scale</aspectratio>
-							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
+							<animation effect="zoom" start="123.46,100" end="123.46,100" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 								<posx>0</posx>
 								<posy>0</posy>
 								<height>111</height>
@@ -107,7 +107,7 @@
 								<width>36</width>
 								<aspectratio>keep</aspectratio>
 								<texture>img/NowPlayingNF.png</texture>
-							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="768,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+							<animation effect="zoom" start="123.46,100" end="123.46,100" center="768,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 						</itemlayout>
 						<focusedlayout width="802" height="111">
 							
@@ -132,7 +132,7 @@
 								<bordersize>6</bordersize>
 								<texture background="true">$INFO[ListItem.Icon]</texture>
 								<aspectratio>scale</aspectratio>
-							<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
+							<animation effect="zoom" start="123.46,100" end="123.46,100" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 								<posx>0</posx>
 								<posy>0</posy>
 								<height>111</height>
@@ -152,7 +152,7 @@
 								<include>51MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>false</scroll>
-								<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 							</control>
 							<control type="label" description="Main Label">
 								<visible>!String.IsEqual(ListItem.Title,MusicPlayer.Title)</visible>
@@ -160,7 +160,7 @@
 								<include>51MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>true</scroll>
-								<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 							</control>
 							<control type="label" description="Label2">
 								<include>51Label2FO</include>
@@ -169,7 +169,7 @@
 							<control type="image" description="playing">
 								<visible>Player.HasAudio</visible>
 								<visible>String.IsEqual(MusicPlayer.Title,ListItem.Title)</visible>
-								<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="768,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="fade" start="50" end="100" time="100" delay="200">Focus</animation>
+								<animation effect="zoom" start="123.46,100" end="123.46,100" center="768,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation effect="fade" start="50" end="100" time="100" delay="200">Focus</animation>
 								<posx>750</posx>
 								<posy>0</posy>
 								<height>111</height>
@@ -217,7 +217,7 @@
 					</control>
 					<control type="button" id="26" description="Repeat">
 						<include>9000Buttons</include>
-						<label/>
+						<label />
 					</control>
 				</control>
 			</control>

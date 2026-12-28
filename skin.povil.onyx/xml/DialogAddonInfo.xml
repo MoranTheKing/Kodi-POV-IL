@@ -5,7 +5,7 @@
 		<origin x="0" y="0" />
 	</coordinates>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include><control type="image" description="living stone"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include><control type="image" description="living stone"><width>1920</width><height>1080</height><texture>povil/ambient.jpg</texture><visible>!Player.HasVideo</visible><animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 		<include>Header</include>
 		<control type="group" description="Content">
 			<include>OpenClose</include>
@@ -28,7 +28,7 @@
 						<height>495</height>
 						<aspectratio align="right" aligny="top">keep</aspectratio>
 						<texture fallback="DefaultAddonInfoLibrary.png">$INFO[ListItem.Thumb]</texture>
-					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1597.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" center="1597.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></control>
 				<control type="group" description="top">
 					<posx>90</posx>
 					<posy>270</posy>
@@ -92,9 +92,8 @@
 				<posy>961</posy>
 				<width>2100</width>
 				<height>136</height>
-				<aspectratio>stretch</aspectratio>
 				<texture>img/HomeMenuBar.png</texture>
-			<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+			<animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="grouplist" id="300">
 				<posx>0</posx>
 				<posy>993</posy>

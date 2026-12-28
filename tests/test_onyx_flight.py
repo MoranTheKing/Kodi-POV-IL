@@ -2,6 +2,7 @@
 next one in it, and the camera flies through them. scripts/dive62.py draws the films on the device, the windows move them.
 And the way in which the skin's scripts ask Kodi for something (scripts/ask62.py): Kodi 21 can fall over a question that is new.
 """
+import ast
 import contextlib
 import importlib.util
 import io
@@ -811,7 +812,8 @@ class Asking(unittest.TestCase):
     that asked for something new brought it down (6 of 8 runs of a script that did nothing else; none of 7 the way of ask62.py)."""
     def setUp(self):
         self.kodi = []
-        self.xbmc = types.SimpleNamespace(getInfoLabel=lambda t: self.kodi.append(('read', t)) or 'x', getCondVisibility=lambda c: self.kodi.append(('named', c)) or False)
+        self.xbmc = types.SimpleNamespace(getInfoLabel=lambda t: self.kodi.append(('read', t)) or 'x', getCondVisibility=lambda c: self.kodi.append(('named', c)) or False,
+                                          executebuiltin=lambda what, *wait: self.kodi.append(('done', what) + wait))
         self.sut = script('ask62', xbmc=self.xbmc)
 
     def test_what_is_new_is_named_in_a_condition_first(self):
@@ -827,6 +829,90 @@ class Asking(unittest.TestCase):
         self.xbmc.getInfoLabel(text)
         self.assertEqual(self.kodi[0], ('named', ' | '.join('String.IsEmpty(%s)' % x for x in ('Container(5).ListItem(1).Label', 'Window(home).Property(d.for)', 'ListItem.Plot'))))
         self.assertEqual(self.kodi[1], ('read', text))
+
+    def test_a_command_is_waited_for_without_the_lock(self):
+        """xbmc.executebuiltin(x, True) holds the lock of all of Kodi's Python while Kodi's own thread is busy; if that one is just stopping an add-on, both wait for ever."""
+        said, turns = {}, []
+
+        class Monitor:
+            def waitForAbort(this, seconds):          # (Kodi has its turn only here)
+                turns.append(seconds)
+                if len(turns) == 3:
+                    said.update((what[12:].split(',')[0], '1') for _, what in self.kodi if what.startswith('SetProperty('))
+                return len(turns) > 50
+        window = types.SimpleNamespace(getProperty=lambda k: said.get(k, ''), clearProperty=lambda k: said.pop(k, None))
+        self.xbmc.Monitor = Monitor
+        with mock.patch.dict(sys.modules, xbmcgui=types.SimpleNamespace(Window=lambda n: window)):
+            self.xbmc.executebuiltin('Skin.Reset(Sleep5)', True)
+        self.assertEqual([k[:2] for k in self.kodi], [('done', 'Skin.Reset(Sleep5)'), ('done', self.kodi[1][1])], 'and never with a second word')
+        self.assertTrue(self.kodi[1][1].startswith('SetProperty(povil.done.ask.'))
+        self.assertEqual((len(turns), said), (3, {}), 'it goes on when Kodi has done it, and leaves nothing behind')
+        self.kodi.clear()
+        self.xbmc.executebuiltin('Dialog.Close(all)')
+        self.assertEqual((self.kodi, len(turns)), ([('done', 'Dialog.Close(all)')], 3), 'nobody waits who did not ask to')
+
+    def test_everybody_hears_that_kodi_closes(self):
+        """Kodi 21 says "abortRequested" to the scripts of an add-on only. The skin's own were waited for, five seconds each, and killed."""
+        waits, told = [], []
+
+        class Strict(type):
+            """Kodi 22: nobody changes one of its classes, or one made of it, once it is there."""
+            def __setattr__(cls, name, value):
+                raise AttributeError("cannot modify read-only attribute '%s'" % name)
+
+        class Monitor(metaclass=Strict):                    # (what it hears is as in Kodi 21, for a script of the skin)
+            def waitForAbort(this, timeout=-1):
+                waits.append(round(timeout, 3))
+                for method in told[:len(waits) // 3]:       # (the word comes while somebody waits)
+                    this.onNotification('xbmc', method, '{}')
+                return False
+
+            def abortRequested(this):
+                return False
+
+            def onNotification(this, sender, method, data):
+                pass
+        kodi = types.SimpleNamespace(**dict(vars(self.xbmc), Monitor=Monitor))
+        script('ask62', xbmc=kodi)
+        first, other = kodi.Monitor(), kodi.Monitor()
+        self.assertFalse(first.waitForAbort(.25))
+        self.assertEqual(waits, [.1, .1, .05], 'as long as it was asked to, and never longer in one piece')
+        self.assertFalse(first.abortRequested() or other.abortRequested())
+        waits.clear(), told.extend(['Player.OnStop', 'System.OnQuit'])
+        self.assertTrue(first.waitForAbort(7))
+        self.assertEqual(len(waits), 6, 'not to the end of the seven seconds')
+        self.assertTrue(other.abortRequested(), 'one hears it, all of them know it')
+        waits.clear()
+        self.assertTrue(other.waitForAbort(3) and other.waitForAbort())
+        self.assertEqual(waits, [])
+
+    def test_kodi_22_says_it_itself(self):
+        class Monitor:
+            closes = False
+
+            def waitForAbort(this, timeout=-1):
+                return Monitor.closes
+
+            def abortRequested(this):
+                return Monitor.closes
+        kodi = types.SimpleNamespace(**dict(vars(self.xbmc), Monitor=Monitor))
+        script('ask62', xbmc=kodi)
+        mine = kodi.Monitor()
+        self.assertFalse(mine.waitForAbort(.2) or mine.abortRequested())
+        Monitor.closes = True
+        self.assertTrue(mine.waitForAbort(.2) and mine.waitForAbort() and mine.abortRequested())
+
+    def test_whoever_waits_goes_by_it(self):
+        waits = []
+        for look, folder in [('living', SKIN)] + [(n, opened(n)) for n in LOOKS]:
+            for path in sorted(folder.glob('scripts/*.py')):
+                tree = ast.parse(path.read_bytes())
+                if not any(isinstance(n, ast.Call) and getattr(n.func, 'id', getattr(n.func, 'attr', '')) in ('call', 'executebuiltin') and len(n.args) > 1 for n in ast.walk(tree)):
+                    continue
+                first = next(i for i, n in enumerate(tree.body) if isinstance(n, ast.Import) and any(a.name == 'ask62' for a in n.names))
+                self.assertFalse([n for n in tree.body[:first] if 'executebuiltin' in ast.unparse(n)], '%s: %s keeps the old command' % (look, path.name))
+                waits.append(path.name)
+        self.assertLessEqual({'more5.py', 'night5.py', 'stuck5.py'}, set(waits))
 
     def test_an_empty_question_names_nothing(self):
         self.xbmc.getInfoLabel('')

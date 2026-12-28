@@ -2,7 +2,7 @@
 <window>
   <defaultcontrol always="true">11</defaultcontrol>
   <controls>
-    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
       <visible>String.IsEmpty(Window(home).Property(five.night))</visible>
       <control type="group">
         <include>OpenClose</include>

@@ -7,7 +7,7 @@
 		<top>0</top>
 	</coordinates>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<animation effect="fade" start="100" end="0" time="200" condition="Window.IsActive(GameVideoFilter) | Window.IsActive(GameStretchMode) | Window.IsActive(GameVideoRotation) | Window.IsActive(GameControllers) | Window.IsActive(DialogSlider.xml) | Window.IsActive(DialogSelect.xml) | Window.IsActive(DialogAddonSettings.xml)">conditional</animation>
 			
 			<control type="group" description="List back">

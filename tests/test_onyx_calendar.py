@@ -1,5 +1,6 @@
 """Onyx TV planner and comparison. All provider and profile data is synthetic."""
 import datetime as dt
+import itertools
 import json
 from pathlib import Path
 import sqlite3
@@ -11,6 +12,8 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
+
+from onyx_looks import holds
 
 SKIN = Path(__file__).resolve().parents[1] / 'skin.povil.onyx'
 SCRIPTS = SKIN / 'scripts'
@@ -143,13 +146,29 @@ class Calendar(unittest.TestCase):
         self.assertLessEqual(reader.call_count,8)
 
     def test_bootstrap_and_observer_are_mutually_exclusive_with_the_legacy_path(self):
-        home = ET.parse(SKIN/'xml/Home.xml')
-        actions = {n.text:n.get('condition') for n in home.findall('onload')}
-        normal = actions['RunScript(special://skin/scripts/povil_wizard.py,profile_bootstrap.py)']
-        combined = actions['RunScript(special://skin/scripts/onyx21.py,boot42)']
-        self.assertEqual(normal, '!['+combined+']')
-        self.assertIn('!Skin.HasSetting(POVILChild)',combined)
-        self.assertIn('!Player.HasVideo',combined)
+        """Exactly one of the two looks after the profile that is open: when the home opens or, while its first row is still on its way, once it is there (Timers.xml, povil_go).
+        A build whose chart nobody has told the skin about is asked for it at once. Where a script is awake for the small things of a start (wake12.py) the bootstrap is one of them."""
+        legacy, combined = 'povil_wizard.py,profile_bootstrap.py', 'onyx21.py,boot42'
+        def asks(root, tag):
+            return {what: next(n.get('condition') for n in root.findall(tag) if what in n.text) for what in (legacy, combined)}
+        home = asks(ET.parse(SKIN/'xml/Home.xml').getroot(), 'onload')
+        clock = asks(next(t for t in ET.parse(SKIN/'xml/Timers.xml').getroot() if t.findtext('name') == 'povil_go'), 'onstart')
+        empty = 'String.IsEmpty(Window(home).Property(%s))'
+        asked = ('Skin.HasSetting(POVILChild)', 'String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)', 'Player.HasVideo', 'Skin.HasSetting(StudioPreview)',
+                 'Skin.HasSetting(Onyx2LowMotion)', 'System.AddonIsEnabled(plugin.program.kodipovilwizard)', empty%'povil.community.movie',
+                 'Skin.HasSetting(TopOwn_movie)', empty%'inf.begun', empty%'inf.chores')
+        for yes in itertools.product((False,True), repeat=len(asked)):
+            true = {question for question, said in zip(asked, yes) if said}
+            child, marked, video, preview, still, wizard, no_chart, known, early, nobody = yes
+            runs = combined if not (child or marked or video) and (preview or still or wizard and no_chart) else legacy
+            now = [what for what in home if holds(home[what], true)]
+            if early:
+                self.assertEqual(now, [combined] if runs == combined and not known else [], true)
+                now = [what for what in clock if holds(clock[what], true)]
+                if runs == legacy and not nobody:
+                    self.assertEqual(now, [], true)
+                    continue
+            self.assertEqual(now, [runs], true)
 
     def test_arrivals_separate_a_movie_from_a_series_and_never_infer_a_match(self):
         now = dt.datetime.combine(TODAY, dt.time(12)).timestamp()

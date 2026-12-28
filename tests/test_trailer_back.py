@@ -247,7 +247,7 @@ class BackOverATrailer(unittest.TestCase):
         self.assertNotIn('<visible>', button, 'always focusable: Back moves the focus only to a control that can take it')
         # (a focus animation of no time: Kodi runs onfocus a frame later -- at once, the list and the button would
         # both hold the focus)
-        self.assertIn('<animation effect="fade" start="100" end="100" time="0">Focus</animation>', button)
+        self.assertRegex(button, r'<animation effect="fade" start="100" end="100"(?: time="0")?>Focus</animation>')
         self.assertEqual(re.findall(r'<onfocus condition="([^"]*)">([^<]*)</onfocus>', button),
                          [('Control.IsVisible(55)', 'SetFocus(55)'), ('!Control.IsVisible(55)', 'SetFocus(51)')])
 

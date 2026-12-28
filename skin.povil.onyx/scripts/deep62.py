@@ -420,6 +420,16 @@ def helper(got, about, log):
 def main():
     me = '%.6f' % time.time()
     home.setProperty('d.run', me)
+    home.setProperty('d.ver', get('$INFO[System.AddonVersion(skin.povil.onyx)]'))
+    home.setProperty('d.who', get('System.ProfileName'))
+    try:
+        loop(me)
+    finally:
+        if home.getProperty('d.run') == me:
+            home.clearProperty('d.run')
+
+
+def loop(me):
     mon = Mon()
     try:
         os.makedirs(ROOT, exist_ok=True)

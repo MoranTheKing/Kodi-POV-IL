@@ -46,9 +46,22 @@ class ChildProfilesTests(unittest.TestCase):
         self.child.focus_home()
         self.kodi.Monitor.return_value.waitForAbort.assert_called_once_with(.2)
         self.kodi.executebuiltin.assert_not_called()
-        self.kodi.getCondVisibility.side_effect = [True,True,True]
+        said = {'Skin.HasSetting(POVILChild)', 'Window.IsActive(home)'}
+        self.kodi.getCondVisibility.side_effect = lambda question: question in said
         self.child.focus_home()
         self.kodi.executebuiltin.assert_called_once_with('SetFocus(9500)')
+
+    def test_a_child_who_was_quicker_keeps_what_they_chose(self):
+        self.kodi.Monitor = Mock(return_value=types.SimpleNamespace(waitForAbort=Mock(return_value=False)))
+        said = {'Skin.HasSetting(POVILChild)', 'Window.IsActive(home)'}
+        for name, room in (('the Wizard', ROOT/'plugin.program.kodipovilwizard/resources/skins/Default/1080i/ChildHome.xml'),
+                           ('Onyx', ROOT/'skin.povil.onyx/resources/ChildHome.xml')):
+            buttons = [b.get('id') for b in ET.parse(room).iter('control') if b.get('type') == 'button']
+            self.assertIn('9500', buttons, name)
+            for button in buttons:                          # (every one of them, also those a skin adds)
+                self.kodi.getCondVisibility.side_effect = lambda question: question in said | {'Control.HasFocus(%s)' % button}
+                self.child.focus_home()
+                self.kodi.executebuiltin.assert_not_called()
 
     def test_each_skin_home_keeps_adult_controls_and_hooks_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as raw:

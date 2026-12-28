@@ -3,13 +3,12 @@
 	<defaultcontrol always="true">6</defaultcontrol>
 	<include>DialogOpenClose</include>
 	<controls>		
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<centertop>50%</centertop>
 			<centerleft>50%</centerleft>
 			<height>870</height>
 			<width>1220</width>
 			<control type="group">
-				<left>0</left>
 				<top>84</top>
 				<width>1220</width>
 				<height>690</height>
@@ -43,8 +42,7 @@
 							<height>44</height>
 							<texture border="0">picker/white.png</texture>
 							<colordiffuse>$INFO[ListItem.Label2]</colordiffuse>
-							<aspectratio>stretch</aspectratio>
-						</control>
+							</control>
 					</control>
 				</itemlayout>
 				<focusedlayout height="50" width="60">
@@ -57,8 +55,7 @@
 							<height>44</height>
 							<texture border="0">picker/white.png</texture>
 							<colordiffuse>$INFO[ListItem.Label2]</colordiffuse>
-							<aspectratio>stretch</aspectratio>
-						</control>
+							</control>
 					</control>
 				</focusedlayout>
 			</control>

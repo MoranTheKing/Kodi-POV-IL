@@ -10,13 +10,13 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
-from onyx_looks import holds, opened
+from onyx_looks import holds, opened, picture
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
 DRAWN = SKIN / 'resources/login/ProfileLogin.xml'
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
-WARM = 'RunScript(special://skin/scripts/povil_wizard.py,login_warm.py)'
+WARM = 'RunScript(special://skin/scripts/wake12.py,login_warm.py)'          # (the script that is awake for the home from here on reads them: test_onyx_start)
 THINGS = ('crown', 'moon', 'favourites', 'star', 'reel', 'home', 'movies', 'kids')
 
 
@@ -41,7 +41,7 @@ def shown(root, true):
 
     def walk(control):
         if all(holds(v.text, true) for v in control.findall('visible')):
-            name = control.findtext('texture') or ''
+            name = picture(control.findtext('texture'))
             thing = re.match(r'povil/five/t/([a-z]+)_[bs]\.png$', name)
             thing = thing[1] if thing else 'picture' if 'ListItem.Thumb' in name else None
             if thing and thing not in seen:          # (it stands there, and its shine lies on the floor)
@@ -84,7 +84,10 @@ class Picker(unittest.TestCase):
     def test_it_needs_nothing_that_is_not_there_yet(self):
         """No script of the skin runs before somebody is chosen: whatever the window shows is Kodi's own, and the viewer's switch for quiet pictures."""
         text = DRAWN.read_text(encoding='utf-8')
-        self.assertEqual(set(re.findall(r'Property\(([\w.]+)\)', text)), {'studio.eco'})
+        self.assertEqual(set(re.findall(r'Property\(([\w.]+)\)', text)), {'studio.eco', 'inf.none', 'inf.early'})
+        for what in picker().iter('visible'):          # (somebody is awake for this screen: inf.early. The two birds come then, and nothing else asks for it)
+            if 'inf.early' in (what.text or ''):
+                self.assertEqual(what.text, '!String.IsEmpty(Window(home).Property(inf.early))')
         self.assertEqual(set(re.findall(r'\$(?:EXP|PARAM)\[', text)) | set(re.findall(r'<include', text)), set())
         names = {'POVILWho': 'ListItem', 'POVILWhoBefore': 'ListItemNoWrap(-1)', 'POVILWhoAfter': 'ListItemNoWrap(1)'}
         self.assertEqual(set(re.findall(r'\$VAR\[(\w+)', text)), set(names))
@@ -97,7 +100,7 @@ class Picker(unittest.TestCase):
         self.assertEqual({f.text for f in picker().iter('font')} - fonts, set())
         for at in ('texture', 'texturefocus', 'texturenofocus', 'bordertexture'):
             for one in picker().iter(at):
-                for name in (one.text or '', one.get('diffuse') or ''):
+                for name in (picture(one.text), one.get('diffuse') or ''):
                     if name and not name.startswith('$'):
                         self.assertTrue((SKIN / 'media' / name).is_file(), name)
 

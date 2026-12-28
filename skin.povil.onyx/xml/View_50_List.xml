@@ -34,20 +34,20 @@
 					<focusedlayout condition="String.Contains(Container.FolderPath,plugin://,left)" width="802" height="81">
 						<control type="group" description="Name (hidden while the focus-color override is shown)">
 							
-							<animation effect="fade" start="100" end="0" time="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
+							<animation effect="fade" start="100" end="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
 							<control type="label" description="Main Label">
 								<width>720</width>
 								<include>52MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>false</scroll>
-								<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 							</control>
 							<control type="label" description="Main Label">
 								<width>720</width>
 								<include>52MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>true</scroll>
-								<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 							</control>
 						</control>
 					</focusedlayout>
@@ -81,20 +81,20 @@
 						<include>ArrowFO</include>
 						<control type="group" description="Name (hidden while the focus-color override is shown)">
 							
-							<animation effect="fade" start="100" end="0" time="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
+							<animation effect="fade" start="100" end="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
 							<control type="label" description="Main Label">
 								<visible>$EXP[IsVideoHD] | ListItem.IsFolder</visible>
 								<include>52MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>false</scroll>
-								<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 							</control>
 							<control type="label" description="Main Label">
 								<visible>$EXP[IsVideoHD] | ListItem.IsFolder</visible>
 								<include>52MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>true</scroll>
-								<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 							</control>
 							<control type="label" description="Main Label">
 								<visible>![$EXP[IsVideoHD] | ListItem.IsFolder]</visible>
@@ -102,7 +102,7 @@
 								<include>52MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>false</scroll>
-								<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 							</control>
 							<control type="label" description="Main Label">
 								<visible>![$EXP[IsVideoHD] | ListItem.IsFolder]</visible>
@@ -110,7 +110,7 @@
 								<include>52MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>true</scroll>
-								<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 							</control>
 						</control>
 						<control type="label" description="Label2">

@@ -4,7 +4,7 @@
 	<defaultcontrol /> 
 	<include>OpenClose</include>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<control type="image" description="FA">
 				
 				<visible>!Skin.HasSetting(_HideMusicPlayerFanart)</visible>
@@ -25,7 +25,7 @@
 				<timeperimage>14000</timeperimage>
 				<fadetime>1000</fadetime>
 				<randomize>true</randomize>
-				<animation effect="fade" time="0" end="70" condition="True">Conditional</animation>
+				<animation effect="fade" end="70" condition="True">Conditional</animation>
 			</control>
 			<control type="image" description="Visualisation Overlay">
 				<include>Dimensions_Fullscreen</include>
@@ -54,7 +54,7 @@
 					</animation>
 					<animation type="Conditional" condition="!Skin.HasSetting(NoMusicAnime) + String.IsEqual(Control.GetLabel(23),100)" reversible="false">
 						<effect type="zoom" tween="quadratic" easing="in" start="100" end="260" time="300" center="640,360" />
-						<effect type="fade" start="100" end="0" easing="out" time="300" />
+						<effect type="fade" start="100" end="0" time="300" />
 					</animation>
 					<animation type="Conditional" condition="!Skin.HasSetting(NoMusicAnime) + Integer.IsGreater(Control.GetLabel(23),30) + !Integer.IsGreater(Control.GetLabel(23),60)" reversible="false">
 						<effect type="rotatey" tween="quadratic" start="0" end="180" time="1000" center="960,540" />
@@ -64,12 +64,8 @@
 						<effect type="rotatey" tween="quadratic" start="180" end="0" time="1000" center="960,540" />
 						<effect type="fade" start="0" end="100" delay="300" time="700" center="640,360" />
 					</animation>
-					<animation type="Conditional" condition="Skin.HasSetting(NoMusicAnime) + !Integer.IsGreater(Control.GetLabel(23),0)" reversible="false">
-						<effect type="fade" start="0" end="100" time="800" center="640,360" />
-					</animation>
-					<animation type="Conditional" condition="Skin.HasSetting(NoMusicAnime) + String.IsEqual(Control.GetLabel(23),100)" reversible="false">
-						<effect type="fade" start="100" end="0" easing="out" time="300" />
-					</animation>
+					<animation condition="Skin.HasSetting(NoMusicAnime) + !Integer.IsGreater(Control.GetLabel(23),0)" reversible="false" effect="fade" start="0" end="100" time="800" center="640,360">Conditional</animation>
+					<animation condition="Skin.HasSetting(NoMusicAnime) + String.IsEqual(Control.GetLabel(23),100)" reversible="false" effect="fade" start="100" end="0" time="300">Conditional</animation>
 					<control type="group" description="Main Labels"> 
 						<control type="group" description="Music Cover group">
 							<posy>330</posy>
@@ -131,7 +127,7 @@
 							<width>150</width>
 							<aspectratio align="left">keep</aspectratio>
 							<texture colordiffuse="Grey2">badges/$VAR[MediaRating]</texture>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="120,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="120,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 						<control type="group">
 							<posy>756</posy>
 							<control type="label">
@@ -248,7 +244,7 @@
 							<width>150</width>
 							<aspectratio align="left">keep</aspectratio>
 							<texture colordiffuse="Grey2">badges/$VAR[MediaRating]</texture>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="-264,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>	
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="-264,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>	
 					</control>
 					<control type="group">
 						<posy>756</posy>

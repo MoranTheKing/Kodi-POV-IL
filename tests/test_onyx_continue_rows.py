@@ -14,6 +14,7 @@ line went on to the screen's first row whenever the focused item was no episode.
 import re
 import sys
 import unittest
+from onyx_looks import answer, variables
 from onyx_windows import classic
 from pathlib import Path
 
@@ -85,15 +86,11 @@ class ContinueRows(unittest.TestCase):
         self.assertIn('String.IsEqual(Window(home).Property(povil.tab),movies) + !ControlGroup(9000).HasFocus() + ', movies)
 
     def test_a_film_in_focus_shows_no_episode_line_from_another_row(self):
-        incl = xml('Includes_POVIL_Home.xml')
-        var = incl.split('<variable name="POVIL_HeroEpisode">')[1].split('</variable>')[0]
-        focus = ('[Control.HasFocus(5102) | [[String.IsEmpty(System.CurrentControlId) | String.IsEqual(System.CurrentControlId,878998)] + '
-                 'String.IsEqual(Window(home).Property(povil.focus),5102)]]')
-        episode = var.index('<value condition="%s + String.IsEqual(Container(5102).ListItem.DBType,episode)">' % focus)
-        empty = var.index('<value condition="%s"/>' % focus)
-        fallback = var.index('String.IsEqual(Window(home).Property(povil.tab),continue)')
-        self.assertLess(episode, empty)
-        self.assertLess(empty, fallback)
+        said, kind = variables(), 'String.IsEqual(Container(%d).ListItem.DBType,episode)'
+        others = {'String.IsEqual(Window(home).Property(povil.tab),continue)', kind % 5101, kind % 5103}
+        for focus in ({'Control.HasFocus(5102)'}, {'String.IsEmpty(System.CurrentControlId)', 'String.IsEqual(Window(home).Property(povil.focus),5102)'}):
+            self.assertIn('Container(5102).ListItem.Episode', answer(said, 'POVIL_HeroEpisode', focus | others | {kind % 5102}))
+            self.assertEqual(answer(said, 'POVIL_HeroEpisode', focus | others), '')
 
     def test_a_row_keeps_its_room_while_it_loads_or_has_items(self):
         H = tools('gen_home')

@@ -2,7 +2,7 @@
 <window>
   <animation effect="fade" time="200">WindowClose</animation>
   <controls>
-    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
       <visible>String.IsEmpty(Window(home).Property(five.night))</visible>
       <control type="group">
         <centerleft>960</centerleft>
@@ -21,7 +21,7 @@
           <width>540</width>
           <aspectratio align="left">keep</aspectratio>
           <texture>$VAR[VolumeIconVar]</texture>
-        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="0,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" center="0,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
         <control type="progress" id="20">
           <left>126</left>
           <top>50</top>
@@ -29,9 +29,9 @@
           <height>27</height>
           <reveal>true</reveal>
           <texturebg>HUD/VolumeBarBackground.png</texturebg>
-          <lefttexture/>
+          <lefttexture />
           <midtexture>HUD/VolumeBar.png</midtexture>
-          <righttexture/>
+          <righttexture />
           <info>Player.Volume</info>
         </control>
         <control type="label">

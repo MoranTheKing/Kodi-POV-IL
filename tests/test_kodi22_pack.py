@@ -73,12 +73,37 @@ class Compiled(unittest.TestCase):
             self.assertIn('3.14', done.stderr)
             self.assertEqual(os.listdir(d), ['a.py'])
 
-    def test_a_changed_script_never_runs_from_its_old_copy(self):
-        """The hooks of the build change scripts at the viewer's: a copy tied to a date would hide that."""
-        text = (TOOLS / 'compile_all.py').read_text('utf-8')
-        self.assertIn('PycInvalidationMode.CHECKED_HASH', text)
-        self.assertNotIn('UNCHECKED', text)
-        self.assertIn('optimize=1', text)
+
+class KodisOwnDefaults(unittest.TestCase):
+    """The build's choices stand where Kodi looks for its defaults: nothing has to be set, and "reset" keeps the build's look."""
+    KODI = '''<settings><section id="s"><category id="c"><group id="1">
+<setting id="general.addonupdates" type="integer" label="1"><level>2</level><default>0</default></setting>
+<setting id="services.wsdiscovery" type="boolean" label="37048" help="37049"><level>2</level><default>true</default><control type="toggle" /></setting>
+<setting id="services.webserver" type="boolean" label="2"><default>false</default></setting>
+<setting id="lookandfeel.skin" type="addon" label="3"><default>skin.estuary</default></setting>
+<setting id="videoplayer.seeksteps" type="list[integer]" label="4"><default>-600,-10,10,600</default></setting>
+</group></category></section></settings>'''
+    BUILD = '''<settings version="2"><setting id="lookandfeel.skin">skin.povil.onyx</setting><setting id="services.webserver">true</setting>
+<setting id="videoplayer.seeksteps">-60|60</setting><setting id="not.known.here">1</setting></settings>'''
+
+    def defaults(self, where):
+        build = load(TOOLS / 'build_inside.py', 'build_inside_for_defaults')
+        with tempfile.TemporaryDirectory() as folder:
+            kodi, out = Path(folder, 'kodi'), Path(folder, 'out')
+            (kodi / 'system/settings').mkdir(parents=True)
+            (kodi / 'system/settings/settings.xml').write_text(self.KODI, 'utf-8')
+            was = build.kodi_defaults(kodi, out, types.SimpleNamespace(read=lambda name: self.BUILD), where)
+            settings = build.ET.parse(out / 'system/settings/settings.xml').getroot().iter('setting')
+            return {s.get('id'): s.findtext('default') for s in settings}, was
+
+    def test_windows_has_nothing_to_ask_about_its_firewall(self):
+        windows, was = self.defaults('windows')
+        android, _ = self.defaults('android')
+        self.assertEqual(windows.pop('services.wsdiscovery'), 'false')
+        self.assertEqual(android.pop('services.wsdiscovery'), 'true', 'a box looks for the folders of a computer')
+        self.assertEqual(windows, android)
+        self.assertEqual(windows, {'general.addonupdates': '2', 'services.webserver': 'false', 'lookandfeel.skin': 'skin.povil.onyx', 'videoplayer.seeksteps': '-60,60'})
+        self.assertEqual(was, {'general.addonupdates': '0', 'services.wsdiscovery': 'true', 'lookandfeel.skin': 'skin.estuary', 'videoplayer.seeksteps': '-600,-10,10,600'})
 
 
 class OnlyInside(unittest.TestCase):

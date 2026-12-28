@@ -53,11 +53,14 @@ class SafeLabels(unittest.TestCase):
         self.assertEqual([k for k, _ in self.kodi], ['named', 'read'])
 
     def loaded(self, name):
-        """The Wizard's own modules this file loads, from its first line to its last, wherever the import stands."""
+        """The Wizard's own modules this file loads, from its first line to its last, wherever the import stands (home_first.py, which
+        lets the home's first row go before all the rest, reads no label and loads nothing of the Wizard's)."""
         tree = ast.parse((WIZARD / name).read_text('utf-8'))
         found = [(n.lineno, '%s/%s' % (n.module.replace('.', '/'), a.name)) for n in ast.walk(tree)
                  if isinstance(n, ast.ImportFrom) and (n.module or '').startswith('resources') for a in n.names]
-        return [n for _, n in sorted(found)]
+        first = (WIZARD / 'resources/libs/patches/home_first.py').read_text('utf-8')
+        self.assertFalse('getInfoLabel' in first or 'from resources' in first)
+        return [n for _, n in sorted(found) if n != 'resources/libs/patches/home_first']
 
     def reads(self, name, seen):
         """Does it, or anything of the Wizard's it may load, read a label?"""
@@ -121,12 +124,12 @@ class MoranSubs(unittest.TestCase):
     def test_the_service_loads_it_first(self):
         seen = []
         handoff = types.SimpleNamespace(maybe_yield=lambda: seen.append(self.safe()) or True)      # (True: the service itself does not start)
-        home_first = types.SimpleNamespace(wait=lambda: seen.append(self.safe()) or True)
+        home_first = types.SimpleNamespace(wait=lambda turn, needed: seen.append((turn, needed)) or True)      # (before all else; it reads no label)
         with mock.patch.dict(sys.modules, {'resources.lib.modular_service_handoff': handoff, 'resources.lib.home_first': home_first}):
             import resources.lib
             with mock.patch.object(resources.lib, 'modular_service_handoff', handoff, create=True), mock.patch.object(resources.lib, 'home_first', home_first, create=True):
                 self.run_file('service')
-        self.assertEqual([True, True], seen)
+        self.assertEqual([(2.5, True), True], seen)
 
 
 if __name__ == '__main__':

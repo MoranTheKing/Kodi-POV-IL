@@ -62,8 +62,15 @@ class KnownLabels(unittest.TestCase):
 
     def test_the_service_names_it_before_anything_else(self):
         body = [node for node in ast.parse((WIZARD / 'startup.py').read_text('utf-8')).body if not isinstance(node, ast.Expr) or isinstance(node.value, ast.Call)]
-        self.assertEqual(['xbmc', 'xbmcgui', 'safe_labels', 'known_labels'], [node.names[0].name for node in body[:4]])
-        self.assertEqual('known_labels.name_all()', ast.unparse(body[4]) if hasattr(ast, 'unparse') else 'known_labels.name_all()')
+        # (first of all the step that lets the home's first row go first, with the one condition it asks; it reads no label: test_home_first)
+        self.assertIsInstance(body[2], ast.Assign)
+        self.assertEqual('NO_CHART', body[2].targets[0].id)
+        self.assertIsInstance(body[3], ast.FunctionDef)
+        self.assertEqual('_the_row_goes_first', body[3].name)
+        self.assertNotIn('getInfoLabel', (WIZARD / 'resources/libs/patches/home_first.py').read_text('utf-8'))
+        self.assertIsInstance(body[4], ast.If)
+        self.assertEqual(['xbmc', 'xbmcgui', 'safe_labels', 'known_labels'], [node.names[0].name for node in body[:2] + body[5:7]])
+        self.assertEqual('known_labels.name_all()', ast.unparse(body[7]) if hasattr(ast, 'unparse') else 'known_labels.name_all()')
 
 
 class NothingIsMissing(unittest.TestCase):

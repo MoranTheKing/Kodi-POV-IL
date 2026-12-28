@@ -105,7 +105,7 @@ jobs:
             mkdir -p "$work"
             curl -fsSL --retry 3 -o "$work/kodi.apk" "https://mirrors.kodi.tv/releases/android/${arch/armeabi-v7a/arm}/${KODI_NAME}-${arch}.apk"
             echo "$sha  $work/kodi.apk" | sha256sum -c -
-            unzip -q "$work/kodi.apk" 'assets/addons/*' 'assets/system/*' -d "$work/kodi"
+            unzip -q "$work/kodi.apk" 'assets/addons/*' 'assets/system/*' 'assets/python3.14/*' -d "$work/kodi"
             python3 src/tools/kodi22/build_inside.py "$work/kodi/assets" "$work/packages" "$work/inside" \
               --fetch "$work/packages" --platform "$platform" --build "$VERSION" --python "$PYTHON_314"
             python3 src/tools/kodi22/pack_apk.py "$work/kodi.apk" "$work/inside" "$work/unsigned.apk" \
@@ -143,7 +143,7 @@ jobs:
           find "$work/tree" -maxdepth 1 \( -name '$*' -o -iname 'uninst*' \) -exec rm -rf {} +
           python3 src/tools/kodi22/build_inside.py "$work/tree" "$work/packages" "$work/inside" \
             --fetch "$work/packages" --platform windows --build "$VERSION" --python "$PYTHON_314"
-          cp -a "$work/inside/." "$work/tree/"
+          python3 src/tools/kodi22/light.py "$work/tree" --platform windows --over "$work/inside"
           makensis -V2 -INPUTCHARSET UTF8 -DTREE="$work/tree" -DREDIST="$redist" -DICON="$RUNNER_TEMP/branding/povil.ico" \
             -DVERSION="$VERSION" -DFILE_VERSION="22.0.0.${VERSION##*.}" -DOUT="$PWD/out/Kodi-POV-IL-${VERSION}-Setup.exe" \
             src/tools/kodi22/windows.nsi

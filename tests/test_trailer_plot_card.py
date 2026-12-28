@@ -15,7 +15,7 @@ import types
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from onyx_looks import of_the_look_before
+from onyx_looks import of_the_look_before, picture
 
 ROOT = Path(__file__).resolve().parents[1]
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
@@ -165,7 +165,7 @@ class TheSkin(unittest.TestCase):
                 self.assertEqual(scroll.text, card_there.replace(' + !$EXP[ListTurns]', ''), '(Kodi knows no $EXP in there)')
                 rise = [a for a in text.findall('animation') if a.get('type') == 'Visible']
                 self.assertTrue(rise and rise[0].find("effect[@type='slide']") is not None, 'it rises from the hero')
-                self.assertEqual(parts['plot card corner'].findtext('texture'), 'povil/grad_corner.png')
+                self.assertEqual(picture(parts['plot card corner'].findtext('texture')), 'povil/grad_corner.png')
         self.assertTrue((SKIN / 'media/povil/grad_corner.png').is_file())
         # on the home, not in the group that fades: it shows when everything else has gone
         home = ET.parse(XML / 'Home.xml').getroot()

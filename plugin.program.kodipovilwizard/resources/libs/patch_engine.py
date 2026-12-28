@@ -233,13 +233,13 @@ class PatchEngine(object):
         import json
 
         def fingerprint(patches):
-            paths = {os.path.realpath(__file__)}
+            paths = {os.path.abspath(__file__)}
             for patch in patches:
-                _, target = self._resolve_paths(patch['addon_id'], patch['target_file'])
-                directory, manifest = self._resolve_paths(patch['addon_id'], 'addon.xml')
+                _, target = self._where(patch['addon_id'], patch['target_file'])
+                directory, manifest = self._where(patch['addon_id'], 'addon.xml')
                 paths.update((target, directory, manifest))
-            _, schema = self._resolve_paths(DEFAULT_ADDON_ID, 'resources/settings.xml')
-            _, wizard = self._resolve_paths('plugin.program.kodipovilwizard', 'addon.xml')
+            _, schema = self._where(DEFAULT_ADDON_ID, 'resources/settings.xml')
+            _, wizard = self._where('plugin.program.kodipovilwizard', 'addon.xml')
             paths.update((schema, wizard))
             state = []
             for path in sorted(paths):
@@ -249,12 +249,13 @@ class PatchEngine(object):
                              stat.st_ino, stat.st_dev)
                 except FileNotFoundError:
                     value = None
-                state.append((os.path.realpath(path), value))
+                state.append((path, value))         # (a link that leads elsewhere now has another inode)
             raw = json.dumps((patches, state), sort_keys=True,
                              separators=(',', ':')).encode('utf-8')
             return hashlib.sha256(raw).hexdigest()
 
         try:
+            self._places, self._there = {}, {}
             patches = self._normalize_patches(self._raw_config)
             signature = fingerprint(patches)
             path = xbmcvfs.translatePath(
@@ -272,6 +273,8 @@ class PatchEngine(object):
                 pass
         except Exception:
             return self.run()
+        finally:
+            self._places = self._there = None
 
         result = self.run(_normalized=patches)
         # Do not certify a file changed by this pass or during verification.
@@ -410,7 +413,7 @@ class PatchEngine(object):
             # the primary path is reported missing as before.
             for candidate in [target_file] + list(entry.get('target_alternatives') or []):
                 try:
-                    if os.path.isfile(self._resolve_paths(addon_id, candidate)[1]):
+                    if self._is_there(self._where(addon_id, candidate)[1]):
                         target_file = candidate
                         break
                 except Exception:
@@ -460,6 +463,25 @@ class PatchEngine(object):
         target_path = _place().path(
             'special://home/addons/{0}/{1}'.format(addon_id, target_file), xbmcvfs.translatePath)
         return addon_dir, target_path
+
+    # For the one look of run_if_changed() at all patches: 230 of them stand in some seventy files of eight add-ons, and each question where
+    # an add-on is opens a file (28 Dec 2026, a weak box: 0.7 s of every start). None: ask every time.
+    _places = _there = None
+
+    def _where(self, addon_id, target_file):
+        if self._places is None:
+            return self._resolve_paths(addon_id, target_file)
+        if addon_id not in self._places:
+            self._places[addon_id] = self._resolve_paths(addon_id, 'addon.xml')
+        folder, manifest = self._places[addon_id]
+        return folder, os.path.join(os.path.dirname(manifest), *target_file.split('/'))
+
+    def _is_there(self, path):
+        if self._there is None:
+            return os.path.isfile(path)
+        if path not in self._there:
+            self._there[path] = os.path.isfile(path)
+        return self._there[path]
 
     def _process_target(self, addon_id, target_file, patch_list):
         addon_dir, target_path = self._resolve_paths(addon_id, target_file)

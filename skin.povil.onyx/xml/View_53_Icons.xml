@@ -44,7 +44,7 @@
 							<height>294</height>
 							<texture background="true" diffuse="img/Round_197x294.png">$VAR[Thumb]</texture>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="133.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image" description="Overlay">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="133.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image" description="Overlay">
 							<visible>!String.Contains(ListItem.Path,videodb://movies/sets/)</visible>
 							<posx>195</posx>
 							<posy>285</posy>
@@ -52,7 +52,7 @@
 							<width>30</width>
 							<aspectratio>keep</aspectratio>
 							<texture>$VAR[OverlayPercent]</texture>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="210,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="210,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 						<control type="group" description="Percent watched">
 							<visible>!String.Contains(ListItem.Path,videodb://movies/sets/) + Skin.HasSetting(_ShowUnwatched) + [Integer.IsGreater(ListItem.Property(WatchedProgress),0) | Integer.IsGreater(ListItem.PercentPlayed,0)]</visible>
 							<posx>167</posx>
@@ -96,8 +96,7 @@
 							<height>343</height>
 							<texture border="49" colordiffuse="$VAR[FrameColor]">img/FrameRound.png</texture>
 							<bordersize>-9</bordersize>
-							<aspectratio>stretch</aspectratio>
-						</control>
+							</control>
 						<control type="image">
 							<visible>ListItem.IsParentFolder</visible>
 							<posx>35</posx>
@@ -124,7 +123,7 @@
 							<height>294</height>
 							<texture background="true" diffuse="img/Round_197x294.png">$VAR[Thumb]</texture>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="133.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="133.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
 							<animation effect="fade" start="0" end="100" time="200" delay="100">Focus</animation>
 							<posx>5</posx>
 							<posy>330</posy>
@@ -144,7 +143,7 @@
 							<width>30</width>
 							<aspectratio>keep</aspectratio>
 							<texture>$VAR[OverlayPercent]</texture>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="210,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>						
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="210,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>						
 						<control type="group" description="Percent watched">
 							<visible>!String.Contains(ListItem.Path,videodb://movies/sets/) + Skin.HasSetting(_ShowUnwatched) + [Integer.IsGreater(ListItem.Property(WatchedProgress),0) | Integer.IsGreater(ListItem.PercentPlayed,0)]</visible>
 							<posx>167</posx>
@@ -185,8 +184,7 @@
 							<width>255</width>
 							<height>255</height>
 							<texture fallback="DefaultFolder.png" background="true" diffuse="img/Round_255x255.png">$INFO[ListItem.Thumb]</texture>
-							<aspectratio>stretch</aspectratio>
-						</control>
+							</control>
 					</itemlayout>
 					<focusedlayout condition="container.content(addons)" height="360" width="360">
 						<control type="image" description="Selection frame (part of the focused item, no animation)">
@@ -196,16 +194,14 @@
 							<height>309</height>
 							<texture border="49" colordiffuse="$VAR[FrameColor]">img/FrameRound.png</texture>
 							<bordersize>-9</bordersize>
-							<aspectratio>stretch</aspectratio>
-						</control>
+							</control>
 						<control type="image">
 							<posx>45</posx>
 							<posy>9</posy>
 							<width>255</width>
 							<height>255</height>
 							<texture fallback="DefaultFolder.png" background="true" diffuse="img/Round_255x255.png">$INFO[ListItem.Thumb]</texture>
-							<aspectratio>stretch</aspectratio>
-						</control>
+							</control>
 						<control type="label">
 							<animation effect="fade" start="0" end="100" time="200" delay="100">Focus</animation>
 							<posx>45</posx>
@@ -237,7 +233,7 @@
 							<height>255</height>
 							<texture fallback="DefaultFolder.png" background="true" diffuse="img/Round_360x255.png">$INFO[ListItem.Thumb]</texture>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="225,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="225,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 							<visible>![container.content(episodes)]</visible>
 							<posx>45</posx>
 							<posy>24</posy>
@@ -254,7 +250,7 @@
 							<height>255</height>
 							<texture fallback="DefaultFolder.png" background="true">$INFO[ListItem.Thumb]</texture>
 							<aspectratio>keep</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="225,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image" description="Watched mark">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="225,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image" description="Watched mark">
 							<visible>container.content(episodes)</visible>
 							<posx>370</posx>
 							<posy>240</posy>
@@ -262,7 +258,7 @@
 							<height>30</height>
 							<texture>$VAR[OverlayPercent]</texture>
 							<aspectratio>keep</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="385,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="385,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 						<control type="group" description="Percent watched">
 							<visible>container.content(episodes) + Skin.HasSetting(_ShowUnwatched) + [Integer.IsGreater(ListItem.Property(WatchedProgress),0) | Integer.IsGreater(ListItem.PercentPlayed,0)]</visible>
 							<posx>342</posx>
@@ -290,8 +286,7 @@
 							<height>309</height>
 							<texture border="49" colordiffuse="$VAR[FrameColor]">img/FrameRound.png</texture>
 							<bordersize>-9</bordersize>
-							<aspectratio>stretch</aspectratio>
-						</control>
+							</control>
 						<control type="image">
 							<visible>container.content(episodes)</visible>
 							<posx>45</posx>
@@ -309,7 +304,7 @@
 							<height>255</height>
 							<texture fallback="DefaultFolder.png" background="true" diffuse="img/Round_360x255.png">$INFO[ListItem.Thumb]</texture>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="225,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="225,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 							<visible>![container.content(episodes)]</visible>
 							<posx>45</posx>
 							<posy>24</posy>
@@ -326,7 +321,7 @@
 							<height>255</height>
 							<texture fallback="DefaultFolder.png" background="true">$INFO[ListItem.Thumb]</texture>
 							<aspectratio>keep</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="225,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="225,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
 							<animation effect="fade" start="0" end="100" time="200" delay="100">Focus</animation>
 							<posx>45</posx>
 							<posy>300</posy>
@@ -346,7 +341,7 @@
 							<height>30</height>
 							<texture>$VAR[OverlayPercent]</texture>
 							<aspectratio>keep</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="385,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="385,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 						<control type="group" description="Percent watched">
 							<visible>container.content(episodes) + Skin.HasSetting(_ShowUnwatched) + [Integer.IsGreater(ListItem.Property(WatchedProgress),0) | Integer.IsGreater(ListItem.PercentPlayed,0)]</visible>
 							<posx>342</posx>
@@ -373,8 +368,7 @@
 				<width>1702</width>
 				<height>1</height>
 				<texture>img/LineL.png</texture>
-				<aspectratio>stretch</aspectratio>
-			</control>
+				</control>
 			<control type="label" description="Media details">
 				<visible>!String.Contains(ListItem.Path,videodb://movies/sets/)</visible>
 				<posx>105</posx>
@@ -403,7 +397,7 @@
 				<width>60</width>
 				<aspectratio>keep</aspectratio>
 				<texture>badges/setsFO.png</texture>
-			<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="80,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+			<animation effect="zoom" start="123.46,100" end="123.46,100" center="80,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="grouplist">
 				<posx>354r</posx>
 				<posy>126</posy>
@@ -418,14 +412,14 @@
 					<width>45</width>
 					<aspectratio>keep</aspectratio>
 					<texture>$VAR[3D_badge_texture]</texture>
-				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="22.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" center="22.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 				<control type="image">
 					<visible>$EXP[IsVideoHD]</visible>
 					<height>24</height>
 					<width>45</width>
 					<aspectratio>keep</aspectratio>
 					<texture>$INFO[ListItem.VideoResolution,badges/,.png]</texture>
-				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="22.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" center="22.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 				<control type="image" description="Rating">
 					<visible>!String.IsEmpty(ListItem.Rating)</visible>
 					<posy>0</posy>
@@ -448,8 +442,7 @@
 				<width>1920</width>
 				<height>45</height>
 				<texture border="1,0,1,0">img/Gradient.png</texture>
-				<aspectratio>stretch</aspectratio>
-			<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 		</control>
 	</include>
 </includes>

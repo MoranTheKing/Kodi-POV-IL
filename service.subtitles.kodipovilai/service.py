@@ -16,6 +16,13 @@
 # Fresh Install builds never ship the marker, so they rely on Kodi's
 # default "new user addons start disabled" behaviour.
 
+try:
+    from resources.lib import home_first        # the Kodi 22 app: once the home's rows are there, or with the first film
+    if not home_first.wait(2.5, True):
+        raise SystemExit
+except Exception:
+    pass
+
 import json
 import os
 import sys
@@ -4571,12 +4578,6 @@ def main():
 # entirely. Call it directly.
 try:
     from resources.lib import safe_labels       # before anything is read: Kodi 21 can fall over a new question
-except Exception:
-    pass
-try:
-    from resources.lib import home_first        # (the Kodi 22 app: once the home's rows are there)
-    if not home_first.wait():
-        sys.exit()
 except Exception:
     pass
 try:

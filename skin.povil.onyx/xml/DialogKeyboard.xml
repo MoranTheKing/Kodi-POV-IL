@@ -2,12 +2,12 @@
 <window>
 	<defaultcontrol always="true">300</defaultcontrol>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<visible>!Window.IsVisible(numericinput)</visible>
 			<control type="image">
-				<left>0</left><top>0</top><width>1920</width><height>1080</height>
+				<width>1920</width><height>1080</height>
 				<texture colordiffuse="CD070606">povil/white.png</texture>
-			<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+			<animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="group">
 				<centerleft>960</centerleft>
 				<centertop>660</centertop>
@@ -45,14 +45,13 @@
 						<font>povil_menu</font>
 						<scroll>true</scroll>
 						<align>center</align>
-						<texturefocus/>
-						<texturenofocus/>
+						<texturefocus />
+						<texturenofocus />
 					<left>24</left><aligny>center</aligny></control>
 					<control type="group" description="Buttons">
 						<width>1336</width>
 						<height>404</height>
 						<top>278</top>
-						<left>0</left>
 						<control type="grouplist">
 							<description>1st Row</description>
 							<itemgap>8</itemgap>
@@ -137,7 +136,7 @@
 								<onup condition="!System.HasHiddenInput + Integer.IsGreater(Container(9010).NumItems,0)">9010</onup><onup condition="[System.HasHiddenInput | !Integer.IsGreater(Container(9010).NumItems,0)]">32</onup>
 								<ondown>131</ondown>
 								<font>povil_menu</font><align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><width>76</width><height>74</height><textoffsetx>0</textoffsetx></control>
-						<width>1336</width><height>74</height><top>0</top></control>
+						<width>1336</width><height>74</height></control>
 						<control type="grouplist">
 							<description>2nd Row</description>
 							<itemgap>8</itemgap>
@@ -418,8 +417,8 @@
 								<font>povil_meta_bold</font>
 								<align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><focusedcolor>FF14100E</focusedcolor><texturefocus border="20">povil/five/keyf.png</texturefocus><texturenofocus border="20">povil/five/key.png</texturenofocus><shadowcolor>00000000</shadowcolor><height>74</height><textoffsetx>0</textoffsetx></control>
 						<width>1336</width><height>74</height></control>
-						<control type="label" description="Keyboard language"><left>0</left><top>328</top><width>336</width><height>74</height><font>povil_meta_bold</font><align>center</align><aligny>center</aligny><textcolor>povil_white</textcolor><label>$VAR[POVIL_KbLang]</label><visible>!Control.HasFocus(309)</visible></control>
-						<control type="label" description="Keyboard language"><left>0</left><top>328</top><width>336</width><height>74</height><font>povil_meta_bold</font><align>center</align><aligny>center</aligny><textcolor>povil_ink</textcolor><label>$VAR[POVIL_KbLang]</label><visible>Control.HasFocus(309)</visible></control>
+						<control type="label" description="Keyboard language"><top>328</top><width>336</width><height>74</height><font>povil_meta_bold</font><align>center</align><aligny>center</aligny><textcolor>povil_white</textcolor><label>$VAR[POVIL_KbLang]</label><visible>!Control.HasFocus(309)</visible></control>
+						<control type="label" description="Keyboard language"><top>328</top><width>336</width><height>74</height><font>povil_meta_bold</font><align>center</align><aligny>center</aligny><textcolor>povil_ink</textcolor><label>$VAR[POVIL_KbLang]</label><visible>Control.HasFocus(309)</visible></control>
 					</control>
 				</control>
 			</control>
@@ -428,10 +427,10 @@
 			<left>560</left><top>26</top><width>800</width><height>272</height>
 			<visible>!System.HasHiddenInput + [!String.IsEmpty(Window(home).Property(povil.phone.qr)) + !Window.IsVisible(numericinput)]</visible>
 			<animation effect="fade" start="0" end="100" time="260">Visible</animation>
-			<animation effect="slide" start="0,-24" end="0,0" time="320" tween="cubic" easing="out">Visible</animation>
-			<control type="group"><left>0</left><top>0</top><width>800</width><height>272</height><control type="image"><top>3</top><left>3</left><width>794</width><height>266</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>800</width><height>272</height><texture border="30">povil/five/rim.png</texture></control></control>
+			<animation effect="slide" start="0,-24" end="0,0" time="320" tween="cubic">Visible</animation>
+			<control type="group"><width>800</width><height>272</height><control type="image"><top>3</top><left>3</left><width>794</width><height>266</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>800</width><height>272</height><texture border="30">povil/five/rim.png</texture></control></control>
 			<control type="image"><left>548</left><top>20</top><width>232</width><height>232</height><texture border="20" colordiffuse="FFFFFFFF">povil/rounded_fill.png</texture></control>
-			<control type="image"><left>556</left><top>28</top><width>216</width><height>216</height><texture>$INFO[Window(home).Property(povil.phone.qr)]</texture><aspectratio>keep</aspectratio><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="664,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+			<control type="image"><left>556</left><top>28</top><width>216</width><height>216</height><texture>$INFO[Window(home).Property(povil.phone.qr)]</texture><aspectratio>keep</aspectratio><animation effect="zoom" start="123.46,100" end="123.46,100" center="664,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 			<control type="label"><left>36</left><top>36</top><width>480</width><height>50</height><font>size28</font><textcolor>povil_gold</textcolor><align>right</align><aligny>center</aligny><label>הקלדה מהטלפון</label></control>
 			<control type="textbox"><left>36</left><top>98</top><width>480</width><height>88</height><font>size20</font><textcolor>povil_white</textcolor><align>right</align><label>סרקו את הקוד בטלפון שבאותה רשת: מה שתקלידו שם יופיע כאן.</label></control>
 			<control type="label"><left>36</left><top>206</top><width>480</width><height>36</height><font>size20</font><textcolor>88FFFFFF</textcolor><align>right</align><aligny>center</aligny><label>$INFO[Window(home).Property(povil.phone.url)]</label></control>
@@ -440,15 +439,15 @@
 			<left>292</left><top>502</top><width>1336</width><height>66</height>
 			<orientation>horizontal</orientation><scrolltime tween="cubic" easing="out">200</scrolltime>
 			<ondown>100</ondown><onup>9010</onup>
-			<animation effect="fade" start="100" end="0" time="0" condition="!Container(9010).IsUpdating + Integer.IsGreater(Container(9010).NumItems,1) + Integer.IsEqual(Container(9010).CurrentItem,1) + String.IsEqual(Container(9010).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(9010).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.9010))">Conditional</animation>
+			<animation effect="fade" start="100" end="0" condition="!Container(9010).IsUpdating + Integer.IsGreater(Container(9010).NumItems,1) + Integer.IsEqual(Container(9010).CurrentItem,1) + String.IsEqual(Container(9010).ListItemAbsolute(0).Property(povil_rtl),1) + !String.IsEqual(Container(9010).ListItemAbsolute(0).Label,Window(home).Property(povil.rtl.9010))">Conditional</animation>
 			<visible>!System.HasHiddenInput + [!Window.IsVisible(numericinput)]</visible>
 			<itemlayout width="334" height="66">
-				<control type="image"><left>0</left><top>6</top><width>326</width><height>54</height><texture border="20">povil/five/key.png</texture></control>
+				<control type="image"><top>6</top><width>326</width><height>54</height><texture border="20">povil/five/key.png</texture></control>
 				<control type="label"><left>10</left><top>6</top><width>306</width><height>54</height><font>povil_chip</font><textcolor>povil_white</textcolor><align>center</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
 			</itemlayout>
 			<focusedlayout width="334" height="66">
-				<control type="image"><left>0</left><top>6</top><width>326</width><height>54</height><texture border="20">povil/five/keyf.png</texture><visible>Control.HasFocus(9010)</visible></control>
-				<control type="image"><left>0</left><top>6</top><width>326</width><height>54</height><texture border="20">povil/five/key.png</texture><visible>!Control.HasFocus(9010)</visible></control>
+				<control type="image"><top>6</top><width>326</width><height>54</height><texture border="20">povil/five/keyf.png</texture><visible>Control.HasFocus(9010)</visible></control>
+				<control type="image"><top>6</top><width>326</width><height>54</height><texture border="20">povil/five/key.png</texture><visible>!Control.HasFocus(9010)</visible></control>
 				<control type="label"><left>10</left><top>6</top><width>306</width><height>54</height><font>povil_chip</font><textcolor>povil_ink</textcolor><align>center</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label><visible>Control.HasFocus(9010)</visible></control>
 				<control type="label"><left>10</left><top>6</top><width>306</width><height>54</height><font>povil_chip</font><textcolor>povil_white</textcolor><align>center</align><aligny>center</aligny><label>$INFO[ListItem.Label]</label><visible>!Control.HasFocus(9010)</visible></control>
 			</focusedlayout>

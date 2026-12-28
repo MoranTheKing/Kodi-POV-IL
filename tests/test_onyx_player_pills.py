@@ -112,10 +112,9 @@ class PlayerPillsTests(unittest.TestCase):
             self.assertLess(pill.start(), text.index('<label>$VAR[POVIL_OSD_Codec]</label>'), name)
             for base in bases:
                 # the older pills keep the ids of their hidden labels; the size's is the next one
-                self.assertIn('<control type="label" id="%d"><left>-2000</left><top>0</top><width>10</width><height>10</height>'
-                              '<label>$VAR[POVIL_OSD_Size]</label>' % (base + 6), text, name)
-                self.assertIn('<control type="label" id="%d"><left>-2000</left><top>0</top><width>10</width><height>10</height>'
-                              '<label>$VAR[POVIL_OSD_Provider]</label>' % base, text, name)
+                for ident, what in ((base + 6, 'Size'), (base, 'Provider')):
+                    self.assertRegex(text, r'<control type="label" id="%d"><left>-2000</left>(?:<top>0</top>)?<width>10</width><height>10</height>'
+                                           r'<label>\$VAR\[POVIL_OSD_%s\]</label>' % (ident, what), name)
                 self.assertIn('<label>$VAR[POVIL_OSD_Size]</label><enable>false</enable>'
                               '<visible>!String.IsEmpty(Control.GetLabel(%d))</visible>' % (base + 6), text, name)
 

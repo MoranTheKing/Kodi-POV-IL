@@ -100,6 +100,7 @@ try:
 except Exception:
     sqlite3 = None
 
+from resources.lib import home_first
 from resources.lib import kodi_utils
 
 
@@ -311,7 +312,7 @@ def addons_db():
     if xbmcvfs is None:
         return ''
     try:
-        base = xbmcvfs.translatePath('special://database/')
+        base = home_first.folders.get('database') or xbmcvfs.translatePath('special://database/')     # (asking now may stop Kodi for good: home_first.early)
         names = os.listdir(base)
     except Exception:
         return ''

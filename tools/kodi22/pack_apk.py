@@ -21,6 +21,9 @@ import zipfile
 import zlib
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import light  # noqa: E402  (what of Kodi's own files nobody needs)
+
 OLD = 'org.xbmc.kodi'
 VERSION_CODE = 0x0101021b
 VERSION_NAME = 0x0101021c
@@ -249,14 +252,15 @@ def pack(official, inside, out, package, name, version, code, icons=None, brandi
         raise SystemExit('the package id must be as long as ' + OLD)
     inside = Path(inside)
     ours = {'assets/' + p.relative_to(inside).as_posix(): p
-            for top in ('addons', 'system', 'userdata') for p in sorted((inside / top).rglob('*')) if p.is_file()}
+            for top in ('addons', 'system', 'userdata', 'python3.14') for p in sorted((inside / top).rglob('*')) if p.is_file()}
+    alone = {n[:-1] for n in ours if n.endswith('.pyc') and '/__pycache__/' not in n}      # compiled, instead of Kodi's script
     if branding:
         branding = Path(branding)
         for asset, f in {'banner.png': 'android-tv-banner.png', 'applaunch_screen.png': 'applaunch_screen.png', 'splash.jpg': 'source-splash.jpg'}.items():
             ours['assets/media/' + asset] = branding / f
         for f in (branding / 'media').glob('*.png'):
             ours['assets/media/' + f.name] = f
-    counts = {'kept': 0, 'replaced': 0, 'added': 0}
+    counts = {'kept': 0, 'replaced': 0, 'added': 0, 'left out': 0}
     with zipfile.ZipFile(official) as z, zipfile.ZipFile(out, 'w', allowZip64=False) as o:
         table = Table(z.read('resources.arsc'))
         if not table.rename('Kodi', name):
@@ -290,6 +294,9 @@ def pack(official, inside, out, package, name, version, code, icons=None, brandi
             n = i.filename
             if n.endswith('/') or n in moved or re.fullmatch(r'META-INF/(MANIFEST\.MF|[^/]+\.(SF|RSA|DSA|EC))', n):
                 continue
+            if n not in ours and (n in alone or n.startswith('assets/') and light.needless(n[7:], 'android')):
+                counts['left out'] += 1
+                continue
             if n in ours:
                 data = ours.pop(n).read_bytes()
                 counts['replaced'] += 1
@@ -298,6 +305,8 @@ def pack(official, inside, out, package, name, version, code, icons=None, brandi
                 counts['replaced'] += 1
             else:
                 data = special.get(n) or z.read(n)
+                if re.fullmatch(r'assets/addons/[^/]+/addon\.xml', n):
+                    data = light.about(data)
                 counts['kept'] += 1
             write(o, n, rename_package(n, data, package), i.compress_type)
         for n, p in ours.items():
@@ -322,6 +331,7 @@ def check(apk, package):
         names = z.namelist()
         if len(names) != len(set(names)):
             raise SystemExit('a file is in the package twice')
+        light.complete([n[7:] for n in names if n.startswith('assets/')], 'android')
         for n in names:
             data = z.read(n)
             for f in old:

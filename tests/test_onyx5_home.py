@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 import kodi_command_for_tests
-from onyx_looks import opened, whole
+from onyx_looks import moves, opened, whole
 from onyx_windows import flat, window
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -172,7 +172,7 @@ class TheTrailer(Skin):
         while c is not named['stage 5']:
             gone += [a for a in c.findall('animation') if 'povil.tr' in spelled(view, a.get('condition') or '') or 'povil_trailer' in spelled(view, a.get('condition') or '')]
             c = up[c]
-        away = [a for a in gone if any(e.get('type') == 'fade' and e.get('end') == '0' or e.get('type') == 'slide' and e.get('end', '').endswith(',980') for e in a.iter('effect'))]
+        away = [a for a in gone if any(e['kind'] == 'fade' and e.get('end') == '0' or e['kind'] == 'slide' and e.get('end', '').endswith(',980') for e in moves(a))]
         self.assertTrue(away)
         for a in away:
             self.assertIn('Skin.TimerIsRunning(povil_trailer_alone)', spelled(view, a.get('condition')), 'they went as soon as the trailer began')

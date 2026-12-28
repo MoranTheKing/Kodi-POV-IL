@@ -11,6 +11,8 @@ import re
 import unittest
 from pathlib import Path
 
+from onyx_looks import variables, written_out
+
 ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx/xml'
 ON = 'System.AddonIsEnabled(plugin.program.kodipovilwizard)'
@@ -69,9 +71,7 @@ class LiveTvRowAlone(unittest.TestCase):
     def test_a_channel_with_no_guide_shows_the_tabs_words_not_kan_11s_programme(self):
         """The hero's plot: the row on screen decides. A channel with no guide showed the programme Kan 11 had on in
         the tab's first row (QA Kodi); now the live tab's own words. A film still shows its own plot first."""
-        text = (SKIN / 'Includes_POVIL_Home.xml').read_text(encoding='utf-8')
-        body = re.search(r'<variable name="POVIL_HeroPlot">(.*?)</variable>', text, re.S).group(1)
-        values = re.findall(r'<value condition="([^"]*)">([^<]*)</value>', body)
+        values = written_out(variables(), 'POVIL_HeroPlot')
         rid = row_id()
         focus = '[Control.HasFocus(%s) | ' % rid
         own = [i for i, (cond, _v) in enumerate(values) if cond.startswith(focus)]

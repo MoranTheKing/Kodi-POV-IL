@@ -4,10 +4,9 @@
   <animation effect="fade" start="0" end="100" time="300">WindowOpen</animation>
   <animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
   <controls>
-    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group" description="living state">
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group" description="living state">
       <control type="textbox" id="871011">
         <left>-9000</left>
-        <top>0</top>
         <width>6000</width>
         <height>60</height>
         <font>povil_badge</font>
@@ -15,7 +14,6 @@
       </control>
       <control type="textbox" id="871990">
         <left>-9000</left>
-        <top>0</top>
         <width>6000</width>
         <height>60</height>
         <font>povil_badge</font>
@@ -23,68 +21,53 @@
       </control>
       <control type="image" id="870094" description="LvRich">
         <left>-4000</left>
-        <top>0</top>
         <width>1</width>
         <height>1</height>
-        <texture/>
+        <texture />
         <visible>!Skin.HasSetting(Onyx2LowMotion) + String.IsEmpty(Window(home).Property(studio.eco))</visible>
       </control>
       <control type="image" id="870093" description="LvTop">
         <left>-4000</left>
-        <top>0</top>
         <width>1</width>
         <height>1</height>
-        <texture/>
+        <texture />
         <visible>false</visible>
       </control>
       <control type="image" id="871007" description="its name stands">
         <left>-4000</left>
-        <top>0</top>
         <width>1</width>
         <height>1</height>
-        <texture/>
+        <texture />
         <visible>String.IsEqual(Window(home).Property(five.at),Control.GetLabel(871011)) + !String.IsEmpty(Window(home).Property(five.at))</visible>
       </control>
       <control type="image" id="871100" description="asked">
         <left>-4000</left>
-        <top>0</top>
         <width>1</width>
         <height>1</height>
-        <texture/>
+        <texture />
         <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.Contains(Window(home).Property(five.gis),w)</visible>
       </control>
       <control type="image" id="871101" description="asked">
         <left>-4000</left>
-        <top>0</top>
         <width>1</width>
         <height>1</height>
-        <texture/>
+        <texture />
         <visible>String.IsEqual(Control.GetLabel(871990),Window(home).Property(five.gfor)) + String.Contains(Window(home).Property(five.gis),b)</visible>
       </control>
     </control>
     <control type="group" description="the world">
-      <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="260" delay="0" tween="cubic" easing="out"/>
-      </animation>
-      <animation type="WindowOpen">
-        <effect type="fade" start="0" end="100" time="260" delay="0" tween="cubic" easing="out"/>
-      </animation>
+      <animation effect="fade" start="0" end="100" time="260" tween="cubic">Visible</animation>
+      <animation effect="fade" start="0" end="100" time="260" tween="cubic">WindowOpen</animation>
       <control type="image">
-        <left>0</left>
-        <top>0</top>
         <width>1920</width>
         <height>1080</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture colordiffuse="FF050508">povil/white.png</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="group" description="its sky">
         <animation effect="slide" start="15,0" end="-15,0" time="9000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(870094) + !System.IdleTime(90)">Conditional</animation>
         <control type="group" description="its own picture">
           <visible>!Control.IsVisible(871100)</visible>
-          <animation type="Hidden">
-            <effect type="fade" start="100" end="0" time="60" delay="560" tween="cubic" easing="out"/>
-          </animation>
+          <animation effect="fade" start="100" end="0" time="60" delay="560" tween="cubic">Hidden</animation>
           <control type="image">
             <left>-60</left>
             <top>-60</top>
@@ -93,59 +76,41 @@
             <aspectratio>scale</aspectratio>
             <fadetime>300</fadetime>
             <texture background="true" colordiffuse="FF77777F">$INFO[Window(home).Property(povil.year.backdrop)]</texture>
-          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
           <control type="image">
-            <left>0</left>
-            <top>0</top>
             <width>1920</width>
             <height>700</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture>povil/five/air0.png</texture>
-          <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+          <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
         </control>
         <control type="image">
           <left>-60</left>
           <top>-45</top>
           <width>2040</width>
           <height>745</height>
-          <aspectratio>stretch</aspectratio>
           <fadetime>420</fadetime>
           <texture background="true">$VAR[YyF5w]</texture>
-        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       </control>
       <control type="image">
-        <left>0</left>
-        <top>0</top>
         <width>1920</width>
         <height>700</height>
-        <aspectratio>stretch</aspectratio>
         <fadetime>420</fadetime>
         <texture background="true">$VAR[YyF5h]</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="group" description="he">
-        <animation type="Conditional" condition="true">
-          <effect type="zoom" start="88" end="88" center="960,850" time="0" delay="0" tween="cubic" easing="out"/>
-        </animation>
+        <animation condition="true" effect="zoom" start="88" end="88" center="960,850">Conditional</animation>
         <animation effect="zoom" start="100" end="101.2" center="960,700" time="7000" tween="sine" easing="inout" pulse="true" condition="Control.IsVisible(870094) + !System.IdleTime(90)">Conditional</animation>
-        <animation type="Conditional" condition="true">
-          <effect type="slide" start="-530,0" end="-530,0" time="0" delay="0" tween="cubic" easing="out"/>
-        </animation>
+        <animation condition="true" effect="slide" start="-530,0" end="-530,0">Conditional</animation>
         <control type="group" description="tower">
           <visible>!Control.IsVisible(871101)</visible>
-          <animation type="Hidden">
-            <effect type="fade" start="100" end="0" time="300" delay="0" tween="cubic" easing="out"/>
-          </animation>
-          <animation type="Conditional" condition="true">
-            <effect type="rotatey" start="-15" end="-15" center="960,0" time="0" delay="0" tween="cubic" easing="out"/>
-          </animation>
+          <animation effect="fade" start="100" end="0" time="300" tween="cubic">Hidden</animation>
+          <animation condition="true" effect="rotatey" start="-15" end="-15" center="960,0">Conditional</animation>
           <control type="image">
             <left>722</left>
             <top>136</top>
             <width>476</width>
             <height>714</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true" colordiffuse="FFD8D8E0">$INFO[Window(home).Property(povil.year.top_show_poster)]</texture>
             <aligny>top</aligny>
           </control>
@@ -154,8 +119,6 @@
             <top>136</top>
             <width>26</width>
             <height>714</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture>povil/five/side0.png</texture>
           </control>
           <control type="image">
@@ -163,8 +126,6 @@
             <top>136</top>
             <width>3</width>
             <height>714</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture colordiffuse="66FFFFFF">povil/white.png</texture>
           </control>
           <control type="image">
@@ -172,23 +133,16 @@
             <top>136</top>
             <width>476</width>
             <height>2</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture colordiffuse="55FFFFFF">povil/white.png</texture>
           </control>
         </control>
         <control type="group" description="whoever is in it">
           <visible>Control.IsVisible(871101)</visible>
-          <animation type="Visible">
-            <effect type="fade" start="0" end="100" time="300" delay="0" tween="cubic" easing="out"/>
-          </animation>
+          <animation effect="fade" start="0" end="100" time="300" tween="cubic">Visible</animation>
           <control type="image">
             <left>340</left>
-            <top>0</top>
             <width>1240</width>
             <height>850</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">$VAR[YyF5b]</texture>
           </control>
         </control>
@@ -198,35 +152,27 @@
         <top>700</top>
         <width>1980</width>
         <height>380</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture>povil/five/floor0.jpg</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="image">
         <left>-590</left>
         <top>438</top>
         <width>2040</width>
         <height>560</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true" colordiffuse="$INFO[Window(home).Property(five.c)]">povil/five/flash.png</texture>
-        <animation type="Conditional" condition="true">
-          <effect type="fade" start="46" end="46" time="0" delay="0" tween="cubic" easing="out"/>
-        </animation>
+        <animation condition="true" effect="fade" start="46" end="46">Conditional</animation>
       </control>
       <control type="group" description="the crowd">
         <control type="group">
           <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
-            <effect type="slide" start="0,0" end="0,15" time="120" delay="240" tween="quadratic" easing="out"/>
-            <effect type="slide" start="0,0" end="0,-15" time="140" delay="360" tween="quadratic" easing="in"/>
+            <effect type="slide" start="0,0" end="0,15" time="120" delay="240" tween="quadratic" />
+            <effect type="slide" start="0,0" end="0,-15" time="140" delay="360" tween="quadratic" easing="in" />
           </animation>
           <control type="image">
             <left>-1020</left>
             <top>712</top>
             <width>2040</width>
             <height>76</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowdm0.png</texture>
           </control>
           <control type="image">
@@ -234,23 +180,19 @@
             <top>712</top>
             <width>2040</width>
             <height>76</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowdm0.png</texture>
           </control>
         </control>
         <control type="group">
           <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
-            <effect type="slide" start="0,0" end="0,-27" time="120" delay="240" tween="quadratic" easing="out"/>
-            <effect type="slide" start="0,0" end="0,27" time="140" delay="360" tween="quadratic" easing="in"/>
+            <effect type="slide" start="0,0" end="0,-27" time="120" delay="240" tween="quadratic" />
+            <effect type="slide" start="0,0" end="0,27" time="140" delay="360" tween="quadratic" easing="in" />
           </animation>
           <control type="image">
             <left>-1020</left>
             <top>600</top>
             <width>2040</width>
             <height>116</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowd0.png</texture>
           </control>
           <control type="image">
@@ -258,23 +200,19 @@
             <top>600</top>
             <width>2040</width>
             <height>116</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowd0.png</texture>
           </control>
         </control>
         <control type="group">
           <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
-            <effect type="slide" start="0,0" end="0,15" time="120" delay="300" tween="quadratic" easing="out"/>
-            <effect type="slide" start="0,0" end="0,-15" time="140" delay="420" tween="quadratic" easing="in"/>
+            <effect type="slide" start="0,0" end="0,15" time="120" delay="300" tween="quadratic" />
+            <effect type="slide" start="0,0" end="0,-15" time="140" delay="420" tween="quadratic" easing="in" />
           </animation>
           <control type="image">
             <left>-1020</left>
             <top>712</top>
             <width>2040</width>
             <height>76</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowdm1.png</texture>
           </control>
           <control type="image">
@@ -282,23 +220,19 @@
             <top>712</top>
             <width>2040</width>
             <height>76</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowdm1.png</texture>
           </control>
         </control>
         <control type="group">
           <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
-            <effect type="slide" start="0,0" end="0,-27" time="120" delay="300" tween="quadratic" easing="out"/>
-            <effect type="slide" start="0,0" end="0,27" time="140" delay="420" tween="quadratic" easing="in"/>
+            <effect type="slide" start="0,0" end="0,-27" time="120" delay="300" tween="quadratic" />
+            <effect type="slide" start="0,0" end="0,27" time="140" delay="420" tween="quadratic" easing="in" />
           </animation>
           <control type="image">
             <left>-1020</left>
             <top>600</top>
             <width>2040</width>
             <height>116</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowd1.png</texture>
           </control>
           <control type="image">
@@ -306,23 +240,19 @@
             <top>600</top>
             <width>2040</width>
             <height>116</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowd1.png</texture>
           </control>
         </control>
         <control type="group">
           <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
-            <effect type="slide" start="0,0" end="0,15" time="120" delay="355" tween="quadratic" easing="out"/>
-            <effect type="slide" start="0,0" end="0,-15" time="140" delay="475" tween="quadratic" easing="in"/>
+            <effect type="slide" start="0,0" end="0,15" time="120" delay="355" tween="quadratic" />
+            <effect type="slide" start="0,0" end="0,-15" time="140" delay="475" tween="quadratic" easing="in" />
           </animation>
           <control type="image">
             <left>-1020</left>
             <top>712</top>
             <width>2040</width>
             <height>76</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowdm2.png</texture>
           </control>
           <control type="image">
@@ -330,23 +260,19 @@
             <top>712</top>
             <width>2040</width>
             <height>76</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowdm2.png</texture>
           </control>
         </control>
         <control type="group">
           <animation type="Conditional" condition="Control.IsVisible(871007)" reversible="false">
-            <effect type="slide" start="0,0" end="0,-27" time="120" delay="355" tween="quadratic" easing="out"/>
-            <effect type="slide" start="0,0" end="0,27" time="140" delay="475" tween="quadratic" easing="in"/>
+            <effect type="slide" start="0,0" end="0,-27" time="120" delay="355" tween="quadratic" />
+            <effect type="slide" start="0,0" end="0,27" time="140" delay="475" tween="quadratic" easing="in" />
           </animation>
           <control type="image">
             <left>-1020</left>
             <top>600</top>
             <width>2040</width>
             <height>116</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowd2.png</texture>
           </control>
           <control type="image">
@@ -354,8 +280,6 @@
             <top>600</top>
             <width>2040</width>
             <height>116</height>
-            <aspectratio>stretch</aspectratio>
-            <fadetime>0</fadetime>
             <texture background="true">povil/five/crowd2.png</texture>
           </control>
         </control>
@@ -364,32 +288,28 @@
     <control type="group" description="the name">
       <visible>Control.IsVisible(871007)</visible>
       <animation type="Visible" reversible="false">
-        <effect type="fade" start="0" end="100" time="60" delay="0" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,-620" end="0,0" time="230" delay="0" tween="quadratic" easing="in"/>
-        <effect type="zoom" start="128" end="100" center="430,826" time="230" delay="0" tween="quadratic" easing="in"/>
-        <effect type="slide" start="0,0" end="0,-9" time="80" delay="230" tween="quadratic" easing="out"/>
-        <effect type="slide" start="0,0" end="0,9" time="90" delay="310" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="60" tween="cubic" />
+        <effect type="slide" start="0,-620" end="0,0" time="230" tween="quadratic" easing="in" />
+        <effect type="zoom" start="128" end="100" center="430,826" time="230" tween="quadratic" easing="in" />
+        <effect type="slide" start="0,0" end="0,-9" time="80" delay="230" tween="quadratic" />
+        <effect type="slide" start="0,0" end="0,9" time="90" delay="310" tween="quadratic" easing="in" />
       </animation>
-      <animation type="Hidden">
-        <effect type="fade" start="100" end="0" time="200" delay="0" tween="cubic" easing="out"/>
-      </animation>
+      <animation effect="fade" start="100" end="0" time="200" tween="cubic">Hidden</animation>
       <control type="image">
         <left>46.0</left>
         <top>664.4</top>
         <width>768.0</width>
         <height>192.0</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">$INFO[Window(home).Property(five.t)]</texture>
       </control>
     </control>
     <control type="group" description="dust">
       <visible>Control.IsVisible(871007)</visible>
       <animation type="Visible" reversible="false">
-        <effect type="fade" start="0" end="80" time="50" delay="230" tween="cubic" easing="out"/>
-        <effect type="fade" start="100" end="0" time="700" delay="320" tween="sine" easing="out"/>
-        <effect type="zoom" start="50" end="150" center="430,826" time="860" delay="230" tween="cubic" easing="out"/>
-        <effect type="slide" start="-110,0" end="-300,0" time="860" delay="230" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="80" time="50" delay="230" tween="cubic" />
+        <effect type="fade" start="100" end="0" time="700" delay="320" tween="sine" />
+        <effect type="zoom" start="50" end="150" center="430,826" time="860" delay="230" tween="cubic" />
+        <effect type="slide" start="-110,0" end="-300,0" time="860" delay="230" tween="cubic" />
       </animation>
       <animation effect="fade" start="100" end="0" time="1" delay="1090" condition="Control.IsVisible(871007)" reversible="false">Conditional</animation>
       <control type="image">
@@ -397,18 +317,16 @@
         <top>696</top>
         <width>660</width>
         <height>165</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true" colordiffuse="$INFO[Window(home).Property(five.p)]">povil/five/puff.png</texture>
       </control>
     </control>
     <control type="group" description="dust">
       <visible>Control.IsVisible(871007)</visible>
       <animation type="Visible" reversible="false">
-        <effect type="fade" start="0" end="80" time="50" delay="230" tween="cubic" easing="out"/>
-        <effect type="fade" start="100" end="0" time="700" delay="320" tween="sine" easing="out"/>
-        <effect type="zoom" start="50" end="150" center="430,826" time="860" delay="230" tween="cubic" easing="out"/>
-        <effect type="slide" start="110,0" end="300,0" time="860" delay="230" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="80" time="50" delay="230" tween="cubic" />
+        <effect type="fade" start="100" end="0" time="700" delay="320" tween="sine" />
+        <effect type="zoom" start="50" end="150" center="430,826" time="860" delay="230" tween="cubic" />
+        <effect type="slide" start="110,0" end="300,0" time="860" delay="230" tween="cubic" />
       </animation>
       <animation effect="fade" start="100" end="0" time="1" delay="1090" condition="Control.IsVisible(871007)" reversible="false">Conditional</animation>
       <control type="image">
@@ -416,19 +334,13 @@
         <top>696</top>
         <width>660</width>
         <height>165</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true" flipx="true" colordiffuse="$INFO[Window(home).Property(five.p)]">povil/five/puff.png</texture>
       </control>
     </control>
     <control type="group" description="the name in plain letters">
       <visible>!Control.IsVisible(871007) + !String.IsEqual(Window(home).Property(five.n1),1)</visible>
-      <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="220" delay="500" tween="cubic" easing="out"/>
-      </animation>
-      <animation type="Hidden">
-        <effect type="fade" start="100" end="0" time="120" delay="0" tween="cubic" easing="out"/>
-      </animation>
+      <animation effect="fade" start="0" end="100" time="220" delay="500" tween="cubic">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="120" tween="cubic">Hidden</animation>
       <control type="textbox" id="879101"><left>50</left><top>696</top><width>760</width><height>129</height><font>povil_hero</font><textcolor>00FFFFFF</textcolor><shadowcolor>00000000</shadowcolor><label>$VAR[YyWho]</label></control><control type="label">
         <left>50</left>
         <top>696</top>
@@ -452,7 +364,7 @@
         <textcolor>povil_white</textcolor>
         <shadowcolor>B0000000</shadowcolor>
         <label>$VAR[YyWho]</label>
-      <animation effect="zoom" start="142" end="142" center="430,766" time="0" condition="true">Conditional</animation><visible>!String.IsEmpty(Window(home).Property(five.odd))</visible></control>
+      <animation effect="zoom" start="142" end="142" center="430,766" condition="true">Conditional</animation><visible>!String.IsEmpty(Window(home).Property(five.odd))</visible></control>
     <control type="label">
         <left>50</left>
         <top>696</top>
@@ -495,12 +407,12 @@
     </control>
     <control type="group" description="the stone">
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="180" delay="90" tween="cubic" easing="out"/>
-        <effect type="rotatex" start="56" end="0" center="1064,0" time="420" delay="90" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="180" delay="90" tween="cubic" />
+        <effect type="rotatex" start="56" end="0" center="1064,0" time="420" delay="90" tween="cubic" />
       </animation>
       <animation type="WindowOpen">
-        <effect type="fade" start="0" end="100" time="180" delay="90" tween="cubic" easing="out"/>
-        <effect type="rotatex" start="56" end="0" center="1064,0" time="420" delay="90" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="180" delay="90" tween="cubic" />
+        <effect type="rotatex" start="56" end="0" center="1064,0" time="420" delay="90" tween="cubic" />
       </animation>
       <control type="image">
         <left>767</left>
@@ -508,7 +420,6 @@
         <width>1090</width>
         <height>778</height>
         <aspectratio>scale</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/marble_d.jpg</texture>
       </control>
       <control type="image">
@@ -516,8 +427,6 @@
         <top>258</top>
         <width>1096</width>
         <height>784</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture border="30">povil/five/rim.png</texture>
       </control>
       <control type="image">
@@ -525,8 +434,6 @@
         <top>261</top>
         <width>1044</width>
         <height>1</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture colordiffuse="70FFE6B0">povil/white.png</texture>
       </control>
     </control>
@@ -544,112 +451,102 @@
     </control>
     <control type="group" description="a digit">
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="60" delay="420" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,-520" end="0,0" time="230" delay="420" tween="quadratic" easing="in"/>
-        <effect type="slide" start="0,0" end="0,-8" time="80" delay="650" tween="quadratic" easing="out"/>
-        <effect type="slide" start="0,0" end="0,8" time="90" delay="730" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="60" delay="420" tween="cubic" />
+        <effect type="slide" start="0,-520" end="0,0" time="230" delay="420" tween="quadratic" easing="in" />
+        <effect type="slide" start="0,0" end="0,-8" time="80" delay="650" tween="quadratic" />
+        <effect type="slide" start="0,0" end="0,8" time="90" delay="730" tween="quadratic" easing="in" />
       </animation>
       <animation type="WindowOpen">
-        <effect type="fade" start="0" end="100" time="60" delay="420" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,-520" end="0,0" time="230" delay="420" tween="quadratic" easing="in"/>
-        <effect type="slide" start="0,0" end="0,-8" time="80" delay="650" tween="quadratic" easing="out"/>
-        <effect type="slide" start="0,0" end="0,8" time="90" delay="730" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="60" delay="420" tween="cubic" />
+        <effect type="slide" start="0,-520" end="0,0" time="230" delay="420" tween="quadratic" easing="in" />
+        <effect type="slide" start="0,0" end="0,-8" time="80" delay="650" tween="quadratic" />
+        <effect type="slide" start="0,0" end="0,8" time="90" delay="730" tween="quadratic" easing="in" />
       </animation>
       <control type="image">
         <left>1049</left>
         <top>62</top>
         <width>142</width>
         <height>200</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/d/2.png</texture>
       </control>
     </control>
     <control type="group" description="a digit">
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="60" delay="510" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,-520" end="0,0" time="230" delay="510" tween="quadratic" easing="in"/>
-        <effect type="slide" start="0,0" end="0,-8" time="80" delay="740" tween="quadratic" easing="out"/>
-        <effect type="slide" start="0,0" end="0,8" time="90" delay="820" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="60" delay="510" tween="cubic" />
+        <effect type="slide" start="0,-520" end="0,0" time="230" delay="510" tween="quadratic" easing="in" />
+        <effect type="slide" start="0,0" end="0,-8" time="80" delay="740" tween="quadratic" />
+        <effect type="slide" start="0,0" end="0,8" time="90" delay="820" tween="quadratic" easing="in" />
       </animation>
       <animation type="WindowOpen" reversible="false">
-        <effect type="fade" start="0" end="100" time="60" delay="510" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,-520" end="0,0" time="230" delay="510" tween="quadratic" easing="in"/>
-        <effect type="slide" start="0,0" end="0,-8" time="80" delay="740" tween="quadratic" easing="out"/>
-        <effect type="slide" start="0,0" end="0,8" time="90" delay="820" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="60" delay="510" tween="cubic" />
+        <effect type="slide" start="0,-520" end="0,0" time="230" delay="510" tween="quadratic" easing="in" />
+        <effect type="slide" start="0,0" end="0,-8" time="80" delay="740" tween="quadratic" />
+        <effect type="slide" start="0,0" end="0,8" time="90" delay="820" tween="quadratic" easing="in" />
       </animation>
       <control type="image">
         <left>1177</left>
         <top>62</top>
         <width>142</width>
         <height>200</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/d/0.png</texture>
       </control>
     </control>
     <control type="group" description="a digit">
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="60" delay="600" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,-520" end="0,0" time="230" delay="600" tween="quadratic" easing="in"/>
-        <effect type="slide" start="0,0" end="0,-8" time="80" delay="830" tween="quadratic" easing="out"/>
-        <effect type="slide" start="0,0" end="0,8" time="90" delay="910" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="60" delay="600" tween="cubic" />
+        <effect type="slide" start="0,-520" end="0,0" time="230" delay="600" tween="quadratic" easing="in" />
+        <effect type="slide" start="0,0" end="0,-8" time="80" delay="830" tween="quadratic" />
+        <effect type="slide" start="0,0" end="0,8" time="90" delay="910" tween="quadratic" easing="in" />
       </animation>
       <animation type="WindowOpen" reversible="false">
-        <effect type="fade" start="0" end="100" time="60" delay="600" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,-520" end="0,0" time="230" delay="600" tween="quadratic" easing="in"/>
-        <effect type="slide" start="0,0" end="0,-8" time="80" delay="830" tween="quadratic" easing="out"/>
-        <effect type="slide" start="0,0" end="0,8" time="90" delay="910" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="60" delay="600" tween="cubic" />
+        <effect type="slide" start="0,-520" end="0,0" time="230" delay="600" tween="quadratic" easing="in" />
+        <effect type="slide" start="0,0" end="0,-8" time="80" delay="830" tween="quadratic" />
+        <effect type="slide" start="0,0" end="0,8" time="90" delay="910" tween="quadratic" easing="in" />
       </animation>
       <control type="image">
         <left>1305</left>
         <top>62</top>
         <width>142</width>
         <height>200</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">$VAR[YyT]</texture>
       </control>
     </control>
     <control type="group" description="a digit">
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="60" delay="690" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,-520" end="0,0" time="230" delay="690" tween="quadratic" easing="in"/>
-        <effect type="slide" start="0,0" end="0,-8" time="80" delay="920" tween="quadratic" easing="out"/>
-        <effect type="slide" start="0,0" end="0,8" time="90" delay="1000" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="60" delay="690" tween="cubic" />
+        <effect type="slide" start="0,-520" end="0,0" time="230" delay="690" tween="quadratic" easing="in" />
+        <effect type="slide" start="0,0" end="0,-8" time="80" delay="920" tween="quadratic" />
+        <effect type="slide" start="0,0" end="0,8" time="90" delay="1000" tween="quadratic" easing="in" />
       </animation>
       <animation type="WindowOpen" reversible="false">
-        <effect type="fade" start="0" end="100" time="60" delay="690" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,-520" end="0,0" time="230" delay="690" tween="quadratic" easing="in"/>
-        <effect type="slide" start="0,0" end="0,-8" time="80" delay="920" tween="quadratic" easing="out"/>
-        <effect type="slide" start="0,0" end="0,8" time="90" delay="1000" tween="quadratic" easing="in"/>
+        <effect type="fade" start="0" end="100" time="60" delay="690" tween="cubic" />
+        <effect type="slide" start="0,-520" end="0,0" time="230" delay="690" tween="quadratic" easing="in" />
+        <effect type="slide" start="0,0" end="0,-8" time="80" delay="920" tween="quadratic" />
+        <effect type="slide" start="0,0" end="0,8" time="90" delay="1000" tween="quadratic" easing="in" />
       </animation>
       <control type="image">
         <left>1433</left>
         <top>62</top>
         <width>142</width>
         <height>200</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">$VAR[YyO]</texture>
       </control>
     </control>
     <control type="group" description="films">
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="200" delay="300" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,40" end="0,0" time="320" delay="300" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="200" delay="300" tween="cubic" />
+        <effect type="slide" start="0,40" end="0,0" time="320" delay="300" tween="cubic" />
       </animation>
       <animation type="WindowOpen">
-        <effect type="fade" start="0" end="100" time="200" delay="300" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,40" end="0,0" time="320" delay="300" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="200" delay="300" tween="cubic" />
+        <effect type="slide" start="0,40" end="0,0" time="320" delay="300" tween="cubic" />
       </animation>
       <control type="image">
         <left>1588</left>
         <top>294</top>
         <width>248</width>
         <height>196</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture border="20">povil/five/key.png</texture>
       </control>
       <control type="label">
@@ -810,20 +707,18 @@
     </control>
     <control type="group" description="shows">
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="200" delay="370" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,40" end="0,0" time="320" delay="370" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="200" delay="370" tween="cubic" />
+        <effect type="slide" start="0,40" end="0,0" time="320" delay="370" tween="cubic" />
       </animation>
       <animation type="WindowOpen">
-        <effect type="fade" start="0" end="100" time="200" delay="370" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,40" end="0,0" time="320" delay="370" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="200" delay="370" tween="cubic" />
+        <effect type="slide" start="0,40" end="0,0" time="320" delay="370" tween="cubic" />
       </animation>
       <control type="image">
         <left>1324</left>
         <top>294</top>
         <width>248</width>
         <height>196</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture border="20">povil/five/key.png</texture>
       </control>
       <control type="label">
@@ -984,20 +879,18 @@
     </control>
     <control type="group" description="episodes">
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="200" delay="440" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,40" end="0,0" time="320" delay="440" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="200" delay="440" tween="cubic" />
+        <effect type="slide" start="0,40" end="0,0" time="320" delay="440" tween="cubic" />
       </animation>
       <animation type="WindowOpen">
-        <effect type="fade" start="0" end="100" time="200" delay="440" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,40" end="0,0" time="320" delay="440" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="200" delay="440" tween="cubic" />
+        <effect type="slide" start="0,40" end="0,0" time="320" delay="440" tween="cubic" />
       </animation>
       <control type="image">
         <left>1060</left>
         <top>294</top>
         <width>248</width>
         <height>196</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture border="20">povil/five/key.png</texture>
       </control>
       <control type="label">
@@ -1158,20 +1051,18 @@
     </control>
     <control type="group" description="hours">
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="200" delay="510" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,40" end="0,0" time="320" delay="510" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="200" delay="510" tween="cubic" />
+        <effect type="slide" start="0,40" end="0,0" time="320" delay="510" tween="cubic" />
       </animation>
       <animation type="WindowOpen">
-        <effect type="fade" start="0" end="100" time="200" delay="510" tween="cubic" easing="out"/>
-        <effect type="slide" start="0,40" end="0,0" time="320" delay="510" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="200" delay="510" tween="cubic" />
+        <effect type="slide" start="0,40" end="0,0" time="320" delay="510" tween="cubic" />
       </animation>
       <control type="image">
         <left>796</left>
         <top>294</top>
         <width>248</width>
         <height>196</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture border="20">povil/five/key.png</texture>
       </control>
       <control type="label">
@@ -1333,12 +1224,12 @@
     <control type="group" description="month">
       <visible>!String.IsEmpty(Window(home).Property(povil.year.month))</visible>
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="260" delay="550" tween="cubic" easing="out"/>
-        <effect type="slide" start="60,0" end="0,0" time="320" delay="550" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="260" delay="550" tween="cubic" />
+        <effect type="slide" start="60,0" end="0,0" time="320" delay="550" tween="cubic" />
       </animation>
       <animation type="WindowOpen">
-        <effect type="fade" start="0" end="100" time="260" delay="550" tween="cubic" easing="out"/>
-        <effect type="slide" start="60,0" end="0,0" time="320" delay="550" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="260" delay="550" tween="cubic" />
+        <effect type="slide" start="60,0" end="0,0" time="320" delay="550" tween="cubic" />
       </animation>
       <control type="image">
         <left>1650</left>
@@ -1346,9 +1237,8 @@
         <width>214</width>
         <height>147</height>
         <aspectratio>keep</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/t/week_i214.png</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1757,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="1757,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="label">
         <left>800</left>
         <top>534</top>
@@ -1378,20 +1268,18 @@
         <top>670</top>
         <width>1024</width>
         <height>2</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture colordiffuse="1FFFFFFF">povil/white.png</texture>
       </control>
     </control>
     <control type="group" description="genre">
       <visible>!String.IsEmpty(Window(home).Property(povil.year.genre))</visible>
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="260" delay="640" tween="cubic" easing="out"/>
-        <effect type="slide" start="60,0" end="0,0" time="320" delay="640" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="260" delay="640" tween="cubic" />
+        <effect type="slide" start="60,0" end="0,0" time="320" delay="640" tween="cubic" />
       </animation>
       <animation type="WindowOpen" reversible="false">
-        <effect type="fade" start="0" end="100" time="260" delay="640" tween="cubic" easing="out"/>
-        <effect type="slide" start="60,0" end="0,0" time="320" delay="640" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="260" delay="640" tween="cubic" />
+        <effect type="slide" start="60,0" end="0,0" time="320" delay="640" tween="cubic" />
       </animation>
       <control type="image">
         <left>1650</left>
@@ -1399,9 +1287,8 @@
         <width>214</width>
         <height>147</height>
         <aspectratio>keep</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/t/mask_i214.png</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1757,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="1757,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="label">
         <left>800</left>
         <top>702</top>
@@ -1431,20 +1318,18 @@
         <top>838</top>
         <width>1024</width>
         <height>2</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture colordiffuse="1FFFFFFF">povil/white.png</texture>
       </control>
     </control>
     <control type="group" description="first_film">
       <visible>!String.IsEmpty(Window(home).Property(povil.year.first_film))</visible>
       <animation type="Visible">
-        <effect type="fade" start="0" end="100" time="260" delay="730" tween="cubic" easing="out"/>
-        <effect type="slide" start="60,0" end="0,0" time="320" delay="730" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="260" delay="730" tween="cubic" />
+        <effect type="slide" start="60,0" end="0,0" time="320" delay="730" tween="cubic" />
       </animation>
       <animation type="WindowOpen" reversible="false">
-        <effect type="fade" start="0" end="100" time="260" delay="730" tween="cubic" easing="out"/>
-        <effect type="slide" start="60,0" end="0,0" time="320" delay="730" tween="cubic" easing="out"/>
+        <effect type="fade" start="0" end="100" time="260" delay="730" tween="cubic" />
+        <effect type="slide" start="60,0" end="0,0" time="320" delay="730" tween="cubic" />
       </animation>
       <control type="image">
         <left>1650</left>
@@ -1452,9 +1337,8 @@
         <width>214</width>
         <height>147</height>
         <aspectratio>keep</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/t/movies_i214.png</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="1757,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="1757,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="label">
         <left>800</left>
         <top>870</top>
@@ -1482,7 +1366,6 @@
     </control>
     <control type="button" id="100">
       <left>-2000</left>
-      <top>0</top>
       <width>10</width>
       <height>10</height>
       <onclick>Close</onclick>

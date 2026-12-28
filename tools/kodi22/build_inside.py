@@ -6,7 +6,8 @@ nothing to restart.
   build_inside.py --fetch <packages> --platform android-armv7        (what the first line needs: checked, and only once)
 
 <Kodi's folder> is an installed Kodi 22 for Windows, or the assets/ of its Android package. <out> gets addons/, system/ and
-userdata/, to be laid over it (pack_apk.py for Android, the installer's script for Windows).
+userdata/, and on Android python3.14/, to be laid over it (pack_apk.py for Android, light.py for Windows): both leave out
+what light.py says nobody needs.
 
 The build's add-ons are the very packages of the last release (manifest.json), other people's are those of bundle.json;
 each is checked against its sha256. What is done to them here is what a viewer's Kodi 21 does at its first starts:
@@ -32,6 +33,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import first_lists  # noqa: E402  (what a new device's home shows in its first moment)
+import light  # noqa: E402  (what of all this nobody needs)
+
 WIZARD, SUBTITLES, SKIN = 'plugin.program.kodipovilwizard', 'service.subtitles.kodipovilai', 'skin.povil.onyx'
 MEDIA, POV = 'plugin.program.orderfavourites-hebrew', 'plugin.video.pov'
 OURS = (WIZARD, SUBTITLES, SKIN, MEDIA, 'plugin.program.autocompletion', 'script.module.autocompletion', 'repository.Fishenzon')
@@ -40,6 +45,8 @@ OURS = (WIZARD, SUBTITLES, SKIN, MEDIA, 'plugin.program.autocompletion', 'script
 FROM_ITS_MAKER = ('plugin.video.idanplus',)
 CHANGED = (WIZARD, SUBTITLES, SKIN, MEDIA, POV, 'plugin.video.idanplus', 'plugin.video.youtube')
 LEFT_OUT = ('genres.psd',)          # 6 MB of a drawing's source, nothing opens it
+# Nothing of the build is ever hooked into these, and an update brings a whole new folder: they go in compiled, without the scripts
+LIBRARIES = re.compile(r'(?:script\.module|metadata)\.')
 NOT_A_DEFAULT = {'general.addonnotifications', 'videoscreen.resolution', 'pictures.displayresolution', 'audiooutput.config',
                  'system.playlistspath'}
 
@@ -143,7 +150,7 @@ def versioned(folder):
     path.write_bytes(new)
 
 
-def kodi_defaults(kodi, out, pack):
+def kodi_defaults(kodi, out, pack, where):
     """The build's choices among Kodi's own settings as Kodi's defaults. Returns {setting: what Kodi itself has}."""
     wants = {}
     for node in ET.fromstring(pack.read('guisettings.xml')).iter('setting'):
@@ -151,6 +158,10 @@ def kodi_defaults(kodi, out, pack):
         if node.get('default') != 'true' and not ident.startswith('services.') and ident not in NOT_A_DEFAULT:
             wants[ident] = node.text or ''
     wants['general.addonupdates'] = '2'         # not in the first minute: quiet_updates.py switches it on
+    if where == 'windows':
+        # Kodi listens for other computers' folders, and Windows asks about its firewall over the very first home. Whoever browses
+        # the network for a folder switches it on where it always was: Settings, Services, SMB client.
+        wants['services.wsdiscovery'] = 'false'
     text, was = (kodi / 'system/settings/settings.xml').read_text('utf-8'), {}
     for ident, value in wants.items():
         found = re.search(r'<setting id="%s"[^>]*>.*?</setting>' % re.escape(ident), text, re.S)
@@ -169,8 +180,25 @@ def kodi_defaults(kodi, out, pack):
     return was
 
 
+def compiled(kodi, out, where, python, inside):
+    """Every script that is imported goes in compiled, Kodi's own library of Python too: Kodi's package has only the scripts."""
+    alone = [light.LIBRARY[where].rstrip('/')] + ['addons/' + p.name for p in sorted((kodi / 'addons').iterdir()) if LIBRARIES.match(p.name)]
+    for folder in alone:
+        for path in (kodi / folder).rglob('*'):
+            name = path.relative_to(kodi).as_posix()
+            if path.is_file() and (path.suffix == '.py' or path.name == 'addon.xml') and not light.needless(name, where):
+                (out / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, out / name)
+    light.lighten(out, where)
+    if not any((out / alone[0]).rglob('*.py')):
+        raise SystemExit("Kodi's own library of Python is not in %s" % (kodi / alone[0]))
+    alone = [a for a in alone if (out / a).is_dir()] + ['addons/' + i for i in inside if LIBRARIES.match(i) and i not in OURS]
+    for what in (['--alone'] + alone, ['addons']):
+        subprocess.run([python, '-I', str(HERE / 'compile_all.py')] + what, check=True, cwd=out)
+
+
 def build(args):
-    kodi, out = Path(args.kodi), Path(args.out)
+    kodi, out, where = Path(args.kodi), Path(args.out), 'windows' if args.platform == 'windows' else 'android'
     if out.exists() and any(out.iterdir()):
         raise SystemExit('%s is not empty' % out)
     addons, scrap = out / 'addons', out / '_scrap'
@@ -194,8 +222,13 @@ def build(args):
             first_databases(addons / ident, pack_path)
         if ident in CHANGED:
             versioned(addons / ident)
+    lists, gone, days = first_lists.lay(addons / POV / 'resources/first', addons / SKIN)
+    print('the home of a new device: %d lists, %.0f days old%s; the skin asks for them %s' % (
+        lists, days, ', %d that this skin does not ask for' % gone if gone else '', 'at once (%d places)' % n if (n := at_once(addons / SKIN)) else 'LATE'))
+    if days > 45 or gone:
+        print('::warning::take the lists of a new device again (tools/kodi22/first_lists.py) before this app goes out')
     with zipfile.ZipFile(pack_path) as pack:
-        was = kodi_defaults(kodi, out, pack)
+        was = kodi_defaults(kodi, out, pack, where)
         (out / 'system/advancedsettings.xml').write_bytes(pack.read('advancedsettings.xml'))
     (out / 'userdata').mkdir()
     shortcuts = place.settle((HERE / 'favourites.xml').read_text('utf-8'), carried=carried)
@@ -208,14 +241,25 @@ def build(args):
     mark = {'build': args.build, 'config': manifest['config']['config_version'], 'notice': int(notice), 'kodi': was, 'switch_on': [i for i in FROM_ITS_MAKER if i in inside],
             'addons': {i: place.version(str(addons / i)) for i in inside}}
     (out / 'system/povil-inside.json').write_text(json.dumps(mark, indent=1, sort_keys=True), encoding='utf-8')
-    for path in list(addons.rglob('__pycache__')):
-        shutil.rmtree(path)
+    light.lighten(out, where)
     if args.python:
-        subprocess.run([args.python, '-I', str(HERE / 'compile_all.py'), str(addons)], check=True)
+        compiled(kodi, out, where, args.python, inside)
     size = sum(p.stat().st_size for p in out.rglob('*') if p.is_file())
     print('inside: %d add-ons, %.0f MB; hooks %s; %s; first settings %s; Kodi defaults %d' % (
         len(inside), size / 1e6, {k: v for k, v in stats.items() if v}, said, {i: n for i, n in first.items() if n}, len(was)))
     return mark
+
+
+def at_once(skin):
+    """Onyx asks for the home's first row at once where it knows the build's own chart, and for somebody new only here: in the app the
+    chart is there from the first moment. (Its updates come without this, and by then it knows the chart.)"""
+    n = 0
+    for name in ('Startup.xml', 'Home.xml'):
+        path = skin / 'xml' / name
+        data = path.read_bytes()
+        n += data.count(b'Skin.HasSetting(PovilApp)')
+        path.write_bytes(data.replace(b'Skin.HasSetting(PovilApp)', b'!Skin.HasSetting(Hello5)'))
+    return n
 
 
 def first_databases(folder, pack_path):

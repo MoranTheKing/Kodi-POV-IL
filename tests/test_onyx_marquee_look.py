@@ -15,7 +15,7 @@ import re
 import sys
 import types
 import unittest
-from onyx_looks import of_the_look_before
+from onyx_looks import of_the_look_before, variables, written_out
 from onyx_windows import classic
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -84,12 +84,12 @@ class TopTen(unittest.TestCase):
                 self.assertEqual(content.get('browse'), 'never', 'Kodi would add its own eleventh tile')
 
     def test_standalone_hero_shows_the_same_rank_and_skips_navigation(self):
-        hero = ET.fromstring(self.includes).find("variable[@name='POVIL_HeroEpisode']")
+        hero = written_out(variables(), 'POVIL_HeroEpisode')
         for cid, last in ((5011, 10), (5021, 10), (5091, 30)):
             position = 'Container(%d).CurrentItem' % cid
-            values = [v for v in hero if '$INFO[%s]' % position in (v.text or '')]
+            values = [condition for condition, text in hero if '$INFO[%s]' % position in text]
             self.assertEqual(len(values), 1)
-            condition = values[0].get('condition')
+            condition = values[0]
             self.assertIn(' + String.IsEmpty(Container(%d).ListItem.Property(povil_rank))' % cid, condition)
             self.assertIn('Integer.IsLessOrEqual(%s,%d)' % (position, last), condition)
             self.assertIn('new_page=', condition)

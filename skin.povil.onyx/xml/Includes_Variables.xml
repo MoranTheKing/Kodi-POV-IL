@@ -1,5 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <includes>
+	<include name="FocusColorOwn">
+		<focusedcolor>$VAR[FocusColor]</focusedcolor>
+		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+	</include>
 	<variable name="POVILWho">
 		<value condition="String.IsEqual(Container(52).ListItem.Label,Master user)">הפרופיל הראשי</value>
 		<value>$INFO[Container(52).ListItem.Label]</value>

@@ -218,8 +218,11 @@ class BothLooks(unittest.TestCase):
         self.assertGreater(len(kept), 80)
         for rel in kept:
             self.assertNotIn(rel.parts[0], ('addon.xml', 'fonts', 'changelog.txt'), rel)
-            now = next(look / rel for look in (ONYX3, ONYX4, SKIN) if (look / rel).is_file())
-            self.assertNotEqual(now.read_bytes(), (CLASSIC / rel).read_bytes(), '%s is kept twice for nothing' % rel)
+            now = next((look / rel for look in (ONYX3, ONYX4, SKIN) if (look / rel).is_file()), None)
+            if now:
+                self.assertNotEqual(now.read_bytes(), (CLASSIC / rel).read_bytes(), '%s is kept twice for nothing' % rel)
+            else:              # (the pictures of its children's room, which it used to borrow from the Wizard's folder)
+                self.assertEqual(rel.parts[:3], ('media', 'povil', 'profile-ui'), rel)
         for look, after, least in ((ONYX3, (ONYX4, SKIN), 30), (ONYX4, (SKIN,), 200)):
             kept = [f.relative_to(look) for f in look.rglob('*') if f.is_file()]
             self.assertGreater(len(kept), least)

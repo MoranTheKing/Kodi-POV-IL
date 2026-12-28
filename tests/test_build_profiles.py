@@ -24,6 +24,87 @@ store = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(store)
 
 
+class SkinsInOrder(unittest.TestCase):
+    """The look at the build's skins costs a weak streamer a second at every start: only a file that changed is worth it."""
+    def setUp(self):
+        import ast
+        import os
+        raw = tempfile.TemporaryDirectory()
+        self.addCleanup(raw.cleanup)
+        self.root, self.version, self.looks, self.breaks, self.changed, self.policy, self.done = Path(raw.name), '1', [], False, False, None, []
+
+        def look(path):
+            self.looks.append(Path(path).parts[-3] + '/' + Path(path).name)
+            if self.breaks:
+                raise ET.ParseError('half a file')
+            return self.changed
+        tree = ast.parse((LIBS / 'build_profiles.py').read_text('utf-8'))
+        wanted = [n for n in tree.body if getattr(n, 'name', '') in ('_skins_stand', 'install_login_hooks')
+                  or isinstance(n, ast.Assign) and n.targets[0].id in ('SKINS', 'WIZARD', 'LOOKED_AT')]
+        self.assertEqual(len(wanted), 5)
+        scope = dict(os=os, ET=ET, xbmcvfs=types.SimpleNamespace(translatePath=lambda p: str(self.root / p.split('://')[1].rstrip('/')) + '/'),
+                     xbmcaddon=types.SimpleNamespace(Addon=lambda i: types.SimpleNamespace(getAddonInfo=lambda k: self.version)),
+                     xbmc=types.SimpleNamespace(log=lambda *a: None, LOGWARNING=2, getSkinDir=lambda: 'skin.povil.onyx', executebuiltin=self.done.append),
+                     povil_place=types.SimpleNamespace(under=os.path.join), profile_age_guard=types.SimpleNamespace(active_policy=lambda: self.policy),
+                     install_bootstrap=lambda path: None, install_login_design=look)
+        exec(compile(ast.Module(wanted, []), 'build_profiles.py', 'exec'), scope)
+        self.modules = {'resources': types.ModuleType('resources'), 'resources.libs': types.SimpleNamespace(child_profiles=types.SimpleNamespace(install_home=look))}
+        self.run_ = scope['install_login_hooks']
+        for name in ('skin.povil.onyx/xml/Home.xml', 'skin.povil.onyx/xml/LoginScreen.xml', 'skin.estuary/xml/Home.xml'):
+            self.file(name, '<window/>')
+
+    def file(self, name, text):
+        path = self.root / 'home/addons' / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def look(self):
+        self.looks.clear()
+        with mock.patch.dict(sys.modules, self.modules):
+            self.run_()
+        return self.looks
+
+    def test_what_is_in_order_is_not_read_again(self):
+        self.assertEqual(self.look(), ['skin.povil.onyx/Home.xml', 'skin.povil.onyx/LoginScreen.xml', 'skin.estuary/Home.xml'])
+        self.assertEqual(self.look(), [], 'the next start')
+        kept = self.root / 'masterprofile/addon_data/plugin.program.kodipovilwizard/skins_in_order.txt'
+        self.assertEqual(len(kept.read_text('utf-8').split('\n')), 4)
+        kept.write_text('half of i')
+        self.assertEqual(len(self.look()), 3, 'the power went while it was written')
+
+    def test_whatever_changes_is_looked_at(self):
+        import os
+        self.look()
+        self.file('skin.povil.onyx/xml/Home.xml', '<window id="1"/>')
+        self.assertEqual(len(self.look()), 3, 'the skin was updated')
+        home = self.root / 'home/addons/skin.povil.onyx/xml/Home.xml'
+        os.utime(home, ns=(1, 1))
+        self.assertEqual(len(self.look()), 3, 'as long as before, but another one')
+        self.file('skin.povil.onyx/resources/ChildHome.xml', '<window/>')
+        self.assertEqual(len(self.look()), 3, 'what the home is made of')
+        self.file('skin.arctic.fuse.3/1080i/Home.xml', '<window/>')
+        self.assertEqual(len(self.look()), 4, 'a skin that came later')
+        self.version = '2'
+        self.assertEqual(len(self.look()), 4, 'another Wizard may want something else')
+        self.assertEqual(self.look(), [])
+
+    def test_a_file_that_could_not_be_read_is_tried_at_every_start(self):
+        self.breaks = True
+        self.assertEqual(len(self.look()), 3)
+        self.assertEqual(len(self.look()), 3)
+        self.breaks = False
+        self.assertEqual(len(self.look()), 3)
+        self.assertEqual(self.look(), [])
+
+    def test_a_childs_home_that_was_written_anew_is_shown(self):
+        self.changed, self.policy = True, {'age': 6}
+        self.look()
+        self.assertEqual(self.done, ['ReloadSkin()'])
+        self.look()
+        self.assertEqual(self.done, ['ReloadSkin()'], 'once')
+
+
 class ProfileStoreTests(unittest.TestCase):
     def test_picker_recovers_stale_ownership_and_releases_before_loading(self):
         values = {'POVIL.ProfilesBusy': 'true'}
