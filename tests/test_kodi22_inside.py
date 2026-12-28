@@ -411,11 +411,33 @@ class LeavingAProfile(unittest.TestCase):
             sent = []
             kodi = self.kodi(stopped, version)
             kodi.executeJSONRPC = lambda text: sent.append(json.loads(text)['params']['enabled']) or '{"result":"OK"}'
-            reload = load(ROOT / SUBS / 'resources/lib/pov_reload.py', 'pov_reload_leaving', {'xbmc': kodi})
+            others = {name: types.SimpleNamespace() for name in ('xbmcaddon', 'xbmcvfs', 'xbmcgui')}
+            utils = load(ROOT / SUBS / 'resources/lib/kodi_utils.py', 'kodi_utils_leaving', dict(others, xbmc=kodi))
+            lib = types.SimpleNamespace(kodi_utils=utils)
+            reload = load(ROOT / SUBS / 'resources/lib/pov_reload.py', 'pov_reload_leaving',
+                          {'xbmc': kodi, 'resources': types.SimpleNamespace(lib=lib), 'resources.lib': lib})
             self.assertEqual((reload._set_enabled(True), sent), (not leaving, [] if leaving else [True]), (stopped, version))
 
     def test_nobody_forgets_to_ask(self):
         """What may switch an add-on without the viewer standing in front of our own window."""
+        lib = ROOT / SUBS / 'resources/lib'
+        for path, places in ((ROOT / SUBS / 'service.py', 2), (lib / 'darksubs_reload.py', 1), (lib / 'addon_autoupdate_repair.py', 1)):
+            source = path.read_text('utf-8')
+            orders = [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.FunctionDef)
+                      and node.name != '_check_first_run_marker'        # (once, in a package that carries the marker: not the build's)
+                      and re.search("Addons.SetAddonEnabled'", ast.get_source_segment(source, node))]
+            self.assertEqual(len(orders), places, path.name)
+            for node in orders:                 # right before the order itself
+                body = ast.get_source_segment(source, node)
+                sent = re.search(r"executeJSONRPC\((en|payload)\)|_jsonrpc\('Addons.SetAddonEnabled'", body).start()
+                self.assertIn('.leaving_the_profile()', body[:sent], path.name)
+        named = {'service.py', 'darksubs_reload.py', 'addon_autoupdate_repair.py', 'pov_reload.py', 'source_settings_reload.py'}
+        self.assertEqual({p.name for p in (ROOT / SUBS).rglob('*.py') if 'Addons.SetAddonEnabled' in p.read_text('utf-8')}, named)
+        # The Wizard's: these four ask. The others work behind a window of ours that somebody is looking at (a chosen skin, an
+        # installation, the maintenance menu) or in the start of Kodi 21, which asks every service to stop before it locks anything.
+        named = {'inside_app.py', 'build_profiles.py', 'profile_bootstrap.py', 'live_swap.py'}
+        named |= {'build_skin.py', 'db.py', 'headless_installer.py', 'modular_updater.py', 'pov_host_handoff.py', 'youtube_platform.py'}
+        self.assertEqual({p.name for p in WIZARD.rglob('*.py') if 'Addons.SetAddonEnabled' in p.read_text('utf-8')}, named)
         for path, question in ((LIBS / 'inside_app.py', 'kodi_command.may_switch('), (LIBS / 'build_profiles.py', 'kodi_command.may_switch('),
                                (WIZARD / 'profile_bootstrap.py', 'kodi_command.may_switch('), (WIZARD / 'live_swap.py', "xbmc.getCondVisibility('true')"),
                                (ROOT / SUBS / 'resources/lib/pov_reload.py', 'leaving_the_profile()'),

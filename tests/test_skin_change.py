@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import types
 import unittest
 import zipfile
@@ -124,6 +125,7 @@ class OneLoading(unittest.TestCase):
         kodi = Kodi(self)
         self.assertFalse(kodi.switch(FENTASTIC, lambda: False))
         self.assertEqual((kodi.skin, [t for t in kodi.told if t.startswith('LOAD')]), (ONYX, []))
+        self.assertEqual((kodi.told[0], kodi.told[-1]), ('pictures ' + FENTASTIC, 'pictures ' + ONYX))       # (its shortcuts)
 
     def test_a_film_or_a_blocked_profile_changes_nothing(self):
         kodi = Kodi(self)
@@ -276,13 +278,20 @@ class ACopyFromTheFirstMoment(unittest.TestCase):
 class TheWindow(unittest.TestCase):
     """wizard.py, change_skin(): one window from the yes to the new skin."""
 
-    def run_it(self, skin=FENTASTIC, inside=True, here=True, brings=(), cancel_at=None, blocked=False, switch=None, now=ONYX):
-        told, state = [], {'skin': now, 'cancel': False}
+    def run_it(self, skin=FENTASTIC, inside=True, here=True, brings=(), cancel_at=None, blocked=False, switch=None, now=ONYX, full=False, plays=0):
+        told, state = [], {'skin': now, 'cancel': False, 'plays': plays}
+        installer = types.SimpleNamespace(full=not full)        # (what an earlier one said does not count)
         window = types.SimpleNamespace(
             create=lambda head, text: told.append(text), close=lambda: told.append('closed'), iscanceled=lambda: state['cancel'],
             update=lambda percent, text: told.append((percent, text)))
 
+        def playing(what):
+            self.assertEqual(what, 'Player.Playing')
+            state['plays'] -= 1
+            return state['plays'] >= 0
+
         def bring(part, step=None):
+            installer.full = full
             for number, share in enumerate(brings):
                 state['cancel'] = state['cancel'] or number == cancel_at
                 if not step(*share):
@@ -299,18 +308,20 @@ class TheWindow(unittest.TestCase):
         place.inside = lambda: inside
         libs = types.SimpleNamespace(
             build_profiles=types.SimpleNamespace(_wait_dialogs=lambda: told.append('no dialog?') or not blocked),
+            headless_installer=types.SimpleNamespace(HeadlessInstaller=installer),
             patches=types.SimpleNamespace(povil_place=place),
             live_update=types.SimpleNamespace(PARTS=(FENTASTIC, ARCTIC, ESTUARY), here=lambda part: here, bring=bring))
         gui = types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(ok=lambda head, text: told.append('BOX ' + text)),
                                     DialogProgress=lambda: window, getCurrentWindowDialogId=lambda: 10100)
         fn = _load_function(LIBS / 'wizard.py', 'change_skin', dict(
-            xbmcgui=gui, xbmc=types.SimpleNamespace(getSkinDir=lambda: state['skin'], LOGWARNING=2, LOGERROR=3), CONFIG=types.SimpleNamespace(ADDONTITLE='x'),
+            xbmcgui=gui, xbmc=types.SimpleNamespace(getSkinDir=lambda: state['skin'], getCondVisibility=playing, sleep=lambda ms: None, LOGWARNING=2, LOGERROR=3),
+            CONFIG=types.SimpleNamespace(ADDONTITLE='x'),
             logging=types.SimpleNamespace(log=lambda *a, **k: None), ensure_onyx_installed=lambda: here,
             ensure_arctic_fuse_3_installed=lambda step: here or bring(ARCTIC, step),
             switch_skin_in_gui_settings=(lambda target, begins: switch(state, told, target, begins)) if switch else change))
         with mock.patch.dict(sys.modules, {'resources.libs': libs, 'resources.libs.patches': libs.patches}):
             fn(skin, 'השם')
-        self.assertEqual(told.count('closed'), 1)
+        self.assertEqual(told.count('closed'), plays < 20)
         return told
 
     def test_a_skin_that_is_here_changes_at_once(self):
@@ -336,7 +347,9 @@ class TheWindow(unittest.TestCase):
         self.assertEqual(self.run_it(switch=late)[-1], 'closed')
 
     def test_each_failure_says_what_to_do(self):
-        self.assertIn('בדקו את החיבור לאינטרנט', self.run_it(here=False)[-1])
+        for inside in (True, False):
+            self.assertIn('בדקו את החיבור לאינטרנט', self.run_it(ARCTIC, inside, here=False)[-1])
+            self.assertIn('אין מספיק מקום פנוי', self.run_it(ARCTIC, inside, here=False, full=True)[-1])
         self.assertIn('סגרו אותו', self.run_it(blocked=True)[-1])
         self.assertIn('לא הצלחנו להחליף', self.run_it(switch=lambda state, told, target, begins: False)[-1])
 
@@ -350,6 +363,66 @@ class TheWindow(unittest.TestCase):
             return False
         self.assertFalse([row for row in self.run_it(switch=half) if str(row).startswith('BOX')])
 
+    def test_a_film_that_plays_is_told_before_anything_comes_down(self):
+        self.assertEqual([row.split('\n')[0] for row in self.run_it(plays=99)], ['BOX משהו מתנגן עכשיו.'])
+        self.assertEqual(self.run_it(plays=5)[-1], 'CHANGE ' + FENTASTIC)       # a trailer of the home that was just ending
+
+
+class APartThatIsChosen(unittest.TestCase):
+    """live_update.bring(): what a skin is made of, from the yes to where Kodi knows it."""
+    PARTS = {FENTASTIC: (('script.fentastic.helper', FENTASTIC), ()), ARCTIC: (('repository.jurialmunkey',), (ARCTIC,))}
+
+    def bring(self, part, step=None, provisions=True, known_after=0, error=None):
+        """known_after: so many times Kodi says that it does not know it yet. Returns the answer, what was done, the seconds waited."""
+        done, waited, here, asked = [], [0.], set(), [0]
+
+        def provision(per_addon_timeout, ids, step):
+            done.append('provision ' + ids[0])
+            here.update(ids if provisions else ())
+            return provisions
+
+        def get(entry):
+            done.append('get ' + entry['id'])
+            if error:
+                raise error
+
+        def knows(what):
+            asked[0] += 1
+            return asked[0] > known_after and what in here
+        updater = types.SimpleNamespace(_load_manifest=lambda: {'addons': {i: {'version': '1', 'sha256': 'AB', 'size': 1} for i in self.PARTS[part][0]}},
+                                        post_install_provisioning=provision)
+        self.installer = types.SimpleNamespace(full=None)
+        libs = types.SimpleNamespace(build_skin=types.SimpleNamespace(enable_skin=lambda ident: ident in here),
+                                     headless_installer=types.SimpleNamespace(HeadlessInstaller=self.installer, no_room=lambda e: e.errno == 28))
+        fn = _load_function(LIBS / 'live_update.py', 'bring', dict(
+            here=knows, PARTS=self.PARTS, povil_place=None, CONFIG=types.SimpleNamespace(PLUGIN_DATA='', ADDONS=''), get=get, in_use=lambda ident: '', os=os,
+            coming_down=lambda path, size, tell: tell(.5) and None, first_files=lambda ident: done.append('first files'), say=lambda text, level=None: None,
+            ESTUARY='skin.estuary', Stopped=type('Stopped', (Exception,), {}), staged=types.SimpleNamespace(activate_prepared=lambda to, ident, *more: here.add(ident)),
+            xbmc=types.SimpleNamespace(executebuiltin=done.append, getCondVisibility=lambda what: False, LOGERROR=3, LOGWARNING=2, Monitor=lambda: types.SimpleNamespace(
+                waitForAbort=lambda s: waited.__setitem__(0, waited[0] + s)))))
+        with mock.patch.dict(sys.modules, {'resources.libs': libs, 'resources.libs.modular_updater': types.SimpleNamespace(ModularUpdater=lambda background: updater)}):
+            return fn(part, step), done, waited[0]
+
+    def test_it_comes_and_kodi_is_waited_for(self):
+        for step in (None, lambda done, of: True):
+            self.assertEqual(self.bring(FENTASTIC, step), (True, ['get script.fentastic.helper', 'get ' + FENTASTIC, 'UpdateLocalAddons'], 0))
+            self.assertEqual(self.bring(FENTASTIC, step, known_after=5)[::2], (True, 2))
+            self.assertEqual(self.bring(ARCTIC, step)[:2], (True, ['get repository.jurialmunkey', 'UpdateLocalAddons', 'first files', 'provision ' + ARCTIC]))
+
+    def test_whoever_looks_at_the_window_hears_at_once_that_it_did_not_come(self):
+        self.assertEqual(self.bring(ARCTIC, lambda done, of: True, provisions=False)[::2], (False, 0))
+        self.assertEqual(self.bring(ARCTIC, None, provisions=False)[::2], (False, 30))      # nobody waits here: as before
+
+    def test_cancel_is_heard_while_kodi_looks_at_its_folder(self):
+        for part in (FENTASTIC, ARCTIC):
+            presses = iter([True] * 5 + [False] * 99)
+            self.assertLess(self.bring(part, lambda done, of: next(presses), known_after=99)[2], 3)
+
+    def test_a_full_device_is_told_as_one(self):
+        for error, full in ((OSError(28, 'No space left on device'), True), (OSError(110, 'timed out'), False)):
+            self.assertFalse(self.bring(FENTASTIC, lambda done, of: True, error=error)[0])
+            self.assertIs(self.installer.full, full)
+
 
 class Packages(unittest.TestCase):
     """headless_installer.py: what a chosen skin needs comes side by side, and its services are started."""
@@ -361,12 +434,13 @@ class Packages(unittest.TestCase):
         (self.root / 'addons').mkdir()
         (self.root / 'packages').mkdir()
         self.asked, self.usual, self.unpacked, self.breaks, self.known = [], [], [], set(), set()
+        self.by_kodi, self.dead, self.full, self.rows = [], set(), set(), []
         xbmc = types.SimpleNamespace(executeJSONRPC=self.rpc, executebuiltin=self.do, sleep=lambda ms: None, log=lambda *a: None, LOGINFO=1, LOGWARNING=2, LOGERROR=3,
                                      getCondVisibility=lambda what: what[17:-1] in self.known,
                                      Monitor=lambda: types.SimpleNamespace(waitForAbort=lambda s: threading.Event().wait(min(s, .02))))
         config = types.SimpleNamespace(ADDONS=str(self.root / 'addons'), PACKAGES=str(self.root / 'packages'), USER_AGENT='x', DATABASE='')
         tools = types.SimpleNamespace(remove_file=lambda p: os.path.exists(p) and os.remove(p), ensure_folders=lambda p: None,
-                                      remove_folder=shutil.rmtree)
+                                      remove_folder=lambda p: shutil.rmtree(p, ignore_errors=True))
         common = types.SimpleNamespace(logging=types.SimpleNamespace(log=lambda *a, **k: None), tools=tools)
         this = self
 
@@ -377,10 +451,10 @@ class Packages(unittest.TestCase):
             def download(self, url, path):
                 this.usual.append(url.split('/')[-2])
                 Path(path).write_bytes(this.package(url))
-        extract = types.SimpleNamespace(all=lambda path, to, **k: self.unpack(path, to), all_with_progress=lambda path, to, bar, *more: (bar.update(50, ''), self.unpack(path, to)))
-        libs = types.SimpleNamespace(common=common, extract=extract, db=types.SimpleNamespace(addon_database=lambda *a: None, latest_db=lambda name: name),
+        extract = types.SimpleNamespace(all=lambda path, to, **k: self.unpack(path, to), all_with_progress=lambda path, to, bar, *more: (bar.update(50, ''), self.unpack(path, to))[1])
+        libs = types.SimpleNamespace(common=common, extract=extract, db=types.SimpleNamespace(addon_database=lambda *a: self.rows.append(a[:2]), latest_db=lambda name: name),
                                      addon_origins=types.SimpleNamespace(register=lambda *a, **k: None))
-        modules = {'xbmc': xbmc, 'xbmcvfs': types.SimpleNamespace(), 'resources.libs': libs, 'resources.libs.common': common,
+        modules = {'xbmc': xbmc, 'xbmcvfs': types.SimpleNamespace(File=self.kodis_reader), 'resources.libs': libs, 'resources.libs.common': common,
                    'resources.libs.common.config': types.SimpleNamespace(CONFIG=config), 'resources.libs.downloader': types.SimpleNamespace(Downloader=Downloader)}
         patcher = mock.patch.dict(sys.modules, modules)
         patcher.start()
@@ -410,14 +484,32 @@ class Packages(unittest.TestCase):
         answer = types.SimpleNamespace(headers={'content-length': str(len(self.package(url)))}, raise_for_status=lambda: None, iter_content=lambda n: [body[:50], body[50:]])
         return mock.MagicMock(__enter__=lambda s: answer, __exit__=lambda *a: False)
 
+    def kodis_reader(self, url):
+        name = url.split('/')[-2]
+        self.by_kodi.append(name)
+        body = io.BytesIO(b'' if name in self.dead else self.package(url))
+        return types.SimpleNamespace(size=lambda: -1 if name in self.dead else len(body.getvalue()), readBytes=lambda n: bytearray(body.read(n)), close=lambda: None)
+
     def unpack(self, path, to):
         with zipfile.ZipFile(path) as z:
             z.extractall(to)
-            self.unpacked.append(z.namelist()[0].split('/')[0])
+            name = z.namelist()[0].split('/')[0]
+        if name in self.full:
+            return 100, 3, '[COLOR x]Error:[/COLOR] [Errno 28] No space left on device'
+        self.unpacked.append(name)
+        return 100, 0, ''
 
     def do(self, command):
-        if command == 'UpdateLocalAddons':
-            self.known.update(self.unpacked)
+        if command == 'UpdateLocalAddons':      # to Kodi every folder with an addon.xml is an add-on
+            self.known.update(path.parent.name for path in (self.root / 'addons').glob('*/addon.xml'))
+
+    def on_the_disk(self):
+        for thread in threading.enumerate():
+            if thread.name.startswith('POVIL'):
+                thread.join(5)
+        self.assertFalse((self.root / '.povil-new').exists())
+        self.assertEqual(list((self.root / 'packages').iterdir()), [])
+        return {path.name for path in (self.root / 'addons').iterdir()}
 
     def rpc(self, question):
         question = json.loads(question)
@@ -436,18 +528,105 @@ class Packages(unittest.TestCase):
         self.assertEqual(self.installer.ahead.share(), 1)
         self.assertEqual(list((self.root / 'packages').iterdir()), [])
 
-    def test_a_package_that_was_cut_is_fetched_the_usual_way(self):
+    def test_a_package_that_was_cut_is_fetched_once_more_through_kodi(self):
         self.breaks = {'three'}
         self.installer.step = lambda done, of: True
         self.assertEqual(self.installer.install(['skin'])[1], [])
-        self.assertEqual(self.usual, ['three'])
+        self.assertEqual((self.by_kodi, self.usual, self.on_the_disk()), (['three'], [], set(self.needs)))
+        self.assertEqual(self.rows, [(sorted(self.needs), 1)])
+
+    def test_one_that_does_not_come_ends_it_and_what_came_waits_switched_off(self):
+        self.breaks = self.dead = {'three'}
+        self.installer.step = lambda done, of: True
+        self.assertEqual(self.installer.install(['skin']), ([], ['skin']))
+        self.assertTrue(self.installer.broken)
+        self.assertFalse(self.module.HeadlessInstaller.full)
+        self.assertEqual((self.on_the_disk(), self.rows, self.usual), ({'one', 'two'}, [(['one', 'two'], 0)], []))
+        self.assertFalse([row for row in self.asked if row[0] == 'SetAddonEnabled'])
+        self.breaks = self.dead = set()                         # the line is back: only the rest comes now
+        again = self.module.HeadlessInstaller()
+        again.index, again.load_index, again._installed, again.step = self.installer.index, lambda wanted: None, self.installer._installed, self.installer.step
+        self.assertEqual(again.install(['skin']), (['four', 'skin', 'three'], []))
+        self.assertEqual((self.unpacked, self.on_the_disk()), (['one', 'two', 'three', 'four', 'skin'], set(self.needs)))
+
+    def test_a_full_device_is_told_and_no_half_add_on_stays(self):
+        self.full = {'two'}
+        self.installer.step = lambda done, of: True
+        self.assertEqual(self.installer.install(['skin']), ([], ['skin']))
+        self.assertEqual((self.on_the_disk(), self.installer.broken, self.module.HeadlessInstaller.full), ({'one'}, True, True))
+        # while it comes down, too: nobody tries a second time then
+        self.setUp()
+        self.installer.step = lambda done, of: True
+        with mock.patch.object(self.module.Ahead, 'lay', side_effect=OSError(28, 'No space left on device')):
+            self.assertEqual(self.installer.install(['skin']), ([], ['skin']))
+        self.assertEqual((self.on_the_disk(), self.by_kodi, self.module.HeadlessInstaller.full), (set(), [], True))
+        # and a first installation does not take half of one for a whole one either
+        self.setUp()
+        self.full = {'two'}
+        self.assertEqual(self.installer.install(['skin']), (['four', 'one'], ['skin']))
+        self.assertEqual((self.on_the_disk(), self.module.HeadlessInstaller.full), ({'one', 'four'}, False))
+
+    def test_to_its_place_in_one_step(self):
+        real, refused = os.replace, []
+
+        def scanner(times):
+            def replace(a, b):
+                refused.append(a)
+                if len(refused) <= times:
+                    raise PermissionError(13, 'somebody reads in it')
+                return real(a, b)
+            return replace
+        for before in (False, True):
+            for times in (0, 3, 99):
+                new, place, old = (self.root / name for name in ('new', 'place', 'old'))
+                new.mkdir()
+                (new / 'addon.xml').write_text('new')
+                if before:
+                    place.mkdir()
+                    (place / 'addon.xml').write_text('old')
+                refused.clear()
+                with mock.patch.object(self.module.os, 'replace', scanner(times)):
+                    self.module._to_its_place(str(new), str(place), str(old))
+                self.assertEqual((place / 'addon.xml').read_text(), 'new')
+                for path in (new, place, old):
+                    shutil.rmtree(path, ignore_errors=True)
+        new.mkdir()
+        with mock.patch.object(self.module.os, 'replace', scanner(99)), mock.patch.object(self.module.shutil, 'copytree', side_effect=OSError(28, 'x')):
+            with self.assertRaises(OSError):
+                self.module._to_its_place(str(new), str(place), str(old))
+        self.assertFalse(place.exists())
+
+    def test_cancel_is_heard_while_a_package_is_unpacked_and_while_the_lists_are_read(self):
+        half = []
+        self.installer.step = lambda done, of: not half
+        with mock.patch.object(self, 'unpack', lambda path, to: self.fail('it went on')):
+            with mock.patch.object(self.module.Share, 'update', autospec=True, side_effect=lambda share, percent, *_: half.append(1) or share.tell(.5) is False and (_ for _ in ()).throw(self.module.Stopped())):
+                self.assertEqual(self.installer.install(['skin']), ([], []))
+        self.assertEqual((self.on_the_disk(), self.installer.broken), (set(), False))
+        self.setUp()
+        with self.assertRaises(self.module.Stopped):
+            self.module.Share(lambda share: False).update(50, '')
+        never = threading.Event()
+        self.addCleanup(never.set)
+        self.installer.load_index, self.installer.step = lambda wanted: never.wait(9), lambda done, of: False
+        began = time.monotonic()
+        self.assertEqual(self.installer.install(['skin']), ([], []))
+        self.assertLess(time.monotonic() - began, 3)
+
+    def test_a_repository_that_does_not_answer(self):
+        for step, asked_for in ((lambda done, of: True, ['j1', 'j2']), (None, ['j1', 'j2', 'x', 'o'])):
+            installer, asked = self.module.HeadlessInstaller(), []
+            installer._iter_installed_repos = lambda: [('repository.other', [('o', '')]), ('repository.jurialmunkey', [('j1', ''), ('j2', '')]), ('repository.xbmc.org', [('x', '')])]
+            installer._fetch_text, installer.step = asked.append, step
+            self.assertEqual(installer.install([ARCTIC]), ([], [ARCTIC]))
+            self.assertEqual((asked, installer.broken), (asked_for, step is not None))
 
     def test_not_wanted_any_more(self):
         # after two of the five: nothing that came until then stays, but for what was there before (switched off)
         for before in (set(), {'one'}):
             for ident in before:
                 (self.root / 'addons' / ident).mkdir(parents=True)
-            self.installer._tell = lambda place, of: len(self.unpacked) < 2 or setattr(self.installer.ahead, 'stopped', True) is not None
+            self.installer._tell = lambda place, of: len(self.unpacked) < 2 or setattr(self.installer, 'unwanted', True) is not None
             self.installer.step = lambda done, of: True
             self.assertEqual((self.installer.install(['skin']), self.usual), (([], []), []))     # (Kodi's own installer does not ask either)
             self.assertEqual((len(self.unpacked), {p.name for p in (self.root / 'addons').iterdir()}), (2, before))

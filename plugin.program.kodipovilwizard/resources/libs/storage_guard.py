@@ -64,7 +64,7 @@ def prune_packages(packages_dir, addons_dir, now=None):
     last hour is never touched: Kodi's own repository update can be writing
     it right now, and our version order is not Kodi's in every corner
     ("1.0.0~beta1"). A name that is not "<add-on id>-<version>.zip" is left
-    alone, except our own "<id>_update.zip" downloads once they are an hour
+    alone, except our own downloads ("<id>_update.zip" and the like) once they are an hour
     old."""
     now = time.time() if now is None else now
     try:
@@ -81,7 +81,7 @@ def prune_packages(packages_dir, addons_dir, now=None):
         if match:
             groups.setdefault(match.group('id'), []).append(
                 (match.group('ver'), path))
-        elif name.endswith('_update.zip'):
+        elif name.endswith(('_update.zip', '_provision.zip', '.zip.part')):
             try:
                 if now - os.path.getmtime(path) > _STALE_DOWNLOAD_S:
                     doomed.append(path)
@@ -171,6 +171,7 @@ def warn(free=None, force=False):
 
 
 def run_at_startup():
+    shutil.rmtree(os.path.join(CONFIG.HOME, '.povil-new'), ignore_errors=True)      # (headless_installer.py, cut in its middle)
     removed, freed = prune_packages(CONFIG.PACKAGES, CONFIG.ADDONS)
     if removed:
         logging.log('[Storage] removed {0} old add-on package(s), {1} MB freed'

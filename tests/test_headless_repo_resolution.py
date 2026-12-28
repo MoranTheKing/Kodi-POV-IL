@@ -36,7 +36,7 @@ class HeadlessRepoTests(unittest.TestCase):
         targets_indexed = method('_targets_indexed', scope)
         load_index = method('load_index', scope)
         resolver = types.SimpleNamespace(
-            index={}, _loaded=False,
+            index={}, _loaded=False, step=None, unwanted=False,
             _installed=lambda _aid: False,
             _targets_indexed=lambda wanted: targets_indexed(resolver, wanted),
             _iter_installed_repos=lambda: iter((
@@ -75,7 +75,7 @@ class HeadlessRepoTests(unittest.TestCase):
                             ('', ['repo', 'official', 'other'])):
             fetched = []
             resolver = types.SimpleNamespace(
-                index={}, _loaded=False, kodi=kodi, _installed=lambda _aid: False,
+                index={}, _loaded=False, step=None, unwanted=False, kodi=kodi, _installed=lambda _aid: False,
                 _targets_indexed=lambda wanted: targets_indexed(resolver, wanted),
                 _iter_installed_repos=lambda: iter((('repository.a', [('other', 'o/')]),
                                                     ('repository.jurialmunkey', [('repo', 'r/'), ('piers', 'p/')]),
@@ -99,7 +99,7 @@ class HeadlessRepoTests(unittest.TestCase):
         load_index = method('load_index', scope)
         fetched = []
         resolver = types.SimpleNamespace(
-            index={}, _loaded=False, _installed=lambda _aid: False,
+            index={}, _loaded=False, step=None, unwanted=False, _installed=lambda _aid: False,
             _targets_indexed=lambda wanted: targets_indexed(resolver, wanted),
             _iter_installed_repos=lambda: iter((
                 ('repository.unrelated', [('dependency', 'https://dependency/')]),

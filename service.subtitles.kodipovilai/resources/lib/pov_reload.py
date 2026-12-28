@@ -771,19 +771,9 @@ def _log(msg, level='INFO'):
 
 
 def leaving_the_profile():
-    """Kodi 22: whether somebody is leaving the profile right now. An add-on that is switched in that moment stops Kodi for
-    ever: Kodi has locked its profiles, waits for us and then wants its add-ons, while the switch has locked the add-ons
-    and asks for the profile. Whoever is refused leaves its record on the disk, and the next start switches on what is
-    off. (Kodi 21 asks the services to stop before it locks anything.)"""
-    try:
-        if int((xbmc.getInfoLabel('System.BuildVersion') or '21').split('.')[0]) < 22:
-            return False
-        monitor = xbmc.Monitor()
-        if not monitor.abortRequested():
-            xbmc.getCondVisibility('true')      # answered only when Kodi's main thread is back at its pictures
-        return monitor.abortRequested()
-    except Exception:
-        return False
+    """Kodi 22 stops for ever when an add-on is switched while somebody leaves the profile (kodi_utils.py). Whoever is
+    refused leaves its record on the disk, and the next start switches on what is off."""
+    return kodi_utils is not None and kodi_utils.leaving_the_profile()
 
 
 def _set_enabled(enabled):

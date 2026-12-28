@@ -1309,9 +1309,17 @@ def switch_skin_in_gui_settings(gotoskin, begins=None):
 def change_skin(gotoskin, name):
     """From the yes to the new skin: one window that tells what is really being done, until the skin itself comes.
     (There was a clock of four seconds here that waited for nothing.)"""
-    from resources.libs import build_profiles
+    from resources.libs import build_profiles, headless_installer
     from resources.libs.patches import povil_place
     dialog, telling, far, over, done = xbmcgui.Dialog(), xbmcgui.DialogProgress(), [0], [], False
+    for _ in range(20):             # said now, and not after everything has come down (a trailer of the home ends by itself)
+        if not xbmc.getCondVisibility('Player.Playing'):
+            break
+        xbmc.sleep(100)
+    else:
+        dialog.ok(CONFIG.ADDONTITLE, 'משהו מתנגן עכשיו.\nעצרו אותו ונסו להחליף סקין שוב.')
+        return
+    headless_installer.HeadlessInstaller.full = False
 
     def close():
         if not over:
@@ -1346,7 +1354,9 @@ def change_skin(gotoskin, name):
         if not here:
             close()
             if 'stopped' not in over:
-                dialog.ok(CONFIG.ADDONTITLE, 'לא הצלחנו להוריד את הסקין.\nבדקו את החיבור לאינטרנט ונסו שוב.')
+                dialog.ok(CONFIG.ADDONTITLE,
+                          'אין מספיק מקום פנוי במכשיר.\nפנו קצת מקום ונסו שוב.' if headless_installer.HeadlessInstaller.full else
+                          'לא הצלחנו להוריד את הסקין.\nבדקו את החיבור לאינטרנט ונסו שוב.')
             return
         telling.update(100, 'מכינים את {0}…'.format(name))
         done = switch_skin_in_gui_settings(gotoskin, begins)

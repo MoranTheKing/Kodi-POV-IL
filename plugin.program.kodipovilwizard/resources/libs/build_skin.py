@@ -348,6 +348,8 @@ def switch(target, begins=None):
         from resources.libs import skin_keeper
         skin_keeper.begin(target)
     if begins is not None and not begins():
+        if not again:           # "cancel" in the last moment: the skin that stays has its own shortcuts
+            pictures_and_shortcuts(xbmc.getSkinDir())
         return False
     if not activate(target):
         return False

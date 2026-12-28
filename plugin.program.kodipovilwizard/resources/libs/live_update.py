@@ -404,13 +404,17 @@ def bring(part, step=None):
                     first_files(ident)
                 except Exception as error:      # (it comes all the same, with its maker's first settings)
                     say('first settings of %s: %s: %s' % (ident, type(error).__name__, error), xbmc.LOGWARNING)
-            updater.post_install_provisioning(per_addon_timeout=240, ids=others, step=on if step else None)
+            came = updater.post_install_provisioning(per_addon_timeout=240, ids=others, step=on if step else None)
             if not wanted[0]:
                 raise Stopped()
+            if step and not came:       # (it has tried everything and waited for Kodi: somebody is waiting for a word now)
+                return False
         for _ in range(60):             # Kodi looks at its add-ons folder in its own time
             if all([build_skin.enable_skin(ident) for ident in listed]) and here(part):
                 say('%s is here, chosen by the viewer' % part)
                 return True
+            if not on(len(listed) + bool(others)):
+                raise Stopped()
             if monitor.waitForAbort(.5):
                 break
     except Stopped:
@@ -418,6 +422,8 @@ def bring(part, step=None):
         return False
     except Exception as error:
         say('%s: %s: %s' % (part, type(error).__name__, error), xbmc.LOGERROR)
+        from resources.libs import headless_installer
+        headless_installer.HeadlessInstaller.full = headless_installer.no_room(error)       # (whoever tells them asks there)
     return here(part)
 
 

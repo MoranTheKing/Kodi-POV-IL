@@ -6,6 +6,8 @@
 - POV's folders that the build brings name their pictures without the ending: a plain folder stood behind "המשך צפייה" and "הסרטים שלי" in FENtastic. The patch adds it.
 - Arctic Fuse 3 could not be fetched on Kodi 21: its maker's repository has a folder for each version of Kodi, and only the first folder was read. Now every folder meant for the running Kodi is.
 - Whoever presses "ביטול" while a skin comes down keeps nothing of it: the add-ons that had come by then are taken away again.
+- An add-on that is fetched from a repository (a skin somebody chose, and what a start brings back) comes to its place whole or not at all, as in a first installation. When the line went or the device was full in the middle of it, half an add-on counted as installed from then on. The window of the skin says which of the two it was, within the time the line itself needs to give up (it could stand still for four minutes), and the next try fetches only what is missing.
+- Another skin is not fetched while a film plays: it is said before the download, not after it.
 - "מי צופה?" of FENtastic and Estuary stands in the middle of a wide screen too (on a phone there was a black strip beside it), and a new profile no longer says "לא התחבר מעולם".
 - Kodi 22 could stand still for good when a new profile was left within its first seconds: an add-on was being switched on at that very moment, and two parts of Kodi waited for each other. Nothing of ours is switched on or off while a profile is being left.
 0.5.114

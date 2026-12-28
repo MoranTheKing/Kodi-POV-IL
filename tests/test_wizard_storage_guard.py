@@ -89,9 +89,20 @@ class StorageGuardTests(unittest.TestCase):
         self.zip('Kodi POV IL - FENtastic_quick_update.zip', age=7200)
         self.zip('plugin.video.pov_update.zip', age=60)     # may be in use
         self.zip('my-backup.zip')
+        # a chosen skin that was cut in its middle (headless_installer.py), and one that is coming down right now
+        self.zip('skin.arctic.fuse.3_provision.zip', age=7200)
+        self.zip('script.texturemaker_provision.zip.part', age=7200)
+        self.zip('resource.images.arctic.splash_provision.zip.part', age=60)
         self.mod.prune_packages(self.packages, self.addons)
         self.assertEqual(sorted(os.listdir(self.packages)),
-                         ['my-backup.zip', 'plugin.video.pov_update.zip'])
+                         ['my-backup.zip', 'plugin.video.pov_update.zip', 'resource.images.arctic.splash_provision.zip.part'])
+
+    def test_what_was_being_unpacked_when_the_power_went_is_cleared_away(self):
+        half = os.path.join(self.mod.CONFIG.HOME, '.povil-new', 'skin.arctic.fuse.3')
+        os.makedirs(half)
+        self.mod.run_at_startup()
+        self.assertFalse(os.path.exists(os.path.dirname(half)))
+        self.assertIn("BESIDE = '.povil-new'", SOURCE.with_name('headless_installer.py').read_text('utf-8'))
 
     def test_a_zip_written_in_the_last_hour_is_never_touched(self):
         # Kodi's own repository update may be writing it; and "~beta" sorts
