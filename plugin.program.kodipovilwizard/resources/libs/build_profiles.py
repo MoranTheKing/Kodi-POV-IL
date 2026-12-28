@@ -302,6 +302,8 @@ def prepare_first_login(monitor=None):
         visiting.remove(ident)
         try:
             if not addon_enabled(ident):
+                if not kodi_command.may_switch(monitor):
+                    return
                 _rpc('Addons.SetAddonEnabled', dict(addonid=ident, enabled=True))
         except RuntimeError:
             return  # failed dependencies can be retried on the next pass

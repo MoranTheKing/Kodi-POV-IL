@@ -199,6 +199,32 @@ class TheWindowBeforeTheHome(unittest.TestCase):
         kodi.window, kodi.label = 'yesnodialog', '$LOCALIZE[106]'
         self.assertFalse(holds(keeps.findtext('start'), kodi), 'any other question of Kodi')
 
+    def test_the_build_changes_the_skin(self):
+        """Its menu answers "keep this skin?" in the same moment, and no timer sees the question. The home behind it has asked for its films by then, and may have got them:
+        the start waited six seconds for somebody to say so once more."""
+        for seen in ({}, {'inf.kept': '1'}):                # (a timer may have seen it all the same)
+            said = {'POVIL.SkinConfirmed': 'skin.povil.onyx', 'povil.rows.last': '1798326000.5', **seen}
+            with self.subTest('the first home of this session', seen=seen):
+                kodi = Kodi(KNOWN, window='home', HomeWas='0a1b2c3d')
+                kodi.home.update(said)
+                kodi.startup()
+                self.assertEqual((kodi.homes(), kodi.done.count(AWAKE)), (1, 1))
+                self.assertEqual(kodi.home['povil.rows.last'], '1798326000.5', 'nobody says it again')
+                self.assertNotIn('ActivateWindow(%s)' % FIRST_ROW, kodi.done, 'the services have been up for long: nobody is held back')
+                self.assertNotIn('povil.hold', kodi.home)
+                self.assertEqual((kodi.home['five.run'], kodi.home.get('inf.was')), ('awake', '1'), 'the home as it was, until the living one stands')
+            with self.subTest('ours was here before', seen=seen):
+                kodi = Kodi(KNOWN)
+                kodi.startup()
+                kodi.home.update({**said, 'inf.begun': '1', 'inf.seen': '1', 'povil.focus': '9736'})
+                kodi.window = 'home'
+                kodi.startup()
+                self.assertEqual(kodi.homes(), 1, 'at once: nobody loads the skin again')
+                self.assertNotIn(AWAKE, kodi.done)
+                self.assertNotIn('inf.pass', kodi.home)
+                self.assertEqual((kodi.home['inf.begun'], kodi.home['povil.rows.last']), ('1', '1798326000.5'), 'its films are still there')
+                self.assertNotIn('povil.focus', kodi.home, 'it begins with its first tab, not where Kodi has put the focus')
+
     def test_two_starts_that_ended_at_once(self):
         """With one profile the third start opens a quiet window that asks what to do; the home stays away, with everything that would run in it."""
         kodi = Kodi(KNOWN)
@@ -573,6 +599,28 @@ class TheCamera(unittest.TestCase):
         self.assertEqual(self.takes_one(), 0)
         self.assertEqual((self.strings, self.kept.exists(), self.first.read_bytes()), ({}, False, self.own))
 
+    def test_another_skin_was_here(self):
+        """It has put the build's own first picture back. When ours comes again its films came behind Kodi's question, and nobody says who they are: the picture that is kept goes back
+        to where Kodi begins with it, a little later."""
+        self.takes_one()
+        key, begun = self.strings['HomeWas'], time.time()
+        self.first.write_bytes(self.own)
+        self.assertEqual(self.takes_one([]), 0)
+        self.assertEqual(self.sut.noted(self.sut.FIRST_SEEN), 'home ' + key)
+        self.assertGreater(time.time() - begun, 8, 'the living home comes first')
+        with mock.patch.object(self.sut, 'hang') as again:
+            self.takes_one([])
+        again.assert_not_called()
+        whole = self.kept.read_bytes()
+        for why in ('half of it', 'of another home', 'who is watching comes first', 'there is none'):
+            with self.subTest(why):
+                self.first.write_bytes(self.own)
+                self.kept.write_bytes(whole[:9000] if why == 'half of it' else whole)
+                self.strings['HomeWas'], self.login = 'ffffffff' if why == 'of another home' else key, why == 'who is watching comes first'
+                if why == 'there is none':
+                    self.kept.unlink()
+                self.assertEqual((self.takes_one([]), self.first.read_bytes()), (0, self.own))
+
     def test_when_it_is_taken_anew(self):
         self.takes_one()
         key = self.strings['HomeWas']
@@ -942,13 +990,44 @@ class Awake(unittest.TestCase):
         self.kodi_opens_the_home()
         self.home.update({'inf.was': '1', 'inf.seen': '1'})
         self.stands = False
-        with self.running():
+        with self.running() as script:
             self.until(lambda: 'Skin.TimerStart(povil_rtl_5011)' in self.ran)
             self.assertEqual(self.home['inf.was'], '1')
-            self.stands = True
+            script.MOVE, at, self.stands = .6, time.monotonic(), True
             self.until(lambda: 'inf.was' not in self.home)
+        self.assertGreater(time.monotonic() - at, .55, 'the wall is still on its way from the last film to the first, and both would be seen')
         self.assertIn('CancelAlarm(inf.was,silent)', self.ran)
         self.assertNotIn('sound', self.ran, 'there is no opening then')
+        self.assertNotIn('Skin.TimerStart(povil_chips_movies)', self.ran, 'on a television the buttons are not seen at a start')
+
+    def test_a_key_while_the_wall_is_on_its_way(self):
+        self.kodi_opens_the_home()
+        self.home.update({'inf.was': '1', 'inf.seen': '1'})
+        self.stands, answers, pressed = False, self.answers, []
+        self.answers = lambda question: bool(pressed) if question.startswith('Window.IsActive(home) + [Control.HasFocus(5011) |') else answers(question)
+        with self.running() as script:
+            script.MOVE = 60
+            self.until(lambda: 'Skin.TimerStart(povil_rtl_5011)' in self.ran)
+            self.stands = True
+            time.sleep(.3)
+            self.assertEqual(self.home['inf.was'], '1')
+            pressed.append('down')
+            self.until(lambda: 'inf.was' not in self.home)
+
+    def test_the_buttons_of_a_phone_begin_at_their_beginning(self):
+        """There they are seen at once, and the skin's timer that takes them there is asked twice a second: their other end was seen for a moment."""
+        when = timer('povil_chips_movies').findtext('start').strip()
+        self.assertNotIn(' | ', when, 'one more condition can be put before it')
+        self.assertIn("CHIPS = %r" % ('String.IsEqual(Skin.String(Wide5),b) + ' + when), (SKIN / 'scripts/wake12.py').read_text(encoding='utf-8'), 'the awake script goes by the same')
+        self.kodi_opens_the_home()
+        self.home.update({'inf.was': '1', 'inf.seen': '1'})
+        self.stands, answers = False, self.answers
+        self.answers = lambda question: question.startswith('String.IsEqual(Skin.String(Wide5),b) + ') or answers(question)
+        with self.running():
+            self.until(lambda: 'Skin.TimerStart(povil_rtl_5011)' in self.ran)
+            self.stands = True
+            self.until(lambda: 'inf.was' not in self.home)
+        self.assertEqual(self.ran.count('Skin.TimerStart(povil_chips_movies)'), 1)
 
     def test_the_lights_go_up_when_the_row_came_another_way(self):
         """The row was not the awake script's: somebody changed the first row, or the films are new."""

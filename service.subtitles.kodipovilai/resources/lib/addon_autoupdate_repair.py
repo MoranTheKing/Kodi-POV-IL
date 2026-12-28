@@ -507,6 +507,8 @@ def _disable_addon(addon_id):
     details = (data.get('result') or {}).get('addon') or {}
     if details.get('enabled') is False:
         return 'already'
+    if kodi_utils.leaving_the_profile():
+        return False
     data = _jsonrpc('Addons.SetAddonEnabled',
                     {'addonid': addon_id, 'enabled': False})
     if not isinstance(data, dict):

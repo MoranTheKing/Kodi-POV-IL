@@ -1,3 +1,8 @@
+[B]4.0.11[/B]
+• Kodi 22 gives a skin only its own texts with the numbers 31000 to 31999. 38 texts of this skin had others and were empty there (the power menu, the search window, "גרסת קודי", buttons of the player). They have new numbers; on Kodi 21 nothing changes
+• The power menu: all of its lines have the same colour
+• "מי צופה?" stands in the middle of a wide screen too
+
 [B]4.0.10[/B]
 • The player's frame-rate flag: its condition was missing a bracket and never held
 

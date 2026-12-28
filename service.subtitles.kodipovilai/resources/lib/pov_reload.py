@@ -770,8 +770,14 @@ def _log(msg, level='INFO'):
         pass
 
 
+def leaving_the_profile():
+    """Kodi 22 stops for ever when an add-on is switched while somebody leaves the profile (kodi_utils.py). Whoever is
+    refused leaves its record on the disk, and the next start switches on what is off."""
+    return kodi_utils is not None and kodi_utils.leaving_the_profile()
+
+
 def _set_enabled(enabled):
-    if xbmc is None:
+    if xbmc is None or leaving_the_profile():
         return False
     payload = json.dumps({
         'jsonrpc': '2.0', 'id': 1, 'method': 'Addons.SetAddonEnabled',

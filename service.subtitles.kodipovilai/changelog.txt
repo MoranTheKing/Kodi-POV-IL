@@ -1,3 +1,9 @@
+0.3.135
+- Arctic Fuse 3, when it is chosen: its rows and buttons are written while it is not on the screen yet, and its own check builds them once. It was loaded up to seven times.
+- Arctic Fuse 3: the rows of Disney+, Apple TV+ and The CW, and the buttons for another skin and for loading the skin again, had no picture; whoever has had this skin since before September had eleven rows twice (the picture's address is a part of a row's address, and it had changed). Of two equal rows one stays; a row with something of the viewer's own in it stays as it is.
+- The tile "10 העדכונים האחרונים" had no picture for whoever installed the build since the end of September. An old tile gets it at the next start.
+- The button "החלפת מקור" is found in Estuary also by the text number it has from 4.0.11 on.
+- Kodi 22 could stand still for good when an add-on was switched on or off while a profile was being left. This add-on waits for the next start then.
 0.3.134
 - A change of the profile no longer waits for this add-on: the folders of the profile are asked for once, at the very beginning (resources/lib/home_first.py, early). Asking for them while Kodi changes the profile could hold it for many seconds, or for good.
 - Four pictures lost the drawing program's hidden data; every pixel is as it was.

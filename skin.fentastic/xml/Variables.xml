@@ -628,7 +628,7 @@
 		<!-- <value condition="!String.IsEmpty(ListItem.PlotOutline)">$INFO[ListItem.PlotOutline]</value> -->
 		<!-- <value>$INFO[ListItem.Plot]</value> -->
 		<value condition="!String.IsEmpty(ListItem.PlotOutline)">$INFO[ListItem.PlotOutline][CR]]$INFO[ListItem.Genre]</value>
-		<value condition="!String.IsEmpty(ListItem.Genre) | !String.IsEmpty(ListItem.Plot)">[B][COLOR button_focus]$LOCALIZE[70008]: [/COLOR][/B] [I]$INFO[ListItem.Genre][/I][CR][B]$INFO[ListItem.Plot][/B]</value>
+		<value condition="!String.IsEmpty(ListItem.Genre) | !String.IsEmpty(ListItem.Plot)">[B][COLOR button_focus]$LOCALIZE[31808]: [/COLOR][/B] [I]$INFO[ListItem.Genre][/I][CR][B]$INFO[ListItem.Plot][/B]</value>
 		<!-- ##################### -->
 	</variable>
 	<variable name="ShiftLeftTextBoxVar">
@@ -900,12 +900,12 @@
 		<!-- KODI-RD-IL ADDITION -->
 		<value condition="Control.HasFocus(599)">[B]Zoom In[/B]</value>
 		<value condition="Control.HasFocus(598)">[B]Zoom Out[/B]</value>
-		<value condition="Control.HasFocus(700450)">[B]$LOCALIZE[700060][/B]</value>
-		<value condition="Control.HasFocus(700451)">[B]$LOCALIZE[700061][/B]</value>
-		<value condition="Control.HasFocus(700452)">[B]$LOCALIZE[700056][/B]</value>
-		<value condition="Control.HasFocus(700453)">[B]$LOCALIZE[700055][/B]</value>
-		<value condition="Control.HasFocus(700455)">[B]$LOCALIZE[700045][/B]</value>
-		<value condition="Control.HasFocus(700456)">[B]$LOCALIZE[700059][/B]</value>
+		<value condition="Control.HasFocus(700450)">[B]$LOCALIZE[31860][/B]</value>
+		<value condition="Control.HasFocus(700451)">[B]$LOCALIZE[31861][/B]</value>
+		<value condition="Control.HasFocus(700452)">[B]$LOCALIZE[31856][/B]</value>
+		<value condition="Control.HasFocus(700453)">[B]$LOCALIZE[31855][/B]</value>
+		<value condition="Control.HasFocus(700455)">[B]$LOCALIZE[31845][/B]</value>
+		<value condition="Control.HasFocus(700456)">[B]$LOCALIZE[31859][/B]</value>
 		<!-- ##################### -->
 		
 	</variable>
@@ -1356,7 +1356,7 @@
 	<variable name="KeywordMoviesLabelVar">
 	<!-- KODI-RD-IL CHANGES -->
     <!-- <value condition="String.IsEqual(Skin.String(current_search_provider),0) | String.IsEqual(Skin.String(current_search_provider),3)">IMDb Keywords (Movies)</value> -->
-    <value condition="String.IsEqual(Skin.String(current_search_provider),0) | String.IsEqual(Skin.String(current_search_provider),3)">[B]$LOCALIZE[700023][/B]</value>
+    <value condition="String.IsEqual(Skin.String(current_search_provider),0) | String.IsEqual(Skin.String(current_search_provider),3)">[B]$LOCALIZE[31823][/B]</value>
 	<!-- ##################### -->
     <value condition="String.IsEqual(Skin.String(current_search_provider),1)">TMDb Keywords (Movies)</value>
 	</variable>
@@ -1364,7 +1364,7 @@
 	<variable name="KeywordTVShowsLabelVar">
 	<!-- KODI-RD-IL CHANGES -->
     <!-- <value condition="String.IsEqual(Skin.String(current_search_provider),0) | String.IsEqual(Skin.String(current_search_provider),3)">IMDb Keywords (TV Shows)</value> -->
-    <value condition="String.IsEqual(Skin.String(current_search_provider),0) | String.IsEqual(Skin.String(current_search_provider),3)">[B]$LOCALIZE[700024][/B]</value>
+    <value condition="String.IsEqual(Skin.String(current_search_provider),0) | String.IsEqual(Skin.String(current_search_provider),3)">[B]$LOCALIZE[31824][/B]</value>
 	<!-- ##################### -->
     <value condition="String.IsEqual(Skin.String(current_search_provider),1)">TMDb Keywords (TV Shows)</value>
 	</variable>
@@ -1426,36 +1426,36 @@
 	<variable name="RI_Year">
 		<value condition="!String.IsEmpty(ListItem.Year) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Year]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Year) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Year,[COLOR button_focus][B]$LOCALIZE[70007]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Year) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Year,[COLOR button_focus][B]$LOCALIZE[31807]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Aired -->
 	<variable name="RI_Aired">
 		<value condition="!String.IsEmpty(ListItem.Premiered) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Premiered]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Premiered) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Premiered,[COLOR button_focus][B]$LOCALIZE[700065]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Premiered) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Premiered,[COLOR button_focus][B]$LOCALIZE[31865]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- MPAA Rating -->
 	<variable name="RI_Mpaa_Season">
 		<value condition="!String.IsEmpty(ListItem.Mpaa) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Mpaa) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[COLOR button_focus][B]$LOCALIZE[700042]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Mpaa) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[COLOR button_focus][B]$LOCALIZE[31842]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<variable name="RI_Mpaa">
 		<value condition="!String.IsEmpty(ListItem.Mpaa) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[B] • [/B]]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Mpaa) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[COLOR button_focus][B]$LOCALIZE[700042]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Mpaa) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[COLOR button_focus][B]$LOCALIZE[31842]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Genre -->
 	<variable name="RI_Genre">
 		<value condition="!String.IsEmpty(ListItem.Genre) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Genre,[B] • [/B]]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Genre) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Genre,[COLOR button_focus][B]$LOCALIZE[70008]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Genre) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Genre,[COLOR button_focus][B]$LOCALIZE[31808]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Director -->
 	<variable name="RI_Director">
 		<value condition="!String.IsEmpty(ListItem.Director) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Director,[B] • [/B]]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Director) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Director,[COLOR button_focus][B]$LOCALIZE[700010]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Director) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Director,[COLOR button_focus][B]$LOCALIZE[31810]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Network -->
 	<variable name="RI_Network">
@@ -1467,25 +1467,25 @@
 	<variable name="RI_TotalSeasons">
 		<value condition="!String.IsEmpty(ListItem.Property(TotalSeasons)) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Property(TotalSeasons),[B] • [/B], seasons]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Property(TotalSeasons)) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Property(TotalSeasons),[COLOR button_focus][B]$LOCALIZE[7000151]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Property(TotalSeasons)) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Property(TotalSeasons),[COLOR button_focus][B]$LOCALIZE[31901]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Status -->
 	<variable name="RI_Status">
 		<value condition="!String.IsEmpty(ListItem.Status) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Status,[B] • [/B]]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Status) + Skin.HasSetting(Enable.AlternateInfo)">$VAR[SetHebStatus,[COLOR button_focus][B]$LOCALIZE[700014]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Status) + Skin.HasSetting(Enable.AlternateInfo)">$VAR[SetHebStatus,[COLOR button_focus][B]$LOCALIZE[31814]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Runtime -->
 	<variable name="RI_Runtime">
 		<value condition="!String.IsEmpty(ListItem.Duration) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(h),[B] • [/B], hr] $INFO[ListItem.Duration(m),, mins]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Duration) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(h),[COLOR button_focus][B]$LOCALIZE[700039]: [/B][/COLOR], $LOCALIZE[700066]] $INFO[ListItem.Duration(m),, $LOCALIZE[700067]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Duration) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(h),[COLOR button_focus][B]$LOCALIZE[31839]: [/B][/COLOR], $LOCALIZE[31866]] $INFO[ListItem.Duration(m),, $LOCALIZE[31867]][CR]</value>
 	</variable>
 	<!-- Runtime Episodes -->
 	<variable name="RI_RuntimeEpisodes">
 		<value condition="!String.IsEmpty(ListItem.Duration) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(mins),[B] • [/B], mins]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Duration) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(mins),[COLOR button_focus][B]$LOCALIZE[700039]: [/B][/COLOR], $LOCALIZE[700067]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Duration) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(mins),[COLOR button_focus][B]$LOCALIZE[31839]: [/B][/COLOR], $LOCALIZE[31867]][CR]</value>
 	</variable>
 	<!-- Ends at: -->
 	<variable name="RI_Endsat">
@@ -1504,36 +1504,36 @@
 	<variable name="_Year">
 		<value condition="!String.IsEmpty(ListItem.Year) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Year]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Year) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Year,[COLOR button_focus][B]$LOCALIZE[70007]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Year) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Year,[COLOR button_focus][B]$LOCALIZE[31807]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Aired -->
 	<variable name="_Aired">
 		<value condition="!String.IsEmpty(ListItem.Premiered) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Premiered]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Premiered) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Premiered,[COLOR button_focus][B]$LOCALIZE[700065]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Premiered) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Premiered,[COLOR button_focus][B]$LOCALIZE[31865]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- MPAA Rating -->
 	<variable name="_Mpaa_Season">
 		<value condition="!String.IsEmpty(ListItem.Mpaa) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Mpaa) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[COLOR button_focus][B]$LOCALIZE[700042]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Mpaa) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[COLOR button_focus][B]$LOCALIZE[31842]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<variable name="_Mpaa">
 		<value condition="!String.IsEmpty(ListItem.Mpaa) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[B] • [/B]]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Mpaa) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[COLOR button_focus][B]$LOCALIZE[700042]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Mpaa) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Mpaa,[COLOR button_focus][B]$LOCALIZE[31842]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Genre -->
 	<variable name="_Genre">
 		<value condition="!String.IsEmpty(ListItem.Genre) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Genre,[B] • [/B]]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Genre) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Genre,[COLOR button_focus][B]$LOCALIZE[70008]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Genre) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Genre,[COLOR button_focus][B]$LOCALIZE[31808]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Director -->
 	<variable name="_Director">
 		<value condition="!String.IsEmpty(ListItem.Director) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Director,[B] • [/B]]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Director) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Director,[COLOR button_focus][B]$LOCALIZE[700010]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Director) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Director,[COLOR button_focus][B]$LOCALIZE[31810]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Network -->
 	<variable name="_Network">
@@ -1545,25 +1545,25 @@
 	<variable name="_TotalSeasons">
 		<value condition="!String.IsEmpty(ListItem.Property(TotalSeasons)) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Property(TotalSeasons),[B] • [/B], seasons]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Property(TotalSeasons)) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Property(TotalSeasons),[COLOR button_focus][B]$LOCALIZE[7000151]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Property(TotalSeasons)) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Property(TotalSeasons),[COLOR button_focus][B]$LOCALIZE[31901]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Status -->
 	<variable name="_Status">
 		<value condition="!String.IsEmpty(ListItem.Status) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Status,[B] • [/B]]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Status) + Skin.HasSetting(Enable.AlternateInfo)">$VAR[SetHebStatus,[COLOR button_focus][B]$LOCALIZE[700014]: [/B][/COLOR]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Status) + Skin.HasSetting(Enable.AlternateInfo)">$VAR[SetHebStatus,[COLOR button_focus][B]$LOCALIZE[31814]: [/B][/COLOR]][CR]</value>
 	</variable>
 	<!-- Runtime -->
 	<variable name="_Runtime">
 		<value condition="!String.IsEmpty(ListItem.Duration) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(h),[B] • [/B], hr] $INFO[ListItem.Duration(m),, mins]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Duration) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(h),[COLOR button_focus][B]$LOCALIZE[700039]: [/B][/COLOR], $LOCALIZE[700066]] $INFO[ListItem.Duration(m),, $LOCALIZE[700067]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Duration) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(h),[COLOR button_focus][B]$LOCALIZE[31839]: [/B][/COLOR], $LOCALIZE[31866]] $INFO[ListItem.Duration(m),, $LOCALIZE[31867]][CR]</value>
 	</variable>
 	<!-- Runtime Episodes -->
 	<variable name="_RuntimeEpisodes">
 		<value condition="!String.IsEmpty(ListItem.Duration) + !Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(mins),[B] • [/B], mins]</value>
 		<!-- KODI-RD-IL CHANGES -->
-		<value condition="!String.IsEmpty(ListItem.Duration) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(mins),[COLOR button_focus][B]$LOCALIZE[700039]: [/B][/COLOR], $LOCALIZE[700067]][CR]</value>
+		<value condition="!String.IsEmpty(ListItem.Duration) + Skin.HasSetting(Enable.AlternateInfo)">$INFO[ListItem.Duration(mins),[COLOR button_focus][B]$LOCALIZE[31839]: [/B][/COLOR], $LOCALIZE[31867]][CR]</value>
 	</variable>
 	<!-- Ends at: -->
 	<variable name="_Endsat">
@@ -1685,22 +1685,22 @@
 	
 	<!-- Seasons Label -->	
 	<variable name="SeasonCorrectLabel">
-		<value condition="Integer.IsEqual(ListItem.Property(TotalSeasons),1)">$LOCALIZE[700015]</value>
-		<value condition="!Integer.IsEqual(ListItem.Property(TotalSeasons),1)">$LOCALIZE[7000151]</value>
+		<value condition="Integer.IsEqual(ListItem.Property(TotalSeasons),1)">$LOCALIZE[31815]</value>
+		<value condition="!Integer.IsEqual(ListItem.Property(TotalSeasons),1)">$LOCALIZE[31901]</value>
 	</variable>
 	
 	<!-- TV Show InfoPanel Status Hebrew Translation -->
 	<variable name="SetHebStatus">
-		<value condition="String.IsEqual(ListItem.Status,returning series)">$LOCALIZE[700027]</value>
-		<value condition="String.IsEqual(ListItem.Status,in production)">$LOCALIZE[700028]</value>
-		<value condition="String.IsEqual(ListItem.Status,planned)">$LOCALIZE[700029]</value>
-		<value condition="String.IsEqual(ListItem.Status,canceled)">$LOCALIZE[700030]</value>
-		<value condition="String.IsEqual(ListItem.Status,ended)">$LOCALIZE[700031]</value>
+		<value condition="String.IsEqual(ListItem.Status,returning series)">$LOCALIZE[31827]</value>
+		<value condition="String.IsEqual(ListItem.Status,in production)">$LOCALIZE[31828]</value>
+		<value condition="String.IsEqual(ListItem.Status,planned)">$LOCALIZE[31829]</value>
+		<value condition="String.IsEqual(ListItem.Status,canceled)">$LOCALIZE[31830]</value>
+		<value condition="String.IsEqual(ListItem.Status,ended)">$LOCALIZE[31831]</value>
 	</variable>
 	
 	<!-- Episode Prefix -->	
 	<variable name="Episode_prefix">
-		<value condition="VideoPlayer.Content(episodes)">[B][COLOR white]$LOCALIZE[700015][/COLOR] [COLOR button_focus]$INFO[VideoPlayer.Season][/COLOR][/B] / [B][COLOR white]$LOCALIZE[700016][/COLOR] [COLOR button_focus]$INFO[VideoPlayer.Episode][/COLOR][/B]</value>
+		<value condition="VideoPlayer.Content(episodes)">[B][COLOR white]$LOCALIZE[31815][/COLOR] [COLOR button_focus]$INFO[VideoPlayer.Season][/COLOR][/B] / [B][COLOR white]$LOCALIZE[31816][/COLOR] [COLOR button_focus]$INFO[VideoPlayer.Episode][/COLOR][/B]</value>
 	</variable>
 	<!-- ##################### -->
 	

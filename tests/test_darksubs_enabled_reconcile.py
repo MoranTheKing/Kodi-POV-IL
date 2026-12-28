@@ -17,7 +17,7 @@ NODE = next(node for node in TREE.body
             and node.name == '_ensure_darksubs_enabled')
 
 
-def _exercise(engine_on, keep, initial):
+def _exercise(engine_on, keep, initial, leaving=False):
     states = dict(initial)
     writes = []
 
@@ -36,7 +36,7 @@ def _exercise(engine_on, keep, initial):
     xbmc = types.SimpleNamespace(executeJSONRPC=rpc, log=lambda *_a, **_kw: None,
                                  LOGINFO=1)
     kodi_utils = types.SimpleNamespace(get_bool=lambda key, _default: (
-        engine_on if key == 'use_builtin_engine' else keep))
+        engine_on if key == 'use_builtin_engine' else keep), leaving_the_profile=lambda: leaving)
     resources = types.ModuleType('resources')
     lib = types.ModuleType('resources.lib')
     lib.kodi_utils = kodi_utils
@@ -69,6 +69,9 @@ class DarkSubsEnableTests(unittest.TestCase):
 
     def test_missing_addon_is_never_installed_or_modified(self):
         self.assertEqual(_exercise(True, False, {}), [])
+
+    def test_nothing_is_switched_while_somebody_leaves_the_profile(self):
+        self.assertEqual(_exercise(True, False, {'service.subtitles.All_Subs': True}, leaving=True), [])
 
     def test_reconciliation_runs_after_engine_rollout(self):
         main = next(node for node in TREE.body

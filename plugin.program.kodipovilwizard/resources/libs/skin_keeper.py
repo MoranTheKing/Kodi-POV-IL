@@ -89,6 +89,26 @@ def keep(path, copy):
     os.replace(copy + '.new', copy)
 
 
+def begin(skin):
+    """A skin that is about to come, with settings that were laid out for it: a good copy from the first moment on. (Arctic
+    Fuse 3 loads itself anew a second after it came the first time, right when Kodi writes its file.)"""
+    path = path_of(skin)
+    try:
+        tree = ET.parse(path)
+        rows = [row for row in tree.getroot().iter('setting') if (row.get('id') or '').lower() == MARK.lower()]
+        row = rows[0] if rows else ET.SubElement(tree.getroot(), 'setting', id=MARK)
+        if row.text != 'true':
+            if whole(copy_of(skin)):    # (Kodi once refused the file and began with nothing: look() puts the copy back)
+                return
+            row.set('type', 'bool')
+            row.text = 'true'
+            tree.write(path + '.new', encoding='utf-8')
+            os.replace(path + '.new', path)
+        keep(path, copy_of(skin))
+    except (OSError, ET.ParseError):
+        pass
+
+
 def note(path, of=None):
     """The next start of Kodi has settings to put back: the file as it is right after they were lost, so that whatever the
     viewer sets from now on can be told from it. Without `of`: it has done so."""

@@ -113,7 +113,8 @@ class MediaInstallerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             media = Path(raw)
             original, addon_, refresh, kodi = installer.xbmcvfs, installer._ADDON, installer._refresh_favourites, installer.xbmc
-            installer.xbmcvfs, installer._refresh_favourites = _VFS(media), lambda path: True
+            told = []
+            installer.xbmcvfs, installer._refresh_favourites = _VFS(media), lambda path, skin=None: told.append(skin) or True
             installer.xbmcvfs.translatePath = lambda path: str(media) if path.startswith('special://') else path
             there, skin = {'special://xbmc/system/povil-inside.json'}, ['skin.povil.onyx']
             installer.xbmcvfs.exists = there.__contains__
@@ -137,6 +138,14 @@ class MediaInstallerTests(unittest.TestCase):
                     back()
                     place.write_bytes(hung)
                     self.assertEqual(installer._install_assets(str(addon)), 0)
+                # another skin is about to come (the Wizard's menu, 0.5.115), and Onyx still stands: it gives way already
+                self.assertTrue(installer.for_a_skin('skin.fentastic'))
+                self.assertEqual((place.read_bytes(), told), (ours, [None, 'skin.fentastic']))
+                skin[0] = 'skin.fentastic'
+                place.write_bytes(hung)
+                self.assertTrue(installer.for_a_skin('skin.povil.onyx'))
+                self.assertEqual((place.read_bytes(), told[-1]), (hung, 'skin.povil.onyx'))
+                skin[0] = 'skin.povil.onyx'
                 place.unlink()                              # the skin has taken it away
                 self.assertEqual(installer._install_assets(str(addon)), 1)
                 self.assertEqual(place.read_bytes(), ours)
@@ -149,6 +158,36 @@ class MediaInstallerTests(unittest.TestCase):
                 self.assertEqual(installer._install_assets(str(addon)), 1)
             finally:
                 installer.xbmcvfs, installer._ADDON, installer._refresh_favourites, installer.xbmc = original, addon_, refresh, kodi
+
+    def test_the_drawing_that_came_with_the_pictures_goes(self):
+        addon = MODULE.parents[2]
+        self.assertEqual([p.name for p in (addon / 'resources/media').rglob('*') if p.suffix in ('.psd', '.ai', '.xcf', '.svg')], [])
+        with tempfile.TemporaryDirectory() as raw:
+            media = Path(raw)
+            original, installer.xbmcvfs = installer.xbmcvfs, _VFS(media)
+            try:
+                installer._install_assets(str(addon))
+                own = media / 'povil_icons/mine.psd'
+                drawing = media / 'povil_icons/genres.psd'
+                own.write_bytes(b'mine')
+                drawing.write_bytes(b'psd')
+                stamp = installer._read_stamp(raw)
+                installer._write_stamp(raw, dict(stamp, **{'povil_icons/genres.psd': [1, 2, 3, 4]}))
+                self.assertEqual(installer._install_assets(str(addon)), 0)
+                self.assertEqual((drawing.exists(), own.exists(), installer._read_stamp(raw)), (False, True, stamp))
+            finally:
+                installer.xbmcvfs = original
+
+    def test_each_shortcut_has_a_picture_that_exists(self):
+        import json
+        addon = MODULE.parents[2]
+        config = json.loads((addon / 'resources/favourites_config.json').read_text('utf-8'))
+        icons = [tile.get('icon', '') for tile in config['tiles'].values()]
+        icons += [tile.get('icon', '') for skin in config['skins'].values() for tile in skin.get('overrides', {}).values()]
+        self.assertGreater(len(icons), 40)
+        for icon in icons:
+            if icon and '/' not in icon:
+                self.assertTrue((addon / 'resources/media/povil_icons' / icon).is_file(), icon)
 
     def test_a_failed_copy_is_not_stamped_as_done(self):
         addon = MODULE.parents[2]

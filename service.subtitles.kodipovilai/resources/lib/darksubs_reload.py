@@ -69,6 +69,8 @@ def _log(msg, level='INFO'):
 def _set_enabled(enabled):
     if xbmc is None:
         return False
+    if kodi_utils is not None and kodi_utils.leaving_the_profile():     # (service.py switches it on at the next start)
+        return False
     payload = json.dumps({
         'jsonrpc': '2.0',
         'id': 1,

@@ -290,20 +290,11 @@
         "order_favourites"
       ],
       "overrides": {
-        "pov": {
-          "icon": "Logo_POV.png"
-        },
         "rd_status": {
           "icon": "special://home/addons/plugin.video.pov/resources/skins/Default/media/realdebrid.png"
         },
         "torbox_status": {
           "action": "PlayMedia(\"plugin://plugin.video.pov/?mode=torbox.show_account_info&name=Account+Info&isFolder=false&iconImage=special%3A%2F%2Fhome%2Faddons%2Fplugin.video.pov%2Fresources%2Fskins%2FDefault%2Fmedia%2Ftorbox.png\")"
-        },
-        "wizard": {
-          "icon": "wizard.png"
-        },
-        "fast_update": {
-          "icon": "fast_update.png"
         }
       }
     }

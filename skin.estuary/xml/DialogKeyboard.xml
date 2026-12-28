@@ -575,7 +575,7 @@
 				<control type="button" id="3010">
 					<width>350</width>
 					<height>100</height>
-					<label>$LOCALIZE[70000]</label>
+					<label>$LOCALIZE[31800]</label>
 					<font>font25_title</font>
 					<textoffsetx>20</textoffsetx>
 					<onclick>VoiceRecognizer</onclick>

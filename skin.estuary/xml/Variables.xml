@@ -105,7 +105,7 @@
 		<!-- <value condition="!String.IsEmpty(ListItem.PlotOutline)">$INFO[ListItem.PlotOutline]</value> -->
 		<!-- <value>$INFO[ListItem.Plot]</value> -->
 		<value condition="!String.IsEmpty(ListItem.PlotOutline)">$INFO[ListItem.PlotOutline][CR]]$INFO[ListItem.Genre]</value>
-		<value condition="!String.IsEmpty(ListItem.Genre) | !String.IsEmpty(ListItem.Plot)">[B][COLOR button_focus]$LOCALIZE[70007]: [/COLOR][/B] [I][LOWERCASE]$INFO[ListItem.Genre][/I][/LOWERCASE][CR]$INFO[ListItem.Plot]</value>
+		<value condition="!String.IsEmpty(ListItem.Genre) | !String.IsEmpty(ListItem.Plot)">[B][COLOR button_focus]$LOCALIZE[31807]: [/COLOR][/B] [I][LOWERCASE]$INFO[ListItem.Genre][/I][/LOWERCASE][CR]$INFO[ListItem.Plot]</value>
 		<!-- ##################### -->
 	</variable>
 	<variable name="ShiftLeftTextBoxVar">
@@ -370,12 +370,12 @@
 		<!-- KODI-RD-IL ADDITION -->
 		<value condition="Control.HasFocus(599)">[B]הגדלה[/B]</value>
 		<value condition="Control.HasFocus(598)">[B]הקטנה[/B]</value>
-		<value condition="Control.HasFocus(700450)">[B]$LOCALIZE[700041][/B]</value>
-		<value condition="Control.HasFocus(700451)">[B]$LOCALIZE[700042][/B]</value>
-		<value condition="Control.HasFocus(700452)">[B]$LOCALIZE[700037][/B]</value>
-		<value condition="Control.HasFocus(700453)">[B]$LOCALIZE[700036][/B]</value>
-		<value condition="Control.HasFocus(700455)">[B]$LOCALIZE[700028][/B]</value>
-		<value condition="Control.HasFocus(700456)">[B]$LOCALIZE[700040][/B]</value>
+		<value condition="Control.HasFocus(700450)">[B]$LOCALIZE[31841][/B]</value>
+		<value condition="Control.HasFocus(700451)">[B]$LOCALIZE[31842][/B]</value>
+		<value condition="Control.HasFocus(700452)">[B]$LOCALIZE[31837][/B]</value>
+		<value condition="Control.HasFocus(700453)">[B]$LOCALIZE[31836][/B]</value>
+		<value condition="Control.HasFocus(700455)">[B]$LOCALIZE[31828][/B]</value>
+		<value condition="Control.HasFocus(700456)">[B]$LOCALIZE[31840][/B]</value>
 		<!-- ##################### -->
 		
 	</variable>
@@ -866,22 +866,22 @@
 	
 	<!-- Seasons Label -->	
 	<variable name="SeasonCorrectLabel">
-		<value condition="Integer.IsEqual(ListItem.Property(TotalSeasons),1)">$LOCALIZE[70008]</value>
-		<value condition="!Integer.IsEqual(ListItem.Property(TotalSeasons),1)">$LOCALIZE[70009]</value>
+		<value condition="Integer.IsEqual(ListItem.Property(TotalSeasons),1)">$LOCALIZE[31808]</value>
+		<value condition="!Integer.IsEqual(ListItem.Property(TotalSeasons),1)">$LOCALIZE[31809]</value>
 	</variable>
 	
 	<!-- TV Show InfoPanel Status Hebrew Translation -->
 	<variable name="SetHebStatus">
-		<value condition="String.IsEqual(ListItem.Status,returning series)">$LOCALIZE[700018]</value>
-		<value condition="String.IsEqual(ListItem.Status,in production)">$LOCALIZE[700019]</value>
-		<value condition="String.IsEqual(ListItem.Status,planned)">$LOCALIZE[700020]</value>
-		<value condition="String.IsEqual(ListItem.Status,canceled)">$LOCALIZE[700021]</value>
-		<value condition="String.IsEqual(ListItem.Status,ended)">$LOCALIZE[700022]</value>
+		<value condition="String.IsEqual(ListItem.Status,returning series)">$LOCALIZE[31818]</value>
+		<value condition="String.IsEqual(ListItem.Status,in production)">$LOCALIZE[31819]</value>
+		<value condition="String.IsEqual(ListItem.Status,planned)">$LOCALIZE[31820]</value>
+		<value condition="String.IsEqual(ListItem.Status,canceled)">$LOCALIZE[31821]</value>
+		<value condition="String.IsEqual(ListItem.Status,ended)">$LOCALIZE[31822]</value>
 	</variable>
 	
 	<!-- Episode Prefix -->	
 	<variable name="Episode_prefix">
-		<value condition="VideoPlayer.Content(episodes)">[B][COLOR white]$LOCALIZE[70008][/COLOR] [COLOR button_focus]$INFO[VideoPlayer.Season][/COLOR][/B] / [B][COLOR white]$LOCALIZE[700091][/COLOR] [COLOR button_focus]$INFO[VideoPlayer.Episode][/COLOR][/B]</value>
+		<value condition="VideoPlayer.Content(episodes)">[B][COLOR white]$LOCALIZE[31808][/COLOR] [COLOR button_focus]$INFO[VideoPlayer.Season][/COLOR][/B] / [B][COLOR white]$LOCALIZE[31891][/COLOR] [COLOR button_focus]$INFO[VideoPlayer.Episode][/COLOR][/B]</value>
 	</variable>
 	<!-- ##################### -->
 	

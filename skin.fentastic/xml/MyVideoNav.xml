@@ -104,7 +104,7 @@
 							<font>font36_title</font>
 							<textcolor>unfocused_text</textcolor>
 							<!-- KODI-RD-IL CHANGES -->
-							<label>$LOCALIZE[700015] $INFO[ListItem.Season], $LOCALIZE[700016] $INFO[ListItem.Episode]</label>
+							<label>$LOCALIZE[31815] $INFO[ListItem.Season], $LOCALIZE[31816] $INFO[ListItem.Episode]</label>
 							<!-- ##################### -->
 						
 							<!-- KODI-RD-IL ADDITION -->

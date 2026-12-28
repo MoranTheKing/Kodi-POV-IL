@@ -283,6 +283,21 @@ def localised(strid, *args):
     return s
 
 
+def leaving_the_profile():
+    """Kodi 22: whether somebody is leaving the profile right now. Asked right before an add-on is switched on or off: in
+    that moment it stops Kodi for ever. Kodi has locked its profiles, waits for us and then wants its add-ons, while the
+    switch has locked the add-ons and asks for the profile. (Kodi 21 asks the services to stop before it locks anything.)"""
+    try:
+        if int((xbmc.getInfoLabel('System.BuildVersion') or '21').split('.')[0]) < 22:
+            return False
+        monitor = xbmc.Monitor()
+        if not monitor.abortRequested():
+            xbmc.getCondVisibility('true')      # answered only when Kodi's main thread is back at its pictures
+        return monitor.abortRequested()
+    except Exception:
+        return False
+
+
 def addon_profile_path():
     """Path to the addon's per-user data dir
     (.kodi/userdata/addon_data/<id>/). Created if missing."""

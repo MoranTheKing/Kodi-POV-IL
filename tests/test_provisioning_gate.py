@@ -491,6 +491,49 @@ class ProvisioningGateTests(unittest.TestCase):
             self.assertFalse(fn(updater, []))
         self.assertEqual(attempted, [(['core.two'], 60)])
 
+    def test_whoever_has_pressed_cancel_does_not_get_kodis_own_installer(self):
+        """It is the last resort for what did not come: with windows of its own, and nothing there hears our "cancel"."""
+        path = ROOT / 'plugin.program.kodipovilwizard/resources/libs/modular_updater.py'
+        on, off = (lambda done, of: True), (lambda done, of: False)
+        for step, broken, asked in ((None, False, [['skin.x']]), (None, True, [['skin.x']]), (lambda done, of: None, False, [['skin.x']]), (on, False, [['skin.x']]),
+                                    (off, False, []), (on, True, [])):         # (broken: its package did not come. Kodi has the same line)
+            native, started = [], []
+            xbmc = types.SimpleNamespace(LOGINFO=1, LOGERROR=4, LOGWARNING=2, executebuiltin=lambda _command: None, getCondVisibility=lambda _what: False,
+                                         Monitor=lambda: types.SimpleNamespace(abortRequested=lambda: False, waitForAbort=lambda _n: False))
+            headless = types.ModuleType('resources.libs.headless_installer')
+            headless.HeadlessInstaller = lambda: types.SimpleNamespace(install=lambda ids: ([], list(ids)), broken=broken)
+            headless.start_services = started.append
+            fn = _load_function(path, 'post_install_provisioning', {'logging': types.SimpleNamespace(log=lambda *_a, **_kw: None)}, class_name='ModularUpdater')
+            updater = types.SimpleNamespace(PROVISION_IDS=(), _native_install_fallback=lambda ids, _timeout, step: native.append(ids))
+            with patch.dict(sys.modules, {'xbmc': xbmc, 'resources': types.ModuleType('resources'), 'resources.libs': types.ModuleType('resources.libs'),
+                                          'resources.libs.headless_installer': headless}):
+                self.assertFalse(fn(updater, ids=['skin.x'], step=step))
+            self.assertEqual((native, started), (asked, [[]]))
+
+    def test_kodis_own_installer_hears_cancel_too_and_is_not_waited_for_when_it_does_nothing(self):
+        path = ROOT / 'plugin.program.kodipovilwizard/resources/libs/modular_updater.py'
+        import time as real
+        for step, moves, there, ends in ((lambda clock: clock < 9, 0, 0, (9, 12)), (lambda clock: True, 0, 0, (45, 55)), (lambda clock: True, 100, 0, (145, 155)),
+                                         (lambda clock: True, 999, 0, (240, 245)), (lambda clock: True, 0, 30, (30, 35)), (None, 0, 0, (240, 245)), (None, 0, 30, (30, 35))):
+            clock, asked = [0.], []
+
+            def wait(seconds):
+                if seconds < 1:                 # (the thread that answers Kodi's question)
+                    real.sleep(.001)
+                else:
+                    clock[0] += seconds
+                return False
+            xbmc = types.SimpleNamespace(LOGINFO=1, LOGWARNING=2, executebuiltin=asked.append, getCondVisibility=lambda what: 'HasAddon' in what and 0 < there <= clock[0],
+                                         Monitor=lambda: types.SimpleNamespace(abortRequested=lambda: False, waitForAbort=wait))
+            fn = _load_function(path, '_native_install_fallback', {
+                'logging': types.SimpleNamespace(log=lambda *_a, **_kw: None), 'youtube_platform': types.SimpleNamespace(eligible=list),
+                'kodi_command': types.SimpleNamespace(finish=lambda command, seconds: asked.append((command, seconds)))}, class_name='ModularUpdater')
+            updater = types.SimpleNamespace(_confirm_native_install=lambda: False, _traces=lambda: min(clock[0], moves))
+            with patch.dict(sys.modules, {'xbmc': xbmc, 'xbmcgui': types.SimpleNamespace(), 'time': types.SimpleNamespace(time=lambda: clock[0])}):
+                fn(updater, ['skin.x'], 240, step=step and (lambda done, of: step(clock[0])))
+            self.assertTrue(ends[0] <= clock[0] <= ends[1], (clock, ends))
+            self.assertEqual(asked, [('UpdateAddonRepos', 10 if step else 60), 'InstallAddon(skin.x)'])
+
     def test_phase_two_resolver_has_a_hard_deadline(self):
         path = (ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs'
                 / 'modular_updater.py')

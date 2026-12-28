@@ -8,7 +8,7 @@ def of(xbmc=None):
     def finish(command, seconds=60):
         (xbmc or sys.modules['xbmc']).executebuiltin(command)
         return True
-    return types.SimpleNamespace(finish=finish)
+    return types.SimpleNamespace(finish=finish, may_switch=lambda monitor=None: True)
 
 
 def modules(xbmc=None):

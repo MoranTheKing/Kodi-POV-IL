@@ -1,3 +1,6 @@
+1.0.36
+- Kodi 22 gives a skin only its own texts with the numbers 31000 to 31999. 62 texts of this skin had others and were empty there: the power menu, the search window, "גרסת קודי", the labels of seasons, episodes and genres, buttons of the player. They have new numbers; on Kodi 21 nothing changes.
+- "מי צופה?": the build's picker comes with the skin. Until now the skin's old one stood there at the first start after every update. On a wide screen it stands in the middle.
 1.0.35
 - The four player styles, checked button by button in the QA Kodi (the owner, Nov 2026: "check every player in depth and fix whatever does not work well"):
   - Netflix style, the jump lists of forward and rewind: "1 דקה" jumped 2 minutes, "60 דקות" 80, "80 דקות" not at all (sseek, no such command), and "הרצה" in the rewind list ran forward. Measured after: 1 minute about 70 s (the picture's key frames), 10 minutes 608 s.

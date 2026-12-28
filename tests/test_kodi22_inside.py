@@ -289,6 +289,17 @@ class FirstStart(Disk):
         self.assertTrue(self.run_it())
         self.assertEqual(self.settings, {}, 'only once')
 
+    def test_somebody_who_leaves_at_once(self):
+        """Into a new profile and out again: an add-on that is switched on in that moment stops Kodi 22 for ever."""
+        answers = iter((False, True))
+        self.app_module.kodi_command.may_switch = lambda monitor=None: next(answers)
+        self.assertTrue(self.run_it())
+        self.assertNotIn('Addons.SetAddonEnabled', [ask['method'] for ask in self.rpc])
+        self.assertFalse((self.user / 'kodipovil.inside').exists(), 'the next time it goes on from here')
+        self.assertTrue(self.run_it())
+        self.assertIn('Addons.SetAddonEnabled', [ask['method'] for ask in self.rpc])
+        self.assertTrue((self.user / 'kodipovil.inside').exists())
+
     def test_an_app_that_was_opened_and_closed_too_early_goes_on(self):
         (self.user / 'kodipovil.modular_install_started').write_text('1')
         (self.user / 'keymaps').mkdir()
@@ -379,6 +390,63 @@ class FirstStart(Disk):
         self.assertEqual(self.settings, {})
 
 
+class LeavingAProfile(unittest.TestCase):
+    """Kodi 22 stands still for ever when an add-on is switched on or off while somebody leaves the profile."""
+    def kodi(self, stopped, version='22.0'):
+        self.asked, stopped = [], iter(stopped)
+        return types.SimpleNamespace(Monitor=lambda: types.SimpleNamespace(abortRequested=lambda: next(stopped)),
+                                     getCondVisibility=self.asked.append, getInfoLabel=lambda label: version)
+
+    def test_the_wizard_asks_first(self):
+        command = load(LIBS / 'kodi_command.py', 'kodi_command_real')
+        for stopped, allowed, asked in (((False, False), True, ['true']),       # answered when nobody is leaving
+                                        ((True,), False, []),                   # Kodi waits for us already: no question that waits for Kodi
+                                        ((False, True), False, ['true'])):      # somebody left while we waited
+            with patch.dict(sys.modules, {'xbmc': self.kodi(stopped)}):
+                self.assertEqual((command.may_switch(), self.asked), (allowed, asked), stopped)
+
+    def test_the_subtitle_addon_asks_first(self):
+        for stopped, version, leaving in (((False, False), '22.0', False), ((True, True), '22.0-RC2', True), ((False, True), '22.0', True),
+                                          ((True, True), '21.3', False), ((True, True), '', False)):
+            sent = []
+            kodi = self.kodi(stopped, version)
+            kodi.executeJSONRPC = lambda text: sent.append(json.loads(text)['params']['enabled']) or '{"result":"OK"}'
+            others = {name: types.SimpleNamespace() for name in ('xbmcaddon', 'xbmcvfs', 'xbmcgui')}
+            utils = load(ROOT / SUBS / 'resources/lib/kodi_utils.py', 'kodi_utils_leaving', dict(others, xbmc=kodi))
+            lib = types.SimpleNamespace(kodi_utils=utils)
+            reload = load(ROOT / SUBS / 'resources/lib/pov_reload.py', 'pov_reload_leaving',
+                          {'xbmc': kodi, 'resources': types.SimpleNamespace(lib=lib), 'resources.lib': lib})
+            self.assertEqual((reload._set_enabled(True), sent), (not leaving, [] if leaving else [True]), (stopped, version))
+
+    def test_nobody_forgets_to_ask(self):
+        """What may switch an add-on without the viewer standing in front of our own window."""
+        lib = ROOT / SUBS / 'resources/lib'
+        for path, places in ((ROOT / SUBS / 'service.py', 2), (lib / 'darksubs_reload.py', 1), (lib / 'addon_autoupdate_repair.py', 1)):
+            source = path.read_text('utf-8')
+            orders = [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.FunctionDef)
+                      and node.name != '_check_first_run_marker'        # (once, in a package that carries the marker: not the build's)
+                      and re.search("Addons.SetAddonEnabled'", ast.get_source_segment(source, node))]
+            self.assertEqual(len(orders), places, path.name)
+            for node in orders:                 # right before the order itself
+                body = ast.get_source_segment(source, node)
+                sent = re.search(r"executeJSONRPC\((en|payload)\)|_jsonrpc\('Addons.SetAddonEnabled'", body).start()
+                self.assertIn('.leaving_the_profile()', body[:sent], path.name)
+        named = {'service.py', 'darksubs_reload.py', 'addon_autoupdate_repair.py', 'pov_reload.py', 'source_settings_reload.py'}
+        self.assertEqual({p.name for p in (ROOT / SUBS).rglob('*.py') if 'Addons.SetAddonEnabled' in p.read_text('utf-8')}, named)
+        # The Wizard's: these four ask. The others work behind a window of ours that somebody is looking at (a chosen skin, an
+        # installation, the maintenance menu) or in the start of Kodi 21, which asks every service to stop before it locks anything.
+        named = {'inside_app.py', 'build_profiles.py', 'profile_bootstrap.py', 'live_swap.py'}
+        named |= {'build_skin.py', 'db.py', 'headless_installer.py', 'modular_updater.py', 'pov_host_handoff.py', 'youtube_platform.py'}
+        self.assertEqual({p.name for p in WIZARD.rglob('*.py') if 'Addons.SetAddonEnabled' in p.read_text('utf-8')}, named)
+        for path, question in ((LIBS / 'inside_app.py', 'kodi_command.may_switch('), (LIBS / 'build_profiles.py', 'kodi_command.may_switch('),
+                               (WIZARD / 'profile_bootstrap.py', 'kodi_command.may_switch('), (WIZARD / 'live_swap.py', "xbmc.getCondVisibility('true')"),
+                               (ROOT / SUBS / 'resources/lib/pov_reload.py', 'leaving_the_profile()'),
+                               (ROOT / SUBS / 'resources/lib/source_settings_reload.py', 'pov_reload.leaving_the_profile()')):
+            before = path.read_text('utf-8').split("Addons.SetAddonEnabled'")
+            self.assertEqual(len(before), 2, path.name)
+            self.assertIn(question, '\n'.join(before[0].splitlines()[-8:]), path.name)
+
+
 class Swap(unittest.TestCase):
     """live_swap.py with a Kodi that only counts."""
     def setUp(self):
@@ -439,7 +507,7 @@ class Swap(unittest.TestCase):
 
     def test_the_big_clock_is_nobodys_window(self):
         asked = []
-        self.modules['xbmc'].getCondVisibility = lambda what: asked.append(what) or False
+        self.modules['xbmc'].getCondVisibility = lambda what: what != 'true' and asked.append(what)
         self.swap([POV])
         self.assertEqual(asked[0], 'Player.HasMedia | [System.HasActiveModalDialog + !Control.HasFocus(6199)] | !System.IdleTime(1)')
         self.skin = 'skin.fentastic'
@@ -772,15 +840,16 @@ class FirstFiles(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
             body = [n for n in tree.body if getattr(n, 'name', '') == 'first_files' or isinstance(n, ast.Assign) and 'ARCTIC' in ast.unparse(n.targets[0])]
-            scope = dict(os=os, CONFIG=types.SimpleNamespace(ADDON_ID=WIZ, USERDATA=raw), povil_place=types.SimpleNamespace(addon=lambda ident, *more: str(WIZARD.joinpath(*more))))
+            scope = dict(os=os, re=re, CONFIG=types.SimpleNamespace(ADDON_ID=WIZ, USERDATA=raw), povil_place=types.SimpleNamespace(addon=lambda ident, *more: str(WIZARD.joinpath(*more))))
             exec(compile(ast.Module(body, []), 'live_update.py', 'exec'), scope)
             path = Path(raw) / 'addon_data/skin.arctic.fuse.3/settings.xml'
             for _ in range(2):
                 scope['first_files']('skin.arctic.fuse.3')
-                found = {n.get('id'): n.text for n in ET.parse(path).getroot()}
-                self.assertEqual(found['DefaultConfig.InitDone'], 'true')
-                self.assertIn('plugin.video.pov', found['HomeSwitcher.Home.Spotlight.Path'])
-                self.assertEqual(path.read_text('utf-8').count('DefaultConfig.InitDone'), 1)
+                found = {n.get('id').lower(): n.text for n in ET.parse(path).getroot()}       # (to Kodi small letters are the same)
+                self.assertEqual(found['defaultconfig.initdone'], 'true')
+                self.assertIn('plugin.video.pov', found['homeswitcher.home.spotlight.path'])
+                self.assertEqual(path.read_text('utf-8').lower().count('defaultconfig.initdone'), 1)
+                path.write_bytes(re.sub(b'(?i)(id="defaultconfig.initdone" type="bool">)true', b'\\1false', path.read_bytes()))     # (never answered)
             path.write_text('<settings>\n    <setting id="mine" type="string">x</setting>\n</settings>', encoding='utf-8')
             scope['first_files']('skin.arctic.fuse.3')
             self.assertEqual({n.get('id'): n.text for n in ET.parse(path).getroot()}, {'mine': 'x', 'DefaultConfig.InitDone': 'true'})

@@ -50,7 +50,7 @@
               <param name="content_path" value="$VAR[SearchProviderCollectionsVar]"/>
               <!-- KODI-RD-IL CHANGES -->
               <!-- <param name="widget_header" value="Collections"/> -->
-              <param name="widget_header" value="[B]$LOCALIZE[700021][/B]"/>
+              <param name="widget_header" value="[B]$LOCALIZE[31821][/B]"/>
               <!-- ##################### -->
               <param name="widget_target" value="videos"/>
               <param name="list_id" value="27013"/>
@@ -59,7 +59,7 @@
               <param name="content_path" value="$VAR[SearchProviderPeopleVar]"/>
               <!-- KODI-RD-IL CHANGES -->
               <!-- <param name="widget_header" value="Actors/Actresses"/> -->
-              <param name="widget_header" value="[B]$LOCALIZE[700022][/B]"/>
+              <param name="widget_header" value="[B]$LOCALIZE[31822][/B]"/>
               <!-- ##################### -->
               <param name="widget_target" value="videos"/>
               <param name="list_id" value="27014"/>
@@ -92,7 +92,7 @@
 							<param name="content_path" value="$VAR[SearchProviderTRAKTListsVar]"/>
 							<!-- KODI-RD-IL CHANGES -->
 							<!-- <param name="widget_header" value="TRAKT Lists"/> -->
-							<param name="widget_header" value="[B]$LOCALIZE[700025][/B]"/>
+							<param name="widget_header" value="[B]$LOCALIZE[31825][/B]"/>
 							<!-- ##################### -->
 							<param name="widget_target" value="videos"/>
 							<param name="list_id" value="27017"/>
@@ -146,8 +146,8 @@
 				<include content="ImageWidget" condition="!String.IsEmpty(Skin.String(DatabaseStatus))">
 					<param name="left">50</param>
 					<!-- KODI-RD-IL CHANGES -->
-					<param name="text_label" value="$LOCALIZE[700047]" />
-					<param name="button_label" value="$LOCALIZE[700048]" />
+					<param name="text_label" value="$LOCALIZE[31847]" />
+					<param name="button_label" value="$LOCALIZE[31848]" />
 					<param name="button_onclick" value="RunScript(script.fentastic.helper,mode=re_search)"/>
 					<param name="button3_onclick" value="ActivateWindow(home)"/>
 					<param name="button_id" value="27400"/>
@@ -369,7 +369,7 @@
 					<aligny>center</aligny>
 					<height>98</height>
 					<font>font27</font>
-					<label>[B]$LOCALIZE[700064]:[/B] [COLOR accent_color][B]$VAR[CurrentSearchProviderVar][/B][/COLOR]</label>
+					<label>[B]$LOCALIZE[31864]:[/B] [COLOR accent_color][B]$VAR[CurrentSearchProviderVar][/B][/COLOR]</label>
 				</control>
 				<control type="label">
 					<top>110</top>
@@ -379,7 +379,7 @@
 					<height>98</height>
 					<font>font36_title</font>
 					<!-- KODI-RD-IL CHANGES -->
-					<label>[COLOR yellow]$LOCALIZE[700019][/COLOR]</label>
+					<label>[COLOR yellow]$LOCALIZE[31819][/COLOR]</label>
 				</control>
 			</control>
 			<control type="group">
@@ -398,7 +398,7 @@
 					<font>font37</font>
 					<textcolor>unfocused_text</textcolor>
 					<!-- KODI-RD-IL CHANGES -->
-					<label>$LOCALIZE[700020]: [COLOR button_focus][B]$INFO[Skin.String(SearchInput)][/B][/COLOR]</label>
+					<label>$LOCALIZE[31820]: [COLOR button_focus][B]$INFO[Skin.String(SearchInput)][/B][/COLOR]</label>
 						
 					<!-- KODI-RD-IL ADDITION -->
 					<align>right</align>

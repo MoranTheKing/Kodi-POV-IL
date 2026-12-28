@@ -29,3 +29,19 @@ def finish(command, seconds=60):
             return False
     home.clearProperty(mark)
     return True
+
+
+def may_switch(monitor=None):
+    """Asked right before an add-on is switched on or off: whether that may be done now.
+
+    Whoever leaves a profile in Kodi 22 makes it lock its profiles, ask the services to stop and then ask for its add-ons;
+    switching an add-on locks the add-ons and asks for the profile. Both at once wait for each other for ever (seen in the
+    memory of a frozen Kodi 22, 28 Dec 2026: into a new profile and out again at once). So never after we were asked to
+    stop, and not before Kodi's main thread is back at its pictures: only there it answers a question about the screen, and
+    only from there somebody can leave the profile."""
+    import xbmc
+    monitor = monitor or xbmc.Monitor()
+    if monitor.abortRequested():
+        return False
+    xbmc.getCondVisibility('true')
+    return not monitor.abortRequested()

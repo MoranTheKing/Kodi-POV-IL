@@ -930,7 +930,7 @@ msgctxt "#31611"
 msgid "System"
 msgstr ""
 
-msgctxt "#700070"
+msgctxt "#31870"
 msgid "Switch FENtastic Player"
 msgstr ""
 
@@ -940,355 +940,355 @@ msgstr ""
 
 # Voice Search - ButtonDialogKeyboard.xml:
 
-msgctxt "#70000"
+msgctxt "#31800"
 msgid "Voice Search"
 msgstr ""
 
 # Search Button - Custom_1107_SearchDialog.xml:
 
-msgctxt "#70001"
+msgctxt "#31801"
 msgid "Search movies"
 msgstr ""
 
-msgctxt "#70002"
+msgctxt "#31802"
 msgid "Search shows"
 msgstr ""
 
-msgctxt "#70003"
+msgctxt "#31803"
 msgid "Search by year"
 msgstr ""
 
-msgctxt "#70004"
+msgctxt "#31804"
 msgid "Search actors/actresses"
 msgstr ""
 
-msgctxt "#70005"
+msgctxt "#31805"
 msgid "Search movie collections"
 msgstr ""
 
-msgctxt "#70006"
+msgctxt "#31806"
 msgid "Search Trakt list"
 msgstr ""
 
 # InfoPanel - Variables.xml:
 
-msgctxt "#70007"
+msgctxt "#31807"
 msgid "Released"
 msgstr ""
 
 # (Also for Poster View Type):
 
-msgctxt "#70008"
+msgctxt "#31808"
 msgid "Genre"
 msgstr ""
 
 # Continue InfoPanel - Variables.xml:
 
-msgctxt "#700010"
+msgctxt "#31810"
 msgid "Director"
 msgstr ""
 
-msgctxt "#700011"
+msgctxt "#31811"
 msgid "episodes"
 msgstr ""
 
 # For Episodes (In Hebrew "watched" spelled differently for movies or shows)
-msgctxt "#700012"
+msgctxt "#31812"
 msgid "watched"
 msgstr ""
 
 # For Movie (In Hebrew "watched" spelled differently for movies or shows)
-msgctxt "#700013"
+msgctxt "#31813"
 msgid "watched"
 msgstr ""
 
-msgctxt "#700014"
+msgctxt "#31814"
 msgid "Status"
 msgstr ""
 
 # Episode List + Poster View - View_50_List.xml + View_51_Poster.xml:
 
-msgctxt "#700015"
+msgctxt "#31815"
 msgid "Season"
 msgstr ""
 
-msgctxt "#7000151"
+msgctxt "#31901"
 msgid "Seasons"
 msgstr ""
 
-msgctxt "#700016"
+msgctxt "#31816"
 msgid "Episode"
 msgstr ""
 
-msgctxt "#7000161"
+msgctxt "#31902"
 msgid "Episodes"
 msgstr ""
 
 # Power Button - DialogButtonMenu.xml:
 
-msgctxt "#700017"
+msgctxt "#31817"
 msgid "Reload skin"
 msgstr ""
 
-msgctxt "#700018"
+msgctxt "#31818"
 msgid "Skin settings"
 msgstr ""
 
 # FENtastic Search Results Window - Custom_1121_SearchResults.xml:
 
-msgctxt "#700019"
+msgctxt "#31819"
 msgid "Recent searches"
 msgstr ""
 
-msgctxt "#700020"
+msgctxt "#31820"
 msgid "Search results for"
 msgstr ""
 
-msgctxt "#700021"
+msgctxt "#31821"
 msgid "Collections"
 msgstr ""
 
-msgctxt "#700022"
+msgctxt "#31822"
 msgid "Actors/Actresses"
 msgstr ""
 
-msgctxt "#700023"
+msgctxt "#31823"
 msgid "IMDb Keywords (Movies)"
 msgstr ""
 
-msgctxt "#700024"
+msgctxt "#31824"
 msgid "IMDb Keywords (TV Shows)"
 msgstr ""
 
-msgctxt "#700025"
+msgctxt "#31825"
 msgid "TRAKT Lists"
 msgstr ""
 
 # FENtastic Idan Plus Widgets Menu - script.fentastic.helper - cpath_maker.py
 
-msgctxt "#700026"
+msgctxt "#31826"
 msgid "[B]Idan Plus[/B]"
 msgstr ""
 
 # Continue InfoPanel - Status Label Hebrew Translation For TV Shows - Variables.xml
 
-msgctxt "#700027"
+msgctxt "#31827"
 msgid "Returning Series"
 msgstr ""
 
-msgctxt "#700028"
+msgctxt "#31828"
 msgid "In Production"
 msgstr ""
 
-msgctxt "#700029"
+msgctxt "#31829"
 msgid "Planned"
 msgstr ""
 
-msgctxt "#700030"
+msgctxt "#31830"
 msgid "Canceled"
 msgstr ""
 
-msgctxt "#700031"
+msgctxt "#31831"
 msgid "Ended"
 msgstr ""
 
 # DialogSeekVideoOSD in Player - VideoOSD.XML
 
-# msgctxt "#700032"
+# msgctxt "#31832"
 # msgid "Show Seek Steps Window"
 # msgstr ""
 
-# msgctxt "#700033"
+# msgctxt "#31833"
 # msgid "Forward Seek Steps"
 # msgstr ""
 
-# msgctxt "#700034"
+# msgctxt "#31834"
 # msgid "Rewind Seek Steps"
 # msgstr ""
 
-# msgctxt "#700035"
+# msgctxt "#31835"
 # msgid "Mins"
 # msgstr ""
 
 # Zoom Toggle Buttons in Player - VideoOSD.XML
 
-msgctxt "#700036"
+msgctxt "#31836"
 msgid "Show Zoom Toggle Buttons"
 msgstr ""
 
-msgctxt "#700037"
+msgctxt "#31837"
 msgid "IN"
 msgstr ""
 
-msgctxt "#700038"
+msgctxt "#31838"
 msgid "OUT"
 msgstr ""
 
 # Episode List - Variables.xml
 
-msgctxt "#700039"
+msgctxt "#31839"
 msgid "Duration"
 msgstr ""
 
 # Player OSD Pause Window - Custom_1122_PlayerPauseWindow.xml
 
-msgctxt "#700040"
+msgctxt "#31840"
 msgid "Paused"
 msgstr ""
 
 # Player Label Empty While Pausing Pause Window - Custom_1122_PlayerPauseWindow.xml
 
-msgctxt "#700041"
+msgctxt "#31841"
 msgid "Info Not Available"
 msgstr ""
 
 # Continue InfoPanel - Variables.xml:
 
-msgctxt "#700042"
+msgctxt "#31842"
 msgid "Age Limit"
 msgstr ""
 
 # Idan Plus Channels Button VideoOSD.xml + Custom_1123_IdanPlusChannelsAndRadios.xml
 
-msgctxt "#700043"
+msgctxt "#31843"
 msgid "Idan Plus Channels"
 msgstr ""
 
-msgctxt "#700044"
+msgctxt "#31844"
 msgid "Radio Channels"
 msgstr ""
 
-msgctxt "#700045"
+msgctxt "#31845"
 msgid "Idan Plus And Radio Channels"
 msgstr ""
 
 # ShowPlayerPauseWindow Seting - Custom_1101_SettingsList.xml
 
-msgctxt "#700046"
+msgctxt "#31846"
 msgid "Show information window on playback pause"
 msgstr ""
 
 # Continue FENtastic Search Results Window - Custom_1121_SearchResults.xml:
 
-msgctxt "#700047"
+msgctxt "#31847"
 msgid "[B]Your search history is currently empty. Would you like to perform a new search or return to the home screen?[/B]"
 msgstr ""
 
-msgctxt "#700048"
+msgctxt "#31848"
 msgid "[B]New search[/B]"
 msgstr ""
 
-msgctxt "#700049"
+msgctxt "#31849"
 msgid "[B]Return to the home screen[/B]"
 msgstr ""
 
 # POV + DarkSubs Setting / CLear Cache In Power Menu - DialogButtonMenu.xml
 
-msgctxt "#700050"
+msgctxt "#31850"
 msgid "Open POV Settings"
 msgstr ""
 
-msgctxt "#700051"
+msgctxt "#31851"
 msgid "Open DarkSubs Settings"
 msgstr ""
 
-msgctxt "#700052"
+msgctxt "#31852"
 msgid "Clear POV Cache"
 msgstr ""
 
-msgctxt "#700053"
+msgctxt "#31853"
 msgid "Clear DarkSubs Cache"
 msgstr ""
 
 # Episodes Playlist Button - VideoOSD.xml
 
-msgctxt "#700054"
+msgctxt "#31854"
 msgid "Episodes List"
 msgstr ""
 
 # POV Switch Video Source Button - VideoOSD.xml
 
-msgctxt "#700055"
+msgctxt "#31855"
 msgid "Switch Source"
 msgstr ""
 
 # Switch to next Audio track Button - VideoOSD.xml
 
-msgctxt "#700056"
+msgctxt "#31856"
 msgid "Switch Audio track"
 msgstr ""
 
 # ChooseSubtitlesButtonOpensKodiWindow Seting - Custom_1101_SettingsList.xml
 
-msgctxt "#700057"
+msgctxt "#31857"
 msgid "\"Choose subtitles\" button opens Kodi window"
 msgstr ""
 
 # Build Switch Skin In Power Menu - DialogButtonMenu.xml
 
-msgctxt "#700058"
+msgctxt "#31858"
 msgid "Switch Skin"
 msgstr ""
 
 # POV Next Episode Button - VideoOSD.xml
 
-msgctxt "#700059"
+msgctxt "#31859"
 msgid "Next Episode"
 msgstr ""
 
 # Kodi Manual Sync Subtitles - VideoOSD.xml
 
-msgctxt "#700060"
+msgctxt "#31860"
 msgid "Sync Subtitles"
 msgstr ""
 
 # DarkSubs Subtitles Window Button - VideoOSD.xml
 
-msgctxt "#700061"
+msgctxt "#31861"
 msgid "Choose Subtitles (DarkSubs)"
 msgstr ""
 
 # Kodi Version - Home.xml
 
-msgctxt "#700062"
+msgctxt "#31862"
 msgid "Kodi Version"
 msgstr ""
 
 # Kodi Update Check In Power Menu - DialogButtonMenu.xml
 
-msgctxt "#700063"
+msgctxt "#31863"
 msgid "Update Kodi Version"
 msgstr ""
 
 # CONTINUE FENtastic Search Results Window - Custom_1121_SearchResults.xml:
 
-msgctxt "#700064"
+msgctxt "#31864"
 msgid "Search provider"
 msgstr ""
 
 # InfoPanel - Variables.xml:
 
-msgctxt "#700065"
+msgctxt "#31865"
 msgid "Aired"
 msgstr ""
 
-msgctxt "#700066"
+msgctxt "#31866"
 msgid "hr"
 msgstr ""
 
-msgctxt "#700067"
+msgctxt "#31867"
 msgid "mins"
 msgstr ""
 
 #: Show Widget Menu button_focus Border - SkinSettings.xml
 
-msgctxt "#700068"
+msgctxt "#31868"
 msgid "Show widget menu name colored border"
 msgstr ""
 
 # Kodi CoreELEC Reboot In Power Menu - DialogButtonMenu.xml
 
-msgctxt "#700069"
+msgctxt "#31869"
 msgid "CoreELEC - Reboot to Android TV"
 msgstr ""
 

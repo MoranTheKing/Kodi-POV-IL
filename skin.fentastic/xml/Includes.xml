@@ -1814,7 +1814,7 @@
 				<height>auto</height>
 				<font>font36_title</font>
 				<!-- KODI-RD-IL CHANGES -->
-				<label>$LOCALIZE[700015] $INFO[ListItem.Season], $LOCALIZE[700016] $INFO[ListItem.Episode]</label>
+				<label>$LOCALIZE[31815] $INFO[ListItem.Season], $LOCALIZE[31816] $INFO[ListItem.Episode]</label>
 				<!-- ##################### -->
 			
 				<!-- KODI-RD-IL ADDITION -->
@@ -2090,7 +2090,7 @@
 				<align>center</align>
 				<aligny>center</aligny>
 				<font>font_flag</font>
-				<label fallback="$LOCALIZE[700041]">$PARAM[labelflag]$PARAM[freelabel]</label>
+				<label fallback="$LOCALIZE[31841]">$PARAM[labelflag]$PARAM[freelabel]</label>
 			</control>
 		</definition>
 	</include>
@@ -2216,7 +2216,7 @@
 			<visible>$EXP[PausedTended_Prefix]</visible>
 			<visible>$PARAM[visible]</visible>
 			<description>buffering value</description>
-			<label fallback="$LOCALIZE[700041]">[B][COLOR $PARAM[color]]$INFO[Control.GetLabel($PARAM[id])][/COLOR][/B]</label>
+			<label fallback="$LOCALIZE[31841]">[B][COLOR $PARAM[color]]$INFO[Control.GetLabel($PARAM[id])][/COLOR][/B]</label>
 			<centerleft>$PARAM[centerleft]%</centerleft>
 			<centertop>$PARAM[centertop]%</centertop>
 			<width>700</width>
@@ -2584,7 +2584,7 @@
 				</animation>
 				<visible>$EXP[PausedTended_Prefix]</visible>
 				<description>buffering value</description>
-					<label>[COLOR button_focus][B]$LOCALIZE[31080]:[/B][/COLOR] $INFO[Player.FinishTime][CR][COLOR button_focus][B]$LOCALIZE[700039]:[/B] [/COLOR]$INFO[VideoPlayer.Duration(hh:mm:ss)]</label>
+					<label>[COLOR button_focus][B]$LOCALIZE[31080]:[/B][/COLOR] $INFO[Player.FinishTime][CR][COLOR button_focus][B]$LOCALIZE[31839]:[/B] [/COLOR]$INFO[VideoPlayer.Duration(hh:mm:ss)]</label>
 					<centerleft>54.5%</centerleft>
 					<centertop>40%</centertop>
 					<width>700</width>
@@ -2604,7 +2604,7 @@
 				</animation>
 					<visible>$EXP[PausedTended_Prefix]</visible>
 					<description>buffering value</description>
-					<label>$LOCALIZE[700040]</label>
+					<label>$LOCALIZE[31840]</label>
 					<centerleft>75.5%</centerleft>
 					<centertop>30%</centertop>
 					<width>700</width>
@@ -2723,7 +2723,7 @@
 				<autoscroll time="4000" fade="4000" repeat="4500">System.IdleTime(5) + Player.Paused</autoscroll>
 					<visible>$EXP[PausedTended_Prefix]</visible>
 					<description>buffering value</description>
-					<label fallback="$LOCALIZE[700041]">[B]$INFO[VideoPlayer.Plot][/B]</label>
+					<label fallback="$LOCALIZE[31841]">[B]$INFO[VideoPlayer.Plot][/B]</label>
 					<centerleft>54.5%</centerleft>
 					<centertop>54%</centertop>
 					<width>600</width>

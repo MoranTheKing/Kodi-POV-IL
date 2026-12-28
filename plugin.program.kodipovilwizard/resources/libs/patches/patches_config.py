@@ -688,13 +688,16 @@ PATCH_CONFIG = [
         "addon_id": "plugin.video.pov",
         "enabled": True,
         "target_file": "resources/lib/menus/navigator.py",
-        "marker": "# WIZARD_POV_SHORTCUT_PATHS_v2",
+        "marker": "# WIZARD_POV_SHORTCUT_PATHS_v3",
         "anchor": "\t\t\t\t\ticon = item_get('iconImage') if item_get('network_id', '') != '' else '%s%s' % (icon_path, item_get('iconImage'))",
         "action": "append_after",
         "hook": (
             "\t\t\t\t\t# WIZARD: Variable shadow for absolute path hardening\n"
             "\t\t\t\t\tif icon and str(item_get('iconImage') or '').startswith(('special://', 'http', 'resource://')):\n"
             "\t\t\t\t\t\ticon = item_get('iconImage')\n"
+            # The build's own folders name POV's pictures without their ending ("player"): a plain folder stood in their place
+            "\t\t\t\t\telif item_get('iconImage') and '.' not in item_get('iconImage'):\n"
+            "\t\t\t\t\t\ticon += '.png'\n"
         )
     },
     {

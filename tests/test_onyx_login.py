@@ -69,6 +69,11 @@ class Picker(unittest.TestCase):
         out = next(c for c in root.iter('control') if c.get('id') == '11')
         self.assertEqual((out.findtext('onclick'), out.findtext('onup'), found[0].findtext('ondown')), ('ActivateWindow(shutdownmenu)', '52', '11'))
 
+    def test_nobody_reads_that_they_were_never_here(self):
+        """Kodi writes under a profile when somebody was there last; under one that has just been made it says "never logged in"."""
+        said = [c for c in picker().iter('control') if (c.findtext('label') or '') == '$INFO[Container(52).ListItem.Label2]']
+        self.assertEqual([[v.text for v in c.findall('visible')] for c in said], [['!String.IsEqual(Container(52).ListItem.Label2,$LOCALIZE[20113])']])
+
     def test_every_profile_has_exactly_one_thing(self):
         root = picker()
         rows = next(c for c in root.iter('control') if c.get('id') == '52')

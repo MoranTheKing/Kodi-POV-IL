@@ -7,6 +7,7 @@ remote for a while. live_swap.py then does it in about a second. Whoever closes 
 and the next start opens with the new version. Nobody is ever asked to leave and come back."""
 import json
 import os
+import re
 import shutil
 import threading
 import time
@@ -339,24 +340,61 @@ def first_files(ident):
         path = os.path.join(CONFIG.USERDATA, 'addon_data', ident, 'settings.xml')
         with open(path, 'rb') as source:
             text = source.read()
-        if ARCTIC_ASKED.encode() not in text and b'</settings>' in text:
-            whole(path, text.replace(b'</settings>', b'    <setting id="%s" type="bool">true</setting>\n</settings>' % ARCTIC_ASKED.encode()))
+        # (the build's own file has the name in small letters: to Kodi that is the same)
+        told, there = re.subn(b'(<setting id="%s" type="bool">)[^<]*' % re.escape(ARCTIC_ASKED.encode()), b'\\1true', text, flags=re.I)
+        if not there:
+            told = text.replace(b'</settings>', b'    <setting id="%s" type="bool">true</setting>\n</settings>' % ARCTIC_ASKED.encode())
+        if told != text:
+            whole(path, told)
 
 
-def bring(part):
-    """A part of the build that stays a choice, at the moment somebody chooses it. Returns whether it is here."""
+class Stopped(Exception):
+    """Whoever chose it has changed their mind."""
+
+
+def coming_down(package, size, step):
+    """How much of a package is here already, for the window somebody is looking at. set() on what it returns ends it."""
+    end = threading.Event()
+
+    def look():
+        while not end.wait(.25):
+            try:
+                step(min(1, os.path.getsize(package + '.part') / max(size, 1)))
+            except OSError:         # (not begun yet, or whole and being laid out)
+                pass
+    threading.Thread(target=look, name='POVILComingDown', daemon=True).start()
+    return end
+
+
+def bring(part, step=None):
+    """A part of the build that stays a choice, at the moment somebody chooses it. Returns whether it is here.
+    step(done, of): of a window that tells how far it is; its answer False means that it is not wanted any more."""
     if here(part):
         return True
     from resources.libs import build_skin
     from resources.libs.modular_updater import ModularUpdater
     listed, others = PARTS[part]
     updater, monitor = ModularUpdater(background=True), xbmc.Monitor()
+    wanted = [True]
+
+    def on(done, of=len(listed) + bool(others)):
+        if step is not None and step(done, of) is False:
+            wanted[0] = False
+        return wanted[0]
     try:
         entries = (updater._load_manifest() or {}).get('addons') or {}
-        for ident in listed:
+        for place, ident in enumerate(listed):
             entry = dict(entries[ident], id=ident)
             if not in_use(ident) or povil_place.newer(entry['version'], in_use(ident)) or (ident == ESTUARY and not here(ident)):
-                get(entry)
+                shown = coming_down(os.path.join(CONFIG.PLUGIN_DATA, 'ota-packages', ident + '_live.zip'), int(entry.get('size') or 0),
+                                    lambda share, place=place: on(place + .7 * share)) if step else None
+                try:
+                    get(entry)
+                finally:
+                    if shown:
+                        shown.set()
+                if not on(place + .9):
+                    raise Stopped()
                 staged.activate_prepared(CONFIG.ADDONS, ident, str(entry['version']), str(entry['sha256']).lower())
         xbmc.executebuiltin('UpdateLocalAddons')
         others = [ident for ident in others if not xbmc.getCondVisibility('System.HasAddon(%s)' % ident)]
@@ -366,15 +404,26 @@ def bring(part):
                     first_files(ident)
                 except Exception as error:      # (it comes all the same, with its maker's first settings)
                     say('first settings of %s: %s: %s' % (ident, type(error).__name__, error), xbmc.LOGWARNING)
-            updater.post_install_provisioning(per_addon_timeout=240, ids=others)
+            came = updater.post_install_provisioning(per_addon_timeout=240, ids=others, step=on if step else None)
+            if not wanted[0]:
+                raise Stopped()
+            if step and not came:       # (it has tried everything and waited for Kodi: somebody is waiting for a word now)
+                return False
         for _ in range(60):             # Kodi looks at its add-ons folder in its own time
             if all([build_skin.enable_skin(ident) for ident in listed]) and here(part):
                 say('%s is here, chosen by the viewer' % part)
                 return True
+            if not on(len(listed) + bool(others)):
+                raise Stopped()
             if monitor.waitForAbort(.5):
                 break
+    except Stopped:
+        say('%s: not wanted any more' % part)
+        return False
     except Exception as error:
         say('%s: %s: %s' % (part, type(error).__name__, error), xbmc.LOGERROR)
+        from resources.libs import headless_installer
+        headless_installer.HeadlessInstaller.full = headless_installer.no_room(error)       # (whoever tells them asks there)
     return here(part)
 
 

@@ -8,7 +8,7 @@
     <favourite name="[B]סטטוס מנוי Premiumize[/B]" thumb="special://home/addons/plugin.video.pov/resources/skins/Default/media/premiumize.png">PlayMedia("plugin://plugin.video.pov/?mode=premiumize.show_account_info&amp;name=Account+Info&amp;isFolder=false&amp;iconImage=special%3A%2F%2Fhome%2Faddons%2Fplugin.video.pov%2Fresources%2Fskins%2FDefault%2Fmedia%2Fpremiumize.png")</favourite>
     <favourite name="[B]בדיקת מהירות[/B]" thumb="special://home/media/povil_icons/speed_test_icon.png">PlayMedia("plugin://plugin.program.kodipovilwizard/?mode=build_speed_test")</favourite><favourite name="[B]שליחת לוג[/B]" thumb="special://home/media/povil_icons/twilight_send_log.png">RunPlugin("plugin://plugin.program.kodipovilwizard/?mode=uploadlog")</favourite><favourite name="[B]סידור מועדפים[/B]" thumb="special://home/media/povil_icons/Order_Favorites.png">RunAddon(plugin.program.orderfavourites-hebrew)</favourite><favourite name="[B]מי צופה? — פרופילים[/B]" thumb="special://home/addons/plugin.program.kodipovilwizard/resources/skins/Default/media/DefaultUser.png">RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=profiles)</favourite><favourite name="הערב שלי" thumb="special://home/addons/service.subtitles.kodipovilai/resources/media/tonight.png">RunScript(service.subtitles.kodipovilai,action=tonight)</favourite>
 
-    <favourite name="[B][COLOR yellow]10 העדכונים האחרונים[/COLOR][/B]" thumb="special://home/media/build_icons/Wizard/wizard_pov_il.png">RunPlugin("plugin://plugin.program.kodipovilwizard/?mode=recentupdates")</favourite>
+    <favourite name="[B][COLOR yellow]10 העדכונים האחרונים[/COLOR][/B]" thumb="special://home/media/povil_icons/wizard_pov_il.png">RunPlugin("plugin://plugin.program.kodipovilwizard/?mode=recentupdates")</favourite>
 
 
 

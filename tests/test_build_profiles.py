@@ -577,6 +577,17 @@ class FirstLoginTests(unittest.TestCase):
         self.fail_required = False
         self.assertTrue(manager.prepare_first_login())
 
+    def test_somebody_who_leaves_the_new_profile_at_once(self):
+        """Kodi 22 stands still for ever when an add-on is switched on in that moment; the next start goes on."""
+        manager, calls = self.load_manager(self.target, self.addons, set())
+        manager.kodi_command.may_switch = lambda monitor=None: False
+        leaving = types.SimpleNamespace(waitForAbort=lambda _: len(calls) or manager.xbmc.executebuiltin.call_count > 1)
+        self.assertFalse(manager.prepare_first_login(leaving))
+        self.assertEqual(calls, [])
+        self.assertFalse((self.target / 'kodipovil.profile_addons_ready').exists())
+        manager.kodi_command.may_switch = lambda monitor=None: True
+        self.assertTrue(manager.prepare_first_login())
+
     def test_selected_default_skin_with_actual_fallback_causes_a_real_skin_change(self):
         defaults = self.target / 'defaults.xml'
         defaults.write_text('<settings><setting id="lookandfeel.skin">skin.povil.onyx</setting></settings>')

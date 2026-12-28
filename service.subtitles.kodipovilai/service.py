@@ -3297,6 +3297,8 @@ def _ensure_darksubs_enabled():
                 'method': 'Addons.SetAddonEnabled',
                 'params': {'addonid': addon_id, 'enabled': desired},
             })
+            if kodi_utils.leaving_the_profile():        # (the next start does it)
+                return
             xbmc.executeJSONRPC(en)
             xbmc.log('[{0}] {1} set enabled={2} (engine_on={3})'.format(
                 ADDON_ID, addon_id, desired, engine_on), level=xbmc.LOGINFO)
@@ -3447,6 +3449,8 @@ def _ensure_pov_enabled():
             'method': 'Addons.SetAddonEnabled',
             'params': {'addonid': 'plugin.video.pov', 'enabled': True},
         })
+        if pov_reload.leaving_the_profile():            # (the record stays, and the next start does it)
+            return
         xbmc.executeJSONRPC(en)
         data = _json.loads(xbmc.executeJSONRPC(get) or '{}')
         back = ((data.get('result') or {}).get('addon') or {}).get('enabled')

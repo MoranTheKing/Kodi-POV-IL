@@ -85,13 +85,16 @@ class EstuarySourceButtonTests(unittest.TestCase):
                   '$LOCALIZE[700036]</param></include>'
                   '<onclick>RunPlugin(plugin://plugin.video.pov/?mode=play_media'
                   '&amp;media_type=movie&amp;autoplay=false)</onclick></control>')
-        for addition in (NATIVE, repair._button_block('', '\r\n'), ''):
-            original = '<window><controls><control type="grouplist">'+legacy+addition+'\r\n'+ANCHOR+'</control></controls></window>'
-            _, result, repeated = self.apply(original)
-            tree = ET.fromstring(result)
-            self.assertIsNone(tree.find(".//control[@id='700453']"))
-            self.assertEqual(len(tree.findall(".//control[@id='700458']")), 1)
-            self.assertEqual(repeated, 'unchanged')
+        # (the number of its text since our Estuary 4.0.11: Kodi 22 gives a skin only 31000-31999)
+        plain = legacy.replace('Twilight Switch Source Button', 'an old button')
+        for legacy in (legacy, plain, plain.replace('700036', '31836')):
+            for addition in (NATIVE, repair._button_block('', '\r\n'), ''):
+                original = '<window><controls><control type="grouplist">'+legacy+addition+'\r\n'+ANCHOR+'</control></controls></window>'
+                _, result, repeated = self.apply(original)
+                tree = ET.fromstring(result)
+                self.assertIsNone(tree.find(".//control[@id='700453']"))
+                self.assertEqual(len(tree.findall(".//control[@id='700458']")), 1)
+                self.assertEqual(repeated, 'unchanged')
 
     def test_native_radiobutton_does_not_receive_extra_text_control(self):
         native = NATIVE.replace('type="button"', 'type="radiobutton"').replace('700458', '700453')

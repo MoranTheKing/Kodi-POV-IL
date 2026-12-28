@@ -146,6 +146,8 @@ def _is_enabled(addon_id):
 def _set_enabled(addon_id, enabled):
     if xbmc is None or addon_id not in _ALLOWED:
         return False
+    if pov_reload is not None and pov_reload.leaving_the_profile():
+        return False
     payload = json.dumps({
         'jsonrpc': '2.0', 'id': 1,
         'method': 'Addons.SetAddonEnabled',

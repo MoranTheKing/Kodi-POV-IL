@@ -1,10 +1,14 @@
 """The profile picker's warm-up reads the files the chosen profile will load, and nothing more."""
 import importlib.util
 import os
+import shutil
+import sys
 import tempfile
+import types
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
@@ -139,6 +143,36 @@ class Hook(unittest.TestCase):
         for word in ("'w'", "'wb'", "'a'", 'os.remove', 'os.replace', 'setSetting', 'executebuiltin', 'executeJSONRPC',
                      'import requests', 'urlopen', 'threading', 'getaddrinfo', 'socket'):
             self.assertNotIn(word, source)
+
+    def test_the_picker_stands_in_the_middle_of_a_wide_screen(self):
+        """FENtastic and Estuary count 2338 across on a phone and 2560 on a wide screen: a picker drawn on 1920 stood at the
+        left there, with a black strip beside it."""
+        controls = ET.parse(WIZARD / 'resources' / 'skins' / 'Default' / '1080i' / 'ProfileLogin.xml').getroot().find('controls')
+        background, all_of_it = list(controls)
+        self.assertEqual([background.findtext(k) for k in ('left', 'top', 'width', 'height', 'aspectratio')], ['0', '0', '100%', '1080', None],
+                         'the line under the sign is part of the picture and stays at its height')
+        self.assertEqual(all_of_it.get('type'), 'group')
+        self.assertEqual([all_of_it.findtext(k) for k in ('left', 'centerleft', 'top', 'width', 'height')], [None, '50%', '0', '1920', '1080'])
+        self.assertEqual({c.get('id') for c in all_of_it.findall('control')} - {None}, {'52', '20'})
+
+    def test_nobody_is_told_that_they_were_never_here(self):
+        design = ET.parse(WIZARD / 'resources' / 'skins' / 'Default' / '1080i' / 'ProfileLogin.xml').getroot()
+        said = [c for c in design.iter('control') if 'ListItem.Label2' in (c.findtext('label') or '')]
+        self.assertEqual([c.findtext('visible') for c in said], ['!String.IsEqual(Container(52).ListItem.Label2,$LOCALIZE[20113])'])
+
+    def test_the_two_skins_come_with_it(self):
+        """The Wizard writes this picker into a skin once a profile was chosen: at the first start after an update of FENtastic its
+        maker's own picker stood there. Now both files are what the Wizard would write."""
+        from test_build_profiles import _load_function
+        libs = WIZARD / 'resources' / 'libs'
+        adapt = _load_function(libs / 'child_profiles.py', 'adapt_fonts', dict(os=os, ET=ET))
+        write = _load_function(libs / 'build_profiles.py', 'install_login_design', dict(os=os, ET=ET, WIZARD='x', xbmcaddon=types.SimpleNamespace(
+            Addon=lambda _ident: types.SimpleNamespace(getAddonInfo=lambda _what: str(WIZARD)))))
+        with mock.patch.dict(sys.modules, {'resources.libs': types.SimpleNamespace(child_profiles=types.SimpleNamespace(adapt_fonts=adapt))}):
+            for skin in ('skin.fentastic', 'skin.estuary'):
+                with tempfile.TemporaryDirectory() as raw:
+                    shutil.copytree(ROOT / skin / 'xml', Path(raw) / 'xml')
+                    self.assertFalse(write(str(Path(raw) / 'xml' / 'LoginScreen.xml')), skin)
 
 
 if __name__ == '__main__':

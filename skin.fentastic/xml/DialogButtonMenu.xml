@@ -86,7 +86,7 @@
 					<!-- KODI-RD-IL CHANGES -->
 					<item>
 						<!-- CoreELEC only - Reboot to Android TV -->
-						<label>[B][COLOR blue]$LOCALIZE[700069][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31869][/COLOR][/B]</label>
 						<onclick>System.ExecWait("/usr/sbin/rebootfromnand")</onclick>
 						<onclick>Reset()</onclick>
 						<visible>System.PathExist("/usr/sbin/rebootfromnand")</visible>
@@ -100,23 +100,23 @@
 					</item>
 					<item>
 						<!-- Open POV Settings  -->
-						<label>[B][COLOR blue]$LOCALIZE[700050][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31850][/COLOR][/B]</label>
 						<onclick>Addon.OpenSettings(plugin.video.pov)</onclick>
 					</item>
 					<item>
 						<!-- Clear POV Cache  -->
-						<label>[B][COLOR blue]$LOCALIZE[700052][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31852][/COLOR][/B]</label>
 						<onclick>PlayMedia(&quot;plugin://plugin.video.pov/?mode=clear_all_cache&amp;isFolder=false&amp;iconImage=https%3A%2F%2Fi.imgur.com%2FRDNxy36.png&quot;)</onclick>
 					</item>
 					<item>
 						<!-- Build Switch Skin  -->
-						<label>[B][COLOR blue]$LOCALIZE[700058][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31858][/COLOR][/B]</label>
 						<onclick>Dialog.Close(all)</onclick>
 						<onclick>PlayMedia(&quot;plugin://plugin.program.kodipovilwizard/?mode=install&amp;action=build_switch_skin&quot;)</onclick>
 					</item>
 					<item>
 						<!-- KODI ANDORID/WINDOWS Update Check -->
-						<label>[B][COLOR blue]$LOCALIZE[700063][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31863][/COLOR][/B]</label>
 						<onclick>Dialog.Close(all)</onclick>
 						<onclick>PlayMedia(&quot;plugin://plugin.program.kodipovilwizard/?mode=install&amp;action=kodi_version_update_check&amp;kodi_version_update_check_manual=true&quot;)</onclick>
 						<!-- Android/Windows only -->
@@ -124,13 +124,13 @@
 					</item>
 					<item>
 						<!-- Skin settings -->
-						<label>[B][COLOR blue]$LOCALIZE[700018][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31818][/COLOR][/B]</label>
 						<onclick>Dialog.Close(all)</onclick>
 						<onclick>ActivateWindow(SkinSettings.xml)</onclick>
 					</item>
 					<item>
 						<!-- Reload skin -->
-						<label>[B][COLOR blue]$LOCALIZE[700017][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31817][/COLOR][/B]</label>
 						<onclick>Dialog.Close(all)</onclick>
 						<onclick>ReloadSkin()</onclick>
 					</item>

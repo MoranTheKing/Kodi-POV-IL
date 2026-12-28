@@ -979,7 +979,7 @@ class ModularUpdater:
         'resource.language.he_il',
     )
 
-    def post_install_provisioning(self, per_addon_timeout=60, ids=None):
+    def post_install_provisioning(self, per_addon_timeout=60, ids=None, step=None):
         """Installation Orchestrator (Phase 1 & Phase 2 Integration).
 
             This orchestrator manages the seamless transition between the Manifest installation (Phase 1)
@@ -1000,6 +1000,9 @@ class ModularUpdater:
             Args:
                 per_addon_timeout (int): Timeout per addon during native installation fallback.
                 ids (list, optional): List of addon IDs to provision. Defaults to PROVISION_IDS.
+                    With a list, what came is in use at once: its services are started too.
+                step (callable, optional): step(done, of) of a window that somebody who has chosen these is
+                    looking at; False from it: not wanted any more. The packages then come side by side.
 
             Note:
                 Idempotent: Addons already present at the target version are skipped, making this safe
@@ -1016,28 +1019,35 @@ class ModularUpdater:
         # their addon.xml (datadir) is visible to the headless resolver.
         try:
             xbmc.executebuiltin('UpdateLocalAddons')
-            if xbmc.Monitor().waitForAbort(2):
+            if xbmc.Monitor().waitForAbort(.3 if step else 2):
                 return False
         except Exception:
             pass
 
-        installed, missing = [], list(provision_ids)
+        installed, missing, installer = [], list(provision_ids), None
         try:
-            from resources.libs.headless_installer import HeadlessInstaller
-            installed, missing = HeadlessInstaller().install(provision_ids)
+            from resources.libs.headless_installer import HeadlessInstaller, start_services
+            installer = HeadlessInstaller()
+            installer.step = step
+            installed, missing = installer.install(provision_ids)
             logging.log("[Provisioning] headless installed={0} missing={1}".format(
                 installed, missing), level=xbmc.LOGINFO)
+            if ids is not None:
+                start_services(installed)
         except Exception as e:
             logging.log("[Provisioning] headless installer error: {0}".format(e),
                         level=xbmc.LOGERROR)
             missing = [a for a in provision_ids
                        if not xbmc.getCondVisibility('System.HasAddon({0})'.format(a))]
 
-        # Native fallback ONLY for what headless could not provision.
-        if missing and not xbmc.Monitor().abortRequested():
+        # Native fallback ONLY for what headless could not provision (and nobody has pressed "cancel" by then). Not where a
+        # package of a chosen skin did not come or had no room: Kodi's own installer has the same line and the same disk,
+        # and somebody would look at a window that stands still for minutes.
+        hopeless = step is not None and getattr(installer, 'broken', False)
+        if missing and not hopeless and not xbmc.Monitor().abortRequested() and not (step and step(0, 1) is False):
             logging.log("[Provisioning] native fallback for: {0}".format(missing),
                         level=xbmc.LOGWARNING)
-            self._native_install_fallback(missing, per_addon_timeout)
+            self._native_install_fallback(missing, per_addon_timeout, step=step)
 
         logging.log("[Provisioning] Provisioning finished", level=xbmc.LOGINFO)
 
@@ -1069,7 +1079,17 @@ class ModularUpdater:
         except Exception:
             return False
 
-    def _native_install_fallback(self, ids, per_addon_timeout=60, progress=None):
+    @staticmethod
+    def _traces():
+        """What Kodi's own installer leaves on the disk while it works: packages that grow, what it unpacks, and new add-ons."""
+        try:
+            sizes = [(name, os.path.getsize(os.path.join(CONFIG.PACKAGES, name))) for name in sorted(os.listdir(CONFIG.PACKAGES))]
+            unpacked = sum(len(files) for _path, _folders, files in os.walk(os.path.join(CONFIG.ADDONS, 'temp')))
+            return sizes, unpacked, sorted(os.listdir(CONFIG.ADDONS))
+        except OSError:
+            return None
+
+    def _native_install_fallback(self, ids, per_addon_timeout=60, progress=None, step=None):
         """Last-resort native install for addons the headless resolver could not
         place (e.g. a dependency only in a repo we don't ship). Uses Kodi's own
         InstallAddon so Kodi pulls the remaining deps, with a MINIMAL confirmer
@@ -1077,6 +1097,9 @@ class ModularUpdater:
         control 11 = Yes -- fixed by Kodi core regardless of skin). Unlike the old
         watchdog it NEVER closes any other dialog, so it can't eat the user's
         menus or an in-flight download.
+
+        step(done, of): of a window that somebody who has chosen these is looking at. Asked every second: False from it
+        ends the waiting, and so does Kodi doing nothing for 45 seconds.
         """
         import threading
         import time
@@ -1089,7 +1112,7 @@ class ModularUpdater:
 
         # Make sure repo indexes are fresh so InstallAddon can find the addons.
         try:
-            kodi_command.finish('UpdateAddonRepos')
+            kodi_command.finish('UpdateAddonRepos', 60 if step is None else 10)
         except Exception:
             pass
         if monitor.waitForAbort(2):
@@ -1137,9 +1160,17 @@ class ModularUpdater:
                 # up to 4 minutes per add-on.
                 hard_deadline = started + max(int(per_addon_timeout), 240)
                 landed = False
+                traces, moved = self._traces() if step is not None else None, started
                 while time.time() < deadline:
                     if monitor.waitForAbort(1):
                         break
+                    if step is not None:
+                        if step(0, 1) is False:
+                            return
+                        if traces != self._traces():
+                            traces, moved = self._traces(), time.time()
+                        elif time.time() - moved > 45:
+                            break
                     if xbmc.getCondVisibility('System.HasAddon({0})'.format(addon_id)):
                         landed = True
                         break
