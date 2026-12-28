@@ -331,7 +331,7 @@
 				<control type="radiobutton" id="64705">
 					<!-- KODI-RD-IL CHANGES -->
 					<!-- <label>   - אוספים</label> -->
-					<label>   - [B]$LOCALIZE[700021][/B]</label>
+					<label>   - [B]$LOCALIZE[31821][/B]</label>
 					<!-- ##################### -->
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideCollectionsResults)</onclick>
@@ -341,7 +341,7 @@
 				<control type="radiobutton" id="64706">
 					<!-- KODI-RD-IL CHANGES -->
 					<!-- <label>   - שחקנים</label> -->
-					<label>   - [B]$LOCALIZE[700022][/B]</label>
+					<label>   - [B]$LOCALIZE[31822][/B]</label>
 					<!-- ##################### -->
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HidePeopleResults)</onclick>
@@ -379,7 +379,7 @@
 				<control type="radiobutton" id="64711">
 					<!-- KODI-RD-IL CHANGES -->
 					<!-- <label>   - רשימות Trakt</label> -->
-					<label>   - [B]$LOCALIZE[700025][/B]</label>
+					<label>   - [B]$LOCALIZE[31825][/B]</label>
 					<!-- ##################### -->
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(HideTraktResults)</onclick>
@@ -570,7 +570,7 @@
 				<visible>Container(9000).HasFocus(6)</visible>
 				<!-- KODI-RD-IL ADDITION -->
 				<control type="radiobutton" id="99999">
-					<label>$LOCALIZE[700068]</label>
+					<label>$LOCALIZE[31868]</label>
 					<include>DefaultSettingButton</include>
 					<onclick>Skin.ToggleSetting(show_widget_menu_border)</onclick>
 					<selected>!Skin.HasSetting(show_widget_menu_border)</selected>

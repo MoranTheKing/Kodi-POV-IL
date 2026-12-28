@@ -27,6 +27,8 @@ def details(ident):
 
 
 def switch(ident, on):
+    import xbmc
+    xbmc.getCondVisibility('true')      # answered when nobody is just leaving the profile: see kodi_command.may_switch()
     return 'error' not in rpc('Addons.SetAddonEnabled', addonid=ident, enabled=on)
 
 

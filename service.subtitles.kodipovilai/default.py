@@ -4172,11 +4172,16 @@ def _handle_prepare_build_skin(params):
         return
     state = 'failed'
     try:
-        if xbmc.getSkinDir() == 'skin.arctic.fuse.3':
-            from resources.lib import af3_home_patcher
-            result = af3_home_patcher.ensure_patched()
-            if result in ('patched_rebuilt', 'already_patched'):
+        from resources.lib import af3_home_patcher
+        if xbmc.getSkinDir() != 'skin.arctic.fuse.3':
+            # The Wizard (0.5.115) asks before it brings the skin: everything is laid out while nobody sees it.
+            if params.get('skin') == 'skin.arctic.fuse.3' and af3_home_patcher.prepare_unseen():
                 state = 'ready'
+        elif params.get('prepared') and af3_home_patcher.was_prepared():
+            if af3_home_patcher.rows_stand():
+                state = 'ready'
+        elif af3_home_patcher.ensure_patched() in ('patched_rebuilt', 'already_patched'):
+            state = 'ready'
     finally:
         xbmcgui.Window(10000).setProperty(key, state)
 

@@ -82,6 +82,9 @@ def resume():
     result = json.loads(xbmc.executeJSONRPC(json.dumps(query)))
     if result.get('result', {}).get('addon', {}).get('enabled') is True:
         return False
+    from resources.libs import kodi_command
+    if not kodi_command.may_switch():
+        return False
     query.update(method='Addons.SetAddonEnabled', params=dict(addonid=addon, enabled=True))
     result = json.loads(xbmc.executeJSONRPC(json.dumps(query)))
     return 'error' not in result

@@ -42,7 +42,7 @@
 		<width>725</width>
 		<height>200</height>
 		<font>font45</font>
-		<label>[B]$LOCALIZE[700028][/B]</label>
+		<label>[B]$LOCALIZE[31828][/B]</label>
 		</control>
 		<control type="textbox">
 		<include>lefttoright_fix</include>
@@ -111,8 +111,8 @@
 					
 				<include content="SetPrompLevel">
 					<param name="id">9102</param>
-					<param name="label1">[B]$LOCALIZE[700026][/B]</param>
-					<param name="label2">[B]$LOCALIZE[700027][/B]</param>
+					<param name="label1">[B]$LOCALIZE[31826][/B]</param>
+					<param name="label2">[B]$LOCALIZE[31827][/B]</param>
 				</include>
 	
 	</controls>

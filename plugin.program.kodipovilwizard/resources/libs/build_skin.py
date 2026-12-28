@@ -17,6 +17,13 @@ import xbmcgui
 SKINS = ('skin.estuary', 'skin.fentastic', 'skin.arctic.fuse.3', 'skin.povil.onyx', 'skin.povil.onyx2')
 # The skin a new installation and a new profile open with.
 DEFAULT_SKIN = 'skin.povil.onyx'
+FENTASTIC, ARCTIC, ESTUARY = 'skin.fentastic', 'skin.arctic.fuse.3', 'skin.estuary'
+# Estuary's sidebar in this build: no pages of a library of one's own, which is empty here.
+NO_PAGES = ('HomeMenuNoMusicButton', 'HomeMenuNoMusicVideoButton', 'HomeMenuNoTVButton', 'HomeMenuNoRadioButton',
+            'HomeMenuNoGamesButton', 'HomeMenuNoPicturesButton', 'HomeMenuNoVideosButton', 'HomeMenuNoWeatherButton')
+PAGES = ('HomeMenuNoFavButton', 'HomeMenuNoProgramsButton')
+NO_LIBRARY = ('HomeMenuNoMovieButton', 'HomeMenuNoTVShowButton')
+SIDEBAR_V1, SIDEBAR_V2 = 'POVIL.BuildSidebarReady', 'POVIL.BuildSidebarReadyV2'
 
 
 def close_switch_menu():
@@ -104,15 +111,24 @@ def confirm_requested_skin(target):
 
 def persist_live_settings():
     """Use Kodi's native save path before a profile unload discards live values."""
-    # Settings.SetSettingValue changes memory only in Kodi 21. Skin.SetBool
-    # calls CSettings::Save on the GUI thread, preserving all current values.
-    kodi_command.finish('Skin.SetBool(POVIL.SettingsCommitted,true)')
-    try:
-        path = xbmcvfs.translatePath('special://profile/guisettings.xml')
-        saved = ET.parse(path).getroot().find("setting[@id='lookandfeel.skin']")
-        return saved is not None and saved.text == xbmc.getSkinDir()
-    except (OSError, ET.ParseError):
-        return False
+    # Settings.SetSettingValue changes memory only in Kodi 21. Every Skin.*
+    # command calls CSettings::Save on the GUI thread, preserving all current
+    # values. This one names a setting no skin has: Skin.SetBool would also have
+    # the skin's own file written half a second later, and Arctic Fuse 3 loads
+    # itself anew just then (1 of 5 first starts lost its settings).
+    kodi_command.finish('Skin.Reset(POVIL.NothingToReset)')
+    path = xbmcvfs.translatePath('special://profile/guisettings.xml')
+    monitor = xbmc.Monitor()
+    for _ in range(15):         # (a busy disk: the file is still being written when we look)
+        try:
+            saved = ET.parse(path).getroot().find("setting[@id='lookandfeel.skin']")
+            if saved is not None and saved.text == xbmc.getSkinDir():
+                return True
+        except (OSError, ET.ParseError):
+            pass
+        if monitor.waitForAbort(0.2):
+            break
+    return False
 
 
 def activate(target):
@@ -169,32 +185,83 @@ def prepare_active_skin_defaults():
     """Initialize the build's Estuary sidebar once in each native profile."""
     from resources.libs import child_profiles
     child_changed = child_profiles.sync_active()
-    if xbmc.getSkinDir() != 'skin.estuary':
+    if xbmc.getSkinDir() != ESTUARY:
         return child_changed
-    if xbmc.getCondVisibility('Skin.HasSetting(POVIL.BuildSidebarReadyV2)'):
+    if xbmc.getCondVisibility('Skin.HasSetting(%s)' % SIDEBAR_V2):
         return child_changed
     # The config pack contains no Estuary settings.xml. New native profiles
     # therefore inherit Kodi's unrelated sidebar items unless initialized
     # through the skin API after activation. Keep later user choices intact.
-    if not xbmc.getCondVisibility('Skin.HasSetting(POVIL.BuildSidebarReady)'):
-        for name in ('HomeMenuNoMusicButton', 'HomeMenuNoMusicVideoButton',
-                     'HomeMenuNoTVButton', 'HomeMenuNoRadioButton',
-                     'HomeMenuNoGamesButton', 'HomeMenuNoPicturesButton',
-                     'HomeMenuNoVideosButton', 'HomeMenuNoWeatherButton'):
+    # (A skin that is chosen in our menu has them in its file before it comes:
+    # estuary_first_settings.)
+    if not xbmc.getCondVisibility('Skin.HasSetting(%s)' % SIDEBAR_V1):
+        for name in NO_PAGES:
             kodi_command.finish('Skin.SetBool({})'.format(name))
-        for name in ('HomeMenuNoFavButton', 'HomeMenuNoProgramsButton'):
+        for name in PAGES:
             kodi_command.finish('Skin.Reset({})'.format(name))
     # Restore the simple tile-based build home. V1 incorrectly enabled stock
     # movie/TV library pages; correct those two flags once in existing profiles.
-    for name in ('HomeMenuNoMovieButton', 'HomeMenuNoTVShowButton'):
+    for name in NO_LIBRARY + (SIDEBAR_V1, SIDEBAR_V2):
         kodi_command.finish('Skin.SetBool({})'.format(name))
-    kodi_command.finish('Skin.SetBool(POVIL.BuildSidebarReady)')
-    kodi_command.finish('Skin.SetBool(POVIL.BuildSidebarReadyV2)')
     return True
 
 
-def prepare_layout():
-    """Seed shipped layout only when absent; use the active profile's paths."""
+def estuary_first_settings(profile):
+    """What prepare_active_skin_defaults() tells an Estuary that is on the screen, for one that is about to come: into
+    its settings file. Kodi reads the file when it loads the skin, so its sidebar is the build's from the first picture on."""
+    from resources.libs import child_profiles
+    path = os.path.join(profile, 'addon_data', ESTUARY, 'settings.xml')
+    try:
+        root = ET.parse(path).getroot() if os.path.isfile(path) else ET.Element('settings')
+    except ET.ParseError:
+        root = ET.Element('settings')           # (Kodi itself would begin with an empty one)
+    rows = {(row.get('id') or '').lower(): row for row in root.findall('setting')}
+
+    def on(name):
+        return name.lower() in rows and rows[name.lower()].text == 'true'
+
+    def put(name, value):
+        row = rows.get(name.lower())
+        if row is None:
+            row = rows[name.lower()] = ET.SubElement(root, 'setting', id=name)
+        row.set('type', 'bool')
+        row.text = value
+
+    if on(SIDEBAR_V2):
+        return False
+    if not on(SIDEBAR_V1):
+        for name in NO_PAGES:
+            put(name, 'true')
+        for name in PAGES:
+            put(name, 'false')
+    for name in NO_LIBRARY + (SIDEBAR_V1, SIDEBAR_V2):
+        put(name, 'true')
+    return child_profiles.write_xml(path, root)
+
+
+def ask_moransubs(more=''):
+    """Arctic Fuse 3's rows and Hebrew are MoranSubs' work: its resources namespace stays in an interpreter of its own."""
+    key = 'POVIL.BuildSkin.' + uuid.uuid4().hex
+    home = xbmcgui.Window(10000)
+    home.clearProperty(key)
+    xbmc.executebuiltin('RunScript(service.subtitles.kodipovilai,action=prepare_build_skin,request={}{})'.format(key, more))
+    monitor = xbmc.Monitor()
+    try:
+        for _ in range(300):
+            result = home.getProperty(key)
+            if result:
+                return result == 'ready'
+            if monitor.waitForAbort(0.2):
+                return False
+        return False
+    finally:
+        home.clearProperty(key)
+
+
+def prepare_layout(coming=None):
+    """Seed shipped layout only when absent; use the active profile's paths.
+
+    coming: a skin that was chosen and is not on the screen yet. What it reads while Kodi loads it is laid out before."""
     from resources.libs import profile_store, fentastic_widgets, build_profiles
     archive = povil_place.path('special://home/addons/plugin.program.kodipovilwizard/resources/bootstrap/config.zip')
     with open(archive, 'rb') as handle:
@@ -203,41 +270,37 @@ def prepare_layout():
     profile = xbmcvfs.translatePath('special://profile/')
     # Include skins installed on demand before their first profile logout.
     build_profiles.install_login_hooks()
-    prepare_active_skin_defaults()
+    if coming is None:
+        prepare_active_skin_defaults()
     with zipfile.ZipFile(archive) as source:
         for name in ('addon_data/script.fentastic.helper/cpath_cache.db',
                      'addon_data/skin.fentastic/settings.xml',
                      'addon_data/skin.arctic.fuse.3/settings.xml'):
             if name in source.namelist():
                 profile_store.write_missing(profile, name, source.read(name))
-    fentastic_widgets.repair(reload_skin=False)
-    if xbmc.getSkinDir() != 'skin.arctic.fuse.3':
+    if coming in (None, FENTASTIC):
+        fentastic_widgets.repair(reload_skin=False)
+    if coming == ESTUARY:
+        estuary_first_settings(profile)
+    if (coming or xbmc.getSkinDir()) != ARCTIC:
         return True
-    # Keep the subtitle add-on's resources namespace in its own interpreter.
-    key = 'POVIL.BuildSkin.' + uuid.uuid4().hex
-    home = xbmcgui.Window(10000)
-    home.clearProperty(key)
-    xbmc.executebuiltin('RunScript(service.subtitles.kodipovilai,action=prepare_build_skin,request={})'.format(key))
-    monitor = xbmc.Monitor()
-    try:
-        for _ in range(120):
-            result = home.getProperty(key)
-            if result:
-                return result == 'ready'
-            if monitor.waitForAbort(0.5):
-                return False
-        return False
-    finally:
-        home.clearProperty(key)
+    return ask_moransubs(',skin=' + ARCTIC if coming else '')
 
 
-def refresh_home():
-    """Refresh the active skin's tiles and media without provider requests."""
+def pictures_and_shortcuts(coming=None):
+    """The build's pictures and shortcuts for the skin on the screen, or for the one that is coming."""
     path = povil_place.path('special://home/addons/plugin.program.orderfavourites-hebrew/resources/lib/media_installer.py')
     spec = importlib.util.spec_from_file_location('povil_skin_media', path)
     media = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(media)
-    if not media.install_and_verify_global_media_assets():
+    if coming and hasattr(media, 'for_a_skin'):         # (before 1.4.19 it only knew the skin on the screen)
+        return media.for_a_skin(coming)
+    return media.install_and_verify_global_media_assets()
+
+
+def refresh_home():
+    """Refresh the active skin's tiles and media without provider requests."""
+    if not pictures_and_shortcuts():
         return False
     if not prepare_layout():
         return False
@@ -247,7 +310,24 @@ def refresh_home():
     return True
 
 
-def switch(target):
+def at_home():
+    """Kodi opens the home itself when its question about the new skin was answered. Where it did not, we do."""
+    monitor = xbmc.Monitor()
+    for _ in range(30):
+        if xbmc.getCondVisibility('Window.IsActive(home)'):
+            return
+        if monitor.waitForAbort(0.1):
+            return
+    xbmc.executebuiltin('ActivateWindow(home)')
+
+
+def switch(target, begins=None):
+    """Another skin of the build, in this profile.
+
+    Everything it reads while Kodi loads it is laid out BEFORE it comes, so that it is loaded once and is right in its
+    first picture. (Until 0.5.114 it was loaded, then dressed, then loaded again: FENtastic's rows stood empty for ten
+    seconds more, and Arctic Fuse 3 was loaded seven times and began with boxes in place of Hebrew letters.)
+    begins: called when all is ready and the change itself begins; the window that told of the preparations closes there."""
     from resources.libs.patches import profile_age_guard
     policy = profile_age_guard.active_policy()
     if xbmc.getCondVisibility('Player.Playing') or (policy is not None and policy.get('blocked')):
@@ -258,10 +338,17 @@ def switch(target):
             return False
         child_profiles.seed_skin_flags(xbmcvfs.translatePath('special://profile/'))
         build_profiles.install_login_hooks()
-    # FENtastic's helper starts at skin activation. Seed its layout first.
-    if target == 'skin.fentastic':
-        if not prepare_layout():
+    again = xbmc.getSkinDir() == target     # (only mended where it stands)
+    if not again:
+        if not pictures_and_shortcuts(target):      # (the next start lays out what is missing)
+            xbmc.log('[POV IL] Skin switch: not every picture or shortcut could be laid out', xbmc.LOGWARNING)
+        # Arctic Fuse 3's part is MoranSubs'. One that does not know the question yet does its work when the skin is there.
+        if not prepare_layout(target) and target != ARCTIC:
             return False
+        from resources.libs import skin_keeper
+        skin_keeper.begin(target)
+    if begins is not None and not begins():
+        return False
     if not activate(target):
         return False
     try:
@@ -270,4 +357,12 @@ def switch(target):
         host_patch_watch.remember_skin(target)
     except Exception:
         pass
-    return refresh_home()
+    if again:
+        return refresh_home()
+    if prepare_active_skin_defaults():      # (a flag of the profile the skin did not know yet, as a child's)
+        xbmc.sleep(700)         # Kodi writes what was just set half a second later: not while it reads it (skin_keeper.py)
+        xbmc.executebuiltin('ReloadSkin()')
+    at_home()
+    if target == ARCTIC:        # it builds its rows by itself when its home opens: whether they stand
+        return ask_moransubs(',prepared=true')
+    return True

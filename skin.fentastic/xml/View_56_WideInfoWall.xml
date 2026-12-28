@@ -65,7 +65,7 @@
 				<top>195</top>
 				<width>100</width>
 				<!-- KODI-RD-IL CHANGES -->
-				<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[700013]</label>
+				<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[31813]</label>
 				<font>font20_title</font>
 				<shadowcolor>text_shadow</shadowcolor>
 				<align>left</align>
@@ -263,7 +263,7 @@
 					<top>160</top>
 					<width>315</width>
 					<!-- KODI-RD-IL CHANGES -->
-					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[700013]</label>
+					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[31813]</label>
 					<font>font20_title</font>
 					<shadowcolor>text_shadow</shadowcolor>
 					<align>left</align>
@@ -293,7 +293,7 @@
 					<top>161</top>
 					<width>315</width>
 					<!-- KODI-RD-IL CHANGES -->
-					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[700013]</label>
+					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[31813]</label>
 					<font>font20_title</font>
 					<shadowcolor>text_shadow</shadowcolor>
 					<align>right</align>
@@ -315,7 +315,7 @@
 					<top>161</top>
 					<width>315</width>
 					<!-- KODI-RD-IL CHANGES -->
-					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[700013]</label>
+					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[31813]</label>
 					<font>font20_title</font>
 					<shadowcolor>text_shadow</shadowcolor>
 					<align>right</align>
@@ -573,7 +573,7 @@
 					<top>215</top>
 					<width>315</width>
 					<!-- KODI-RD-IL CHANGES -->
-					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[700013]</label>
+					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[31813]</label>
 					<font>font20_title</font>
 					<shadowcolor>text_shadow</shadowcolor>
 					<align>right</align>
@@ -595,7 +595,7 @@
 					<top>215</top>
 					<width>315</width>
 					<!-- KODI-RD-IL CHANGES -->
-					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[700013]</label>
+					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[31813]</label>
 					<font>font20_title</font>
 					<shadowcolor>text_shadow</shadowcolor>
 					<align>right</align>
@@ -608,7 +608,7 @@
 					<top>215</top>
 					<width>315</width>
 					<!-- KODI-RD-IL CHANGES -->
-					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[700013]</label>
+					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[31813]</label>
 					<font>font20_title</font>
 					<shadowcolor>text_shadow</shadowcolor>
 					<align>left</align>
@@ -620,7 +620,7 @@
 					<top>215</top>
 					<width>315</width>
 					<!-- KODI-RD-IL CHANGES -->
-					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[700013]</label>
+					<label>$INFO[ListItem.Property(WatchedProgress)]% $LOCALIZE[31813]</label>
 					<font>font20_title</font>
 					<shadowcolor>text_shadow</shadowcolor>
 					<align>left</align>

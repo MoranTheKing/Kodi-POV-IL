@@ -965,7 +965,7 @@ def _af3_pack_current(pack):
 AF3_SKIN_ID = 'skin.arctic.fuse.3'
 
 
-def ensure_arctic_fuse_3_installed():
+def ensure_arctic_fuse_3_installed(step=None):
     """Install Arctic Fuse 3 ON DEMAND via Kodi's native InstallAddon.
 
     Replaces the old four static "pack" zips. The AF3 skin and ALL of its
@@ -979,6 +979,7 @@ def ensure_arctic_fuse_3_installed():
     Reuses the provisioning watchdog (auto-confirms the native dependency
     Yes/No dialog, closes stray first-run popups) so the install is hands-off.
     Returns True once AF3 is present. Idempotent: a no-op if already installed.
+    step(done, of): of a window that tells how far it is; False from it: not wanted any more.
     """
     if xbmc.getCondVisibility('System.HasAddon({0})'.format(AF3_SKIN_ID)):
         return True
@@ -992,7 +993,7 @@ def ensure_arctic_fuse_3_installed():
         # Longer timeout than the content-addon default: the AF3 skin + tmdbhelper
         # + font/studio resources are a sizeable native download.
         ModularUpdater(background=False).post_install_provisioning(
-            per_addon_timeout=240, ids=[AF3_SKIN_ID])
+            per_addon_timeout=240, ids=[AF3_SKIN_ID], step=step)
     except Exception as err:
         logging.log('[AF3] native install failed: {0}'.format(err), level=xbmc.LOGERROR)
     return xbmc.getCondVisibility('System.HasAddon({0})'.format(AF3_SKIN_ID))
@@ -1203,7 +1204,7 @@ AF3_TOOLS = [
     {
         'id': 'debrid_notice_settings',
         'label': 'הגדרת התראות מנוי',
-        'icon': 'special://home/media/povil_icons/Connect_Services.png',
+        'icon': 'special://home/media/povil_icons/RD_Account_Status.png',
         'builtin': 'RunScript(service.subtitles.kodipovilai,action=debrid_notice_settings)',
     },
     {
@@ -1227,7 +1228,7 @@ AF3_TOOLS = [
     {
         'id': 'switch_skin',
         'label': 'החלף סקין',
-        'icon': 'special://home/media/povil_icons/wizard_pov_il.png',
+        'icon': 'special://home/media/povil_icons/switch_skin_pov_il.png',
         'builtin': 'RunPlugin("plugin://plugin.program.kodipovilwizard/?mode=install&action=build_switch_skin")',
     },
     {
@@ -1240,7 +1241,7 @@ AF3_TOOLS = [
     {
         'id': 'reload_skin',
         'label': 'טעינת סקין מחדש',
-        'icon': 'special://skin/extras/icons/refresh.png',
+        'icon': 'special://skin/extras/icons/arrows-rotate.png',
         'builtin': 'ReloadSkin()',
     },
     {
@@ -1280,7 +1281,8 @@ def af3_tools_menu():
             'icon': tool['icon'],
             'thumb': tool['icon'],
             'poster': tool['icon'],
-            'fanart': 'special://home/media/povil_icons/Logo_POV_IL.png',
+            # A wide card shows `landscape`, and without it the background: every button wore the same logo
+            'landscape': tool['icon'],
         })
         li.setProperty('IsPlayable', 'false')
         url = _plugin_url('af3_tool', tool=tool['id'])
@@ -1299,9 +1301,65 @@ def af3_tool_action(tool_id):
     return False
 
 
-def switch_skin_in_gui_settings(gotoskin):
+def switch_skin_in_gui_settings(gotoskin, begins=None):
     from resources.libs import build_skin
-    return build_skin.switch(gotoskin)
+    return build_skin.switch(gotoskin, begins)
+
+
+def change_skin(gotoskin, name):
+    """From the yes to the new skin: one window that tells what is really being done, until the skin itself comes.
+    (There was a clock of four seconds here that waited for nothing.)"""
+    from resources.libs import build_profiles
+    from resources.libs.patches import povil_place
+    dialog, telling, far, over, done = xbmcgui.Dialog(), xbmcgui.DialogProgress(), [0], [], False
+
+    def close():
+        if not over:
+            over.append('stopped' if telling.iscanceled() else 'closed')
+            telling.close()
+
+    def step(part, of):
+        far[0] = max(far[0], min(99, int(100.0 * part / max(of, 1))))
+        telling.update(far[0], 'מורידים את {0}…\nזה קורה רק בפעם הראשונה.'.format(name))
+        return not telling.iscanceled()
+
+    def begins():
+        close()
+        if 'stopped' in over or build_profiles._wait_dialogs():
+            return 'stopped' not in over
+        logging.log('[Skin Switch] Deferred by dialog %s' % xbmcgui.getCurrentWindowDialogId(), level=xbmc.LOGWARNING)
+        over.append('blocked')
+        return False
+
+    telling.create(CONFIG.ADDONTITLE, 'מכינים את {0}…'.format(name))
+    try:
+        # What a skin is made of comes the first time somebody chooses it. In the Kodi 22 app that is all of them but
+        # Onyx; on Kodi 21 Arctic Fuse 3 (from its maker's repository, with everything it needs).
+        if povil_place.inside():
+            from resources.libs import live_update
+            here = (gotoskin not in live_update.PARTS or live_update.here(gotoskin)
+                    or live_update.bring(gotoskin, step))
+        elif gotoskin == 'skin.arctic.fuse.3':
+            here = ensure_arctic_fuse_3_installed(step)
+        else:
+            here = gotoskin != 'skin.povil.onyx' or ensure_onyx_installed()
+        if not here:
+            close()
+            if 'stopped' not in over:
+                dialog.ok(CONFIG.ADDONTITLE, 'לא הצלחנו להוריד את הסקין.\nבדקו את החיבור לאינטרנט ונסו שוב.')
+            return
+        telling.update(100, 'מכינים את {0}…'.format(name))
+        done = switch_skin_in_gui_settings(gotoskin, begins)
+    except Exception as error:
+        logging.log('[Skin Switch] {0}: {1}'.format(type(error).__name__, error), level=xbmc.LOGERROR)
+    finally:
+        close()
+    if 'blocked' in over:
+        dialog.ok(CONFIG.ADDONTITLE, 'יש חלון פתוח.\nסגרו אותו ונסו להחליף סקין שוב.')
+    elif not done and 'stopped' not in over:
+        logging.log('[Skin Switch] Not everything went well: ' + gotoskin, level=xbmc.LOGWARNING)
+        if xbmc.getSkinDir() != gotoskin:       # (one that came is mended by the next start, and nobody has to do anything)
+            dialog.ok(CONFIG.ADDONTITLE, 'לא הצלחנו להחליף את הסקין. אפשר לנסות שוב.')
 
 
 def build_switch_skin():
@@ -1354,6 +1412,8 @@ def build_switch_skin():
          skin_mapping.items() if skin_addon_name == xbmc.getSkinDir()),
         'סקין לא מזוהה'
     )
+    # its name alone: the whole line is cut at its beginning in a list's narrow heading
+    current_skin_name = current_skin_name.split(' - ')[0].split('סקין ', 1)[-1]
 
     # Filter out the current active skin from the list
     skins_list = [skin_name for skin_name, skin_addon_name in skin_mapping.items() if skin_addon_name != xbmc.getSkinDir()]
@@ -1368,57 +1428,10 @@ def build_switch_skin():
     selected_skin = skins_list[gotoskin_index_number]
     gotoskin = skin_mapping[selected_skin]
 
-    prompt = 'לעבור אל {0}?'.format(selected_skin)
-    yes_pressed = dialog.yesno(CONFIG.ADDONTITLE, prompt,
-                       nolabel='[B][COLOR red]ביטול[/COLOR][/B]',
-                       yeslabel='החלף סקין')
-
-    if yes_pressed:
-        # Arctic Fuse 3 is installed ON DEMAND, natively, from
-        # repository.jurialmunkey (Kodi resolves the skin + all its deps) the
-        # first time the user switches to it. Idempotent: a no-op once present.
-        if povil_place.inside():            # the Kodi 22 app: the other skins come the moment somebody chooses them
-            from resources.libs import live_update
-            if gotoskin in live_update.PARTS and not live_update.here(gotoskin):
-                live_update.tell('מורידים את הסקין. זה לוקח כמה שניות…')
-                if not live_update.bring(gotoskin):
-                    dialog.ok(CONFIG.ADDONTITLE, 'לא הצלחנו להוריד את הסקין.\nבדקו את החיבור לאינטרנט ונסו שוב.')
-                    return
-        elif gotoskin == 'skin.arctic.fuse.3':
-            if not ensure_arctic_fuse_3_installed():
-                logging.log_notify(
-                    CONFIG.ADDONTITLE,
-                    '[COLOR {0}]Arctic Fuse 3 לא הותקן - מבטל[/COLOR]'.format(
-                        CONFIG.COLOR2))
-                return
-        elif gotoskin == 'skin.povil.onyx':
-            if not ensure_onyx_installed():
-                logging.log_notify(
-                    CONFIG.ADDONTITLE,
-                    '[COLOR {0}]סקין Onyx לא הותקן - מבטל[/COLOR]'.format(
-                        CONFIG.COLOR2))
-                return
-
-        dialogProgress = xbmcgui.DialogProgress()
-        dialog_text = '[COLOR {0}][B]מחליף סקין ומגדיר את מסך הבית של:[/B][/COLOR]\n[COLOR {1}][B]{2}[/B][/COLOR]'.format(CONFIG.COLOR2, CONFIG.COLOR1, selected_skin)
-        dialogProgress.create(CONFIG.ADDONTITLE, dialog_text)
-        for s in range(3, -1, -1):
-            dialogProgress.update(int((3 - s) / 3.0 * 100), dialog_text)
-            xbmc.sleep(1000)
-
-        dialogProgress.close()
-        from resources.libs import build_profiles
-        if not build_profiles._wait_dialogs():
-            logging.log('[Skin Switch] Deferred by dialog %s' % xbmcgui.getCurrentWindowDialogId(),
-                        level=xbmc.LOGWARNING)
-            dialog.ok(CONFIG.ADDONTITLE, 'סגור את החלון הפתוח ונסה להחליף סקין שוב.')
-            return
-        if not switch_skin_in_gui_settings(gotoskin):
-            logging.log('[Skin Switch] Activation failed: ' + gotoskin, level=xbmc.LOGWARNING)
-            dialog.ok(CONFIG.ADDONTITLE, 'לא ניתן להשלים את החלפת הסקין. אפשר לנסות שוב דרך הוויזרד.')
-
-    else:
-        return
+    name = selected_skin.split(' - ')[0].split('סקין ', 1)[-1]
+    if dialog.yesno(CONFIG.ADDONTITLE, 'לעבור אל {0}?'.format(name),
+                    nolabel='[B][COLOR red]ביטול[/COLOR][/B]', yeslabel='החלף סקין'):
+        change_skin(gotoskin, name)
 
 ##########################################
 # KODI-RD-IL - UPDATE CHECK

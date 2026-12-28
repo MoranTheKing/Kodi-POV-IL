@@ -979,7 +979,7 @@ class ModularUpdater:
         'resource.language.he_il',
     )
 
-    def post_install_provisioning(self, per_addon_timeout=60, ids=None):
+    def post_install_provisioning(self, per_addon_timeout=60, ids=None, step=None):
         """Installation Orchestrator (Phase 1 & Phase 2 Integration).
 
             This orchestrator manages the seamless transition between the Manifest installation (Phase 1)
@@ -1000,6 +1000,9 @@ class ModularUpdater:
             Args:
                 per_addon_timeout (int): Timeout per addon during native installation fallback.
                 ids (list, optional): List of addon IDs to provision. Defaults to PROVISION_IDS.
+                    With a list, what came is in use at once: its services are started too.
+                step (callable, optional): step(done, of) of a window that somebody who has chosen these is
+                    looking at; False from it: not wanted any more. The packages then come side by side.
 
             Note:
                 Idempotent: Addons already present at the target version are skipped, making this safe
@@ -1016,25 +1019,29 @@ class ModularUpdater:
         # their addon.xml (datadir) is visible to the headless resolver.
         try:
             xbmc.executebuiltin('UpdateLocalAddons')
-            if xbmc.Monitor().waitForAbort(2):
+            if xbmc.Monitor().waitForAbort(.3 if step else 2):
                 return False
         except Exception:
             pass
 
         installed, missing = [], list(provision_ids)
         try:
-            from resources.libs.headless_installer import HeadlessInstaller
-            installed, missing = HeadlessInstaller().install(provision_ids)
+            from resources.libs.headless_installer import HeadlessInstaller, start_services
+            installer = HeadlessInstaller()
+            installer.step = step
+            installed, missing = installer.install(provision_ids)
             logging.log("[Provisioning] headless installed={0} missing={1}".format(
                 installed, missing), level=xbmc.LOGINFO)
+            if ids is not None:
+                start_services(installed)
         except Exception as e:
             logging.log("[Provisioning] headless installer error: {0}".format(e),
                         level=xbmc.LOGERROR)
             missing = [a for a in provision_ids
                        if not xbmc.getCondVisibility('System.HasAddon({0})'.format(a))]
 
-        # Native fallback ONLY for what headless could not provision.
-        if missing and not xbmc.Monitor().abortRequested():
+        # Native fallback ONLY for what headless could not provision (and nobody has pressed "cancel" by then).
+        if missing and not xbmc.Monitor().abortRequested() and not (step and step(0, 1) is False):
             logging.log("[Provisioning] native fallback for: {0}".format(missing),
                         level=xbmc.LOGWARNING)
             self._native_install_fallback(missing, per_addon_timeout)

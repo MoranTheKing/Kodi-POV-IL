@@ -1,4 +1,5 @@
 """Regressions for native profile setup and build navigation after skin changes."""
+import ast
 import importlib.util
 import tempfile
 import types
@@ -11,6 +12,11 @@ from test_provisioning_gate import _load_function, ROOT
 from test_build_profiles import store, ARCHIVE
 
 LIBS = ROOT / 'plugin.program.kodipovilwizard/resources/libs'
+# what build_skin.py calls by name
+NAMES = {}
+for _node in ast.parse((LIBS / 'build_skin.py').read_text('utf-8')).body:
+    if isinstance(_node, ast.Assign):
+        exec(compile(ast.Module([_node], []), 'build_skin.py', 'exec'), NAMES)
 
 
 class SkinProfileCompletionTests(unittest.TestCase):
@@ -45,7 +51,7 @@ class SkinProfileCompletionTests(unittest.TestCase):
                 flags.add(command[13:-1])
             elif command.startswith('Skin.Reset('):
                 flags.discard(command[11:-1])
-        fn = _load_function(LIBS / 'build_skin.py', 'prepare_active_skin_defaults', dict(
+        fn = _load_function(LIBS / 'build_skin.py', 'prepare_active_skin_defaults', dict(NAMES,
             kodi_command=types.SimpleNamespace(finish=builtin),
             xbmc=types.SimpleNamespace(getSkinDir=lambda: 'skin.estuary',
                 getCondVisibility=lambda condition: condition[16:-1] in flags)))
@@ -83,15 +89,22 @@ class SkinProfileCompletionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             path = Path(raw) / 'guisettings.xml'
             path.write_text('<settings><setting id="lookandfeel.skin">skin.estuary</setting></settings>')
-            calls = []
+            calls, later = [], []
+            def wait(seconds):
+                if later:
+                    path.write_text(later.pop(0))
+                return False
             fn = _load_function(LIBS / 'build_skin.py', 'persist_live_settings',
                 dict(ET=ET, xbmcvfs=types.SimpleNamespace(translatePath=lambda _: str(path)),
-                     xbmc=types.SimpleNamespace(getSkinDir=lambda: 'skin.estuary'),
+                     xbmc=types.SimpleNamespace(getSkinDir=lambda: 'skin.estuary', Monitor=lambda: types.SimpleNamespace(waitForAbort=wait)),
                      kodi_command=types.SimpleNamespace(finish=calls.append)))
+            whole = path.read_text()
             self.assertTrue(fn())
-            self.assertEqual(calls, ['Skin.SetBool(POVIL.SettingsCommitted,true)'])
+            self.assertEqual(calls, ['Skin.Reset(POVIL.NothingToReset)'])
             path.write_text('<settings><setting id="lookandfeel.skin">skin.povil.onyx</setting></settings>')
             self.assertFalse(fn())
+            later[:] = ['<settings><setting id="look', whole]      # a slow disk: Kodi is still writing it
+            self.assertTrue(fn())
 
     def test_estuary_build_pages_never_open_the_empty_native_library(self):
         root = ET.parse(ROOT / 'skin.estuary/xml/Home.xml').getroot()
@@ -114,7 +127,7 @@ class SkinProfileCompletionTests(unittest.TestCase):
         def builtin(command):
             calls.append(command)
             if command.startswith('Skin.SetBool('): flags.add(command[13:-1])
-        fn=_load_function(LIBS/'build_skin.py', 'prepare_active_skin_defaults', dict(
+        fn=_load_function(LIBS/'build_skin.py', 'prepare_active_skin_defaults', dict(NAMES,
             kodi_command=types.SimpleNamespace(finish=builtin),
             xbmc=types.SimpleNamespace(getSkinDir=lambda:'skin.estuary',
                 getCondVisibility=lambda condition:condition[16:-1] in flags)))
@@ -141,7 +154,7 @@ class SkinProfileCompletionTests(unittest.TestCase):
                 return str(ARCHIVE if 'bootstrap' in path else profile)
             import hashlib, zipfile
             fn = _load_function(LIBS / 'build_skin.py', 'prepare_layout',
-                dict(hashlib=hashlib, zipfile=zipfile, prepare_active_skin_defaults=lambda: False,
+                dict(NAMES, hashlib=hashlib, zipfile=zipfile, prepare_active_skin_defaults=lambda: False,
                     xbmcvfs=types.SimpleNamespace(translatePath=translate),
                     xbmc=types.SimpleNamespace(getSkinDir=lambda: 'skin.fentastic')))
             with patch.dict('sys.modules', {'resources.libs': libs}):

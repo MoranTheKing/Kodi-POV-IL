@@ -44,6 +44,8 @@ CALM = ('Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab)
 FIRST = ('Window.IsActive(home) + Integer.IsGreater(Container(5011).NumItems,0) + !Container(5011).IsUpdating + ![String.IsEqual(Container(5011).ListItemAbsolute(0).Property(povil_rtl),1) + '
          'Integer.IsGreater(Container(5011).ListItem.Property(povil_rank),1)]')
 TURN = 'Window.IsVisible(home) + String.IsEqual(Window(home).Property(povil.tab),movies) + String.IsEmpty(Window(home).Property(povil.top.used.5011)) + !Control.HasFocus(5011) + !Container(5011).IsUpdating + Integer.IsGreater(Container(5011).NumItems,1) + String.IsEqual(Container(5011).ListItemAbsolute(0).Property(povil_rtl),1) + Integer.IsGreater(Container(5011).ListItem.Property(povil_rank),1)'                   # when that timer does it (filled in by slim12.py)
+CHIPS = 'String.IsEqual(Skin.String(Wide5),b) + Window.IsActive(home) + !System.HasActiveModalDialog + Control.IsVisible(9100) + !String.IsEmpty(System.CurrentControlId) + !ControlGroup(8690).HasFocus() + String.IsEmpty(Window(home).Property(povil.hub.enter)) + String.IsEqual(Window(home).Property(povil.tab),movies) + !String.IsEqual(Window(home).Property(povil.chips.at),movies)'                  # and on a phone, where the buttons are seen at once: when the timer povil_chips_movies takes them to their beginning (the same)
+MOVE = .42                  # as long the wall needs to go from the last film to the first
 # somebody has gone into that row, or to another part of the home
 HANDS = ('Window.IsActive(home) + [Control.HasFocus(5011) | !String.IsEmpty(Window(home).Property(povil.top.used.5011)) | '
          '!String.IsEqual(Window(home).Property(povil.tab),movies)]')
@@ -149,7 +151,12 @@ def door(home):
             late = True
             time.sleep(.03)
         if late:                # (else it stood there already in the picture that Kodi has just drawn)
+            stands = time.time()
+            if CHIPS and xbmc.getCondVisibility(CHIPS):
+                xbmc.executebuiltin('Skin.TimerStart(povil_chips_movies)')
             beat(home)
+            # Kodi has just taken the row from its last film to its first, and the wall goes there with both of them in colour: whoever took the picture away now saw two films in one
+            pause(stands + MOVE - time.time(), lambda: home.getProperty('inf.was') and not xbmc.getCondVisibility(HANDS))
         home.clearProperty('inf.was')
         xbmc.executebuiltin('CancelAlarm(inf.was,silent)')
         return
@@ -266,7 +273,12 @@ def camera(home, row, helpers=()):
     asked = xbmc.getCondVisibility('System.HasLoginScreen | System.HasLocks')         # (Kodi begins with "who is watching" then. And who has a code wants to be asked for it before anything is seen)
     if asked and noted(FIRST_SEEN).startswith('home'):
         drop(FIRST_SEEN)
-    if not row:                         # (the films came another way: what is kept stays as it is)
+    if not row:                         # (the films came another way: what is kept stays as it is. Another skin has taken it down from there meanwhile: it hangs again)
+        key = noted(WAS)
+        if not asked and key and key[5:] == xbmc.getInfoLabel('Skin.String(HomeWas)') and not noted(FIRST_SEEN).startswith('home'):
+            pause(9)
+            if not ear.abortRequested():
+                hang(WAS, FIRST_SEEN, key, words='רק רגע…')
         return
     for helper in helpers:
         helper.join()

@@ -911,7 +911,7 @@ class WizardRegistryTests(unittest.TestCase):
         self.assertIn("'skin.povil.onyx'", (LIBS / 'addon_origins.py').read_text(encoding='utf-8'))
         wizard = (LIBS / 'wizard.py').read_text(encoding='utf-8')
         self.assertIn("': 'skin.povil.onyx'", wizard)
-        self.assertIn("if not ensure_onyx_installed():", wizard)
+        self.assertIn("gotoskin != 'skin.povil.onyx' or ensure_onyx_installed()", wizard)
         updater = (LIBS / 'modular_updater.py').read_text(encoding='utf-8')
         self.assertIn("ON_DEMAND_SKINS = frozenset(('skin.povil.onyx',))", updater)
         self.assertIn("OPTIONAL_SKINS = frozenset()", updater)

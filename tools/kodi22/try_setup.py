@@ -13,6 +13,7 @@ import json
 import os
 import re
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,7 @@ KEY, LISTED = r'Software\KodiPOVIL22', r'Software\Microsoft\Windows\CurrentVersi
 YES, NO, CLOSE, DETAILS = 6, 7, 1, 1027          # the numbers of the buttons (only the window with the progress has the last one)
 HOME, PICKER = 10000, 12999          # Kodi's windows
 FILM = 'הסרט ששמרתי'          # a shortcut of the made-up viewer in the old build
+SEEN = 'הסרט שראיתי'          # and a film they have seen
 BEGAN = time.time()
 STRANGE = {}          # when a window was first seen that is neither a question nor the progress
 
@@ -225,12 +227,28 @@ def kodi(folder, picker=False):
     need(not list((folder / 'portable_data').glob('*.dmp')), 'Kodi left the picture of a crash')
 
 
+def seen(place, film=None):
+    """The films that somebody has seen, as POV keeps them (it deletes what it does not know from its folder); `film` is one more."""
+    path = place / 'userdata/addon_data/plugin.video.pov/watched.db'
+    if film:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    elif not path.exists():
+        return []
+    with contextlib.closing(sqlite3.connect(path)) as base, base:
+        if film:
+            base.execute('CREATE TABLE IF NOT EXISTS watched_status (db_type TEXT, media_id TEXT, season INTEGER, episode INTEGER, '
+                         'last_played TEXT, title TEXT, UNIQUE (db_type, media_id, season, episode))')
+            base.execute('INSERT OR REPLACE INTO watched_status VALUES (?, ?, ?, ?, ?, ?)', ('movie', '603', '', '', '2026-12-28 12:00:00', film))
+        return [title for title, in base.execute('SELECT title FROM watched_status')]
+
+
 def an_old_build(place):
-    for name, words in {'userdata/guisettings.xml': '<settings version="2"></settings>',
+    for name, words in {'userdata/guisettings.xml': '<settings version="2"></settings>', 'userdata/kodipovil.provisioned': '1',
                         'userdata/favourites.xml': '<favourites><favourite name="%s">ActivateWindow(10025,&quot;plugin://plugin.video.pov/?mode=mine&quot;,return)</favourite></favourites>' % FILM,
-                        'userdata/addon_data/plugin.video.pov/mine.txt': 'mine', 'addons/packages/large.zip': 'x' * 9, 'temp/kodi.log': 'x'}.items():
+                        'addons/packages/large.zip': 'x' * 9, 'temp/kodi.log': 'x'}.items():
         (place / name).parent.mkdir(parents=True, exist_ok=True)
         (place / name).write_text(words, 'utf-8')
+    seen(place, SEEN)
     return place
 
 
@@ -240,7 +258,6 @@ def main(setup):
     need(str(folder).isascii(), 'The installer takes another folder where the name of the user is not in English')
     need(not running('kodi.exe'), 'A Kodi is open')
     data, version = folder / 'portable_data', re.search(r'22\.0-povil\.\d+', setup.name)[0]
-    mine = data / 'userdata/addon_data/plugin.video.pov/mine.txt'
     with tempfile.TemporaryDirectory() as room:
         old = an_old_build(Path(room, 'old'))
         before = files(old)
@@ -250,26 +267,25 @@ def main(setup):
         need(value(LISTED, 'DisplayVersion') == version, 'The list of programs says %s' % value(LISTED, 'DisplayVersion'))
         need(shortcuts() == [True, True], 'A shortcut is missing')
         kodi(folder)
-        need(not mine.exists(), 'It took the accounts of the old build without a yes')
+        need(SEEN not in seen(data), 'It took the accounts of the old build without a yes')
 
         say('2. The same over it, as an update')
-        mine.parent.mkdir(parents=True, exist_ok=True)
-        mine.write_text('mine', 'utf-8')
+        seen(data, SEEN)
         for rest in ('addons/rest.txt', 'system/rest.txt'):
             (folder / rest).write_text('of the version before', 'utf-8')
         install(setup, '/OLD=%s' % old)
-        need(mine.exists(), 'An update took the viewer\'s own things')
+        need(SEEN in seen(data), 'An update took the viewer\'s own things')
         need(not list(folder.glob('*/rest.txt')), 'Something of the version before stayed')
         kodi(folder, picker=True)
 
         say('3. Removed, and the viewer\'s things stay')
         remove(folder, answer=NO)
-        need(mine.exists() and [path.name for path in folder.iterdir()] == ['portable_data'], 'There is more or less than the viewer\'s things')
+        need(SEEN in seen(data) and [path.name for path in folder.iterdir()] == ['portable_data'], 'There is more or less than the viewer\'s things')
 
         say('4. Without a window: nobody is asked and nothing is opened')
         install(setup, '/S', '/OLD=%s' % old)
         time.sleep(3)
-        need(mine.exists() and not running('kodi.exe'), 'It is not as it was, or Kodi is open')
+        need(SEEN in seen(data) and not running('kodi.exe'), 'It is not as it was, or Kodi is open')
 
         say('5. Everything is removed')
         remove(folder, answer=YES)
@@ -277,12 +293,13 @@ def main(setup):
 
         say('6. The old build moves in')
         install(setup, '/OLD=%s' % old, answer=YES)
-        need(mine.exists() and not (data / 'addons/packages/large.zip').exists(), 'The old build did not move in as it should')
+        need(SEEN in seen(data) and not (data / 'addons/packages/large.zip').exists(), 'The old build did not move in as it should')
         kodi(folder)
-        need(mine.exists() and FILM in (data / 'userdata/favourites.xml').read_text('utf-8'), 'What moved in was lost at the first start')
+        need(SEEN in seen(data), 'What was seen in the old build was lost at the first start')
+        need(FILM in (data / 'userdata/favourites.xml').read_text('utf-8'), 'A shortcut of the old build was lost at the first start')
         need(files(old) == before, 'The old build was touched')
         remove(folder, '/S')
-        need(mine.exists(), 'Without a question nothing of the viewer\'s may go')
+        need(SEEN in seen(data), 'Without a question nothing of the viewer\'s may go')
         install(setup, '/S', '/OLD=%s' % old)
         remove(folder, answer=YES)
         need(not folder.exists(), 'Something stayed behind')

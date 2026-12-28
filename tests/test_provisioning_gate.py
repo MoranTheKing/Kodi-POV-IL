@@ -491,6 +491,23 @@ class ProvisioningGateTests(unittest.TestCase):
             self.assertFalse(fn(updater, []))
         self.assertEqual(attempted, [(['core.two'], 60)])
 
+    def test_whoever_has_pressed_cancel_does_not_get_kodis_own_installer(self):
+        """It is the last resort for what did not come: with windows of its own, and nothing there hears our "cancel"."""
+        path = ROOT / 'plugin.program.kodipovilwizard/resources/libs/modular_updater.py'
+        for step, asked in ((None, [['skin.x']]), (lambda done, of: None, [['skin.x']]), (lambda done, of: True, [['skin.x']]), (lambda done, of: False, [])):
+            native, started = [], []
+            xbmc = types.SimpleNamespace(LOGINFO=1, LOGERROR=4, LOGWARNING=2, executebuiltin=lambda _command: None, getCondVisibility=lambda _what: False,
+                                         Monitor=lambda: types.SimpleNamespace(abortRequested=lambda: False, waitForAbort=lambda _n: False))
+            headless = types.ModuleType('resources.libs.headless_installer')
+            headless.HeadlessInstaller = lambda: types.SimpleNamespace(install=lambda ids: ([], list(ids)))
+            headless.start_services = started.append
+            fn = _load_function(path, 'post_install_provisioning', {'logging': types.SimpleNamespace(log=lambda *_a, **_kw: None)}, class_name='ModularUpdater')
+            updater = types.SimpleNamespace(PROVISION_IDS=(), _native_install_fallback=lambda ids, _timeout: native.append(ids))
+            with patch.dict(sys.modules, {'xbmc': xbmc, 'resources': types.ModuleType('resources'), 'resources.libs': types.ModuleType('resources.libs'),
+                                          'resources.libs.headless_installer': headless}):
+                self.assertFalse(fn(updater, ids=['skin.x'], step=step))
+            self.assertEqual((native, started), (asked, [[]]))
+
     def test_phase_two_resolver_has_a_hard_deadline(self):
         path = (ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs'
                 / 'modular_updater.py')

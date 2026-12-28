@@ -17,15 +17,15 @@
 			<control type="panel" id="9000">
 				<include>ButtonMenuList</include>
 				<content>
-					<item><label>מי צופה? — פרופילים</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=profiles)</onclick></item>
-					<item><label>החלף סקין</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=install&amp;action=build_switch_skin)</onclick></item>
-					<item><label>חיבור שירותים</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.video.pov/?mode=myservices)</onclick></item>
-					<item><label>עדכון מהיר</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=install&amp;action=quick_update&amp;auto_quick_update=false)</onclick></item>
-					<item><label>שליחת לוג</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=uploadlog)</onclick></item>
+					<item><label>[B][COLOR blue]מי צופה? — פרופילים[/COLOR][/B]</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=profiles)</onclick></item>
+					<item><label>[B][COLOR blue]החלף סקין[/COLOR][/B]</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=install&amp;action=build_switch_skin)</onclick></item>
+					<item><label>[B][COLOR blue]חיבור שירותים[/COLOR][/B]</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.video.pov/?mode=myservices)</onclick></item>
+					<item><label>[B][COLOR blue]עדכון מהיר[/COLOR][/B]</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=install&amp;action=quick_update&amp;auto_quick_update=false)</onclick></item>
+					<item><label>[B][COLOR blue]שליחת לוג[/COLOR][/B]</label><onclick>Dialog.Close(all)</onclick><onclick>RunPlugin(plugin://plugin.program.kodipovilwizard/?mode=uploadlog)</onclick></item>
 					<!-- KODI-RD-IL CHANGES -->
 					<item>
 						<!-- CoreELEC only - Reboot to Android TV -->
-						<label>[B][COLOR blue]$LOCALIZE[700045][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31845][/COLOR][/B]</label>
 						<onclick>System.ExecWait("/usr/sbin/rebootfromnand")</onclick>
 						<onclick>Reset()</onclick>
 						<visible>System.PathExist("/usr/sbin/rebootfromnand")</visible>
@@ -39,17 +39,17 @@
 					</item>
 					<item>
 						<!-- Open POV Settings  -->
-						<label>[B][COLOR blue]$LOCALIZE[700031][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31831][/COLOR][/B]</label>
 						<onclick>Addon.OpenSettings(plugin.video.pov)</onclick>
 					</item>
 					<item>
 						<!-- Clear POV Cache  -->
-						<label>[B][COLOR blue]$LOCALIZE[700033][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31833][/COLOR][/B]</label>
 						<onclick>PlayMedia("plugin://plugin.video.pov/?mode=clear_all_cache&amp;name=%5BB%5DCLEAR+ALL+CACHE%5B%2FB%5D&amp;isFolder=false&amp;iconImage=special%3A%2F%2Fhome%2Faddons%2Fplugin.video.pov%2Fresources%2Fskins%2FDefault%2Fmedia%2Ftools.png")</onclick>
 					</item>
 					<item>
 						<!-- KODI ANDORID/WINDOWS Update Check -->
-						<label>[B][COLOR blue]$LOCALIZE[700044][/COLOR][/B]</label>
+						<label>[B][COLOR blue]$LOCALIZE[31844][/COLOR][/B]</label>
 						<onclick>Dialog.Close(all)</onclick>
 						<onclick>PlayMedia(&quot;plugin://plugin.program.kodipovilwizard/?mode=install&amp;action=kodi_version_update_check&amp;kodi_version_update_check_manual=true&quot;)</onclick>
 						<!-- Android/Windows only -->

@@ -195,7 +195,7 @@
 					<height>32</height>
 					<!-- KODI-RD-IL CHANGES -->
 					<!-- <label>$VAR[WatchedStatusVar]</label> -->
-					<label>$INFO[ListItem.Property(TotalSeasons)] $VAR[SeasonCorrectLabel] / $INFO[ListItem.Property(TotalEpisodes)] $LOCALIZE[700010] </label>
+					<label>$INFO[ListItem.Property(TotalSeasons)] $VAR[SeasonCorrectLabel] / $INFO[ListItem.Property(TotalEpisodes)] $LOCALIZE[31810] </label>
 					<!-- ##################### -->
 					<font>font20_title</font>
 					<shadowcolor>text_shadow</shadowcolor>

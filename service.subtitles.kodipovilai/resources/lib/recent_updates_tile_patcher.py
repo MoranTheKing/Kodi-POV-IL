@@ -208,7 +208,10 @@ def _marker_moved(then, now):
     return UNKNOWN
 _FAV_ACTION_RE = re.compile(r'<favourite\b[^>]*>(.*?)</favourite>', re.S)
 TILE_NAME = '[B][COLOR yellow]10 העדכונים האחרונים[/COLOR][/B]'
-TILE_THUMB = 'special://home/media/build_icons/Wizard/wizard_pov_il.png'
+TILE_THUMB = 'special://home/media/povil_icons/wizard_pov_il.png'
+# Where the build's pictures stood until its add-ons came one by one: who
+# installed it since then has no such folder, and had this tile without one.
+OLD_THUMB = 'special://home/media/build_icons/Wizard/wizard_pov_il.png'
 TILE_ACTION = ('RunPlugin("plugin://plugin.program.kodipovilwizard/'
                '?mode=recentupdates")')
 TILE = ('    <favourite name="{0}" thumb="{1}">{2}</favourite>'
@@ -460,6 +463,43 @@ def _favourites_path():
         return ''
 
 
+def _replace(path, text):
+    """favourites.xml, whole or as it was. Raises what went wrong."""
+    tmp = path + '.recent_updates.tmp'
+    try:
+        # A leftover DIRECTORY on this path blocks the write forever, silently,
+        # because every failure here is swallowed.
+        if os.path.isdir(tmp):
+            import shutil
+            shutil.rmtree(tmp, ignore_errors=True)
+    except Exception:
+        pass
+    try:
+        with open(tmp, 'w', encoding='utf-8') as handle:
+            handle.write(text)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except Exception:
+            pass
+        raise
+
+
+def _give_it_its_picture(path, text):
+    """Only the address of the picture changes: the tile stays where it is, and the record of it as it was."""
+    tile = re.search(r'<favourite\b[^>]*>' + re.escape(TILE_ACTION), text)
+    if not tile or OLD_THUMB not in tile.group():
+        return
+    try:
+        if os.path.isfile(xbmcvfs.translatePath(OLD_THUMB)):
+            return
+        _replace(path, text[:tile.start()] + tile.group().replace(OLD_THUMB, TILE_THUMB) + text[tile.end():])
+    except Exception as e:
+        _log('the tile stays without its picture: {0}'.format(e), level='WARNING')
+
+
 def _guess_from_anchors(record, theirs):
     """The old, inferential answer, for the one case the mark cannot settle:
     no copy of it able to say anything. It is a guess, and every version of
@@ -510,6 +550,8 @@ def ensure_patched():
         return 'read_failed'
 
     has_tile = TILE_ACTION in text
+    if has_tile:
+        _give_it_its_picture(path, text)
     record = _sidecar()
     theirs = _their_favourites(text)
 
@@ -701,25 +743,9 @@ def ensure_patched():
 
     updated = text[:closing] + TILE + '\n' + text[closing:]
 
-    tmp = path + '.recent_updates.tmp'
     try:
-        # A leftover DIRECTORY on this path blocks the write forever, silently,
-        # because every failure here is swallowed.
-        if os.path.isdir(tmp):
-            import shutil
-            shutil.rmtree(tmp, ignore_errors=True)
-    except Exception:
-        pass
-    try:
-        with open(tmp, 'w', encoding='utf-8') as handle:
-            handle.write(updated)
-        os.replace(tmp, path)
+        _replace(path, updated)
     except Exception as e:
-        try:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-        except Exception:
-            pass
         # Put the record back the way we found it. Left behind it would claim a
         # tile that is not there, and while SEEDING is the one state that reads
         # correctly as "unfinished", clearing it is still tidier than relying on

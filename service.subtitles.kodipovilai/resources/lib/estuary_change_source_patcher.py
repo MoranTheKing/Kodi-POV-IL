@@ -132,7 +132,8 @@ def _dedupe_legacy_controls(content):
         legacy = (button.get('id') == '700453' and
                   any('plugin.video.pov/' in text and 'mode=play_media' in text
                       for _, text in actions) and
-                  ('700036' in ET.tostring(button, encoding='unicode') or
+                  ('LOCALIZE[700036]' in ET.tostring(button, encoding='unicode') or
+                   'LOCALIZE[31836]' in ET.tostring(button, encoding='unicode') or
                    'Switch Source' in (button.findtext('description') or '')))
         signature = (actions, tuple(re.sub(r'\s+', '', node.text or '')
                                     for node in button.findall('visible')))

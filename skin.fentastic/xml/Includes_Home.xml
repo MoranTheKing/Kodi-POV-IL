@@ -1373,7 +1373,7 @@
 		<param name="button2_label">$LOCALIZE[31116]</param>
 		<!-- KODI-RD-IL CHANGES -->
 		<!-- <param name="button3_label">Return to the home screen</param> -->
-		<param name="button3_label">$LOCALIZE[700049]</param>
+		<param name="button3_label">$LOCALIZE[31849]</param>
 		<!-- ##################### -->
 		<param name="button2_onclick">true</param>
 		<definition>

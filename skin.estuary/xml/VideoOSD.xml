@@ -243,7 +243,7 @@
 						<!-- <description>Twilight Next Episode Button</description> -->
 						<!-- <include content="OSDButtonAdvanced"> -->
 							<!-- <param name="texture" value="kodirdil/twilight_icon/twilight.png"/> -->
-							<!-- <param name="label">$LOCALIZE[700040]</param> -->
+							<!-- <param name="label">$LOCALIZE[31840]</param> -->
 							<!-- <param name="width">68</param> -->
 							<!-- <param name="height">62</param> -->
 							<!-- <param name="radiowidth">57</param> -->
@@ -271,7 +271,7 @@
 						<align>center</align>
 						<texturenofocus>-</texturenofocus>
 						<texturefocus colordiffuse="button_focus">colors/white.png</texturefocus>
-						<label>[B]$LOCALIZE[700035][/B]</label>
+						<label>[B]$LOCALIZE[31835][/B]</label>
 						<!-- If current playing addon is Idan Plus -->
 						<visible>String.Contains(Player.Folderpath, plugin.video.idanplus)</visible>
 						<!-- If Kodi's video playlist has items -->
@@ -293,7 +293,7 @@
 						<!-- <description>Twilight Switch Source Button</description> -->
 						<!-- <include content="OSDButtonAdvanced"> -->
 							<!-- <param name="texture" value="kodirdil/twilight_icon/twilight.png"/> -->
-							<!-- <param name="label">$LOCALIZE[700036]</param> -->
+							<!-- <param name="label">$LOCALIZE[31836]</param> -->
 							<!-- <param name="width">68</param> -->
 							<!-- <param name="height">62</param> -->
 							<!-- <param name="radiowidth">57</param> -->
@@ -343,7 +343,7 @@
 						<visible>$EXP[SkinZoomToggle]</visible>
 						<include content="OSDButtonAdvanced">
 							<param name="texture" value="kodirdil/zoom/zoom-in-hand.png"/>
-							<param name="label">$LOCALIZE[700016]</param>
+							<param name="label">$LOCALIZE[31816]</param>
 							<param name="width">68</param>
 							<param name="height">62</param>
 							<param name="radiowidth">55</param>
@@ -357,7 +357,7 @@
 					<visible>$EXP[SkinZoomToggle]</visible>
 						<include content="OSDButtonAdvanced">
 							<param name="texture" value="kodirdil/zoom/zoom-out-hand.png"/>
-							<param name="label">$LOCALIZE[700017]</param>
+							<param name="label">$LOCALIZE[31817]</param>
 							<param name="width">68</param>
 							<param name="height">62</param>
 							<param name="radiowidth">55</param>

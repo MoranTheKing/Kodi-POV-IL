@@ -222,17 +222,17 @@ def _shortcut_folder(name, icon='folder.png'):
 # individual favourites.xml tiles that open a POV tmdb_tv_networks list
 # filtered by network_id; AF3 had none, so we generate one POV widget per
 # network. These are POV ListItems -> Hebrew + play through POV scrapers.
-# (name, tmdb network_id, icon filename under Twilight/Shows/Networks/)
+# (name, tmdb network_id, its picture among the build's, povil_icons)
 _NETWORKS = (
     ('Netflix',    '213',  'Shows_Netflix.png'),
-    ('Disney+',    '2739', 'Shows_Disney.png'),
-    ('Apple TV+',  '2552', 'Shows_Apple_TV.png'),
+    ('Disney+',    '2739', 'Shows_Disney_Plus.png'),
+    ('Apple TV+',  '2552', 'Shows_AppleTV.png'),
     ('HBO',        '49',   'Shows_HBO.png'),
     ('HBO Max',    '3186', 'Shows_HBO_Max.png'),
     ('FOX',        '19',   'Shows_FOX.png'),
     ('Amazon',     '1024', 'Shows_Amazon.png'),
     ('Hulu',       '453',  'Shows_Hulu.png'),
-    ('The CW',     '71',   'Shows_The_CW.png'),
+    ('The CW',     '71',   'Shows_CW.png'),
 )
 
 def _net_widget(name, net_id, icon_file):
@@ -642,7 +642,7 @@ POWER_MENU = [
     },
     {
         'label': 'טעינת סקין מחדש',
-        'icon': 'special://skin/extras/icons/refresh.png',
+        'icon': 'special://skin/extras/icons/arrows-rotate.png',
         'path': 'ReloadSkin()',
         'target': '',
     },
@@ -847,6 +847,14 @@ def _umbrella_installed():
         return False
 
 
+def _address(path):
+    """What makes a row this row, without what may change while it stays the same one: how many titles it asks for (a
+    delivery budget), and its picture. The build's pictures moved to another folder once, and whoever had had the rows
+    before found eleven of them on the home a second time."""
+    path = re.sub(r'(?<=[?&])(?:widget_limit=\d+|iconImage=[^&]*)(?:&|$)', '', path)
+    return path.replace('?&', '?').rstrip('?&')
+
+
 def _item_key(item):
     """Stable identity for a widget item across our updates and user edits.
     'path' is unique per tile and present whether or not the user edited
@@ -856,17 +864,12 @@ def _item_key(item):
         if path:
             if _DEAD_SEND_LOG in path:
                 return SEND_LOG_PATH
-            # A producer budget is an in-place delivery upgrade, not a new
-            # user-facing tile. Ignore it while matching old/current rows.
-            path = re.sub(r'([?&])widget_limit=\d+&?', r'\1', path)
-            path = path.replace('?&', '?').rstrip('?&')
+            path = _address(path)
             # The build's two old Watchlist-only defaults are the same tiles,
             # now routed to the combined library. Match both baseline/current
             # so migration preserves positions and deliberate removals.
             for row in HOME_WIDGETS:
-                canonical = row.get('path', '')
-                canonical = re.sub(r'([?&])widget_limit=\d+&?', r'\1', canonical)
-                canonical = canonical.replace('?&', '?').rstrip('?&')
+                canonical = _address(row.get('path', ''))
                 for action in ('mdblist_my_movies', 'mdblist_my_tvshows'):
                     if ('action=' + action) not in canonical:
                         continue
@@ -903,6 +906,22 @@ def _merge_item(user, base, ours):
         else:
             merged[field] = mine
     return merged
+
+
+def _off(row):
+    return str(row.get('disabled', '')).lower() == 'true'
+
+
+def _untouched(row, ours):
+    """Nothing in it is the viewer's, but perhaps that it is switched off."""
+    return all(row.get(field) == ours.get(field) for field in set(row) | set(ours) if field not in ('disabled', 'guid'))
+
+
+def _with_its_picture(row):
+    """The skin opens these addresses itself, and in the Kodi 22 app the build's add-ons stand inside the app."""
+    icon, home = row.get('icon') or '', 'special://home/addons/'
+    inside = 'special://xbmc/addons/' + icon[len(home):]
+    return dict(row, icon=inside) if icon.startswith(home) and _exists(inside) else row
 
 
 def _merge_widget_nodes(filename, canonical, retired_keys=(),
@@ -979,9 +998,11 @@ def _merge_widget_nodes(filename, canonical, retired_keys=(),
     retired_keys = set(retired_keys or ())
     forced_retired_keys = set(forced_retired_keys or ())
 
-    merged = []
+    merged, places = [], {}
     # 1) walk the user's current node in order: keep user-added tiles as-is;
     #    for tiles we still ship, refresh fields to ours (keep position).
+    #    One that stands there twice is there once from now on, and shown if
+    #    either was; a second one that the user changed is the user's own.
     for it in current:
         k = _item_key(it)
         if (k in forced_retired_keys
@@ -998,7 +1019,13 @@ def _merge_widget_nodes(filename, canonical, retired_keys=(),
                 base = {f: v for f, v in it.items() if f in canon_by_key[k]}
             else:
                 base = {}
-            merged.append(_merge_item(it, base, canon_by_key[k]))
+            row = _merge_item(it, base, canon_by_key[k])
+            if k in places and _untouched(row, canon_by_key[k]):
+                if _off(merged[places[k]]) and not _off(row):
+                    merged[places[k]] = row
+                continue
+            places.setdefault(k, len(merged))
+            merged.append(row)
         else:
             merged.append(it)  # user-added (or a tile we dropped) -> keep
     # 2) append brand-new canonical tiles: ours, never seen by this device
@@ -1161,48 +1188,51 @@ def _enable_touch_input():
     return changed
 
 
+_RUNTIME_COMMANDS = [
+    'Skin.SetBool(Textboxes.DisableFakeBox)',
+    # NOTE: the Spotlight.* strings AND the Home.Shortcut.Path are NOT seeded
+    # here every boot anymore -- they're user-customisable (path/target/
+    # label/limit), and re-setting them on every startup reverted the user's
+    # change (arctic.fuse 3: edited menu-hub path reverted after restart).
+    # They're now seeded once via _seed_af3_spotlight_once().
+    # SAME treatment for the HomeSwitcher layout (Vertical/Mode) and the
+    # CustomRating rows: they're user-facing skin choices, and forcing them
+    # on every rebuild reset a customised AF3 home layout after each
+    # quickfix (PATCH_VERSION bump -> rebuild -> layout back to Standard).
+    # They're now seeded once via _seed_af3_layout_once(). Only the infra
+    # settings the build NEEDS to function stay forced here.
+    'Skin.Reset(TMDbHelper.DisableRatings)',
+    'Skin.SetBool(TMDbHelper.EnableData)',
+    'Skin.SetBool(TMDbHelper.Service)',
+    'Skin.SetBool(TMDbHelper.DirectCallAuto)',
+    'Skin.SetBool(TMDbHelper.UseLocalWidgetContainer)',
+    # Widgets keep their fast per-row limit, but enabling "Show More"
+    # makes AF3 append a "More..." tile at the end of every limited
+    # widget (browse="auto" via Defs_BrowseLimitedLists). Selecting it
+    # opens the FULL list of that widget's POV path (e.g. all 70 Trakt
+    # collection shows) -- the quick "view all" the build was missing.
+    'Skin.SetBool(Widgets.EnableShowMore)',
+    'ClearProperty(InfoPanel.FullSwitch,Home)',
+    'ClearProperty(SubGroup.IsVisible,Home)',
+    # NOTE: the Discover grid is repointed to POV by patching
+    # Custom_1105_Search.xml's onload directly (af3_discover_pov_
+    # patcher) -- a deterministic file edit, not a Home-property seed.
+    # The earlier SetProperty seed here was unreliable: it sat behind
+    # the _is_af3_active() gate and raced the window's own onload.
+]
+
+
 def _set_af3_runtime_defaults():
     if xbmc is None:
         return
-    commands = [
-        'Skin.SetBool(Textboxes.DisableFakeBox)',
-        # NOTE: the Spotlight.* strings AND the Home.Shortcut.Path are NOT seeded
-        # here every boot anymore -- they're user-customisable (path/target/
-        # label/limit), and re-setting them on every startup reverted the user's
-        # change (arctic.fuse 3: edited menu-hub path reverted after restart).
-        # They're now seeded once via _seed_af3_spotlight_once().
-        # SAME treatment for the HomeSwitcher layout (Vertical/Mode) and the
-        # CustomRating rows: they're user-facing skin choices, and forcing them
-        # on every rebuild reset a customised AF3 home layout after each
-        # quickfix (PATCH_VERSION bump -> rebuild -> layout back to Standard).
-        # They're now seeded once via _seed_af3_layout_once(). Only the infra
-        # settings the build NEEDS to function stay forced here.
-        'Skin.Reset(TMDbHelper.DisableRatings)',
-        'Skin.SetBool(TMDbHelper.EnableData)',
-        'Skin.SetBool(TMDbHelper.Service)',
-        'Skin.SetBool(TMDbHelper.DirectCallAuto)',
-        'Skin.SetBool(TMDbHelper.UseLocalWidgetContainer)',
-        # Widgets keep their fast per-row limit, but enabling "Show More"
-        # makes AF3 append a "More..." tile at the end of every limited
-        # widget (browse="auto" via Defs_BrowseLimitedLists). Selecting it
-        # opens the FULL list of that widget's POV path (e.g. all 70 Trakt
-        # collection shows) -- the quick "view all" the build was missing.
-        'Skin.SetBool(Widgets.EnableShowMore)',
-        'ClearProperty(InfoPanel.FullSwitch,Home)',
-        'ClearProperty(SubGroup.IsVisible,Home)',
-        # NOTE: the Discover grid is repointed to POV by patching
-        # Custom_1105_Search.xml's onload directly (af3_discover_pov_
-        # patcher) -- a deterministic file edit, not a Home-property seed.
-        # The earlier SetProperty seed here was unreliable: it sat behind
-        # the _is_af3_active() gate and raced the window's own onload.
-    ]
-    for command in commands:
+    for command in _RUNTIME_COMMANDS:
         try:
             xbmc.executebuiltin(command)
         except Exception:
             pass
 
 
+_HOME_MARKER = AF3_NODES + '.pov_home_version'
 _LAYOUT_MARKER = AF3_NODES + '.pov_layout_seeded'
 _LAYOUT_COMMANDS = [
     'Skin.SetString(CustomRating.Movies.Item01,TMDb)',
@@ -1503,6 +1533,117 @@ def reload_skin():
     xbmc.executebuiltin('SetFocus(310)')
 
 
+_SKIN_COMMAND = re.compile(r'Skin\.(SetBool|SetString|Reset)\(([^,)]+)(?:,(.*))?\)$', re.S)
+
+
+def _tell_the_file(commands):
+    """The same Skin.* commands for an Arctic Fuse 3 that is not on the screen: into its settings file, the way Kodi
+    writes it. (Kodi reads the file when it loads the skin. While the skin is loaded Kodi holds them, and writes over it.)"""
+    import tempfile
+    import xml.etree.ElementTree as ET
+    path = _translate('special://profile/addon_data/' + AF3_SKIN_ID + '/settings.xml')
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        root = ET.Element('settings')
+    rows = {(row.get('id') or '').lower(): row for row in root.findall('setting')}
+    for command in commands:
+        said = _SKIN_COMMAND.match(command)
+        if not said:
+            continue
+        what, name, value = said.groups()
+        row = rows.get(name.lower())
+        if what == 'Reset':
+            if row is not None:
+                row.text = 'false' if row.get('type') == 'bool' else ''
+            continue
+        if row is None:
+            row = rows[name.lower()] = ET.SubElement(root, 'setting', id=name)
+        row.set('type', 'bool' if what == 'SetBool' else 'string')
+        row.text = 'true' if what == 'SetBool' else value
+    folder = os.path.dirname(path)
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+    handle, beside = tempfile.mkstemp(prefix='.povil-', dir=folder)
+    try:
+        with os.fdopen(handle, 'wb') as out:
+            out.write(ET.tostring(root, encoding='utf-8'))
+        os.replace(beside, path)
+    finally:
+        if os.path.exists(beside):
+            os.remove(beside)
+
+
+def prepare_unseen():
+    """Arctic Fuse 3 has been chosen and is not on the screen yet: its rows, its Hebrew and all else that this build
+    changes in it, so that it is right in its first picture.
+
+    It used to come first and be changed afterwards: seven loadings one after the other, and boxes in place of Hebrew
+    letters in the first of them. The skin looks at its rows itself whenever its home opens (Home.xml,
+    Action_BuildShortcuts_OnLoad) and builds them when the date in Shortcuts.RebuildDateTime is another one: a new date
+    is all it needs. False: this is not the moment, or the skin is not here."""
+    if xbmcvfs is None or _is_af3_active():
+        return False
+    status = ensure_patched()
+    if status not in ('patched', 'already_patched'):
+        return False
+    for name in ('af3_dialog_subtitles_patcher', 'af3_osd_tap_close_patcher'):
+        try:
+            __import__('resources.lib.' + name, fromlist=[name]).ensure_patched()
+        except Exception:
+            pass                # (the next start of Kodi does it)
+    _seed_af3_empty_submenus()
+    if status == 'already_patched':
+        return True
+    fresh, commands = not _exists(_HOME_MARKER), list(_RUNTIME_COMMANDS)
+    if fresh and not _exists(_LAYOUT_MARKER):
+        commands += _LAYOUT_COMMANDS
+    if fresh and not _exists(_SPOTLIGHT_MARKER):
+        commands += _SPOTLIGHT_COMMANDS
+    commands.append('Skin.SetString(Shortcuts.RebuildDateTime,{0}-{1})'.format(PATCH_VERSION, int(time.time())))
+    _tell_the_file(commands)
+    for marker in (_LAYOUT_MARKER, _SPOTLIGHT_MARKER, _HOME_MARKER):
+        _write(marker, PATCH_VERSION + '\n')
+    return True
+
+
+def was_prepared():
+    """Whether prepare_unseen() laid out this version's rows before the skin came."""
+    try:
+        return _read(_HOME_MARKER).strip() == PATCH_VERSION
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def _rows_built():
+    """The file that the skin's own builder writes holds POV's rows and is not from before they were laid out."""
+    folder = _translate(AF3_XML_DIR)
+    since = os.path.getmtime(_translate(_HOME_MARKER)) - 10
+    for name in os.listdir(folder):
+        if name.startswith('script-skinvariables-generator-includes-') and name.endswith('.xml'):
+            path = os.path.join(folder, name)
+            if os.path.getmtime(path) >= since:
+                with open(path, 'rb') as built:
+                    if b'plugin.video.pov' in built.read():
+                        return True
+    return False
+
+
+def rows_stand(longest=15):
+    """After Arctic Fuse 3 came on the screen: it builds its rows two seconds after its home opens. Where nothing came
+    of that (another version of it, a builder that was cut off) they are built the old, forced way."""
+    monitor = xbmc.Monitor()
+    for _ in range(longest * 2):
+        try:
+            if _rows_built():
+                return True
+        except OSError:
+            pass
+        if monitor.waitForAbort(0.5) or not _is_af3_active():
+            return False
+    return _rebuild_af3_shortcuts()
+
+
 def ensure_patched():
     if xbmcvfs is None:
         return 'no_kodi'
@@ -1537,6 +1678,7 @@ def ensure_patched():
                     if (w.get('path') or '') not in _UMBRELLA_MENU_PATHS]
         if filename == 'skinvariables-shortcut-homewidgets.json' and pov_visibility_mgr is not None:
             data = [w for w in data if pov_visibility_mgr.is_item_visible(w.get('path'))]
+        data = [_with_its_picture(w) for w in data]
         if filename in _MERGE_FILES:
             changed = _merge_widget_nodes(
                 filename, data, retired_keys=retired_keys,

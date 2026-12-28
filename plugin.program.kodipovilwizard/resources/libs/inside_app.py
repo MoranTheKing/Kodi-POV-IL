@@ -223,10 +223,14 @@ def tidy():
 
 
 def switch_on(mark):
-    """An add-on that is updated by its own maker is not one of Kodi's system add-ons, so Kodi finds it switched off."""
+    """An add-on that is updated by its own maker is not one of Kodi's system add-ons, so Kodi finds it switched off.
+    False when somebody is leaving the profile: the next time it is entered this is done from the beginning."""
     for ident in mark.get('switch_on') or ():
+        if not kodi_command.may_switch():
+            return False
         xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Addons.SetAddonEnabled',
                                         'params': {'addonid': ident, 'enabled': True}}))
+    return True
 
 
 def run():
@@ -251,7 +255,8 @@ def run():
             welcome(mark)
         if provisioned:
             say('texts that point into the app now: %s, %s' % (settle_kept(), settle_addons()))
-        switch_on(mark)
+        if not switch_on(mark):
+            return True
         _write(receipt, mark['build'].encode('utf-8'))
         say('%s is ready (%s)' % (mark['build'], 'here before: %s' % (before or 'Kodi 21') if provisioned else 'new'))
     except Exception as error:                  # the next start tries again; Kodi itself is whole without it

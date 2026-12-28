@@ -139,6 +139,56 @@ class AF3WidgetMergeTests(unittest.TestCase):
         self.assertEqual(device.node, [edited[0], dict(edited[1], widget_limit='30'),
                                        dict(edited[2], widget_limit='30')])
 
+    def test_rows_that_came_twice_when_the_pictures_moved_are_there_once(self):
+        old = 'plugin://plugin.video.pov/?action=n&iconImage=special%3A%2F%2Fhome%2Fold.png&mode=m'
+        new = old.replace('old.png', 'new.png')
+        ours = dict(MOVIES, path=new, icon='new.png')
+        twice = [dict(ours, path=old, guid='guid-1'), SHOWS, dict(ours, guid='guid-2')]
+        device = Device(twice, [ours, SHOWS, dict(ours, path=old)])
+        self.assertTrue(device.boot([ours, SHOWS]))
+        self.assertEqual(device.node, [dict(ours, guid='guid-1'), SHOWS])
+        self.assertFalse(device.boot([ours, SHOWS]))
+        # one of the two was switched off: the viewer sees the row, in the first one's place
+        device = Device([dict(twice[0], disabled='True'), SHOWS, twice[2]], [ours, SHOWS])
+        device.boot([ours, SHOWS])
+        self.assertEqual(device.node, [dict(ours, guid='guid-2'), SHOWS])
+        # a second one with something of the viewer's in it is the viewer's
+        device = Device([twice[0], dict(twice[2], label='Mine')], [ours])
+        device.boot([ours])
+        self.assertEqual([row['label'] for row in device.node], ['Movies', 'Mine'])
+
+    def test_whoever_had_the_rows_before_the_pictures_moved_gets_none_twice(self):
+        import zipfile
+        with zipfile.ZipFile(ROOT / 'plugin.program.kodipovilwizard/resources/bootstrap/config.zip') as first:
+            old = json.loads(first.read('addon_data/service.subtitles.kodipovilai/widget_baselines/' + FILE))
+        device = Device(old, old)
+        device.boot(af3.HOME_WIDGETS)
+        labels = [row['label'] for row in device.node]
+        self.assertEqual(sorted(labels), sorted(row['label'] for row in af3.HOME_WIDGETS))
+        self.assertEqual(len(set(labels)), len(labels))
+        keys = [af3._item_key(row) for row in af3.HOME_WIDGETS]
+        self.assertEqual(len(set(keys)), len(keys))
+
+    def test_each_row_and_button_has_a_picture_that_exists(self):
+        pictures = ROOT / 'plugin.program.orderfavourites-hebrew/resources/media/povil_icons'
+        for name, rows in af3.FILES.items():
+            for row in rows:
+                icon = row.get('icon', '')
+                if icon.startswith('special://home/media/povil_icons/'):
+                    self.assertTrue((pictures / icon.rsplit('/', 1)[1]).is_file(), (name, icon))
+                elif icon.startswith('special://home/addons/service.subtitles.kodipovilai/'):
+                    self.assertTrue((ROOT / icon[len('special://home/addons/'):]).is_file(), (name, icon))
+                else:
+                    self.assertTrue(not icon or icon.startswith(('special://skin/extras/icons/', 'special://home/addons/')), icon)
+
+    def test_in_the_app_the_pictures_are_the_apps(self):
+        button = next(row for row in af3.HOME_SUBMENU if row['icon'].endswith('/tonight.png'))
+        with patch.object(af3, '_exists', return_value=False):
+            self.assertIs(af3._with_its_picture(button), button)
+        with patch.object(af3, '_exists', return_value=True):
+            self.assertEqual(af3._with_its_picture(button), dict(button, icon=button['icon'].replace('special://home/', 'special://xbmc/')))
+            self.assertIs(af3._with_its_picture(MOVIES), MOVIES)
+
 
 if __name__ == '__main__':
     unittest.main()

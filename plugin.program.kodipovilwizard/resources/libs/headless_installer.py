@@ -23,8 +23,10 @@ headlessly are returned to the Orchestrator, which safely handles them via a min
 Kodi fallback AFTER the custom UI gracefully closes.
 """
 import gzip
+import json
 import os
 import re
+import threading
 
 try:
     import xbmc
@@ -151,21 +153,132 @@ def _zip_url(datadir, addon_id, version):
     return '{0}/{1}/{1}-{2}.zip'.format(base, addon_id, version)
 
 
+def _ask(method, ident, **more):
+    reply = json.loads(xbmc.executeJSONRPC(json.dumps(
+        {'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': dict(more, addonid=ident)})))
+    return 'error' not in reply
+
+
+def start_services(idents):
+    """Add-ons that came while Kodi is running and have a service, which Kodi did not start.
+
+    install() writes them into Kodi's list as switched on before Kodi has seen them. Kodi finds them switched on, tells
+    nobody, and starts their services only when it starts itself the next time (Arctic Fuse 3 stood without background
+    pictures, logos and ratings until then: they are the work of TMDb Helper's). Off and on again tells it."""
+    started = []
+    for ident in idents:
+        try:
+            with open(os.path.join(CONFIG.ADDONS, ident, 'addon.xml'), encoding='utf-8', errors='replace') as source:
+                if not re.search(r'''point=["']xbmc\.service["']''', source.read()):
+                    continue
+            _ask('Addons.SetAddonEnabled', ident, enabled=False)
+            if _ask('Addons.SetAddonEnabled', ident, enabled=True):
+                started.append(ident)
+        except Exception as e:
+            _log('service of {0}: {1}'.format(ident, e))
+    if started:
+        _log('services started: {0}'.format(started))
+    return started
+
+
+class Ahead:
+    """The next packages come down while the one before them is being unpacked. (Arctic Fuse 3 and its eleven companions
+    took 41 seconds on a quick line, most of it waiting for one file after another.) What does not come this way is
+    fetched the usual way."""
+    AT_ONCE = 3
+
+    def __init__(self, jobs):
+        self.jobs, self.lock, self.stopped, self.whole = list(jobs), threading.Lock(), False, set()
+        self.known = {ident: threading.Event() for ident, _url, _path in self.jobs}
+        self.sizes, self.got = {}, dict.fromkeys(self.known, 0)
+        for ident, url, _path in self.jobs:
+            threading.Thread(target=self.measure, args=(ident, url), name='POVILAheadSize', daemon=True).start()
+        for number in range(min(self.AT_ONCE, len(self.jobs))):
+            threading.Thread(target=self.work, name='POVILAhead%d' % number, daemon=True).start()
+
+    def measure(self, ident, url):
+        import requests
+        try:
+            self.sizes[ident] = int(requests.head(url, headers={'user-agent': CONFIG.USER_AGENT, 'accept-encoding': 'identity'},
+                                                  allow_redirects=True, timeout=10).headers['content-length'])
+        except Exception:
+            self.sizes[ident] = 0       # (it does not count then)
+
+    def share(self):
+        """How much of it all is here, 0 to 1, once every size is known. (Two of Arctic's twelve are 170 MB of 200.)"""
+        if len(self.sizes) < len(self.known) or not any(self.sizes.values()):
+            return 0
+        return sum(min(self.got[ident], size) for ident, size in self.sizes.items()) / float(sum(self.sizes.values()))
+
+    def work(self):
+        while True:
+            with self.lock:
+                if self.stopped or not self.jobs:
+                    return
+                ident, url, path = self.jobs.pop(0)
+            try:
+                self.fetch(ident, url, path)
+                self.whole.add(ident)
+            except Exception as e:
+                _log('ahead: {0}: {1}: {2}'.format(ident, type(e).__name__, e))
+            finally:
+                self.known[ident].set()
+
+    def fetch(self, ident, url, path):
+        import requests
+        try:
+            with requests.get(url, headers={'user-agent': CONFIG.USER_AGENT, 'accept-encoding': 'identity'},
+                              stream=True, timeout=10) as answer:
+                answer.raise_for_status()
+                size, count = int(answer.headers.get('content-length') or 0), 0
+                with open(path + '.part', 'wb') as out:
+                    for piece in answer.iter_content(128 * 1024):
+                        if self.stopped:
+                            raise IOError('stopped')
+                        out.write(piece)
+                        count = self.got[ident] = count + len(piece)
+            if not count or (size and count != size):
+                raise IOError('{0} bytes of {1}'.format(count, size))
+            os.replace(path + '.part', path)
+        finally:
+            if os.path.isfile(path + '.part'):
+                os.remove(path + '.part')
+
+    def has(self, ident, go_on):
+        """Whether this package came, as soon as that is known."""
+        while not self.known[ident].is_set():
+            if not go_on():
+                self.stopped = True
+                return False
+        return ident in self.whole
+
+
+class Share:
+    """For extract.py in place of a bar of its own: this package's share of the window that somebody is looking at."""
+
+    def __init__(self, tell):
+        self.tell = tell
+
+    def update(self, percent, *_texts):
+        self.tell(percent / 100.0)
+
+
 # --------------------------------------------------------------------------- #
 #  Installer (Kodi-side).                                                       #
 # --------------------------------------------------------------------------- #
 class HeadlessInstaller:
+    step, ahead = None, None    # step(done, of): of a window that somebody who has chosen these is looking at
+
     def __init__(self):
         self.index = {}        # id -> {'version', 'requires', 'datadir'}
         self.unresolved = set()
         self._loaded = False
-        # The Kodi 22 app reads a repository as Kodi does: every folder that is meant for this version, and no other.
-        # (On Kodi 21 the first folder that answers is enough, as it always was; the rest is Kodi's own installer's.)
+        # A repository is read as Kodi reads it: every folder that is meant for this version, and no other. (Kodi 21 had
+        # to do with the first one that answered: Arctic Fuse 3 stands in the second, so it was left to Kodi's own
+        # installer, with its questions and its minutes, and one slow file of the twelve was enough to end in nothing.)
         self.kodi = ''
         try:
-            from resources.libs.patches import povil_place
-            if povil_place.inside():
-                self.kodi = xbmc.getInfoLabel('System.BuildVersionCode')
+            self.kodi = xbmc.getInfoLabel('System.BuildVersionCode')
         except Exception as e:
             _log('which Kodi is this: {0}'.format(e))
 
@@ -309,8 +422,9 @@ class HeadlessInstaller:
             'resource.language.he_il': 'repository.xbmc.org',
             'script.xbmc.unpausejumpback': 'repository.xbmc.org',
             'plugin.video.otaku': 'repository.otaku',
+            'skin.arctic.fuse.3': 'repository.jurialmunkey repository.xbmc.org',
         }
-        preferred = {hints[aid] for aid in wanted if aid in hints}
+        preferred = {repo for aid in wanted for repo in hints.get(aid, '').split()}
         repos = list(self._iter_installed_repos())
         repos.sort(key=lambda entry: entry[0] not in preferred)
         for repo_name, pairs in repos:
@@ -413,23 +527,42 @@ class HeadlessInstaller:
         return order
 
     # ---- download + extract ------------------------------------------------ #
-    def _download_extract(self, addon_id, meta):
+    @staticmethod
+    def _package(addon_id):
+        return os.path.join(CONFIG.PACKAGES, '{0}_provision.zip'.format(addon_id))
+
+    def _tell(self, place, of):
+        """The window hears how far the whole is: two thirds for what came down, a third for what was unpacked.
+        False: whoever chose it does not want it any more."""
+        if self.step((2 * self.ahead.share() + float(place) / of) / 3, 1) is False:
+            self.ahead.stopped = True
+        return not self.ahead.stopped
+
+    def _download_extract(self, addon_id, meta, tell=None):
         if Downloader is None or extract is None:
             return False
         url = _zip_url(meta['datadir'], addon_id, meta['version'])
-        zp = os.path.join(CONFIG.PACKAGES, '{0}_provision.zip'.format(addon_id))
-        tools.remove_file(zp)
-        try:
-            Downloader(progress_dialog_bg=True).download(url, zp)
-        except Exception as e:
-            _log('download failed {0}: {1}'.format(addon_id, e),
-                 level=xbmc.LOGERROR if xbmc else 0)
+        zp = self._package(addon_id)
+        monitor = xbmc.Monitor() if tell else None
+        came = bool(tell) and self.ahead.has(addon_id, lambda: tell(0) and not monitor.waitForAbort(.1))
+        if tell and self.ahead.stopped:
             return False
+        if not came:
+            tools.remove_file(zp)
+            try:
+                Downloader(progress_dialog_bg=True).download(url, zp)
+            except Exception as e:
+                _log('download failed {0}: {1}'.format(addon_id, e),
+                     level=xbmc.LOGERROR if xbmc else 0)
+                return False
         if not os.path.exists(zp) or os.path.getsize(zp) == 0:
             _log('download produced no file: {0}'.format(addon_id))
             return False
         try:
-            extract.all(zp, CONFIG.ADDONS, ignore=True, progress_dialog_bg=True)
+            if tell:
+                extract.all_with_progress(zp, CONFIG.ADDONS, Share(tell), True, None, True)
+            else:
+                extract.all(zp, CONFIG.ADDONS, ignore=True, progress_dialog_bg=True)
         except Exception as e:
             _log('extract failed {0}: {1}'.format(addon_id, e),
                  level=xbmc.LOGERROR if xbmc else 0)
@@ -437,6 +570,13 @@ class HeadlessInstaller:
             return False
         tools.remove_file(zp)
         return True
+
+    def _until_known(self, idents, longest=12):
+        """Kodi looks at its add-ons folder in its own time: a moment on a PC, seconds on a weak streamer."""
+        monitor = xbmc.Monitor()
+        for _ in range(longest * 5):
+            if all(_ask('Addons.GetAddonDetails', ident) for ident in idents) or monitor.waitForAbort(.2):
+                return
 
     def install(self, wanted_ids):
         """Headlessly install wanted_ids + their resolvable deps.
@@ -460,8 +600,17 @@ class HeadlessInstaller:
             _log('unresolved (will need native fallback): {0}'.format(sorted(self.unresolved)),
                  level=xbmc.LOGWARNING if xbmc else 0)
 
-        installed_ok = set()
-        for aid in order:
+        installed_ok, new = set(), set()
+        if self.step and order:
+            new = {aid for aid in order if not os.path.exists(os.path.join(CONFIG.ADDONS, aid))}
+            for aid in order:
+                tools.remove_file(self._package(aid))
+            self.ahead = Ahead((aid, _zip_url(self.index[aid]['datadir'], aid, self.index[aid]['version']), self._package(aid))
+                               for aid in order)
+        for place, aid in enumerate(order):
+            if self.ahead and not self._tell(place, len(order)):
+                _log('not wanted any more: {0} of {1}'.format(place, len(order)))
+                break
             meta = self.index[aid]
             deps_ready = all(
                 d.startswith(VIRTUAL_PREFIXES) or self._installed(d) or d in installed_ok
@@ -472,8 +621,14 @@ class HeadlessInstaller:
                      level=xbmc.LOGWARNING if xbmc else 0)
                 continue
             _log('installing {0} {1} (headless)'.format(aid, meta['version']))
-            if self._download_extract(aid, meta):
+            if self._download_extract(aid, meta, self.ahead and (lambda share, place=place: self._tell(place + share, len(order)))):
                 installed_ok.add(aid)
+        if self.ahead and self.ahead.stopped:
+            # As if nobody had chosen it: what came until now goes again. (TMDb Helper would have gone on working at every
+            # start, for a skin that never came.) What was there before, switched off, stays there, and stays switched off.
+            for aid in sorted(new & installed_ok):
+                tools.remove_folder(os.path.join(CONFIG.ADDONS, aid))
+            installed_ok = set()
 
         # Register + load everything we extracted, in one pass.
         if installed_ok and db is not None:
@@ -498,7 +653,10 @@ class HeadlessInstaller:
         if installed_ok and xbmc is not None:
             try:
                 xbmc.executebuiltin('UpdateLocalAddons')
-                xbmc.sleep(1500)
+                if self.step:
+                    self._until_known(installed_ok)
+                else:
+                    xbmc.sleep(1500)
             except Exception:
                 pass
             # The sqlite write does not flip Kodi's in-memory state, so enable
@@ -514,7 +672,7 @@ class HeadlessInstaller:
                     pass
 
         # A requested id is "missing" if it is still not visible to Kodi.
-        missing = [a for a in wanted_ids if not self._installed(a)]
+        missing = [a for a in wanted_ids if not self._installed(a) and not (self.ahead and self.ahead.stopped)]
         _log('headless install done. installed={0} missing={1}'.format(
             sorted(installed_ok), missing))
         return sorted(installed_ok), missing

@@ -45,6 +45,10 @@ _COPY_JOBS = (
     (os.path.join('resources', 'media'), 'special://home/media/'),
 )
 
+# Came with the pictures until 1.4.18: the drawing they were made from, 6 MB that nothing opens.
+_NOT_FOR_VIEWERS = 'povil_icons/genres.psd'
+
+
 def _log(msg):
     if xbmc is None:
         return
@@ -118,11 +122,20 @@ def _write_stamp(dst_root, stamp):
 # picture says so in its first bytes and is left alone as long as that skin
 # looks after it. In another skin, in a child's profile, or in a Kodi that a
 # backup was brought to, nobody does: there the build's own comes back.
+# (`skin` in these functions: the skin it is asked for -- the one on the
+# screen, or the one that is about to come, while the old one still stands.)
 _FIRST_SEEN = 'splash.jpg'
 _HUNG = re.compile(br'povil:[a-z]+ [0-9a-f]{8}')
 
 
-def _hung_by_the_skin(rel_path, dst):
+def _on_the_screen():
+    try:
+        return (xbmc.getSkinDir() or '') if xbmc is not None else ''
+    except Exception:
+        return ''
+
+
+def _hung_by_the_skin(rel_path, dst, skin=None):
     if rel_path != _FIRST_SEEN:
         return False
     try:
@@ -131,12 +144,12 @@ def _hung_by_the_skin(rel_path, dst):
                 return False
     except (OSError, IOError):
         return False
-    return (xbmc is not None and xbmc.getSkinDir() == 'skin.povil.onyx'
+    return ((skin or _on_the_screen()) == 'skin.povil.onyx'
             and bool(xbmcvfs.exists('special://xbmc/system/povil-inside.json'))
             and not xbmcvfs.exists('special://profile/povil.child-profile'))
 
 
-def _install_assets(addon_path, trust_stamp=True):
+def _install_assets(addon_path, trust_stamp=True, skin=None):
     """Copy changed bundled media to the global folder and return writes."""
     written = 0
     for src_rel, dst_special in _COPY_JOBS:
@@ -159,7 +172,7 @@ def _install_assets(addon_path, trust_stamp=True):
                     rel_path = os.path.relpath(src, src_root)
                     dst = os.path.join(dst_root, rel_path)
                     key = rel_path.replace(os.sep, '/')
-                    if _hung_by_the_skin(key, dst):
+                    if _hung_by_the_skin(key, dst, skin):
                         continue
                     signature = _signature(src, dst)
                     if signature and trusted.get(key) == signature:
@@ -203,13 +216,15 @@ def _install_assets(addon_path, trust_stamp=True):
                                 pass
             if verified != stamp:
                 _write_stamp(dst_root, verified)
+            if _NOT_FOR_VIEWERS in stamp and _NOT_FOR_VIEWERS not in verified:
+                os.remove(os.path.join(dst_root, *_NOT_FOR_VIEWERS.split('/')))
         except Exception:
             pass
     return written
 
 
-def _refresh_favourites(addon_path):
-    """Merge active-skin defaults into favourites.xml, preserving user edits."""
+def _refresh_favourites(addon_path, skin=None):
+    """Merge the skin's defaults into favourites.xml, preserving user edits."""
     try:
         import importlib.util
         gen_file = os.path.join(addon_path, 'favourites_generator.py')
@@ -219,12 +234,7 @@ def _refresh_favourites(addon_path):
             'povil_favourites_generator_startup', gen_file)
         gen = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(gen)
-        skin_id = ''
-        if xbmc is not None:
-            try:
-                skin_id = xbmc.getSkinDir() or ''
-            except Exception:
-                skin_id = ''
+        skin_id = skin or _on_the_screen()
         # merge=True keeps the user's own custom tiles; our canonical tiles are
         # refreshed (overwritten) so UI/shortcut/icon updates always land.
         if gen.generate_favourites_xml(skin_id, merge=True, write=True) is None:
@@ -234,6 +244,19 @@ def _refresh_favourites(addon_path):
     except Exception as e:
         _log('favourites refresh failed: {0}'.format(e))
         return False
+
+
+def for_a_skin(skin):
+    """Pictures and shortcuts for a skin that is about to come (the Wizard's
+    menu, since 0.5.115). Kodi reads the shortcuts only when it starts or
+    changes the profile, so they can stand before the skin does. What changed
+    is told by size and time, as at every start: reading a hundred pictures
+    took nine seconds on a disk that was busy with the new skin."""
+    if xbmcvfs is None or _ADDON is None:
+        return False
+    addon_path = xbmcvfs.translatePath(_ADDON.getAddonInfo('path'))
+    _install_assets(addon_path, skin=skin)
+    return _refresh_favourites(addon_path, skin)
 
 
 def install_and_verify_global_media_assets():

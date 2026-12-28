@@ -49,7 +49,7 @@ class HeadlessRepoTests(unittest.TestCase):
         self.assertEqual(fetched, ['canonical'])
         self.assertIn('dep.one', resolver.index)
 
-    def test_the_kodi_22_app_reads_every_folder_meant_for_it(self):
+    def test_every_folder_meant_for_this_kodi_is_read(self):
         import re
         scope = {'re': re}
         tree = ast.parse(SOURCE.read_text(encoding='utf-8'))
@@ -63,18 +63,23 @@ class HeadlessRepoTests(unittest.TestCase):
         self.assertEqual(folders('22.0.0'), ['repo', 'piers'])
         self.assertEqual(folders('21.3.0'), ['repo', 'omega'])
 
-        books = {'repo': {'script.skinvariables': {'version': '2.3', 'requires': []}},
+        books = {'repo': {'script.skinvariables': {'version': '2.3', 'requires': ['script.module.six']}},
+                 'official': {'script.module.six': {'version': '1.16', 'requires': []}},
                  'piers': {'skin.arctic.fuse.3': {'version': '3.8.8', 'requires': ['script.skinvariables']}}, 'other': {}}
         scope.update({'_log': lambda *_a, **_kw: None, '_parse_addons_xml': books.get, 'VIRTUAL_PREFIXES': ('xbmc.',),
                       'BINARY_PREFIXES': ('inputstream.',)})
         targets_indexed, load_index = method('_targets_indexed', scope), method('load_index', scope)
-        for kodi, reads in (('21.90.902', ['repo', 'piers']), ('', ['repo', 'other'])):
+        # (Kodi 21 got nothing but the first folder before: Arctic Fuse 3 stands in the second. Its own repository and
+        # Kodi's are read first: together they hold all twelve, and the others need not be asked.)
+        for kodi, reads in (('21.90.902', ['repo', 'piers', 'official']), ('21.3.0', ['repo', 'piers', 'official']),
+                            ('', ['repo', 'official', 'other'])):
             fetched = []
             resolver = types.SimpleNamespace(
                 index={}, _loaded=False, kodi=kodi, _installed=lambda _aid: False,
                 _targets_indexed=lambda wanted: targets_indexed(resolver, wanted),
-                _iter_installed_repos=lambda: iter((('repository.jurialmunkey', [('repo', 'r/'), ('piers', 'p/')]),
-                                                    ('repository.x', [('other', 'o/')]))),
+                _iter_installed_repos=lambda: iter((('repository.a', [('other', 'o/')]),
+                                                    ('repository.jurialmunkey', [('repo', 'r/'), ('piers', 'p/')]),
+                                                    ('repository.xbmc.org', [('official', 'k/')]))),
                 _fetch_text=lambda url: fetched.append(url) or url)
             load_index(resolver, ['skin.arctic.fuse.3'])
             self.assertEqual(fetched, reads)

@@ -43,7 +43,7 @@
 					<item>
 						<!-- KODI-RD-IL CHANGES -->
 						<!-- <label>Skin settings</label> -->
-						<label>$LOCALIZE[700018]</label>
+						<label>$LOCALIZE[31818]</label>
 						<!-- ##################### -->
 						<onclick>ActivateWindow(skinsettings)</onclick>
 						<icon>icons/settings/skin.png</icon>
