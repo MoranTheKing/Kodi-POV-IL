@@ -39,10 +39,12 @@ class SharedTraktAuthorisation(unittest.TestCase):
             '</profile></profiles>', encoding='utf-8')
         self.current = self.master   # POV runs in the master profile in these tests
 
-    def run_patch(self, refresh_status=400):
+    def run_patch(self, refresh_status=400, copied=False, **ours):
         properties, notifications, requests = {}, [], []
         settings = {'trakt.token': 'old', 'trakt.refresh': 'refresh-old', 'trakt.expires': '1000',
-                    'trakt.client_id': 'pov-app', 'trakt.client_secret': 'secret', 'trakt_user': 'viewer'}
+                    'trakt.client_id': 'pov-app', 'trakt.client_secret': 'secret', 'trakt_user': 'viewer', **ours}
+        # POV's get_setting reads a copy, which its service makes anew a moment after a change (never, where it has died)
+        read = dict(settings) if copied else settings
         window = types.SimpleNamespace(getProperty=lambda key: properties.get(key, ''),
                                        setProperty=properties.__setitem__,
                                        clearProperty=lambda key: properties.pop(key, None))
@@ -67,12 +69,13 @@ class SharedTraktAuthorisation(unittest.TestCase):
                         'created_at': int(time.time())})
                 return types.SimpleNamespace(ok=False, status_code=refresh_status,
                                              json=lambda: {'error': 'invalid_grant'})
-            good = settings['trakt.token'] in ('live', 'live2')
+            good = read['trakt.token'] in ('live', 'live2')
             return types.SimpleNamespace(ok=good, status_code=200 if good else 401)
 
         target = types.SimpleNamespace(session=types.SimpleNamespace(request=request), timeout=1,
-                                       kodi_utils=types.SimpleNamespace(sleep=lambda _: None),
-                                       get_setting=lambda key, default='': settings.get(key, default),
+                                       kodi_utils=types.SimpleNamespace(sleep=lambda _: None,
+                                                                        make_settings_dict=lambda: read.update(settings)),
+                                       get_setting=lambda key, default='': read.get(key, default),
                                        set_setting=settings.__setitem__)
 
         def original(path, **kwargs):
@@ -97,6 +100,14 @@ class SharedTraktAuthorisation(unittest.TestCase):
                          ('live', 'refresh-live', LATER))
         self.assertEqual(notifications, [])
         self.assertEqual(len(requests), 3)   # the 401, the refused renewal, the retry
+
+    def test_the_call_tried_again_goes_out_with_the_new_token_at_once(self):
+        result, settings, notifications, requests = self.run_patch(copied=True, **{'trakt.refresh': 'refresh-live'})
+        self.assertEqual((result, settings['trakt.token'], len(requests)), ({'ok': True}, 'live2', 3))
+        self.guest_pov()                        # a pair taken from another profile
+        result, settings, notifications, requests = self.run_patch(copied=True)
+        self.assertEqual((result, settings['trakt.token'], len(requests)), ({'ok': True}, 'live', 3))
+        self.assertEqual(notifications, [])
 
     def test_the_master_profile_is_read_from_a_secondary_one(self):
         self.current = self.guest

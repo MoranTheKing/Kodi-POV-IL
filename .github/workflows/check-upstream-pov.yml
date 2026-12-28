@@ -204,11 +204,13 @@ jobs:
             git push origin HEAD:main
             # The pin moved on proof -- the Wizard's hooks and MoranSubs' own
             # patchers fit the official zip -- so nobody has anything to do
-            # and no issue is opened. An open "NOT moved" issue of this add-on
-            # is answered by the move.
+            # and no issue is opened. An open "NOT moved" or "review needed"
+            # issue of this add-on is answered by the move.
             echo "$LABEL pin moved: $OLD -> $NEW"
-            for NUMBER in $(gh issue list --repo "$REPO_SLUG" --state open --search "in:title \"NOT moved\""                               --json number,title --jq ".[] | select(.title | startswith(\"$LABEL \")) | .number"); do
+            for ASKED in "NOT moved" "review needed before the pin moves"; do
+            for NUMBER in $(gh issue list --repo "$REPO_SLUG" --state open --search "in:title \"$ASKED\""                               --json number,title --jq ".[] | select(.title | startswith(\"$LABEL \")) | .number"); do
               gh issue close "$NUMBER" --repo "$REPO_SLUG"                 --comment "The pin moved to $LABEL $NEW (verified automatically); closing."
+            done
             done
           )
           RC=$?
@@ -238,6 +240,7 @@ jobs:
           cd repo
           git sparse-checkout set --no-cone /tools/check_upstream_addons.py \
             /.github/scripts/upstream_audit.py /.github/scripts/moransubs_host_audit.py \
+            /.github/scripts/verify_pov_patches.py \
             /plugin.program.kodipovilwizard/ /service.subtitles.kodipovilai/
           python3 .github/scripts/upstream_audit.py --issues "$REPO_SLUG" "${{ github.repository_owner }}"
 

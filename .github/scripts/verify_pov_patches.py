@@ -1,11 +1,13 @@
 """Block a release if current hooks do not fit the verified official POV tree."""
 import ast
+import builtins
 import hashlib
 import importlib.util
 import io
 import json
 import runpy
 import subprocess
+import symtable
 import sys
 import tempfile
 import types
@@ -320,6 +322,38 @@ def audit_host_names(host, patches):
     return problems
 
 
+def undefined_names(tree):
+    """{(file, name)}: what the Python of an add-on reads from its module and neither the module nor Python has.
+
+    A hook of ours stands inside somebody else's file and may use what that file has imported. POV 6.12.16 imports
+    Timer where Thread was: every anchor fitted, every file parsed, and on the devices POV's service ended at its start
+    with a NameError -- no sync with Trakt or MDBList any more (a viewer's log, 28 Dec 2026). Asked before the hooks and
+    after them: what the host itself leaves undefined is not ours. A file with a star import is left alone, and so is one
+    that does not parse (another check names it)."""
+    found = set()
+    for path in sorted(Path(tree).rglob('*.py')):
+        try:
+            source = path.read_text('utf-8-sig')
+            module, table = ast.parse(source), symtable.symtable(source, str(path), 'exec')
+        except (SyntaxError, ValueError, OSError):
+            continue
+        if any(isinstance(node, ast.ImportFrom) and node.names[0].name == '*' for node in ast.walk(module)):
+            continue
+        have = set(dir(builtins)) | {'__file__', '__name__', '__doc__', '__path__', '__package__', '__spec__'}
+        want, scopes = set(), [table]
+        while scopes:
+            scope = scopes.pop()
+            scopes += scope.get_children()
+            for symbol in scope.get_symbols():
+                bound = symbol.is_assigned() or symbol.is_imported() or symbol.is_namespace()
+                if bound and (scope is table or symbol.is_declared_global()):
+                    have.add(symbol.get_name())
+                if symbol.is_referenced() and (scope is table or symbol.is_global()):
+                    want.add(symbol.get_name())
+        found.update((path.relative_to(tree).as_posix(), name) for name in want - have)
+    return found
+
+
 def audit_moransubs_umbrella(root, host, runner=None):
     """Problems MoranSubs' Umbrella patchers have with this official Umbrella.
 
@@ -433,6 +467,7 @@ def verify(root, archive=None, pin_path='.github/pov-host-migration.json'):
                 return str(host), str(host / filename)
 
         active = sum(entry.get('enabled', True) for entry in config)
+        without = undefined_names(host)
         first = Engine(config).run()
         second = Engine(config).run()
         for stats in (first, second):
@@ -445,6 +480,10 @@ def verify(root, archive=None, pin_path='.github/pov-host-migration.json'):
             raise ValueError('Host patches are not idempotent')
         for source in host.rglob('*.py'):
             ast.parse(source.read_text('utf-8-sig'), filename=str(source.relative_to(host)))
+        problems = sorted('%s: %s' % found for found in undefined_names(host) - without)
+        if problems:
+            raise ValueError('Wizard patches use names that this %s does not define: %s' % (
+                pin['id'], '; '.join(problems[:10])))
         if pin['id'] == 'plugin.video.pov':
             # After the hooks: what the patch modules ask this POV for by name.
             problems = audit_host_names(host, wizard / 'resources/libs/patches')

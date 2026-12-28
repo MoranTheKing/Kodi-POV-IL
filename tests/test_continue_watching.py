@@ -193,6 +193,59 @@ class ContinuationTests(unittest.TestCase):
             self.assertFalse(helper.prefetch_once(0))
             read.assert_not_called()
 
+    def test_the_hidden_list_is_read_with_the_token_that_has_just_been_renewed(self):
+        shown = dict(self.settings)
+        self.utils.get_setting = lambda key, fallback=None: shown.get(key, fallback)
+        self.utils.make_settings_dict = lambda: shown.update(self.settings)
+        self.trakt.trakt_refresh = lambda: self.settings.update({'trakt.token': 'renewed'})
+        self.mdbl.mdbl_refresh = lambda: self.settings.update({'mdblist.token': 'renewed'})
+        self.settings['mdblist.refresh'] = shown['mdblist.refresh'] = 'refresh-present'
+        found = [{'show': {'ids': {'tmdb': 1396}}}]
+        for provider, old, body in (('trakt', 'token-one', found),
+                                    ('mdblist', 'token-two', {'shows': found, 'pagination': {'next_cursor': None}})):
+            with self.subTest(provider=provider):
+                refused = [(401, {}, {})] * (2 if provider == 'mdblist' else 1)     # MDBList: the token is no API key either
+                requests = self.server(refused + [(200, {'X-Pagination-Page-Count': 1}, body)])
+                self.assertEqual(helper._read_remote(provider, helper._identity(provider)), {1396})
+                self.assertEqual([requests[0]['auth'], requests[-1]['auth']], ['Bearer ' + old, 'Bearer renewed'])
+
+    def test_povs_service_runs_whatever_it_imports_and_whatever_happens_to_the_prefetch(self):
+        """6.12.14 starts Threads, 6.12.16 Timers; the hook took POV's own Thread, and with it went the whole service."""
+        import runpy
+        config = runpy.run_path(str(SOURCE.with_name('patches_config.py')))['PATCH_CONFIG']
+        entry = next(e for e in config if e['id'] == 'pov_continuation_service_prefetch')
+        hook = ''.join('\t\t' + line + '\n' for line in entry['hook'].splitlines())
+        for theirs in ('from threading import Thread\nmade = lambda f: Thread(target=f)', 'from threading import Timer\nmade = lambda f: Timer(0, f)'):
+            for prefetch in (Mock(), None):             # None: the Wizard is just being exchanged, its folder is not there
+                ran, logger = Mock(), Mock()
+                scope = {'ran': ran, 'logger': logger}
+                exec(theirs + '\nclass Monitor:\n\tdef __call__(self):\n\t\ttry: threads = (made(ran),)\n\t\texcept: threads = ()\n'
+                     + hook + entry['anchor'] + '\n\t\tfor i in threads: i.join()\n', scope)
+                ours = types.SimpleNamespace(service_prefetch=prefetch) if prefetch else None
+                with patch.dict(sys.modules, {'xbmcvfs': types.SimpleNamespace(translatePath=lambda p: p), 'pov_continue_watching': ours}):
+                    monitor = scope['Monitor'](); monitor()
+                ran.assert_called_once_with()
+                if prefetch:
+                    prefetch.assert_called_once_with(monitor); logger.assert_not_called()
+                else:
+                    logger.assert_called_once()
+
+    def test_the_clock_stands_at_the_head_of_both_forms_of_povs_entry_file(self):
+        import runpy
+        config = runpy.run_path(str(SOURCE.with_name('patches_config.py')))['PATCH_CONFIG']
+        entry = next(e for e in config if e['id'] == 'pov_directory_clock')
+        spec = importlib.util.spec_from_file_location('clock_engine', ROOT / 'plugin.program.kodipovilwizard/resources/libs/patch_engine.py')
+        module = importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules, {'resources.libs.common': types.SimpleNamespace(logging=types.SimpleNamespace(log=Mock())),
+                                      'xbmc': types.SimpleNamespace(LOGERROR=3, LOGINFO=1, LOGWARNING=2),
+                                      'xbmcaddon': types.SimpleNamespace(), 'xbmcvfs': types.SimpleNamespace()}):
+            spec.loader.exec_module(module)
+            for theirs in ('Thread', 'Timer'):
+                source, _, status = module.PatchEngine([])._apply_single_patch(
+                    'from threading import %s\nfrom modules import kodi_utils\n' % theirs, entry, '\n')
+                self.assertEqual(status, 'applied')
+                self.assertLess(source.index('_povil_entry_started ='), source.index('from threading import ' + theirs))
+
     def test_profile_change_during_prefetch_cannot_publish_new_ids(self):
         profile=['profile-a']
         self.utils.translate_path=lambda path:profile[0] if path=='special://profile/' else path

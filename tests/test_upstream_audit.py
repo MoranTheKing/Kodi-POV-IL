@@ -122,6 +122,16 @@ class IssueTests(unittest.TestCase):
         # YouTube has no MoranSubs patcher: the Wizard's entries run and miss their anchors
         self.assertEqual(results['plugin.video.youtube'], 'broken')
 
+    def test_a_hook_that_uses_a_name_the_new_version_lacks_is_a_problem(self):
+        import tempfile
+        from unittest.mock import patch
+        entry = {'id': 'x', 'name': 'x', 'addon_id': 'plugin.video.otaku', 'enabled': True, 'target_file': 'a.py',
+                 'marker': '# X_v1', 'anchor': 'go()', 'action': 'prepend_before', 'hook': 'Thread(target=len).start()\n'}
+        for imported, wanted in (('Thread', []), ('Timer', ['a.py: a Wizard patch uses Thread, which is not defined there'])):
+            with tempfile.TemporaryDirectory() as temp, patch.object(audit.runpy, 'run_path', return_value={'PATCH_CONFIG': [entry]}):
+                (Path(temp) / 'a.py').write_text('from threading import %s\ndef go(): return theirs_alone\ngo()\n' % imported, 'utf-8')
+                self.assertEqual(audit.wizard_problems('plugin.video.otaku', Path(temp)), wanted)
+
     def test_an_issue_of_another_title_is_left_alone(self):
         gh = Gh([open_issue(title=TITLE + ' (old)', number=9)])
         audit.sync_issues([row('ok')], 'o/r', gh=gh)

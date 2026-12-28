@@ -212,16 +212,17 @@ provider adapters, cookies and retry policies remain untouched.
             if response.status_code == 401 and not refreshed:
                 refreshed = True
                 before = token
+                from pov_mdblist_patch_logic import renew_the_copy, repair_api_key_auth
                 if provider == 'trakt':
                     api.trakt_refresh()
                 else:
-                    from pov_mdblist_patch_logic import repair_api_key_auth
                     remaining = READ_BUDGET - (time.monotonic() - start)
                     repaired = remaining > 0 and repair_api_key_auth(client, (min(2, remaining), min(3, remaining)))
                     if repaired:
                         continue
                     if kodi_utils.get_setting('mdblist.refresh'):
                         api.mdbl_refresh()
+                renew_the_copy(kodi_utils)
                 if kodi_utils.get_setting(provider + '.token') != before:
                     continue
             if not response.ok:

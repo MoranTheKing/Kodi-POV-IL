@@ -126,7 +126,8 @@ def wizard_problems(addon_id, host, root=ROOT):
     vfs = types.SimpleNamespace(translatePath=lambda path: path)
     logger = types.SimpleNamespace(log=lambda *args, **kwargs: None)
     problems = []
-    unparseable_before = set(_unparseable(host))
+    names = _load('verify_pov_patches', Path(__file__).with_name('verify_pov_patches.py')).undefined_names
+    unparseable_before, undefined_before = set(_unparseable(host)), names(host)
     with patch.dict(sys.modules, {'xbmc': xbmc, 'xbmcaddon': addon, 'xbmcvfs': vfs,
                                   'resources.libs.common': types.SimpleNamespace(logging=logger)}):
         module = _load('upstream_audit_engine', wizard / 'resources/libs/patch_engine.py')
@@ -150,6 +151,8 @@ def wizard_problems(addon_id, host, root=ROOT):
         problems.append('Wizard patches are not idempotent: ' + repr(second))
     for name in sorted(set(_unparseable(host)) - unparseable_before):
         problems.append('{0} no longer parses after the Wizard patches'.format(name))
+    for name in sorted(names(host) - undefined_before):
+        problems.append('{0}: a Wizard patch uses {1}, which is not defined there'.format(*name))
     return problems
 
 
