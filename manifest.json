@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-28T06:36:48Z",
+  "generated": "2026-12-28T13:05:20Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -47,24 +47,24 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.113",
+      "version": "0.5.114",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.113.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.113.zip",
-      "size": 2273433,
-      "sha256": "e644bfe0d0f7915e56f91830439322ae201e72e30ce1f39bf20a9190d3ae070c",
-      "updated": "2026-12-28T06:36:48Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.114.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.114.zip",
+      "size": 2275295,
+      "sha256": "bb15feb228f180768294a4adf4ed5723bde11ec6e75d644cc4bac6ed456794b7",
+      "updated": "2026-12-28T13:05:20Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
       "name": "מועדפים ואייקונים",
-      "version": "1.4.17",
+      "version": "1.4.18",
       "type": "plugin",
-      "filename": "plugin.program.orderfavourites-hebrew-1.4.17.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.orderfavourites-hebrew-1.4.17.zip",
-      "size": 11304127,
-      "sha256": "857df56ad2a1a92e92d1799c1b8618b53fb0a43dd5813a8144e27f6630e01e21",
-      "updated": "2026-12-28T06:36:48Z"
+      "filename": "plugin.program.orderfavourites-hebrew-1.4.18.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.orderfavourites-hebrew-1.4.18.zip",
+      "size": 11304550,
+      "sha256": "fb37783f2b3e7be3ada256eb407c12a05db8a2ddb43dd65b71ff24cccf1b84d5",
+      "updated": "2026-12-28T13:05:20Z"
     },
     "repository.709": {
       "id": "repository.709",
@@ -201,13 +201,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Onyx",
-      "version": "5.0.5",
+      "version": "5.0.6",
       "type": "skin",
-      "filename": "skin.povil.onyx-5.0.5.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-5.0.5.zip",
-      "size": 37273690,
-      "sha256": "a432d72ed413a0e23d8a72d502a7c84b163841519fd97070e01335173209f37e",
-      "updated": "2026-12-28T06:36:48Z"
+      "filename": "skin.povil.onyx-5.0.6.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-5.0.6.zip",
+      "size": 37279773,
+      "sha256": "8b9ba073b230162d2eb9510baa439d3ccc1c7f682568d8fc11ee3d7fa088becb",
+      "updated": "2026-12-28T13:05:20Z"
     }
   }
 }
