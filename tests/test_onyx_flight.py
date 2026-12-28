@@ -886,6 +886,31 @@ class Asking(unittest.TestCase):
         self.assertTrue(other.waitForAbort(3) and other.waitForAbort())
         self.assertEqual(waits, [])
 
+    def test_who_began_after_the_word_asks_once(self):
+        """Closed thirteen seconds after it was opened on a slow box: the second living script was started just before that word and read after it. Kodi's main thread answers nobody any more by then."""
+        for answer, over in (('{"id":1,"jsonrpc":"2.0","result":null}', True), ('{"id":1,"jsonrpc":"2.0","result":{"true":true}}', False),
+                             ('{"id":1,"jsonrpc":"2.0","error":{"code":-32601}}', False), (None, False)):
+            with self.subTest(answer):
+                asked, waits = [], []
+
+                class Monitor:
+                    def waitForAbort(this, timeout=-1):
+                        waits.append(timeout)
+                        return False
+
+                    def abortRequested(this):
+                        return False
+                kodi = types.SimpleNamespace(**dict(vars(self.xbmc), Monitor=Monitor, executeJSONRPC=lambda text: asked.append(text) or answer))
+                script('ask62', xbmc=kodi)
+                mine, other = kodi.Monitor(), kodi.Monitor()
+                self.assertFalse(mine.abortRequested())
+                self.assertEqual(asked, [], 'not before the script has time: a Kodi that is busy answers late')
+                self.assertIs(mine.waitForAbort(.1), over)
+                self.assertEqual(waits, [] if over else [.1])
+                self.assertIs(other.abortRequested(), over, 'all of them know it')
+                other.waitForAbort(.1)
+                self.assertEqual(len(asked), 1)
+
     def test_kodi_22_says_it_itself(self):
         class Monitor:
             closes = False

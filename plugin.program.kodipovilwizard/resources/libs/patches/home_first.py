@@ -17,6 +17,7 @@ MARK = 'special://xbmc/system/povil-inside.json'
 ROWS = 'povil.rows.last'        # pov_list_snapshot.py: when a row was last answered
 LONGEST, STEP = 40, .5
 folders = {}                    # 'database' and 'thumbnails', as early() has found them
+late = []                       # what closing() has found out
 
 
 def early():
@@ -38,10 +39,10 @@ def early():
             first = ear                 # (written here: Kodi 22 lets nobody change such a class afterwards)
 
             def abortRequested(self):
-                return ear.abortRequested() or super().abortRequested()
+                return True in late or ear.abortRequested() or super().abortRequested()
 
             def waitForAbort(self, timeout=-1):
-                return ear.abortRequested() or super().waitForAbort(timeout)
+                return closing() or ear.abortRequested() or super().waitForAbort(timeout)
         xbmc.Monitor = Monitor
     for name in ('database', 'thumbnails'):
         folders[name] = xbmcvfs.translatePath('special://%s/' % name)
@@ -57,6 +58,20 @@ def early():
     xbmc.getCondVisibility = ask
 
 
+def closing():
+    """Kodi had said that it closes before this service began. On a slow box they all begin in the same second, and the Wizard's read its first line two seconds
+    after that word: it did not know, and Kodi stood there for forty seconds (28 Dec 2026; Kodi 22 cannot even end it by force). But from that word on Kodi's main
+    thread answers nobody any more, at once (seen on 21 and 22). Asked once, and only when the service has time: the answer of a Kodi that is busy may take a while."""
+    import xbmc
+    if not late:
+        try:
+            said = json.loads(xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'XBMC.GetInfoBooleans', 'params': {'booleans': ['true']}})))
+            late.append('result' in said and not said['result'])
+        except (AttributeError, TypeError, ValueError):
+            late.append(False)
+    return True in late
+
+
 def wait(turn=1.5, needed=False, unless=''):
     """turn: seconds after the last row. needed: a film or a trailer cannot do without this service. unless: Kodi's own words for the
     moment in which the rows themselves wait for this service.
@@ -67,6 +82,8 @@ def wait(turn=1.5, needed=False, unless=''):
     early()
     if not xbmcvfs.exists(MARK):
         return True
+    if closing():
+        return False
     monitor, home, start = xbmc.Monitor(), xbmcgui.Window(10000), time.time()
     while 0 <= time.time() - start < LONGEST:           # (a box sets its clock in its first minute: then it is over)
         try:

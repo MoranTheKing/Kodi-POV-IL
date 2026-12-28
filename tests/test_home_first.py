@@ -29,10 +29,10 @@ def load(path, name):
 class Kodi:
     """A clock that only waiting moves on, and a home whose rows come when the test says so."""
 
-    def __init__(self, app=True, rows_at=None, shows=(), closing_at=None, trailer='', asks='', key_at=None, login_until=0, dumb=False):
+    def __init__(self, app=True, rows_at=None, shows=(), closing_at=None, trailer='', asks='', key_at=None, login_until=0, dumb=False, closed=False):
         self.app, self.rows_at, self.shows, self.closing_at, self.trailer, self.asks, self.now = app, rows_at, shows, closing_at, trailer, asks, 0.0
-        self.key_at, self.login_until, self.dumb = key_at, login_until, dumb
-        self.direct, self.asked, self.named = [], [], []
+        self.key_at, self.login_until, self.dumb, self.closed = key_at, login_until, dumb, closed
+        self.direct, self.asked, self.named, self.knocks = [], [], [], 0
 
     def modules(self):
         kodi = self
@@ -60,6 +60,9 @@ class Kodi:
         def rpc(text):
             ask = json.loads(text)
             assert ask['method'] == 'XBMC.GetInfoBooleans', ask
+            if ask['params']['booleans'] == ['true']:           # (only to hear whether anybody answers: null is what both Kodis say once they close)
+                kodi.knocks += 1
+                return json.dumps({'id': 1, 'jsonrpc': '2.0', 'result': None if kodi.closed else {'true': True}})
             kodi.asked += ask['params']['booleans']
             return json.dumps({'id': 1, 'jsonrpc': '2.0', 'result': {} if kodi.dumb else {c: shown(c) for c in ask['params']['booleans']}})
 
@@ -146,6 +149,36 @@ class HomeFirstTests(unittest.TestCase):
         go, when = Kodi(closing_at=3).wait()
         self.assertFalse(go)
         self.assertEqual(when, 3)
+
+    def test_kodi_had_said_so_before_the_service_began(self):
+        """A slow box, closed twelve seconds after it was opened: the Wizard's service read its first line two seconds after Kodi's word, and Kodi stood there for forty."""
+        kodi = Kodi(closed=True)
+        self.assertEqual((kodi.wait(), kodi.knocks), ((False, 0), 1))
+        self.assertEqual((Kodi(rows_at=2).wait()[0], Kodi(closed=True, shows=('Player.HasMedia',)).wait(2, True)), (True, (False, 0)))
+
+    def test_a_service_outside_the_app_hears_of_it_when_it_waits_for_the_first_time(self):
+        for closed in (True, False):
+            kodi = Kodi(app=False, closed=closed)
+            modules = kodi.modules()
+            first = load(WIZARD / FIRST, 'home_first')
+            with patch.dict(sys.modules, modules):
+                self.assertTrue(first.wait(), 'nobody is kept waiting here')
+                self.assertEqual(kodi.knocks, 0, 'a Kodi that is busy would answer late: not before the service has time')
+                its = modules['xbmc'].Monitor()
+                self.assertFalse(its.abortRequested())
+                self.assertIs(its.waitForAbort(2), closed)
+                self.assertIs(modules['xbmc'].Monitor().abortRequested(), closed, 'and all that it makes later know it')
+                its.waitForAbort(2)
+            self.assertEqual(kodi.knocks, 1, 'asked once')
+
+    def test_a_kodi_that_cannot_be_asked(self):
+        for answer in ('no words', 'null', '[]', '{"error": {"code": -32601}}', None):
+            kodi = Kodi(app=False)
+            modules = kodi.modules()
+            modules['xbmc'].executeJSONRPC = lambda text: answer
+            with patch.dict(sys.modules, modules):
+                first = load(WIZARD / FIRST, 'home_first')
+                self.assertIs(first.closing(), False, answer)
 
     def test_one_file_in_three_add_ons(self):
         one = (WIZARD / FIRST).read_bytes().replace(b'\r\n', b'\n')

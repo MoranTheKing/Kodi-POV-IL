@@ -348,7 +348,7 @@ class Awake(unittest.TestCase):
         self.row = types.SimpleNamespace(prepare=self.prepare)
         self.titles = [types.SimpleNamespace(getArt=lambda kind: '')] * 10
         self.modules = {'xbmc': xbmc, 'xbmcgui': gui, 'xbmcvfs': vfs, 'xbmcaddon': addon, 'five5': self.five, 'deep62': self.deep, 'first_row': self.row,
-                        'login_warm': types.SimpleNamespace(main=lambda: self.ran.append('warm')), 'ask62': types.ModuleType('ask62')}
+                        'login_warm': types.SimpleNamespace(main=lambda: self.ran.append('warm')), 'ask62': types.SimpleNamespace(late=[])}
         for change in (mock.patch.dict(sys.modules, self.modules), mock.patch.object(sys, 'path', list(sys.path)), mock.patch.object(sys, 'dont_write_bytecode', True)):
             change.start()
             self.addCleanup(change.stop)
@@ -370,8 +370,8 @@ class Awake(unittest.TestCase):
 
     @contextlib.contextmanager
     def running(self, *words):
-        module = self.script()
         with mock.patch.object(sys, 'argv', ['wake12.py', *words]):
+            module = self.script()
             module.thread = self.listens = thread = threading.Thread(target=module.main, daemon=True)
             thread.start()
             try:
@@ -399,12 +399,15 @@ class Awake(unittest.TestCase):
         self.assertIn('sound', self.ran)
         self.assertEqual(self.ran.count('five'), 1)
         self.assertLess(self.ran.index(('early', 10)), self.ran.index('five'), 'who stands in the first row is told before the home is there')
+        self.assertEqual(self.modules['ask62'].late, [False], 'and Kodi is not asked whether it closes: it would answer when it has read the home')
+        self.assertNotIn('Dialog.Close(1186,true)', self.ran, 'the Wizard does that when the row has come')
 
     def test_at_who_is_watching(self):
         self.login = True
         with self.running('login_warm.py'):
             self.until(lambda: 'warm' in self.ran and ('early', 10) in self.ran)
             self.assertNotIn('five', self.ran, 'nobody was chosen yet')
+            self.assertEqual(self.modules['ask62'].late, [], 'somebody may leave before Python was awake: here it asks')
             self.assertTrue(self.home['inf.early'])
             self.login = False
             self.kodi_opens_the_home()
@@ -472,6 +475,15 @@ class Awake(unittest.TestCase):
         with self.running():
             self.until(lambda: 'five' in self.ran)
         self.assertNotIn('inf.voice', self.home, "the skin's timers end the opening")
+        self.assertIn('Dialog.Close(1186,true)', self.ran, "nobody else lets Kodi's services go before six seconds are over")
+        window = E.parse(XML / 'Custom_1186_First.xml').getroot()
+        self.assertIn(('!String.IsEmpty(Window(home).Property(povil.rows.last))', 'Dialog.Close(1186,true)'), [(e.get('condition'), e.text) for e in window.findall('onload')])
+        self.assertEqual(self.home['povil.rows.last'], '0', 'and when it is not there yet, it goes as it comes')
+        self.home['povil.rows.last'] = '1798326000.5'
+        self.kodi_opens_the_home()
+        with self.running():
+            pass
+        self.assertEqual(self.home['povil.rows.last'], '1798326000.5', 'a row has come meanwhile')
 
     def test_a_living_script_that_cannot_be_read(self):
         sys.modules['five5'] = None

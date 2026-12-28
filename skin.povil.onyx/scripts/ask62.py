@@ -46,6 +46,21 @@ xbmc.executebuiltin = command
 
 
 told = []       # (that Kodi closes. Not kept in the class: Kodi 22 lets nobody change one of its own)
+late = []       # what closing() has found out
+
+
+def closing():
+    """Kodi had said that it closes before this script began: from then on its main thread answers nobody any more, at once (seen on 21 and 22). Asked once, when the
+    script has time. (Who is awake while Kodi reads the home was there before anybody could say it, and an answer would come only when the home has been read: wake12.py
+    writes False here itself.)"""
+    if not late:
+        try:
+            said = xbmc.executeJSONRPC('{"jsonrpc":"2.0","id":1,"method":"XBMC.GetInfoBooleans","params":{"booleans":["true"]}}')
+            late.append('"result"' in said and '"true"' not in said)
+        except (AttributeError, TypeError):
+            late.append(False)
+    return True in late
+
 
 if isinstance(getattr(xbmc, 'Monitor', None), type):
     class Ear(xbmc.Monitor):
@@ -57,9 +72,11 @@ if isinstance(getattr(xbmc, 'Monitor', None), type):
                 told.append(method)
 
         def abortRequested(self):
-            return bool(told) or super().abortRequested()
+            return bool(told) or True in late or super().abortRequested()
 
         def waitForAbort(self, timeout=-1):
+            if closing():
+                return True
             left = timeout if timeout > 0 else float('inf')
             while left > 0 and not self.abortRequested():
                 if super().waitForAbort(min(left, .1)):

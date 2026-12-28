@@ -319,6 +319,20 @@ class FirstRow(unittest.TestCase):
         self.assertEqual(self.env.sent, [])
         self.assertFalse((self.folder / 'ready').exists())
 
+    def test_another_profile_was_opened_while_the_row_lay_there(self):
+        """Changed directly, without that screen: no other awake script has taken over yet, and the home that asks is somebody else's."""
+        self.known()
+        told, real = [], self.env.xbmcvfs.translatePath
+
+        def then(titles):
+            self.env.xbmcvfs.translatePath = lambda path: 'D:/other/' if path == 'special://profile/addon_data/plugin.video.pov/' else real(path)
+            self.asks = threading.Thread(target=lambda: told.append(self.router.answered([BASE, '31', QUERY, 'resume:false'])))
+            self.asks.start()
+        with mock.patch.dict(sys.modules, xbmcplugin=types.SimpleNamespace(**vars(self.env.xbmcplugin))):
+            self.assertFalse(self.maker.prepare(then))
+        self.asks.join(30)
+        self.assertEqual((told, self.env.sent), ([False], []), 'the router makes it, for whoever is there now')
+
     # --------------------------------------------------- "who is watching", where most viewers begin
     def choose(self, whose=None, seconds=.6, query=QUERY):
         """That screen stands there for a while; then somebody is chosen, and their home asks for its row."""

@@ -24,6 +24,8 @@ import xbmcgui
 import xbmcvfs
 
 import ask62                # (before anything is read, here or in what is loaded later)
+if 'login_warm.py' not in sys.argv[1:]:
+    ask62.late.append(False)        # (Kodi reads the home now, and this one is here before anybody can say that it closes: no question. At "who is watching" somebody may leave at once)
 RING = 'special://skin/sounds/onyx/open.wav'
 QUIET = 'Skin.HasSetting(Onyx5Quiet) | Skin.HasSetting(Night5)'
 AWAKE = 'awake'
@@ -235,7 +237,7 @@ def main():
         sys.setswitchinterval(.001)     # all the scripts in Kodi take turns; with a short turn whoever has little to say is heard at once
     except Exception:
         pass
-    helpers, whose, there = [], xbmcvfs.translatePath(WHO) if early else None, False
+    helpers, whose, there, alone = [], xbmcvfs.translatePath(WHO) if early else None, False, False
 
     def made(titles=()):
         if titles or not helpers:       # (at "who is watching" they may be made a second time, for somebody else)
@@ -253,12 +255,18 @@ def main():
             kept[0].start()
         import first_row
         there = first_row.prepare(made, picker) if early else first_row.prepare(made)
-    except (ImportError, RuntimeError, OSError, TypeError):          # (a Wizard that does not know it yet)
+    except (ImportError, RuntimeError):         # (a Wizard that does not know it yet)
+        alone = True
+    except (OSError, TypeError):
         pass
     made()
     home = Window(10000)
     if early and not chosen(home):
         return
+    if alone:                                   # nobody else takes away the window that holds Kodi's services back until the first row is there (Custom_1186_First.xml)
+        if not home.getProperty('povil.rows.last'):
+            home.setProperty('povil.rows.last', '0')        # (it is not there yet: then it goes as it comes)
+        xbmc.executebuiltin('Dialog.Close(1186,true)')
     if there:
         threading.Thread(target=door, args=(home,), name='OnyxDoor', daemon=True).start()
     else:

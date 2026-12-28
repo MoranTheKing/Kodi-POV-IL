@@ -214,7 +214,7 @@ def prepare(then=None, still=None):
         handle, base, query = (_get(folder, 'taken') or '\n\n').split('\n')
         said = 'no'
         try:
-            if row.send is not None and [base, query] == row.last:
+            if row.send is not None and [base, query] == row.last and xbmcvfs.translatePath(where) == row.profile:        # (whose home asks?)
                 said = row.send(int(handle))
         finally:
             _put(folder, 'done', said)
