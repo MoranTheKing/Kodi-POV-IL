@@ -196,63 +196,63 @@
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_5]</label>
           </control>
           <control type="label" id="888006">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_6]</label>
           </control>
           <control type="label" id="888007">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_7]</label>
           </control>
           <control type="label" id="888008">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_8]</label>
           </control>
           <control type="label" id="888009">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_9]</label>
           </control>
           <control type="label" id="888010">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_10]</label>
           </control>
           <control type="label" id="888011">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_11]</label>
           </control>
           <control type="label" id="888012">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_12]</label>
           </control>
           <control type="label" id="888013">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_13]</label>
           </control>
         </control>
@@ -260,7 +260,7 @@
           <left>-6000</left>
           <width>3000</width>
           <height>60</height>
-          <font>povil_meta</font>
+          <font />
           <enable>false</enable>
           <label>$VAR[ListPic]¦603|$VAR[POVIL_V_Meta]¦$VAR[ListHigh]|$VAR[ListName]¦548|$VAR[ListWhich]¦$VAR[ListAir]¦¦</label>
         </control>
@@ -270,63 +270,63 @@
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_5]</label>
           </control>
           <control type="label" id="888006">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_6]</label>
           </control>
           <control type="label" id="888007">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_7]</label>
           </control>
           <control type="label" id="888008">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_8]</label>
           </control>
           <control type="label" id="888009">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_9]</label>
           </control>
           <control type="label" id="888010">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_10]</label>
           </control>
           <control type="label" id="888011">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_11]</label>
           </control>
           <control type="label" id="888012">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_12]</label>
           </control>
           <control type="label" id="888013">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FoF5fan_0_13]</label>
           </control>
         </control>
@@ -2250,63 +2250,63 @@
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_5]</label>
           </control>
           <control type="label" id="888006">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_6]</label>
           </control>
           <control type="label" id="888007">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_7]</label>
           </control>
           <control type="label" id="888008">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_8]</label>
           </control>
           <control type="label" id="888009">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_9]</label>
           </control>
           <control type="label" id="888010">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_10]</label>
           </control>
           <control type="label" id="888011">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_11]</label>
           </control>
           <control type="label" id="888012">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_12]</label>
           </control>
           <control type="label" id="888013">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_13]</label>
           </control>
         </control>
@@ -2314,7 +2314,7 @@
           <left>-6000</left>
           <width>3000</width>
           <height>60</height>
-          <font>povil_meta</font>
+          <font />
           <enable>false</enable>
           <label>$VAR[ListPic]¦603|$VAR[POVIL_V_Meta]¦$VAR[ListHigh]|$VAR[ListName]¦548|$VAR[ListWhich]¦$VAR[ListAir]¦¦</label>
         </control>
@@ -2324,63 +2324,63 @@
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_5]</label>
           </control>
           <control type="label" id="888006">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_6]</label>
           </control>
           <control type="label" id="888007">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_7]</label>
           </control>
           <control type="label" id="888008">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_8]</label>
           </control>
           <control type="label" id="888009">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_9]</label>
           </control>
           <control type="label" id="888010">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_10]</label>
           </control>
           <control type="label" id="888011">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_11]</label>
           </control>
           <control type="label" id="888012">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_12]</label>
           </control>
           <control type="label" id="888013">
             <left>-9000</left>
             <width>900</width>
             <height>20</height>
-            <font>povil_badge</font>
+            <font />
             <label>$VAR[FaF5fan_0_13]</label>
           </control>
         </control>

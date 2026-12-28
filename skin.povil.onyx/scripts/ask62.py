@@ -71,8 +71,9 @@ def closing():
 def heard(word):
     """The first word that Kodi closes. In the app that carries the build inside (Kodi 22) its end is made sure of as well. (Whoever is told only "stop" may be the only one:
     then Kodi still answers. After System.OnQuit it is not asked: the answer would come when it has closed.)"""
-    told.append(word)
-    if len(told) == 1:
+    mine = [word]
+    told.append(mine)
+    if told[0] is mine:             # (two threads may hear it in the same moment: one of them is the first)
         try:
             import xbmcvfs
             if xbmcvfs.exists('special://xbmc/system/povil-inside.json') is True and (word in ('System.OnQuit', 'closing') or gone()):

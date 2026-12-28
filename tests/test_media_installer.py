@@ -107,6 +107,49 @@ class MediaInstallerTests(unittest.TestCase):
             finally:
                 installer.xbmcvfs, installer._same_file = original, compare
 
+    def test_the_picture_the_skin_has_hung_is_left_alone(self):
+        """Kodi shows media/splash.jpg first of all. The skin may hang the home as it was there; ours comes back when it is gone."""
+        addon = MODULE.parents[2]
+        with tempfile.TemporaryDirectory() as raw:
+            media = Path(raw)
+            original, addon_, refresh, kodi = installer.xbmcvfs, installer._ADDON, installer._refresh_favourites, installer.xbmc
+            installer.xbmcvfs, installer._refresh_favourites = _VFS(media), lambda path: True
+            installer.xbmcvfs.translatePath = lambda path: str(media) if path.startswith('special://') else path
+            there, skin = {'special://xbmc/system/povil-inside.json'}, ['skin.povil.onyx']
+            installer.xbmcvfs.exists = there.__contains__
+            installer.xbmc = type('Kodi', (), {'LOGINFO': 1, 'log': staticmethod(lambda *a: None), 'getSkinDir': staticmethod(lambda: skin[0])})
+            installer._ADDON = type('Addon', (), {'getAddonInfo': lambda self, what: str(addon)})()
+            try:
+                ours, place = (addon / 'resources/media/splash.jpg').read_bytes(), media / 'splash.jpg'
+                installer._install_assets(str(addon))
+                self.assertEqual(place.read_bytes(), ours)
+                hung = b'\xff\xd8\xff\xfe\x00\x16povil:home 0123abcd\x00' + b'a picture of the home' * 400 + b'\xff\xd9'
+                place.write_bytes(hung)
+                self.assertEqual(installer._install_assets(str(addon)), 0)
+                self.assertTrue(installer.install_and_verify_global_media_assets(), 'the strict gate takes it as well')
+                self.assertEqual(place.read_bytes(), hung)
+                for alone, back in ((lambda: skin.__setitem__(0, 'skin.estuary'), lambda: skin.__setitem__(0, 'skin.povil.onyx')),
+                                    (lambda: there.add('special://profile/povil.child-profile'), lambda: there.discard('special://profile/povil.child-profile')),
+                                    (there.clear, lambda: there.add('special://xbmc/system/povil-inside.json'))):
+                    alone()                                 # nobody looks after it: another skin, a child's profile, a Kodi that is not the app
+                    self.assertEqual(installer._install_assets(str(addon)), 1)
+                    self.assertEqual(place.read_bytes(), ours)
+                    back()
+                    place.write_bytes(hung)
+                    self.assertEqual(installer._install_assets(str(addon)), 0)
+                place.unlink()                              # the skin has taken it away
+                self.assertEqual(installer._install_assets(str(addon)), 1)
+                self.assertEqual(place.read_bytes(), ours)
+                place.write_bytes(b'somebody else has written this')
+                self.assertEqual(installer._install_assets(str(addon)), 1)
+                self.assertEqual(place.read_bytes(), ours)
+                other = media / 'povil_icons/My_Movies_MDBList.png'
+                other.write_bytes(hung)                     # only the first picture has such a place
+                self.assertFalse(installer._hung_by_the_skin('povil_icons/My_Movies_MDBList.png', str(other)))
+                self.assertEqual(installer._install_assets(str(addon)), 1)
+            finally:
+                installer.xbmcvfs, installer._ADDON, installer._refresh_favourites, installer.xbmc = original, addon_, refresh, kodi
+
     def test_a_failed_copy_is_not_stamped_as_done(self):
         addon = MODULE.parents[2]
         with tempfile.TemporaryDirectory() as raw:

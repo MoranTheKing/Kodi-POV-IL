@@ -32,14 +32,14 @@
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>$VAR[TgTvsaid]</label>
       </control>
       <control type="textbox" id="871991">
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>$INFO[ListItem.Icon]</label>
       </control>
     </control>
@@ -336,7 +336,7 @@
         <height>10</height>
         <align>center</align>
         <aligny>center</aligny>
-        <font>povil_meta</font>
+        <font />
         <textcolor>povil_white</textcolor>
         <shadowcolor>B0000000</shadowcolor>
         <label />
@@ -347,7 +347,7 @@
         <height>10</height>
         <align>center</align>
         <aligny>center</aligny>
-        <font>povil_meta</font>
+        <font />
         <textcolor>povil_white</textcolor>
         <shadowcolor>B0000000</shadowcolor>
         <label />

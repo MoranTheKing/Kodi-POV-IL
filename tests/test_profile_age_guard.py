@@ -157,6 +157,15 @@ class ProfilePolicyTests(unittest.TestCase):
         self.parent.set_child(str(self.master), self.profile, 9)
         self.assertIn('tv:15', guard.policy_for(str(self.master), str(self.child))['approved'])
 
+    def test_the_picture_of_the_grown_ups_home_goes(self):
+        """The skin keeps a picture of the home for the next start: the one of a profile that becomes a child's shows what a grown-up saw."""
+        kept = self.child / 'addon_data/skin.povil.onyx/home.jpg'
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(b'the home of a grown-up')
+        self.parent.set_child(str(self.master), self.profile, 7)
+        self.assertFalse(kept.exists())
+        self.parent.set_child(str(self.master), self.profile, 9)        # (and there may be none)
+
     def test_age_change_retains_chosen_skin_and_guards_all_skin_settings(self):
         from xml.etree import ElementTree as ET
         self.parent.set_child(str(self.master), self.profile, 7)

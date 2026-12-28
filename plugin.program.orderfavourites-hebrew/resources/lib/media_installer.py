@@ -15,6 +15,7 @@
 
 import json
 import os
+import re
 import tempfile
 
 try:
@@ -111,6 +112,30 @@ def _write_stamp(dst_root, stamp):
         pass
 
 
+# Kodi looks into this folder for the first picture it shows, before there is
+# a skin. The build's own stands there; the skin may hang the home as it was
+# seen the last time in its place (Onyx in the Kodi 22 app: wake12.py). Such a
+# picture says so in its first bytes and is left alone as long as that skin
+# looks after it. In another skin, in a child's profile, or in a Kodi that a
+# backup was brought to, nobody does: there the build's own comes back.
+_FIRST_SEEN = 'splash.jpg'
+_HUNG = re.compile(br'povil:[a-z]+ [0-9a-f]{8}')
+
+
+def _hung_by_the_skin(rel_path, dst):
+    if rel_path != _FIRST_SEEN:
+        return False
+    try:
+        with open(dst, 'rb') as picture:
+            if not _HUNG.search(picture.read(4096)):
+                return False
+    except (OSError, IOError):
+        return False
+    return (xbmc is not None and xbmc.getSkinDir() == 'skin.povil.onyx'
+            and bool(xbmcvfs.exists('special://xbmc/system/povil-inside.json'))
+            and not xbmcvfs.exists('special://profile/povil.child-profile'))
+
+
 def _install_assets(addon_path, trust_stamp=True):
     """Copy changed bundled media to the global folder and return writes."""
     written = 0
@@ -134,6 +159,8 @@ def _install_assets(addon_path, trust_stamp=True):
                     rel_path = os.path.relpath(src, src_root)
                     dst = os.path.join(dst_root, rel_path)
                     key = rel_path.replace(os.sep, '/')
+                    if _hung_by_the_skin(key, dst):
+                        continue
                     signature = _signature(src, dst)
                     if signature and trusted.get(key) == signature:
                         verified[key] = signature
@@ -225,7 +252,9 @@ def install_and_verify_global_media_assets():
             for name in files:
                 found = True
                 src = os.path.join(root, name)
-                if not _same_file(src, os.path.join(dst_root, os.path.relpath(src, src_root))):
+                rel_path = os.path.relpath(src, src_root)
+                dst = os.path.join(dst_root, rel_path)
+                if not _same_file(src, dst) and not _hung_by_the_skin(rel_path, dst):
                     return False
     return found and _refresh_favourites(addon_path)
 

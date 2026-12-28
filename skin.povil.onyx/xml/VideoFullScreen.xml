@@ -9,14 +9,14 @@
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>$VAR[ZF5said]</label>
       </control>
       <control type="textbox" id="871990">
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>$VAR[DeepPausedName]¦$VAR[ZF5fan]</label>
       </control>
       <control type="image" id="870094" description="LvRich">
@@ -582,13 +582,13 @@
         <width>10</width>
         <height>10</height>
         <label>$VAR[POVIL_OSD_Logo]</label>
-      </control>
+      <font /></control>
       <control type="label" id="7902">
         <left>-2000</left>
         <width>10</width>
         <height>10</height>
         <label>$VAR[POVIL_OSD_Episode]</label>
-      </control>
+      <font /></control>
       <control type="label" id="1">
         <left>908</left>
         <top>188</top>
@@ -634,7 +634,7 @@
           <width>10</width>
           <height>10</height>
           <label>$VAR[POVIL_OSD_RatingsKey]</label>
-        </control>
+        <font /></control>
         <control type="grouplist" id="1" description="ratings">
           <left>908</left>
           <top>272</top>
@@ -868,7 +868,7 @@
           <width>10</width>
           <height>10</height>
           <label>$VAR[POVIL_OSD_RatingsTmdb]</label>
-        </control>
+        <font /></control>
         <control type="textbox" id="1">
           <left>260</left>
           <top>868</top>
@@ -1037,43 +1037,43 @@
         <width>10</width>
         <height>10</height>
         <label>$VAR[POVIL_OSD_Provider]</label>
-      </control>
+      <font /></control>
       <control type="label" id="7911">
         <left>-2000</left>
         <width>10</width>
         <height>10</height>
         <label>$VAR[POVIL_OSD_Codec]</label>
-      </control>
+      <font /></control>
       <control type="label" id="7912">
         <left>-2000</left>
         <width>10</width>
         <height>10</height>
         <label>$VAR[POVIL_OSD_Audio]</label>
-      </control>
+      <font /></control>
       <control type="label" id="7913">
         <left>-2000</left>
         <width>10</width>
         <height>10</height>
         <label>$VAR[POVIL_OSD_Hdr]</label>
-      </control>
+      <font /></control>
       <control type="label" id="7914">
         <left>-2000</left>
         <width>10</width>
         <height>10</height>
         <label>$VAR[POVIL_OSD_Fps]</label>
-      </control>
+      <font /></control>
       <control type="label" id="7915">
         <left>-2000</left>
         <width>10</width>
         <height>10</height>
         <label>$VAR[POVIL_OSD_Res]</label>
-      </control>
+      <font /></control>
       <control type="label" id="7916">
         <left>-2000</left>
         <width>10</width>
         <height>10</height>
         <label>$VAR[POVIL_OSD_Size]</label>
-      </control>
+      <font /></control>
       <control type="label" id="1">
         <left>90</left>
         <top>744</top>

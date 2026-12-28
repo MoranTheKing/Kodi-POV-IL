@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <window type="dialog" id="1186">
 	<onload>AlarmClock(povil.hold,Dialog.Close(1186,true),00:06,silent)</onload>
-	<onload condition="!String.IsEmpty(Window(home).Property(povil.rows.last))">Dialog.Close(1186,true)</onload>
+	<onload condition="!String.IsEmpty(Window(home).Property(povil.rows.last)) + String.IsEmpty(Window(home).Property(inf.voice))">Dialog.Close(1186,true)</onload>
+	<onunload condition="Window.IsVisible(home) + String.IsEqual(Window(home).Property(povil.tab),movies) + String.IsEmpty(Window(home).Property(povil.top.used.5011)) + !Control.HasFocus(5011) + !Container(5011).IsUpdating + Integer.IsGreater(Container(5011).NumItems,1) + String.IsEqual(Container(5011).ListItemAbsolute(0).Property(povil_rtl),1) + Integer.IsGreater(Container(5011).ListItem.Property(povil_rank),1)">Skin.TimerStart(povil_rtl_5011)</onunload>
 	<onunload>ClearProperty(povil.hold,home)</onunload>
 	<onunload>CancelAlarm(povil.hold,silent)</onunload>
 	<controls />

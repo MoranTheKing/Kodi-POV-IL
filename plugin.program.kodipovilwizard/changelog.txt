@@ -1,5 +1,6 @@
 0.5.114
 - Kodi 22 only: when it was closed in the first seconds after it had opened it could stay in the memory of the device for good (two closings of eighteen on a slow box): Kodi waits for all of its own jobs before it goes, and one of them, the weather, was waiting for Kodi. The system now ends it after 15 seconds should that happen, from the Wizard's first line on (resources/libs/common/closing.py). Nothing changes on Kodi 21.
+- Kodi 22 only: Onyx keeps a picture of the home there and shows it at the next start until the living one is ready. A profile that is made a child's loses it.
 0.5.113
 - A change of the profile ("who is watching") could take 20 to 25 seconds on Kodi 21, because some add-ons' services asked Kodi for the folders of the profile while it was being changed, and Python waited with the lock of all of Kodi's Python in its hand. The first thing the services of the build, of POV and of YouTube do is to ask for them once (patches/home_first.py, early). Measured on a PC: 2 to 4 seconds.
 - Kodi (21.3 and 22 alike) could stand still for good when the profile was changed, or Idan Plus itself was updated, in the seconds it unpacks its guide: it told Kodi to unpack it and waited with the same lock. Python unpacks it itself. The guide for the live channels (1.3 MB) is written when there is a newer one, not at every start.

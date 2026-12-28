@@ -190,7 +190,8 @@ ONYX_PLACE_FILES = {
     'skin.povil.onyx/scripts/povil_menu/resources/libs/patches/povil_place.py',
 }
 # 28 Dec 2026, the quick start: the script that is awake before the home is there (its row, its chores, its two living scripts),
-# and the window without a picture that holds Kodi's other services back until the first row stands.
+# and the window without a picture that holds Kodi's other services back until the first row stands. (And the picture of the home
+# that the next start shows first: 16 KB before it.)
 ONYX_START_FILES = {
     'skin.povil.onyx/scripts/wake12.py',
     'skin.povil.onyx/xml/Custom_1186_First.xml',
@@ -269,7 +270,7 @@ class RepositoryStaysSmallTests(unittest.TestCase):
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_CALENDAR_FILES), 140 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in ONYX_ARRIVAL_FILES), 92 * 1024)
         self.assertLessEqual(sum((ROOT / f).stat().st_size for f in ONYX_BUTTON_FILES), 20 * 1024)      # (12 before the buttons were coins of gold)
-        self.assertLessEqual(sum((ROOT / f).stat().st_size for f in ONYX_START_FILES), 16 * 1024)
+        self.assertLessEqual(sum((ROOT / f).stat().st_size for f in ONYX_START_FILES), 28 * 1024)
         self.assertLessEqual(sum(sizes.get(f, 0) for f in onyx), ONYX_MAX_MB * 1048576)
         for folder, (count, megabytes) in ((ONYX_CLASSIC, ONYX_CLASSIC_MAX), (ONYX_LIVING, ONYX_LIVING_MAX), (ONYX_THREE, ONYX_THREE_MAX),
                                            (ONYX_STAGE, ONYX_STAGE_MAX), (ONYX_PLACES, ONYX_PLACES_MAX),

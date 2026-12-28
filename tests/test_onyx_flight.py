@@ -988,6 +988,37 @@ class Asking(unittest.TestCase):
                 self.assertEqual((len(sures), len(asked)), (sure, questions), 'once, and after System.OnQuit Kodi is not asked: it would answer when it has closed')
                 self.assertEqual(files, [] if how == 'late' and answer == alive else ['special://xbmc/system/povil-inside.json'])
 
+    def test_two_threads_that_hear_it_in_the_same_moment(self):
+        """Each saw that somebody else had heard it as well, and nobody made sure of the end."""
+        for word in ('System.OnQuit', 'closing'):
+            sut, sures, both = script('ask62', xbmc=self.xbmc), [], threading.Barrier(2)
+            sut.close_for_sure = lambda: sures.append(1)
+
+            class Told(list):
+                def append(this, one):
+                    list.append(this, one)
+                    both.wait(5)
+            sut.told = Told()
+            with mock.patch.dict(sys.modules, xbmcvfs=types.SimpleNamespace(exists=lambda path: True)):
+                threads = [threading.Thread(target=sut.heard, args=(word,)) for _ in range(2)]
+                [t.start() for t in threads]
+                [t.join(5) for t in threads]
+            self.assertEqual((len(sut.told), sures), (2, [1]))
+
+    def test_a_word_that_is_heard_only_while_it_waits(self):
+        class Monitor:
+            def waitForAbort(this, timeout=-1):
+                return True
+
+            def abortRequested(this):
+                return False
+        kodi = types.SimpleNamespace(**dict(vars(self.xbmc), Monitor=Monitor))
+        script('ask62', xbmc=kodi)
+        first, other = kodi.Monitor(), kodi.Monitor()
+        self.assertFalse(first.abortRequested() or other.abortRequested())
+        self.assertTrue(first.waitForAbort(.1))
+        self.assertTrue(first.abortRequested() and other.abortRequested() and other.waitForAbort(5), 'one hears it, all of them know it')
+
     def test_whoever_waits_goes_by_it(self):
         waits = []
         for look, folder in [('living', SKIN)] + [(n, opened(n)) for n in LOOKS]:

@@ -14,9 +14,11 @@ Where this does not run (a children's profile, a build that is not known here ye
 Startup.xml has already taken their places (five.run, d.run and inf.chores are "awake", inf.voice is 1), so nobody else starts them or ends the opening; what could not
 be read here is started the old way."""
 import os
+import re
 import sys
 import threading
 import time
+import zlib
 from urllib.parse import quote
 
 import xbmc
@@ -31,6 +33,17 @@ QUIET = 'Skin.HasSetting(Onyx5Quiet) | Skin.HasSetting(Night5)'
 AWAKE = 'awake'
 CHORES = 'inf.chores'
 EARLY = 'inf.early'         # somebody is awake already, and who: Startup.xml starts nobody else, and clears it
+INSIDE = 'special://xbmc/system/povil-inside.json'          # Kodi 22 as our own app
+ROOM = 'special://profile/addon_data/skin.povil.onyx/'
+WAS = ROOM + 'home.jpg'     # the home as it was seen first at an earlier start, in half the light: what the next start shows until the living one is there (slim12.py, was)
+FIRST_SEEN = 'special://home/media/splash.jpg'      # and where Kodi looks for the first thing that it shows, before there is a skin (Util.cpp, GetSplashPath: the same in 21 and 22)
+LIGHT = .72
+CALM = ('Window.IsActive(home) + String.IsEqual(Window(home).Property(povil.tab),movies) + !System.HasActiveModalDialog + !Player.HasMedia + !Window.IsVisible(notification) + '
+        '!Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel) + !Window.IsVisible(extendedprogressdialog)')
+# the first row stands at its first film (it comes from right to left, and the skin's timer povil_rtl_5011 takes it to its other end)
+FIRST = ('Window.IsActive(home) + Integer.IsGreater(Container(5011).NumItems,0) + !Container(5011).IsUpdating + ![String.IsEqual(Container(5011).ListItemAbsolute(0).Property(povil_rtl),1) + '
+         'Integer.IsGreater(Container(5011).ListItem.Property(povil_rank),1)]')
+TURN = 'Window.IsVisible(home) + String.IsEqual(Window(home).Property(povil.tab),movies) + String.IsEmpty(Window(home).Property(povil.top.used.5011)) + !Control.HasFocus(5011) + !Container(5011).IsUpdating + Integer.IsGreater(Container(5011).NumItems,1) + String.IsEqual(Container(5011).ListItemAbsolute(0).Property(povil_rtl),1) + Integer.IsGreater(Container(5011).ListItem.Property(povil_rank),1)'                   # when that timer does it (filled in by slim12.py)
 ME = '%.6f' % time.time()
 WHO = 'special://profile/'
 WHEN = {                    # what is looked after at a start, and when there is a need for it
@@ -42,6 +55,7 @@ WHEN = {                    # what is looked after at a start, and when there is
 }
 Window = xbmcgui.Window
 living, kept = {}, []       # the living scripts; the threads that have to end before this script may
+figures = []                # whose figure lay here when this start began (five5.py: statues, giants)
 ear = xbmc.Monitor()        # (from the first moment: a monitor that is made after Kodi has said that it closes never hears of it. And Kodi 21 says it to the thread that made it: this one has to listen, for all of them)
 
 
@@ -74,14 +88,15 @@ def giants(titles):
     if five and titles:
         try:
             five.early(titles)
+            figures[:] = [Window(10000).getProperty('five.' + kind) for kind in 'sb']
         except Exception as why:
             xbmc.log('[Onyx] awake: early: %r' % why, xbmc.LOGWARNING)
 
 
-def pictures(titles):
+def pictures(titles, places=(0, 1, -1, 2, -2)):
     """Posters that were never seen on this device (it is new, or a film came into the ranking overnight) are fetched as soon as it is known who will stand there, not only
     when the home has been drawn: those in the middle first. One that is here already costs a look into Kodi's own list of pictures."""
-    for n in dict.fromkeys(n % len(titles) for n in (0, 1, -1, 2, -2)):
+    for n in dict.fromkeys(n % len(titles) for n in places):
         for kind in ('fanart.poster' if not n else 'poster').split('.')[::-1]:
             where = titles[n].getArt(kind)
             if ear.abortRequested():
@@ -93,9 +108,43 @@ def pictures(titles):
                     xbmc.log('[Onyx] awake: picture: %r' % why, xbmc.LOGWARNING)
 
 
+def beat(home):
+    """Kodi's main thread has come round: what it had to draw before this is drawn."""
+    me = '%.6f' % time.time()
+    xbmc.executebuiltin('SetProperty(inf.beat,%s,home)' % me)
+    end = time.time() + 5
+    while home.getProperty('inf.beat') != me and time.time() < end and not ear.abortRequested():
+        time.sleep(.01)
+
+
+def free():
+    """Kodi's other services may begin. Custom_1186_First.xml holds them back until the first row is there AND drawn: a dozen of them that wake up together made the home's first pictures,
+    in which every letter of it is made, twice as long (test Android, 28 Dec 2026). Kodi itself takes the row to its first film as that dialog closes. (Whoever answers the row says so,
+    pov_list_snapshot.stamp. When nobody does the dialog waits six seconds and goes by itself.)"""
+    home, end = Window(10000), time.time() + 30
+    while not home.getProperty('povil.rows.last') and time.time() < end and not ear.abortRequested():
+        time.sleep(.03)
+    time.sleep(.05)             # (from the answer to the list)
+    beat(home)
+    beat(home)
+    xbmc.executebuiltin('Dialog.Close(1186,true)')
+
+
 def door(home):
     """The opening is over: its letters stand (inf.stood, Home.xml), and the films do too."""
     end = time.time() + 12
+    if home.getProperty('inf.was'):         # (there is none: the home as it was hangs in front of the living one until that one stands as it will. Then the lights go up)
+        late = False
+        while time.time() < end and home.getProperty('inf.was') and not xbmc.getCondVisibility(FIRST) and not ear.abortRequested():
+            if TURN and xbmc.getCondVisibility(TURN):
+                xbmc.executebuiltin('Skin.TimerStart(povil_rtl_5011)')
+            late = True
+            time.sleep(.03)
+        if late:                # (else it stood there already in the picture that Kodi has just drawn)
+            beat(home)
+        home.clearProperty('inf.was')
+        xbmc.executebuiltin('CancelAlarm(inf.was,silent)')
+        return
     while time.time() < end and not home.getProperty('inf.seen') and not ear.abortRequested():
         if home.getProperty('inf.stood'):
             if xbmcvfs.exists(RING) and not xbmc.getCondVisibility(QUIET):
@@ -104,6 +153,144 @@ def door(home):
             xbmc.executebuiltin('CancelAlarm(inf.open,silent)')
             break
         time.sleep(.03)
+
+
+def forget():
+    """No picture: the next start has an opening."""
+    if xbmc.getInfoLabel('Skin.String(HomeWas)'):
+        xbmc.executebuiltin('Skin.Reset(HomeWas)')
+    drop(WAS)
+    if noted(FIRST_SEEN).startswith('home'):
+        drop(FIRST_SEEN)
+
+
+def drop(name):
+    try:
+        os.remove(xbmcvfs.translatePath(name))
+    except OSError:
+        pass
+
+
+def noted(name):
+    """What such a picture shows: it is written into it. ('': there is none, or it is not ours)"""
+    try:
+        with open(xbmcvfs.translatePath(name), 'rb') as one:
+            said = re.search(rb'povil:([a-z]+ [0-9a-f]{8})', one.read(4096))
+    except OSError:
+        return ''
+    return said[1].decode() if said else ''
+
+
+def finished(path):
+    """All of a picture is there: a JPEG says so in its last two bytes."""
+    try:
+        with open(path, 'rb') as one:
+            one.seek(-2, 2)
+            return one.read() == b'\xff\xd9'
+    except OSError:
+        return False
+
+
+def looks():
+    """What has been set in the skin: a tab that was hidden is not in the picture any more."""
+    import xml.etree.ElementTree as ET
+    try:
+        said = ET.parse(xbmcvfs.translatePath(ROOM + 'settings.xml')).getroot()
+    except (OSError, ET.ParseError):
+        return ''
+    own = ('povilbar', 'povilhide', 'povilchip', 'povilrow', 'povilslot', 'poviltab', 'povilordered', 'wide5', 'focuscolor', 'onyx2lowmotion', 'studioprivacy', 'showclock')
+    return '|'.join(sorted('%s=%s' % (x.get('id'), x.text) for x in said if x.text and x.text != 'false' and (x.get('id') or '').lower().startswith(own)))
+
+
+def hang(source, name, note, light=1., words=''):
+    """A picture of the screen for the next start: in less light, no wider than it has to be, and what it shows is written into it. (words: in the place of the clock, which cannot be in it)"""
+    from PIL import Image
+    path = xbmcvfs.translatePath(name)
+    with Image.open(xbmcvfs.translatePath(source)) as one:
+        one = one.convert('RGB')
+    if one.width > 1920:
+        one = one.resize((1920, round(one.height * 1920 / one.width)), Image.BILINEAR)
+    if light < 1:
+        one = one.point([int(v * light + .5) for v in range(256)] * 3)
+    if words:
+        try:
+            from PIL import ImageDraw, ImageFont
+            k = one.height / 1080
+            ImageDraw.Draw(one).text((one.width / 2 + (143 - 960) * k, 53 * k), words[::-1], fill=(176, 174, 170), anchor='lm',
+                                     font=ImageFont.truetype(xbmcvfs.translatePath('special://skin/fonts/OnyxUI-Light.ttf'), round(40 * k)))
+        except (ImportError, OSError, ValueError):
+            pass                        # (a picture without a word is one as well)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    one.save(path + '.new', 'JPEG', quality=88, comment=('povil:' + note).encode())
+    os.replace(path + '.new', path)
+
+
+def safely(does, *what):
+    """Nobody misses it when it does not work."""
+    try:
+        does(*what)
+    except Exception as why:
+        xbmc.log('[Onyx] awake: %s: %r' % (does.__name__, why), xbmc.LOGWARNING)
+
+
+def pause(seconds, busy=lambda: True):
+    """A moment, or less: Kodi may close meanwhile, or what is waited for is done."""
+    end = time.time() + seconds
+    while busy() and time.time() < end and not ear.abortRequested():
+        time.sleep(.05)
+
+
+def camera(home, row, helpers=()):
+    """What the next start shows first: this home, as it stands when it is seen first. Kodi takes the picture itself, without the clock, and the big name falls when it has been taken. Only
+    where Kodi 22 is our own app; only when the last picture shows something else (other films, or a figure that was not drawn yet); and only as long as nobody has touched a key."""
+    begun = time.time()
+    if not xbmcvfs.exists(INSIDE):
+        return
+    if home.getProperty('povil.tab') != 'movies' or xbmc.getCondVisibility('Skin.HasSetting(StudioResumeFirst) | Skin.HasSetting(POVILChild)'):
+        return forget()                 # (whoever begins with what they have not finished yet sees something new every time)
+    for helper in helpers:
+        helper.join()
+    key = 'home %08x' % zlib.crc32('|'.join([xbmc.getInfoLabel('System.AddonVersion(skin.povil.onyx)'), looks()] + figures + [title.getLabel() for title in row]).encode('utf-8', 'replace'))
+    path = xbmcvfs.translatePath(WAS)
+    if not (xbmc.getInfoLabel('Skin.String(HomeWas)') == key[5:] and noted(WAS) == key and 0 < time.time() - os.path.getmtime(path) < 3 * 86400):
+        new = ROOM + 'home_new.jpg'
+
+        def calm():
+            return xbmc.getGlobalIdleTime() >= int(time.time() - begun) and xbmc.getCondVisibility(CALM) and not ear.abortRequested()
+        home.setProperty('inf.shot', '1')
+        try:
+            pause(begun + 14 - time.time(), lambda: not home.getProperty('inf.seen') or home.getProperty('inf.was'))
+            posters = threading.Thread(target=pictures, args=(row, range(-4, 5)), name='OnyxPosters', daemon=True)
+            posters.start()             # (all that stands on the wall: an empty place would be seen at every start)
+            pause(4, posters.is_alive)
+            pause(1.1)
+            if posters.is_alive() or not calm() or not shot(home, new):
+                return
+        finally:
+            home.clearProperty('inf.shot')
+        if not calm():                  # (somebody was quicker: who knows what it shows)
+            return drop(new)
+        hang(new, WAS, key, LIGHT)
+        drop(new)
+        xbmc.executebuiltin('Skin.SetString(HomeWas,%s)' % key[5:])
+        xbmc.log('[Onyx] awake: a picture of the home, %d KB' % (os.path.getsize(path) >> 10), xbmc.LOGINFO)
+    first = noted(FIRST_SEEN)
+    if xbmc.getCondVisibility('System.HasLoginScreen | System.HasLocks'):         # (Kodi begins with "who is watching" then. And who has a code wants to be asked for it before anything is seen)
+        if first.startswith('home'):
+            drop(FIRST_SEEN)
+    elif first != key:
+        hang(WAS, FIRST_SEEN, key, words='רק רגע…')
+
+
+def shot(home, name):
+    """Kodi takes a picture of the whole screen, without the clock and the mouse's pointer. True: it is there."""
+    path = xbmcvfs.translatePath(name)
+    home.setProperty('inf.shot', '2')
+    time.sleep(.12)
+    drop(name)
+    xbmc.executebuiltin('TakeScreenshot(%s)' % name)
+    pause(4, lambda: not finished(path))
+    return finished(path)
 
 
 def deep(home, whose=None):
@@ -174,9 +361,7 @@ def chores(home):
                 does()
         except (Exception, SystemExit) as why:
             xbmc.log('[Onyx] awake: %s: %r' % (name, why), xbmc.LOGWARNING)
-    end = time.time() + 12
-    while not home.getProperty('inf.seen') and time.time() < end and not ear.abortRequested():
-        time.sleep(.05)
+    pause(12, lambda: not home.getProperty('inf.seen') or home.getProperty('inf.was'))
     greeting = threading.Thread(target=do, args=('hello', hello), name='OnyxHello', daemon=True)
     greeting.start()
     kept.append(greeting)
@@ -233,13 +418,19 @@ def main():
         if not screen():
             return                      # (somebody was chosen before Python was awake: Startup.xml starts this anew)
         Window(10000).setProperty(EARLY, ME)
+        if xbmcvfs.exists(INSIDE):
+            Window(10000).setProperty('inf.inside', '1')            # (the window before the home may look for the picture of whoever will be chosen)
     try:
         sys.setswitchinterval(.001)     # all the scripts in Kodi take turns; with a short turn whoever has little to say is heard at once
     except Exception:
         pass
-    helpers, whose, there, alone = [], xbmcvfs.translatePath(WHO) if early else None, False, False
+    helpers, whose, there, row = [], xbmcvfs.translatePath(WHO) if early else None, False, []
+    if not early:                       # (after "who is watching" nobody is held back: the services began with the choice)
+        kept.append(threading.Thread(target=free, name='OnyxFree', daemon=True))
+        kept[0].start()
 
     def made(titles=()):
+        row[:] = titles
         if titles or not helpers:       # (at "who is watching" they may be made a second time, for somebody else)
             helpers.append(threading.Thread(target=giants, args=(list(titles),), name='OnyxGiants', daemon=True))
             helpers[-1].start()
@@ -255,21 +446,19 @@ def main():
             kept[0].start()
         import first_row
         there = first_row.prepare(made, picker) if early else first_row.prepare(made)
-    except (ImportError, RuntimeError):         # (a Wizard that does not know it yet)
-        alone = True
-    except (OSError, TypeError):
+    except (ImportError, RuntimeError, OSError, TypeError):         # (a Wizard that does not know it yet: the row comes as it comes)
         pass
     made()
     home = Window(10000)
     if early and not chosen(home):
         return
-    if alone:                                   # nobody else takes away the window that holds Kodi's services back until the first row is there (Custom_1186_First.xml)
-        if not home.getProperty('povil.rows.last'):
-            home.setProperty('povil.rows.last', '0')        # (it is not there yet: then it goes as it comes)
-        xbmc.executebuiltin('Dialog.Close(1186,true)')
+    was = home.getProperty('inf.was')
+    if there or was:
+        kept.append(threading.Thread(target=door, args=(home,), name='OnyxDoor', daemon=True))
+        kept[-1].start()
     if there:
-        threading.Thread(target=door, args=(home,), name='OnyxDoor', daemon=True).start()
-    else:
+        threading.Thread(target=safely, args=(camera, home, row, list(helpers)), name='OnyxCamera', daemon=True).start()
+    elif not was:
         home.clearProperty('inf.voice')         # (the skin's timers end the opening when the row is there)
     for helper in helpers:
         helper.join()
