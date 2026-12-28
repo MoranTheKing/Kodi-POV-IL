@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from onyx_looks import SKIN, holds
+from onyx_looks import LOOKS, SKIN, holds, whole
 
 XML = SKIN / 'xml'
 HOME, FIRST_ROW, SAFE = '10000', '1186', '1175'
@@ -273,6 +273,35 @@ class TheLooksBefore(unittest.TestCase):
                                 self.assertIn('povil_place.', line, (pack.name, name))
         for name in ('Home.xml', 'Startup.xml', 'LoginScreen.xml', 'Timers.xml'):
             self.assertEqual(place.findall((XML / name).read_text('utf-8')), [], name)
+
+
+class TheWeather(unittest.TestCase):
+    """A window that lies over every other one asked for it before it asked whether anybody wants to see it: Kodi went for the weather at every opening. With no weather add-on nothing comes; but Kodi 22
+    writes all of its settings after it, and waits for its main thread, which had just begun to close (28 Dec 2026: Kodi stood there for ever)."""
+    @staticmethod
+    def looks():
+        return [('living', SKIN)] + [(name, whole(name)) for name in LOOKS]
+
+    def test_only_for_somebody_who_shows_it(self):
+        asks = re.compile(r'Weather\.(?:IsFetched|IsUpdating|Conditions|Temperature|Location|FanartCode|Data|LastUpdated)\b')
+        for look, folder in self.looks():
+            places = 0
+            for path in sorted((folder / 'xml').glob('*.xml')):
+                if path.name == 'MyWeather.xml':
+                    continue
+                for each in E.parse(path).getroot().iter():
+                    for text in [each.text or ''] + list(each.attrib.values()):
+                        if asks.search(text):
+                            places += 1
+                            self.assertEqual((each.tag, text), ('visible', 'Skin.HasSetting(ShowWeather) + !Skin.HasSetting(DebugInfo) + !String.IsEmpty(Weather.Plugin) + Weather.IsFetched'), (look, path.name))
+            self.assertEqual(places, 1, look)
+
+    def test_what_kodi_asks_first(self):
+        """Kodi goes through the conditions of a control in the order in which they stand, and stops at the first that does not hold."""
+        for name, folder in self.looks():
+            root = E.parse(folder / 'xml/Includes.xml').getroot()
+            box = next(i for i in root.iter('include') if i.get('name') == 'Weather')[0]
+            self.assertTrue(box.find('visible').text.startswith('Skin.HasSetting(ShowWeather) + '), name)
 
 
 class ItsMarks(unittest.TestCase):

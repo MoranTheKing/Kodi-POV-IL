@@ -808,25 +808,49 @@ class FirstFiles(unittest.TestCase):
 class Leaving(unittest.TestCase):
     """Kodi that closes, and one that does not manage to."""
     LIVE = WIZARD / 'resources/libs/live_update.py'
+    NET = WIZARD / 'resources/libs/common/closing.py'
 
     def piece(self, name, **scope):
         node = next(n for n in ast.parse(self.LIVE.read_text('utf-8')).body if getattr(n, 'name', '') == name)
         exec(compile(ast.Module([node], []), 'live_update.py', 'exec'), scope)
         return scope[name]
 
+    def ends(self, path):
+        return next(n for n in ast.parse(path.read_text('utf-8')).body if getattr(n, 'name', '') == 'close_for_sure')
+
     def test_a_kodi_that_does_not_close_is_ended(self):
-        node = next(n for n in ast.parse(self.LIVE.read_text('utf-8')).body if getattr(n, 'name', '') == 'close_for_sure')
-        code = 'import os, time\ndef say(*a): print(a)\nclass xbmc: LOGWARNING = 2\n%s\nclose_for_sure(1)\ntime.sleep(20)\nprint("still here")'
-        done = subprocess.run([sys.executable, '-c', code % ast.unparse(node)], capture_output=True, text=True, timeout=30)
+        code = 'import time\n%s\nclose_for_sure(1)\ntime.sleep(20)\nprint("still here")' % ast.unparse(self.ends(self.NET))
+        done = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=30)
         self.assertEqual((done.stdout, done.stderr), ('', ''))
         self.assertNotEqual(done.returncode, 0)
 
-    def test_only_when_kodi_itself_closes(self):
-        for asked, quits, ends in ((True, True, 1), (True, False, 0), (False, True, 0)):
-            monitor = types.SimpleNamespace(abortRequested=lambda: asked, really=lambda: quits)
+    def test_the_skin_has_the_same_one(self):
+        """Its scripts are awake seconds before the first service of an add-on."""
+        mine, skins = self.ends(self.NET), self.ends(WIZARD.parent / 'skin.povil.onyx/scripts/ask62.py')
+        self.assertTrue(ast.get_docstring(mine) and ast.get_docstring(skins))
+        self.assertEqual(ast.dump(ast.Module(mine.body[1:], [])), ast.dump(ast.Module(skins.body[1:], [])))
+        self.assertEqual(ast.dump(mine.args), ast.dump(skins.args))
+
+    def test_only_in_the_app_and_only_when_kodi_itself_closes(self):
+        """A profile that changes, or a Wizard that goes into its place while Kodi runs, stops this service just the same."""
+        for app, answer, ends in ((True, '{"id":1,"jsonrpc":"2.0","result":null}', 1), (True, '{"id":1,"jsonrpc":"2.0","result":{"true":true}}', 0),
+                                  (False, '{"id":1,"jsonrpc":"2.0","result":null}', 0), (object(), '{"result":null}', 0), (True, None, 0)):
+            with self.subTest(app=app, answer=answer):
+                told, asked = [], []
+                fakes = {'xbmc': types.SimpleNamespace(executeJSONRPC=lambda text: asked.append(text) or answer), 'xbmcvfs': types.SimpleNamespace(exists=lambda path: app)}
+                scope = {}
+                with patch.dict(sys.modules, fakes):
+                    exec(compile(self.NET.read_text('utf-8'), 'closing.py', 'exec'), scope)
+                scope['close_for_sure'] = lambda: told.append(1)
+                scope['make_sure']()
+                self.assertEqual((len(told), len(asked)), (ends, 1 if app is True else 0))
+
+    def test_whoever_updates_makes_sure_only_after_the_order_to_stop(self):
+        for asked in (True, False):
             told = []
-            self.piece('watch', os=os, Closing=lambda: monitor, _watch=lambda m, current: None, close_for_sure=lambda: told.append(1))()
-            self.assertEqual(len(told), ends)
+            self.piece('watch', Closing=lambda: types.SimpleNamespace(abortRequested=lambda: asked), _watch=lambda m, current: None,
+                       closing=types.SimpleNamespace(make_sure=lambda: told.append(1)))()
+            self.assertEqual(len(told), asked)
 
 
 class ClosedWhileItStarts(unittest.TestCase):
@@ -836,6 +860,7 @@ class ClosedWhileItStarts(unittest.TestCase):
     def parts(self, closing):
         tree = ast.parse(self.SOURCE)
         made = []
+        self.sure = []
         scope = {'sys': sys, '_MONITOR': types.SimpleNamespace(abortRequested=lambda: closing),
                  'logging': types.SimpleNamespace(log=lambda *a, **k: None), 'xbmc': types.SimpleNamespace(LOGINFO=1, LOGWARNING=2)}
         for node in tree.body:
@@ -849,11 +874,29 @@ class ClosedWhileItStarts(unittest.TestCase):
     def test_nothing_new_begins_once_kodi_is_closing(self):
         stop, made = self.parts(True)
         self.assertEqual(made, [])
-        with self.assertRaises(SystemExit):
-            stop()
-        stop, made = self.parts(False)
-        self.assertEqual(made, ['POVILSync'])
-        self.assertIsNone(stop())
+        common = types.SimpleNamespace(closing=types.SimpleNamespace(make_sure=lambda: self.sure.append(1)))
+        with patch.dict(sys.modules, {'resources': types.ModuleType('resources'), 'resources.libs': types.ModuleType('resources.libs'), 'resources.libs.common': common}):
+            with self.assertRaises(SystemExit):
+                stop()
+            self.assertEqual(self.sure, [1], 'and its end is made sure of')
+            stop, made = self.parts(False)
+            self.assertEqual(made, ['POVILSync'])
+            self.assertIsNone(stop())
+            self.assertEqual(self.sure, [])
+
+    def test_kodi_closes_before_the_row_is_there(self):
+        """The service has nothing to begin, and says so to nobody but the system: the rest of Kodi may not manage to end."""
+        for goes_on in (True, False):
+            sure = []
+            fakes = {'xbmcvfs': types.SimpleNamespace(translatePath=lambda path: path, exists=lambda path: False), 'resources': types.ModuleType('resources'), 'resources.libs': types.ModuleType('resources.libs'),
+                     'resources.libs.patches': types.SimpleNamespace(home_first=types.SimpleNamespace(early=lambda: None, wait=lambda *a: goes_on)),
+                     'resources.libs.common': types.SimpleNamespace(closing=types.SimpleNamespace(make_sure=lambda: sure.append(1)))}
+            node = next(n for n in ast.parse(self.SOURCE).body if getattr(n, 'name', '') == '_the_row_goes_first')
+            scope = {'xbmc': types.SimpleNamespace(getCondVisibility=lambda condition: False), 'NO_CHART': '', 'open': lambda path, encoding: io.StringIO('{"stamp": "7"}' if path.endswith('.json') else '7')}
+            exec(compile(ast.Module([node], []), 'startup.py', 'exec'), scope)
+            with patch.dict(sys.modules, fakes):
+                self.assertIs(scope['_the_row_goes_first'](), goes_on)
+            self.assertEqual(sure, [] if goes_on else [1])
 
     def test_the_monitor_is_made_before_the_first_wait_and_asked_before_each_long_step(self):
         s = self.SOURCE

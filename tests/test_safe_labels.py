@@ -54,13 +54,16 @@ class SafeLabels(unittest.TestCase):
 
     def loaded(self, name):
         """The Wizard's own modules this file loads, from its first line to its last, wherever the import stands (home_first.py, which
-        lets the home's first row go before all the rest, reads no label and loads nothing of the Wizard's)."""
+        lets the home's first row go before all the rest, and closing.py, which makes sure of Kodi's end when it closes before that row
+        is there, read no label and load nothing of the Wizard's)."""
         tree = ast.parse((WIZARD / name).read_text('utf-8'))
         found = [(n.lineno, '%s/%s' % (n.module.replace('.', '/'), a.name)) for n in ast.walk(tree)
                  if isinstance(n, ast.ImportFrom) and (n.module or '').startswith('resources') for a in n.names]
-        first = (WIZARD / 'resources/libs/patches/home_first.py').read_text('utf-8')
-        self.assertFalse('getInfoLabel' in first or 'from resources' in first)
-        return [n for _, n in sorted(found) if n != 'resources/libs/patches/home_first']
+        before = ('resources/libs/patches/home_first', 'resources/libs/common/closing')
+        for each in before:
+            text = (WIZARD / (each + '.py')).read_text('utf-8')
+            self.assertFalse('getInfoLabel' in text or 'from resources' in text, each)
+        return [n for _, n in sorted(found) if n not in before]
 
     def reads(self, name, seen):
         """Does it, or anything of the Wizard's it may load, read a label?"""

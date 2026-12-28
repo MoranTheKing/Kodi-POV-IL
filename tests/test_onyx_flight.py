@@ -815,6 +815,9 @@ class Asking(unittest.TestCase):
         self.xbmc = types.SimpleNamespace(getInfoLabel=lambda t: self.kodi.append(('read', t)) or 'x', getCondVisibility=lambda c: self.kodi.append(('named', c)) or False,
                                           executebuiltin=lambda what, *wait: self.kodi.append(('done', what) + wait))
         self.sut = script('ask62', xbmc=self.xbmc)
+        files = mock.patch.dict(sys.modules, xbmcvfs=types.SimpleNamespace(exists=lambda path: False))       # (not the app: nobody ends the program that runs the tests)
+        files.start()
+        self.addCleanup(files.stop)
 
     def test_what_is_new_is_named_in_a_condition_first(self):
         self.assertIs(self.xbmc.getInfoLabel, self.sut.info, 'whoever asks Kodi from now on asks this way')
@@ -926,6 +929,64 @@ class Asking(unittest.TestCase):
         self.assertFalse(mine.waitForAbort(.2) or mine.abortRequested())
         Monitor.closes = True
         self.assertTrue(mine.waitForAbort(.2) and mine.waitForAbort() and mine.abortRequested())
+
+    def test_a_monitor_that_is_made_after_the_word_learns_it_from_the_others(self):
+        """28 Dec 2026, Kodi 22 on a slow box: the awake script heard the word and waited for its second living script, which had been read meanwhile and made its own monitor
+        a moment too late. Nobody told that one, and Kodi stood there for more than forty seconds."""
+        class Monitor:                                      # (as deaf as Kodi's: only who is there when the word comes hears it)
+            there = []
+
+            def __init__(this):
+                this.heard = False
+                Monitor.there.append(this)
+
+            def waitForAbort(this, timeout=-1):
+                return this.heard
+
+            def abortRequested(this):
+                return this.heard
+        for how in ('abortRequested', 'waitForAbort'):
+            with self.subTest(how):
+                kodi = types.SimpleNamespace(**dict(vars(self.xbmc), Monitor=Monitor))
+                script('ask62', xbmc=kodi).late.append(False)       # (the awake script asks Kodi nothing)
+                first = kodi.Monitor()
+                for each in Monitor.there:
+                    each.heard = True
+                second = kodi.Monitor()
+                self.assertTrue(getattr(first, how)())
+                self.assertTrue(second.abortRequested() and second.waitForAbort(5) and kodi.Monitor().waitForAbort())
+                self.assertFalse(second.heard, 'Kodi never told it')
+
+    def test_in_the_app_kodis_end_is_made_sure_of(self):
+        """Kodi 22 waits for all of its own jobs before it goes, and one of them (the weather) waited for Kodi: two closings of eighteen in the first seconds never ended."""
+        null, alive = '{"id":1,"jsonrpc":"2.0","result":null}', '{"id":1,"jsonrpc":"2.0","result":{"true":true}}'
+        for app, how, answer, sure, questions in ((True, 'quit', alive, 1, 0), (True, 'flag', null, 1, 1), (True, 'flag', alive, 0, 1), (True, 'late', null, 1, 1), (True, 'late', alive, 0, 1),
+                                                  (False, 'quit', alive, 0, 0), (False, 'flag', null, 0, 0), (False, 'late', null, 0, 1), (mock.MagicMock(), 'quit', alive, 0, 0)):
+            with self.subTest(app=app, how=how, answer=answer):
+                asked, sures, files = [], [], []
+
+                class Monitor:
+                    def waitForAbort(this, timeout=-1):
+                        if how == 'quit':
+                            this.onNotification('xbmc', 'System.OnQuit', '{}')
+                        return how == 'flag'
+
+                    def abortRequested(this):
+                        return how == 'flag'
+
+                    def onNotification(this, sender, method, data):
+                        pass
+                kodi = types.SimpleNamespace(**dict(vars(self.xbmc), Monitor=Monitor, executeJSONRPC=lambda text: asked.append(text) or answer))
+                sut = script('ask62', xbmc=kodi)
+                sut.close_for_sure = lambda: sures.append(1)
+                if how != 'late':
+                    sut.late.append(False)
+                with mock.patch.dict(sys.modules, xbmcvfs=types.SimpleNamespace(exists=lambda path: files.append(path) or app)):
+                    for _ in range(3):
+                        kodi.Monitor().waitForAbort(.1)
+                        kodi.Monitor().abortRequested()
+                self.assertEqual((len(sures), len(asked)), (sure, questions), 'once, and after System.OnQuit Kodi is not asked: it would answer when it has closed')
+                self.assertEqual(files, [] if how == 'late' and answer == alive else ['special://xbmc/system/povil-inside.json'])
 
     def test_whoever_waits_goes_by_it(self):
         waits = []
