@@ -371,6 +371,7 @@ def repair_single_login(monitor=None):
         ready = xbmc.getCondVisibility('System.HasLoginScreen')
         if ready:
             profile_store.write_missing(master, receipt, b'1')
+            profile_store.forget_first_picture(master)
         xbmc.executebuiltin('ActivateWindow(home)')
         return ready
     finally:

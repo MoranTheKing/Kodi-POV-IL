@@ -165,6 +165,15 @@ class _Row:
         return [title for name, args, _ in (self.send.kept if self.send else ()) for title in _titles(name, args)]
 
 
+_over = []
+
+
+def give_up():
+    """The home has its first row, and nobody has asked for ours: on a device that was busy the list was quicker than we
+    were. Nobody will ask any more: prepare(), in another thread of this script, ends."""
+    _over.append(True)
+
+
 def prepare(then=None, still=None):
     """True: the row is on the screen, by this script's hand. then(titles) is called as soon as they are made (none of them
     when there is no copy that may be shown): from there on this script only waits. still() is true as long as "who is
@@ -187,7 +196,7 @@ def prepare(then=None, still=None):
             now = time.time()
             if now >= look:
                 look = now + .1
-                if _get(folder, 'ready') != me:
+                if _over or _get(folder, 'ready') != me:
                     return False    # (the home of somebody else is being prepared: their own script does it)
                 if still is not None:
                     since = now

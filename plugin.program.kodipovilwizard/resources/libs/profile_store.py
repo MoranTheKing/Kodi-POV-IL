@@ -249,6 +249,19 @@ def write_missing(root, relative, content):
         os.unlink(tmp)
 
 
+def forget_first_picture(master):
+    """In the Kodi 22 app Kodi begins with the home as it stood last time (Onyx
+    hangs it up: wake12.py). Nobody sees one before they have said who they are."""
+    path = os.path.join(os.path.dirname(os.path.abspath(master)), 'media', 'splash.jpg')
+    try:
+        with open(path, 'rb') as picture:
+            ours = b'povil:home ' in picture.read(4096)
+        if ours:
+            os.remove(path)
+    except OSError:
+        pass
+
+
 def seed_profile(master, profile, archive, prepare_login=False):
     """Repair a secondary profile using shipped defaults, never master tokens.
 

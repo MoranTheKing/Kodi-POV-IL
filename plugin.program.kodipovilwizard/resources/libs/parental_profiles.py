@@ -65,6 +65,7 @@ def set_child(master, target, age):
         os.remove(os.path.join(path, 'addon_data', 'skin.povil.onyx', 'home.jpg'))
     except OSError:
         pass
+    profile_store.forget_first_picture(master)
     gui = ET.parse(os.path.join(path, 'guisettings.xml'))
     skin = gui.getroot().find("setting[@id='lookandfeel.skin']")
     if skin is None:

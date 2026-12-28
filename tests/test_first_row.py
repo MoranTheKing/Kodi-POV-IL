@@ -415,6 +415,18 @@ class FirstRow(unittest.TestCase):
         self.assertEqual(self.start(ask=False)[0], False)
         self.assertEqual(self.env.sent, [])
 
+    def test_the_list_was_quicker_than_the_script(self):
+        """A device that was busy: the home asked for its first row before this script stood ready, and POV answered. Whoever is awake for the home waited here for half a minute."""
+        self.known()
+        begun = time.time()
+        threading.Timer(.3, self.maker.give_up).start()
+        said, told, heard = self.start(ask=False)
+        self.assertEqual((said, len(heard), self.env.sent), (False, 3, []))
+        self.assertLess(time.time() - begun, 5)
+        self.assertFalse((self.folder / 'ready').exists(), 'the next list is not told to wait for us')
+        self.assertFalse(self.start(ask=False)[0], 'and when it was said before the script came to it')
+        self.assertLess(time.time() - begun, 8)
+
 
 class TheRouter(unittest.TestCase):
     """The lines in POV's router.py: first of all the finished titles, and otherwise everything as before."""

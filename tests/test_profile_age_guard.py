@@ -162,9 +162,15 @@ class ProfilePolicyTests(unittest.TestCase):
         kept = self.child / 'addon_data/skin.povil.onyx/home.jpg'
         kept.parent.mkdir(parents=True, exist_ok=True)
         kept.write_bytes(b'the home of a grown-up')
+        first = self.master.parent / 'media/splash.jpg'                 # (and Kodi begins with one)
+        first.parent.mkdir(exist_ok=True)
+        first.write_bytes(b'\xff\xd8\xff\xfe\x00\x18povil:home 0123abcd\x00 the same')
         self.parent.set_child(str(self.master), self.profile, 7)
-        self.assertFalse(kept.exists())
+        self.assertEqual((kept.exists(), first.exists()), (False, False))
         self.parent.set_child(str(self.master), self.profile, 9)        # (and there may be none)
+        first.write_bytes(b"\xff\xd8 the build's own first picture")
+        self.parent.set_child(str(self.master), self.profile, 9)
+        self.assertTrue(first.exists())
 
     def test_age_change_retains_chosen_skin_and_guards_all_skin_settings(self):
         from xml.etree import ElementTree as ET

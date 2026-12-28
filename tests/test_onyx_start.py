@@ -251,6 +251,28 @@ class ARowBehindADialog(unittest.TestCase):
         self.assertGreater(found, 20)
 
 
+class NothingToContinue(unittest.TestCase):
+    """Whoever begins with "continue watching" and has seen everything to its end: the opening stood for ten seconds, and the home's own scripts began after twenty-four (28 Dec 2026)."""
+    TAB, SAID = 'String.IsEqual(Window(home).Property(povil.tab),%s)', 'Window(home).Property(povil.rows.last)'
+    HOME = {'Window.IsVisible(home)', 'Skin.TimerIsRunning(povil_sign)', 'String.IsEmpty(Window(home).Property(inf.seen))', 'String.IsEmpty(Window(home).Property(inf.begun))',
+            'String.IsEmpty(Window(home).Property(inf.voice))'}
+
+    def test_the_home_opens_when_its_lists_have_answered(self):
+        starts = {t.findtext('name'): t.findtext('start') for t in E.parse(XML / 'Timers.xml').getroot().findall('timer')}
+        for tab, lists in (('continue', (5101, 5102, 5103)), ('favourites', range(5061, 5069))):
+            for name in ('povil_open', 'povil_go'):
+                with self.subTest(tab, timer=name):
+                    opens = lambda *more, tab=tab: holds(starts[name], self.HOME | {self.TAB % tab} | set(more))
+                    asked = 'String.IsEmpty(%s)' % self.SAID
+                    self.assertFalse(opens(asked), 'nobody has answered yet')
+                    self.assertTrue(opens(), 'there is nothing, and nothing comes')
+                    for one in lists:
+                        self.assertFalse(opens('Container(%d).IsUpdating' % one), one)
+                    self.assertFalse(opens('System.HasActiveModalDialog'), 'behind a dialog every list looks empty')
+                    self.assertFalse(opens(tab='movies'), 'elsewhere there is always something: it is waited for')
+                    self.assertTrue(opens('Integer.IsGreater(Container(5011).NumItems,0)', tab='movies'))
+
+
 class TheLooksBefore(unittest.TestCase):
     def test_each_opens_with_its_own_window(self):
         """The first window of today waits for a script and a sign of today: a look from before brings its own along."""
@@ -318,7 +340,7 @@ class ItsMarks(unittest.TestCase):
         start = {'Startup.xml', 'Custom_1186_First.xml', 'Home.xml', 'ChildHome.xml', 'LoginScreen.xml', 'ProfileLogin.xml', 'Timers.xml', 'Pointer.xml', 'wake12.py'}
         uses = lambda mark: {name for name, text in words.items() if mark in text and re.search(r'(?<![\w.])%s(?![\w.])' % re.escape(mark), text)}
         for mark in ('inf.begun', 'inf.been', 'inf.pass', 'inf.kept', 'inf.stood', 'inf.stand', 'inf.login', 'inf.chores', 'inf.voice', 'inf.early', 'inf.none',
-                     'povil.hold', 'inf.was', 'inf.shot', 'inf.inside', 'inf.beat'):
+                     'povil.hold', 'inf.was', 'inf.shot', 'inf.inside', 'inf.beat.'):
             self.assertTrue(uses(mark), mark + ' is no mark any more')
             self.assertLessEqual(uses(mark), start, mark)
         self.assertEqual({'inf61.py', 'DialogVideoInfo.xml'}, {re.split('[ /]', name)[-1] for name in uses('inf.go')}, 'the way from one film into another')
@@ -514,6 +536,31 @@ class TheCamera(unittest.TestCase):
         self.first.write_bytes(self.own)                    # (somebody has put the build's own back)
         self.assertEqual((self.takes_one(), self.sut.noted(self.sut.FIRST_SEEN)), (0, 'home ' + key))
 
+    def test_a_device_that_lost_its_power(self):
+        """The name of a new file is on the disk, and half of what is in it. What it shows stands in its first half: it stayed for as long as the films did."""
+        for name, again in (('first', 0), ('kept', 1)):
+            for left in (.5, 0):
+                with self.subTest(name, left=left):
+                    self.takes_one()
+                    path = getattr(self, name)
+                    whole = path.read_bytes()
+                    path.write_bytes(whole[:int(len(whole) * left)])
+                    self.assertEqual(self.takes_one(), again)
+                    self.assertTrue(all(self.sut.finished(x) for x in (self.kept, self.first)))
+                    self.assertEqual({self.sut.noted(x) for x in (self.sut.WAS, self.sut.FIRST_SEEN)}, {'home ' + self.strings['HomeWas']})
+        self.first.write_bytes(self.first.read_bytes()[:9000])
+        self.other = True
+        self.takes_one()
+        self.assertFalse(self.first.exists(), 'half of ours is ours too')
+
+    def test_somebody_goes_back_to_kodi_21(self):
+        """A copy of the settings that was made in the Kodi 22 app says that there is a picture, and nobody there would ever take a new one."""
+        self.takes_one()
+        self.first.write_bytes(self.own)
+        self.inside = False
+        self.assertEqual(self.takes_one(), 0)
+        self.assertEqual((self.strings, self.kept.exists(), self.first.read_bytes()), ({}, False, self.own))
+
     def test_when_it_is_taken_anew(self):
         self.takes_one()
         key = self.strings['HomeWas']
@@ -550,17 +597,23 @@ class TheCamera(unittest.TestCase):
                     if what is change:
                         self.assertEqual(self.takes_one(), 0)
                         self.assertEqual((self.kept.exists(), self.first.exists(), self.strings), (False, False, {}), 'whoever begins elsewhere is not shown the films first')
-        self.first.write_bytes(self.own)
+        self.takes_one()                                    # (their first row is not made ahead: nobody knows it)
         self.other = True
+        self.takes_one([])
+        self.assertEqual((self.kept.exists(), self.first.exists(), self.strings), (False, False, {}))
+        self.first.write_bytes(self.own)
         self.takes_one()
         self.assertEqual(self.first.read_bytes(), self.own, 'only what is ours is taken away')
 
     def test_kodi_begins_with_who_is_watching(self):
         """Then nobody's home is the first thing that is seen. The profile keeps its picture: it stands in the window before its home."""
-        self.takes_one()
-        self.login = True
-        self.assertEqual(self.takes_one(), 0)
-        self.assertEqual((self.kept.exists(), self.first.exists()), (True, False))
+        for row in (None, []):
+            self.login = False
+            self.takes_one()
+            self.assertTrue(self.first.exists())
+            self.login = True
+            self.assertEqual(self.takes_one(row), 0)
+            self.assertEqual((self.kept.exists(), self.first.exists()), (True, False))
         self.first.write_bytes(self.own)
         self.takes_one()
         self.assertEqual(self.first.read_bytes(), self.own)
@@ -572,6 +625,14 @@ class TheCamera(unittest.TestCase):
                 self.takes_one()
                 self.assertEqual((self.kept.exists(), self.strings, self.first.read_bytes()), (False, {}, self.own))
                 self.assertEqual(list(self.kept.parent.glob('*')) if self.kept.parent.exists() else [], [])
+
+    def test_somebody_is_quicker(self):
+        """A key was pressed: there will be no picture, and the big name does not wait for one."""
+        del self.home['inf.seen']                           # (the opening was cut short)
+        self.sut.xbmc.getGlobalIdleTime = lambda: 0
+        begun = time.time()
+        self.assertEqual((self.takes_one(), self.posters), (0, []))
+        self.assertLess(time.time() - begun, 2)
 
     def test_a_net_that_does_not_answer(self):
         """An empty place on the wall would be seen at every start: no picture this time, and the big name does not wait for it."""
@@ -591,10 +652,13 @@ class TheCamera(unittest.TestCase):
     def test_a_disk_that_is_full(self):
         def full(*what, **how):
             raise OSError(28, 'No space left on device')
-        with mock.patch.object(self.sut, 'hang', full):
-            self.sut.safely(self.sut.camera, self.window, self.row)
-        self.assertEqual((self.strings, self.first.read_bytes(), 'inf.shot' in self.home), ({}, self.own, False))
-        self.assertRegex(' '.join(self.log), 'camera.*No space')
+        for what, name in ((self.sut, 'hang'), (os, 'fsync')):
+            with self.subTest(name), mock.patch.object(what, name, full):
+                self.log.clear()
+                self.sut.safely(self.sut.camera, self.window, self.row)
+                self.assertEqual((self.strings, self.first.read_bytes(), 'inf.shot' in self.home), ({}, self.own, False))
+                self.assertRegex(' '.join(self.log), 'camera.*No space')
+                self.assertEqual(list(self.kept.parent.iterdir()), [], 'and nothing takes the rest of it')
 
     def test_it_waits_for_the_opening(self):
         """At the first start of all the letters fall: they are not in the picture."""
@@ -720,6 +784,8 @@ class Awake(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         module.WHEN = {}
+        self.dropped = []
+        module.noted, module.drop = lambda name: 'home 0123abcd, half of it', self.dropped.append
         return module
 
     @contextlib.contextmanager
@@ -754,21 +820,110 @@ class Awake(unittest.TestCase):
         self.assertEqual(self.ran.count('five'), 1)
         self.assertLess(self.ran.index(('early', 10)), self.ran.index('five'), 'who stands in the first row is told before the home is there')
         self.assertEqual(self.modules['ask62'].late, [False], 'and Kodi is not asked whether it closes: it would answer when it has read the home')
-        beats = [k for k, x in enumerate(self.ran) if isinstance(x, str) and x.startswith('SetProperty(inf.beat,')]
+        beats = [k for k, x in enumerate(self.ran) if isinstance(x, str) and x.startswith('SetProperty(inf.beat.OnyxFree,')]
         self.assertEqual(self.ran.count('Dialog.Close(1186,true)'), 1)
         self.assertEqual(sum(k < self.ran.index('Dialog.Close(1186,true)') for k in beats), 2, "Kodi's other services begin when the row is there and has been drawn")
+
+    def test_the_row_was_asked_for_before_it_lay_ready(self):
+        """A device that was busy (28 Dec 2026, a PC that was doing other things): the first row was answered by POV itself, and the script that is awake for the home waited for the question
+        for half a minute. Nobody stepped out of the poster all that time."""
+        for late in (False, True):                          # (it stands in first_row.prepare; it has not even come to it)
+            with self.subTest(late=late):
+                self.setUp()
+                asked, ended = [], threading.Event()
+
+                def prepare(then=None, still=None):
+                    asked.append(1)
+                    then(self.titles)
+                    ended.wait(10)
+                    return False
+                self.row.prepare, self.row.give_up = prepare, ended.set
+                self.kodi_opens_the_home()
+                self.home.update({'inf.was': '1', 'inf.seen': '1', 'povil.rows.last': '1798326000.5'})
+                script = self.script
+
+                def slowly():
+                    module = script()
+                    if late:
+                        module.over.append(True)
+                    return module
+                self.script = slowly
+                begun = time.time()
+                with self.running():
+                    self.until(lambda: 'five' in self.ran and 'inf.was' not in self.home)
+                self.assertLess(time.time() - begun, 5)
+                self.assertEqual(asked, [] if late else [1])
+                self.script = script
+
+    def test_the_camera_is_told_who_stands_there(self):
+        """(What Kodi shows first at the next start is taken anew when the films are others: the script asks once more for its helpers, without films, and had forgotten them by then.)"""
+        script, shown = self.script, []
+
+        def with_camera():
+            module = script()
+            module.camera = lambda home, row, helpers: shown.append((list(row), len(helpers)))
+            return module
+        self.script = with_camera
+        self.kodi_opens_the_home()
+        with self.running():
+            self.until(lambda: shown)
+        self.assertEqual(shown, [(list(self.titles), 1)])
+        self.assertGreater(len(self.titles), 5)
+        shown.clear()                                       # the row came another way (whoever begins with "continue watching", too): it still looks whether a picture may be there
+        self.row.prepare = lambda then: then(self.titles)
+        self.kodi_opens_the_home()
+        with self.running():
+            self.until(lambda: shown)
+        self.assertEqual(shown, [([], 1)])
 
     def test_the_other_services_wait_until_the_home_is_drawn(self):
         """Kodi's main thread makes every letter of the home for its first pictures: a dozen services that wake up in that moment made it take twice as long."""
         self.kodi_opens_the_home()
         self.busy, close = True, 'Dialog.Close(1186,true)'
         with self.running():
-            self.until(lambda: any(isinstance(x, str) and x.startswith('SetProperty(inf.beat,') for x in self.ran))
+            says = 'SetProperty(inf.beat.OnyxFree,'
+            self.until(lambda: any(isinstance(x, str) and x.startswith(says) for x in self.ran))
             time.sleep(.1)
             self.assertNotIn(close, self.ran, 'it is still drawing')
-            self.home['inf.beat'] = next(x for x in self.ran if isinstance(x, str) and x.startswith('SetProperty(inf.beat,'))[21:-6]
+            self.home['inf.beat.OnyxFree'] = next(x for x in self.ran if isinstance(x, str) and x.startswith(says))[len(says):-6]
             self.busy = False
             self.until(lambda: close in self.ran)
+
+    def test_two_wait_for_the_same_picture(self):
+        """Kodi does everything that it was told before it draws again. The one that lets the services go and the one that turns the lights up wait at the same time: with one word between them
+        the first never saw its own, and the services came five seconds late."""
+        self.kodi_opens_the_home()
+        with self.running() as awake:
+            self.until(lambda: 'five' in self.ran)
+        self.busy, took = True, {}
+
+        def wait(name):
+            begun = time.time()
+            awake.beat(types.SimpleNamespace(getProperty=lambda key: self.home.get(key, '')))
+            took[name] = time.time() - begun
+        self.ran.clear()
+        both = [threading.Thread(target=wait, args=(name,), name=name) for name in ('OnyxFree', 'OnyxDoor')]
+        for one in both:
+            one.start()
+        self.until(lambda: len(self.ran) == 2)
+        for said in self.ran:
+            name, value = re.fullmatch(r'SetProperty\(([\w.]+),(.*),home\)', said).groups()
+            self.home[name] = value
+        for one in both:
+            one.join(10)
+        self.assertLess(max(took.values()), 2)
+
+    def test_somebody_goes_into_the_row_at_once(self):
+        """What hangs there looks like a home that is ready: whoever has pressed a key wants to see the living one."""
+        self.kodi_opens_the_home()
+        self.home.update({'inf.was': '1', 'inf.seen': '1'})
+        self.stands, answers, pressed = False, self.answers, []
+        self.answers = lambda question: bool(pressed) if 'Control.HasFocus(5011) |' in question else answers(question)
+        with self.running():
+            time.sleep(.3)
+            self.assertEqual(self.home['inf.was'], '1')
+            pressed.append('down')
+            self.until(lambda: 'inf.was' not in self.home)
 
     def test_the_lights_go_up_when_the_row_stands(self):
         """The home as it was hangs in front of the living one. That one's first row comes from its other end, and is taken to its first film at once."""
@@ -800,6 +955,7 @@ class Awake(unittest.TestCase):
             self.assertNotIn('five', self.ran, 'nobody was chosen yet')
             self.assertEqual(self.modules['ask62'].late, [], 'somebody may leave before Python was awake: here it asks')
             self.assertTrue(self.home['inf.early'])
+            self.assertEqual(self.dropped, ['special://home/media/splash.jpg'], 'Kodi begins with the faces from now on, not with a home of one of them')
             self.login = False
             self.kodi_opens_the_home()
             self.until(lambda: 'five' in self.ran and 'deep' in self.ran)
