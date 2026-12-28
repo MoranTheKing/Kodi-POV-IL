@@ -16,6 +16,7 @@ import xbmcgui
 import xbmcvfs
 
 from resources.libs import staged_addon_install as staged
+from resources.libs.common import closing
 from resources.libs.common import logging
 from resources.libs.common.config import CONFIG
 from resources.libs.patches import povil_place
@@ -377,39 +378,15 @@ def bring(part):
     return here(part)
 
 
-def close_for_sure(seconds=15):
-    """Kodi 22 that closes while a picture is on its way into its store may wait for it for ever (CTextureCache::CacheImage
-    waits for a job that was cancelled): no window, but the application is still there, and does not open again. By now
-    everything is saved, so if it is still there after a while the system ends it. No Python is alive by then to do it."""
-    try:
-        if os.name != 'nt':
-            import signal
-            return signal.alarm(seconds)
-        import ctypes
-        from ctypes import wintypes
-        system = ctypes.WinDLL('kernel32')
-        system.GetModuleHandleW.restype = system.GetProcAddress.restype = ctypes.c_void_p
-        system.GetProcAddress.argtypes = (ctypes.c_void_p, ctypes.c_char_p)
-        system.CreateTimerQueueTimer.argtypes = (ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
-                                                 wintypes.DWORD, wintypes.DWORD, wintypes.ULONG)
-        end = system.GetProcAddress(system.GetModuleHandleW('kernel32'), b'TerminateProcess')
-        system.CreateTimerQueueTimer(ctypes.byref(ctypes.c_void_p()), None, end, ctypes.c_void_p(-1), seconds * 1000, 0, 8)
-    except Exception as error:          # (a system without it closes as it did before)
-        say('%s: %s' % (type(error).__name__, error), xbmc.LOGWARNING)
-
-
 def watch(current=None):
     """The Wizard's thread for it. `current` is called once, when everything on this device is the newest (the news of an
     update are told only to whoever has it)."""
     monitor = Closing()
-    if os.name != 'nt':
-        import signal
-        signal.alarm(0)                 # (should a system open Kodi again in the same process: that end is not for it)
     try:
         _watch(monitor, current)
     finally:
-        if monitor.abortRequested() and monitor.really():
-            close_for_sure()
+        if monitor.abortRequested():
+            closing.make_sure()
 
 
 def _watch(monitor, current):

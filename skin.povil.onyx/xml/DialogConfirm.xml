@@ -13,7 +13,7 @@
 			<width>920</width>
 			<height>45</height>
 			<align>center</align>
-			<font>povil_meta</font>
+			<font />
 			<textcolor>00000000</textcolor>
 		</control>
 		<control type="label" id="100" description="Heading and Progress">

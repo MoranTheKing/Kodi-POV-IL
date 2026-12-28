@@ -236,8 +236,10 @@ class ProfileStoreTests(unittest.TestCase):
                 _master_path=lambda:raw,is_master=lambda:True,xbmc=sdk,kodi_command=kodi_command_for_tests.of(sdk),
                 xbmcgui=types.SimpleNamespace(getCurrentWindowDialogId=lambda:0),
                 _native_settings=lambda monitor=None:True,profile_store=store))
-            self.assertTrue(fn());self.assertTrue(state['login'])
+            with mock.patch.object(store,'forget_first_picture') as asked:
+                self.assertTrue(fn());self.assertTrue(state['login'])
             self.assertTrue((Path(raw)/'kodipovil.login_default_v2').exists())
+            self.assertEqual(asked.mock_calls, [mock.call(raw)], 'nobody sees a home before the faces')
             state['login']=False;sdk.executebuiltin.reset_mock()
             self.assertFalse(fn());self.assertFalse(state['login']);sdk.executebuiltin.assert_not_called()
 

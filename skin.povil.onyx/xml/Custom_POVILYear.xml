@@ -9,14 +9,14 @@
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>film¦8894¦draw¦$VAR[YyWho]¦$INFO[Window(home).Property(povil.year.backdrop)]¦$INFO[Window(home).Property(povil.year.top_show_poster)]</label>
       </control>
       <control type="textbox" id="871990">
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>$VAR[YyWho]¦$INFO[Window(home).Property(povil.year.backdrop)]</label>
       </control>
       <control type="image" id="870094" description="LvRich">

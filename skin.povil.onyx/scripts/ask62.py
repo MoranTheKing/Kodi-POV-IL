@@ -49,17 +49,58 @@ told = []       # (that Kodi closes. Not kept in the class: Kodi 22 lets nobody 
 late = []       # what closing() has found out
 
 
+def gone():
+    """From the moment in which Kodi says that it closes its main thread answers nobody any more, at once (seen on 21 and 22)."""
+    try:
+        said = xbmc.executeJSONRPC('{"jsonrpc":"2.0","id":1,"method":"XBMC.GetInfoBooleans","params":{"booleans":["true"]}}')
+        return '"result"' in said and '"true"' not in said
+    except (AttributeError, TypeError):
+        return False
+
+
 def closing():
-    """Kodi had said that it closes before this script began: from then on its main thread answers nobody any more, at once (seen on 21 and 22). Asked once, when the
-    script has time. (Who is awake while Kodi reads the home was there before anybody could say it, and an answer would come only when the home has been read: wake12.py
-    writes False here itself.)"""
+    """Kodi had said that it closes before this script began. Asked once, when the script has time. (Who is awake while Kodi reads the home was there before anybody
+    could say it, and an answer would come only when the home has been read: wake12.py writes False here itself.)"""
     if not late:
-        try:
-            said = xbmc.executeJSONRPC('{"jsonrpc":"2.0","id":1,"method":"XBMC.GetInfoBooleans","params":{"booleans":["true"]}}')
-            late.append('"result"' in said and '"true"' not in said)
-        except (AttributeError, TypeError):
-            late.append(False)
+        late.append(gone())
+        if late[0]:
+            heard('closing')
     return True in late
+
+
+def heard(word):
+    """The first word that Kodi closes. In the app that carries the build inside (Kodi 22) its end is made sure of as well. (Whoever is told only "stop" may be the only one:
+    then Kodi still answers. After System.OnQuit it is not asked: the answer would come when it has closed.)"""
+    mine = [word]
+    told.append(mine)
+    if told[0] is mine:             # (two threads may hear it in the same moment: one of them is the first)
+        try:
+            import xbmcvfs
+            if xbmcvfs.exists('special://xbmc/system/povil-inside.json') is True and (word in ('System.OnQuit', 'closing') or gone()):
+                close_for_sure()
+        except ImportError:
+            pass
+
+
+def close_for_sure(seconds=15):
+    """Kodi 22 that closes may wait for ever for a job of its own: no window, but the application is still there, and does not open again. By now everything is saved, so if it
+    is still there after a while the system ends it. No Python is alive by then to do it. (The Wizard has the same: resources/libs/common/closing.py.)"""
+    try:
+        import os
+        if os.name != 'nt':
+            import signal
+            return signal.alarm(seconds)
+        import ctypes
+        from ctypes import wintypes
+        system = ctypes.WinDLL('kernel32')
+        system.GetModuleHandleW.restype = system.GetProcAddress.restype = ctypes.c_void_p
+        system.GetProcAddress.argtypes = (ctypes.c_void_p, ctypes.c_char_p)
+        system.CreateTimerQueueTimer.argtypes = (ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                                 wintypes.DWORD, wintypes.DWORD, wintypes.ULONG)
+        end = system.GetProcAddress(system.GetModuleHandleW('kernel32'), b'TerminateProcess')
+        system.CreateTimerQueueTimer(ctypes.byref(ctypes.c_void_p()), None, end, ctypes.c_void_p(-1), seconds * 1000, 0, 8)
+    except Exception:           # (a system without it closes as it did before)
+        pass
 
 
 if isinstance(getattr(xbmc, 'Monitor', None), type):
@@ -69,10 +110,12 @@ if isinstance(getattr(xbmc, 'Monitor', None), type):
         thread that made it, and only when that one waits; so whoever hears it says it to all the monitors of the script."""
         def onNotification(self, sender, method, data):
             if method == 'System.OnQuit':
-                told.append(method)
+                heard(method)
 
         def abortRequested(self):
-            return bool(told) or True in late or super().abortRequested()
+            if not told and super().abortRequested():
+                heard('abortRequested')         # (Kodi 22 says it to every monitor that is there at that moment. One that is made later learns it from them)
+            return bool(told) or True in late
 
         def waitForAbort(self, timeout=-1):
             if closing():
@@ -80,6 +123,7 @@ if isinstance(getattr(xbmc, 'Monitor', None), type):
             left = timeout if timeout > 0 else float('inf')
             while left > 0 and not self.abortRequested():
                 if super().waitForAbort(min(left, .1)):
+                    heard('waitForAbort')
                     return True
                 left -= .1
             return self.abortRequested()

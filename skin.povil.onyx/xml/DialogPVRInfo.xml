@@ -30,14 +30,14 @@
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>$VAR[TaTvsaid]</label>
       </control>
       <control type="textbox" id="871991">
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>$INFO[ListItem.Icon]</label>
       </control>
     </control>

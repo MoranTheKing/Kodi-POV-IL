@@ -59,6 +59,13 @@ def set_child(master, target, age):
     # Write fail-closed marker first; an interrupted setup cannot silently
     # restore unrestricted access. All changes target an inactive profile.
     profile_store.write_missing(path, guard.CHILD_MARKER, b'1')
+    # The skin keeps a picture of the home for the next start (Onyx in the Kodi
+    # 22 app: wake12.py). This one still shows the home of a grown-up.
+    try:
+        os.remove(os.path.join(path, 'addon_data', 'skin.povil.onyx', 'home.jpg'))
+    except OSError:
+        pass
+    profile_store.forget_first_picture(master)
     gui = ET.parse(os.path.join(path, 'guisettings.xml'))
     skin = gui.getroot().find("setting[@id='lookandfeel.skin']")
     if skin is None:

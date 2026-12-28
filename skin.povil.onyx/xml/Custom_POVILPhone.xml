@@ -9,14 +9,14 @@
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>phone¦8896¦phone¦¦¦הטלפון כשלט ומקלדת¦¦phone¦rose</label>
       </control>
       <control type="textbox" id="871990">
         <left>-9000</left>
         <width>6000</width>
         <height>60</height>
-        <font>povil_badge</font>
+        <font />
         <label>¦</label>
       </control>
       <control type="image" id="870094" description="LvRich">

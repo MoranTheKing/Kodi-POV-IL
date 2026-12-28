@@ -331,6 +331,7 @@ def change(name, quiet, chose=True):
                 finish('Skin.Reset(LivingStarts)')   # another look begins with a clean count (Startup.xml)
             home.clearProperty('living.count')
             if name != 'living':
+                unhang()
                 if chose:                        # (the older looks have no button for the night: what was lifted goes back by their timer povil_day)
                     finish('Skin.Reset(Night5)')
                 home.clearProperty('d.run')      # the loops behind the new look's stage end (deep62.py, five5.py)
@@ -349,6 +350,18 @@ def change(name, quiet, chose=True):
                                           'ההחלפה נקטעה. המראה הנוכחי יחזור לעצמו בכניסה הבאה למסך הבית', time=3500, sound=False)
     finally:
         home.clearProperty('living.look')
+
+
+def unhang():
+    """The home as it was hangs where Kodi takes its first picture from (wake12.py, camera)."""
+    path = xbmcvfs.translatePath('special://home/media/splash.jpg')
+    try:
+        with open(path, 'rb') as one:
+            ours = b'povil:home ' in one.read(4096)
+    except OSError:
+        return
+    if ours:
+        remove(path)
 
 
 def chosen():

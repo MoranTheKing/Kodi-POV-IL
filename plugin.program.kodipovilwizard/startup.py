@@ -43,7 +43,11 @@ def _the_row_goes_first():
         return True
     if not ready or any(xbmcvfs.exists(path) for path in (here + 'povil.child-profile', wizard + 'live_swap.json')) or xbmc.getCondVisibility('Window.IsActive(loginscreen)'):
         return True
-    return home_first.wait(1, True, NO_CHART)
+    if home_first.wait(1, True, NO_CHART):
+        return True
+    from resources.libs.common import closing
+    closing.make_sure()
+    return False
 
 
 if not _the_row_goes_first():
@@ -84,6 +88,8 @@ def _stop_if_closing():
     """Kodi is closing: the rest of the start is for the next one."""
     if _MONITOR.abortRequested():
         logging.log('[Startup] Kodi is closing: the rest is left for the next start', level=xbmc.LOGINFO)
+        from resources.libs.common import closing
+        closing.make_sure()
         sys.exit()
 
 
