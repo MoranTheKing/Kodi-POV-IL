@@ -8,8 +8,11 @@ import importlib.util
 import json
 import pathlib
 import re
+import sys
 import tempfile
+import types
 import unittest
+from unittest.mock import patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WIZARD = ROOT / 'plugin.program.kodipovilwizard'
@@ -280,6 +283,27 @@ class Wiring(unittest.TestCase):
         self.assertEqual((item.id_type, item.new_page), ('tmdb_id', {}))
         item.action = 'tmdb_my_movies'
         self.assertFalse(mylists._community(item))
+
+    def test_a_personal_list_is_empty_only_where_the_account_is_known_to_be_away(self):
+        """28 Dec 2026: with POV switched off for a moment the settings could not be read, that was taken for "no
+        account", and "my films (TMDb)" stood empty until Kodi was closed.  Not known is not "no"."""
+        mylists = load(WIZARD / 'resources/libs/patches/pov_my_lists.py', 'povil_mylists_accounts')
+        asked, knows = [], {}
+
+        def answer(name):
+            return lambda *a, **k: asked.append(name) or ([{'id': 7}], 1)
+        modules = {'pov_visibility_mgr': types.SimpleNamespace(connection=knows.get), 'indexers': types.ModuleType('indexers'),
+                   'indexers.tmdb_api': types.SimpleNamespace(tmdb_favorites=answer('tmdb'), tmdb_watchlist=answer('tmdb')),
+                   'indexers.mdblist_api': types.SimpleNamespace(mdblist_collection=answer('mdblist'), mdblist_watchlist=answer('mdblist'))}
+        for service in ('tmdb', 'mdblist'):
+            for known in (True, None, False):
+                asked.clear()
+                knows[service] = known
+                item = types.SimpleNamespace(action=service + '_my_movies', list=['x'], new_page={}, id_type='tmdb_id')
+                with patch.dict(sys.modules, modules):
+                    mylists._populate(item, 1, (service + '_my_movies',), 'movie', 'movies')
+                self.assertEqual(sorted(set(asked)), [] if known is False else [service], (service, known))
+                self.assertEqual(bool(item.list), known is not False, (service, known, item.list))
 
     def test_a_changed_list_on_the_home_asks_the_rows_again(self):
         ct = community()

@@ -207,7 +207,7 @@ def _populate(instance, page_no, actions, tmdb_media_type, trakt_mdblist_media_t
 		else:
 			service = 'trakt'
 
-		if not pov_visibility_mgr.is_service_active(service):
+		if pov_visibility_mgr.connection(service) is False:
 			instance.list = []
 			return
 	except Exception:

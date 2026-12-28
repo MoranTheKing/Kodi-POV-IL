@@ -11,6 +11,16 @@ class MDBListUnavailable(Exception):
     """A failed read must not become a cached, apparently empty list."""
 
 
+def renew_the_copy(kodi_utils):
+    """POV reads its settings from a copy that its service makes anew a moment after each change. After a new token we make
+    it anew ourselves: whoever read it at once still found the old one, took the renewal for failed, or asked again with the
+    token that had just been refused (and since POV 6.12.16 its own renewal does not wait for that moment either)."""
+    try:
+        kodi_utils.make_settings_dict()
+    except Exception:
+        pass
+
+
 def record_failure(response=None):
     _last_failure[0] = getattr(response, 'status_code', 0) or 0
 
@@ -294,10 +304,12 @@ def repair_api_key_auth(client=None, timeout=None):
         if (kodi_utils.get_setting('mdblist.token'), kodi_utils.get_setting('mdblist.refresh')) != (token, refresh):
             return False
         kodi_utils.set_setting('mdblist.refresh', '')
+        renew_the_copy(kodi_utils)
         if kodi_utils.get_setting('mdblist.refresh'):
             return False
         kodi_utils.set_setting('mdblist.expires', '0')
         kodi_utils.set_setting('mdblist_user', username.strip())
+        renew_the_copy(kodi_utils)
         # The selected watched provider and history remain unchanged.
         kodi_utils.logger('mdblist auth', 'Verified API-key authentication recovered')
         return True
@@ -345,6 +357,7 @@ def handle_401_reauth(e, path, params, json_data, method, response=None):
                 if not repaired:
                     from indexers.mdblist_api import mdbl_refresh
                     mdbl_refresh()
+                    renew_the_copy(kodi_utils)
     finally:
         if window is not None: window.clearProperty(_AI_MDBL_REFRESH_LOCK)
 

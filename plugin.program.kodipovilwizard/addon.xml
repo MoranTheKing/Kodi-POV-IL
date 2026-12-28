@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.115" provider-name="MoranTheKing">
+<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.116" provider-name="MoranTheKing">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
         <import addon="script.module.requests" />
@@ -16,7 +16,7 @@
         <summary lang="en">[COLOR blue]Kodi POV IL Wizard[/COLOR]</summary>
         <description lang="en">Installs and updates the modular Kodi POV IL build. The new Onyx design is included in fresh installations and updates.</description>
         <platform>all</platform>
-        <news>Changing the skin takes seconds: everything is made ready first, and the new skin comes once, complete.</news>
+        <news>The shortcuts to your own lists (TMDb, Trakt, MDBList) are back in the favourites, and POV 6.12.16 is supported.</news>
         <reuselanguageinvoker>false</reuselanguageinvoker>
         <source>https://www.github.com/a4k-openproject/plugin.program.openwizard/</source>
         <assets>

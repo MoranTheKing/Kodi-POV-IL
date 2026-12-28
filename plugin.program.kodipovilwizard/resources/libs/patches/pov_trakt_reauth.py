@@ -101,6 +101,15 @@ def _pairs_elsewhere(get_setting):
     return [row for row in found if row[0] and row[1]]
 
 
+def _renew_the_copy(target_module):
+    """POV reads its settings from a copy that its service makes anew a moment after each change. The call that is tried
+    again at once went out with the token that had just been refused; now the copy is new before anybody reads it."""
+    try:
+        target_module.kodi_utils.make_settings_dict()
+    except Exception:
+        pass
+
+
 def _adopt_newer(target_module, get_setting):
     """Take the newest pair held elsewhere when it is newer than ours; where it came from, or ''."""
     try:
@@ -119,6 +128,7 @@ def _adopt_newer(target_module, get_setting):
         target_module.set_setting('trakt.token', best[0])
         target_module.set_setting('trakt.refresh', best[1])
         target_module.set_setting('trakt.expires', str(int(best[2])))
+        _renew_the_copy(target_module)
         try:
             import xbmc
             xbmc.log('[Wizard] POV Trakt: the renewal was refused; took the newer authorisation from %s'
@@ -240,6 +250,7 @@ def run(target_module):
                 target_module.set_setting('trakt.token', token)
                 target_module.set_setting('trakt.refresh', refresh)
                 target_module.set_setting('trakt.expires', str(created + lifetime))
+                _renew_the_copy(target_module)
                 break
         except Exception:
             return get_setting('trakt.token') != before

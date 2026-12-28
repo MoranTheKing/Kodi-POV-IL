@@ -215,6 +215,23 @@ class MDBListRecoveryTests(unittest.TestCase):
         self.assertEqual(self.api.mdbl_get_lists('my_lists'), result)
         self.assertEqual(self.api.session.request.call_count, 4)
 
+    def test_a_new_token_is_read_at_once_and_not_povs_copy_of_the_old_one(self):
+        """POV's service makes the copy that get_setting reads anew a moment after a change; 6.12.16 waits for it no more."""
+        shown = dict(self.values)
+        self.api.get_setting = self.kodi.get_setting = lambda k, *a: shown.get(k, '')
+        self.kodi.make_settings_dict = lambda: shown.update(self.values)
+        self.api.session.request.side_effect = [self.response(401, {}), self.response(401, {}),
+            self.response(200, {'expires_in': 3600, 'access_token': 'new-fixture', 'refresh_token': 'new-refresh'}),
+            self.response(200, [{'id': 7, 'name': 'Mine', 'items': 3, 'dynamic': False}])]
+        self.assertEqual(self.api.mdbl_get_lists('my_lists')[0]['id'], 7)
+        self.assertEqual(self.api.session.request.call_args.kwargs['headers'], {'Authorization': 'Bearer new-fixture'})
+        self.assertFalse([key for key in self.props if 'failed' in key])
+        # the same for a key that recovers without a renewal
+        self.values.update({'mdblist.token': 'valid-api-key', 'mdblist.refresh': 'old-oauth-refresh'}); self.kodi.make_settings_dict()
+        self.api.session.request.side_effect = [self.response(200, {'username': 'fixture-user'})]
+        self.assertTrue(self.logic.repair_api_key_auth())
+        self.assertEqual((shown['mdblist.refresh'], shown['mdblist.expires']), ('', '0'))
+
     def test_invalid_api_key_manager_not_crashed_no_write_or_empty_cache(self):
         self.values['mdblist.refresh'] = ''
         self.api.session.request.return_value = self.response(401, {})
@@ -471,7 +488,7 @@ class MDBListRecoveryTests(unittest.TestCase):
             name, canonical = next((name, row) for name, row in visibility._MDBLIST_ROWS.items()
                                    if row['action'].endswith('movies' if media == 'movies' else 'tvshows'))
             with patch.object(visibility, '_snapshot', return_value={'svc': {'mdblist': True}}), \
-                    patch.object(visibility, 'is_service_active', return_value=True), \
+                    patch.object(visibility, 'connection', return_value=True), \
                     patch.dict(sys.modules, {'pov_visibility_mgr': visibility}):
                 route = visibility.filter_navigator_list(
                     [dict(canonical, action='mdblist_watchlist')], name)[0]

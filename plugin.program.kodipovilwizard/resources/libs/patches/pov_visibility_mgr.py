@@ -4,15 +4,15 @@ Engine V2 decoupled patch module -- Dynamic Visibility Manager.
 
 Single authority for "is this external service connected?" used by:
   * POV navigator.py hook  -> filter_navigator_list(contents, list_name)
-  * favourites_generator   -> is_service_active('trakt' | 'tmdb' | 'mdblist' | 'umbrella')
+  * favourites_generator   -> connection('trakt' | 'tmdb' | 'mdblist' | 'umbrella')
   * (optional) AF3 seeder  -> is_item_visible(widget_path)
 
 Design notes
 ------------
 * NEVER touches navigator.db. Rows are hidden in memory, per request.
 * Fail-safe: any internal error returns the ORIGINAL list untouched, so a bug
-  here can never blank a widget row. (The only fail-closed path is "service
-  state unknown" -> personal rows hidden, public rows always kept.)
+  here can never blank a widget row. What nobody can say right now changes
+  nothing: rows stay, favourites stay as they are.
 * Only PERSONAL (account-bound) POV actions are gated. Public catalogue rows
   (tmdb_movies_popular, trakt_tv_trending, tmdb_tv_networks, genres ...) are
   never touched, otherwise a fresh install would lose most of its home screen.
@@ -22,8 +22,8 @@ Design notes
     L2  Home-window property (Kodi session lifetime)   -> survives across
         plugin invocations; invalidated by a cheap settings.xml stat()
         fingerprint, so connecting/disconnecting an account is picked up
-        automatically. xbmcaddon.Addon() is instantiated at most once per
-        source add-on per rebuild, never per item.
+        automatically. Each source's file is read at most once per rebuild,
+        never per item.
 """
 import json
 import os
@@ -50,6 +50,7 @@ except Exception:
 
 _LOG_PREFIX = '[POV Wizard][VisibilityMgr]'
 UMBRELLA_ID = 'plugin.video.umbrella'
+POV_ID = 'plugin.video.pov'
 
 # --------------------------------------------------------------------------
 # Credential sources. A service is "active" when ANY listed setting id holds a
@@ -72,14 +73,15 @@ _SOURCES = (
 		'trakt': ('trakt.token', 'trakt_user'),
 		'tmdb': ('tmdb.account_id',),
 		'mdblist': ('mdblist.token',),
-		'real_debrid': ('rd.auth',),
-		'premiumize': ('pm.account_id',),
+		'real_debrid': ('rd.token', 'rd.auth'),
+		'premiumize': ('pm.token', 'pm.account_id'),
 		'alldebrid': ('ad.token',),
-		'torbox': ('torbox.token',),
+		'torbox': ('tb.token', 'torbox.token'),
 	}),
 )
+_SERVICES = ('trakt', 'tmdb', 'mdblist', 'real_debrid', 'premiumize', 'alldebrid', 'torbox')
 
-_WIN_PROP = 'WIZARD.VisibilityMgr.v4'
+_WIN_PROP = 'WIZARD.VisibilityMgr.v5'
 _L1_TTL = 10.0          # seconds a process trusts its own snapshot
 _L2_TTL_NOFP = 60.0     # seconds L2 is trusted when no settings.xml can be stat()ed
 _mem = {}
@@ -93,7 +95,7 @@ _RULES = (
 	 re.compile(r'^trakt_(my_|collection|watchlist|favorites|recommendations|progress|dropped)'),
 	 re.compile(r'^(navigator\.trakt_(lists|watchlists|collections|favorites|recommendations)|trakt\.trakt_account_info)$')),
 	('tmdb',
-	 re.compile(r'^tmdb_(my_|favorites$|watchlist$\vert{}recommendations$)'),
+	 re.compile(r'^tmdb_(my_|favorites$|watchlist$|recommendations$)'),
 	 re.compile(r'^build_tmdb_list\.')),
 	('mdblist',
 	 re.compile(r'^mdblist_'),
@@ -195,39 +197,49 @@ def _profile_key():
 		return ''
 
 
+def _is_here(addon_id):
+	"""Account Manager may have been removed and its settings left behind. POV itself is always here: where it is not found,
+	a new version of it is just coming into its place."""
+	if addon_id == POV_ID:
+		return True
+	try:
+		return (bool(xbmc.getCondVisibility('System.HasAddon(%s)' % addon_id)) or
+				any(os.path.isdir(xbmcvfs.translatePath('special://%s/addons/%s/' % (root, addon_id))) for root in ('home', 'xbmc')))
+	except Exception:
+		return True
+
+
+def _saved_settings(addon_id):
+	"""{id: value} from the file in which Kodi keeps the add-on's settings for this profile; {} where there is none, None
+	where it cannot be read right now (Kodi is just writing it).
+
+	The file, not xbmcaddon.Addon(): Kodi opens no add-on that is switched off, and every one is for a moment while a new
+	version comes into its place or POV is started again after a change of ours in it. Its accounts were taken for
+	disconnected then: the lists of TMDb went out of the viewer's favourites with an update, and stayed out (a viewer,
+	28 Dec 2026)."""
+	try:
+		from xml.etree import ElementTree
+		path = xbmcvfs.translatePath('special://profile/addon_data/%s/settings.xml' % addon_id)
+		if not os.path.isfile(path):
+			return {}
+		return {row.get('id'): row.text or row.get('value') or '' for row in ElementTree.parse(path).getroot().iter('setting')}
+	except Exception as e:
+		_log('the settings of %s cannot be read now: %r' % (addon_id, e))
+		return None
+
+
 def _read_states():
-	"""One Addon() instantiation per source add-on. Never called per item."""
-	states = {
-		'trakt': False, 'tmdb': False, 'mdblist': False,
-		'real_debrid': False, 'premiumize': False, 'alldebrid': False, 'torbox': False
-	}
-	if xbmcaddon is None:
-		return states
-	sources = _SOURCES[:1] if STRICT_ACCTMGR else _SOURCES
-	for addon_id, id_map in sources:
-		# A source that is not installed is skipped quietly: asking Kodi for it
-		# writes an EXCEPTION line into the log on every rebuild (Account Manager
-		# is optional since Wizard 0.5.52; its developer retired it).
-		try:
-			if xbmc is not None and not xbmc.getCondVisibility('System.HasAddon(%s)' % addon_id):
-				continue
-		except Exception:
-			pass
-		try:
-			addon = xbmcaddon.Addon(addon_id)
-		except Exception as e:
-			_log('cannot open %s: %r' % (addon_id, e))
-			continue
+	"""{service: True | False | None (nobody can say right now)}. One small file per source, never once per item."""
+	states = dict.fromkeys(_SERVICES, False)
+	for addon_id, id_map in _SOURCES[:1] if STRICT_ACCTMGR else _SOURCES:
+		saved = _saved_settings(addon_id) if _is_here(addon_id) else {}
 		for svc, setting_ids in id_map.items():
 			if states[svc]:
 				continue
-			for sid in setting_ids:
-				try:
-					if (addon.getSetting(sid) or '').strip():
-						states[svc] = True
-						break
-				except Exception:
-					pass
+			if saved is None:
+				states[svc] = None
+			elif any(saved.get(sid, '').strip() for sid in setting_ids):
+				states[svc] = True
 	return states
 
 
@@ -260,7 +272,10 @@ def _snapshot():
 			snap = None
 	if snap is None:
 		new_svc = _read_states()
-		snap = {'fp': fp, 'ts': now, 'svc': new_svc, 'profile': profile}
+		unsure = [svc for svc, on in new_svc.items() if on is None]
+		for svc in unsure:          # as it was known last, and asked again next time
+			new_svc[svc] = (old_svc or {}).get(svc)
+		snap = {'fp': '' if unsure else fp, 'ts': now, 'svc': new_svc, 'profile': profile}
 		_log('state rebuilt: %s' % (snap['svc'],), getattr(xbmc, 'LOGINFO', None))
 		if win is not None:
 			try:
@@ -268,7 +283,8 @@ def _snapshot():
 				# one flag per service for skins (Onyx's favourites chips): a
 				# condition reads a plain property cheaply, never the JSON
 				for _svc, _on in new_svc.items():
-					win.setProperty('povil.svc.%s' % _svc, '1' if _on else '')
+					if _on is not None:         # (nobody can say: what the screen shows stays)
+						win.setProperty('povil.svc.%s' % _svc, '1' if _on else '')
 			except Exception:
 				pass
 
@@ -289,7 +305,7 @@ def invalidate():
 	if win is not None:
 		try:
 			win.clearProperty(_WIN_PROP)
-			for _svc in ('trakt', 'tmdb', 'mdblist', 'real_debrid', 'premiumize', 'alldebrid', 'torbox'):
+			for _svc in _SERVICES:
 				win.clearProperty('povil.svc.%s' % _svc)
 		except Exception:
 			pass
@@ -321,11 +337,20 @@ def is_service_active(service):
 
 	if svc == 'umbrella':
 		return _umbrella_installed()
-	if svc in ('trakt', 'tmdb', 'mdblist', 'real_debrid', 'premiumize', 'alldebrid', 'torbox'):
+	if svc in _SERVICES:
 		return bool(_snapshot()['svc'].get(svc, False))
 	if svc:
 		_log('unknown service %r treated as active' % svc)
 	return True
+
+
+def connection(service):
+	"""is_service_active(), or None while nobody can say: then whatever stands on the screen stays as it is."""
+	svc = (service or '').strip().lower()
+	if svc.startswith('!'):
+		on = connection(svc[1:])
+		return None if on is None else not on
+	return _snapshot()['svc'].get(svc) if svc in _SERVICES else is_service_active(svc)
 
 
 # ---------------------------------------------------------------------------
@@ -374,7 +399,7 @@ def service_of(item):
 
 def is_item_visible(item):
 	svc = service_of(item)
-	return svc is None or is_service_active(svc)
+	return svc is None or connection(svc) is not False
 
 
 def _coerce_list(value):
@@ -402,7 +427,7 @@ def filter_navigator_list(list_items, list_name=None):
 		kept = []
 		for it in items:
 			svc = service_of(it)
-			if svc is None or states.get(svc, False):
+			if svc is None or states.get(svc, False) is not False:
 				canonical = _MDBLIST_ROWS.get(list_name)
 				if (canonical and isinstance(it, dict)
 						and it.get('action') == 'mdblist_watchlist'

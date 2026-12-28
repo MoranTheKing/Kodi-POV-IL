@@ -296,6 +296,7 @@ PATCH_CONFIG = [
      'addon_id': 'plugin.video.pov', 'enabled': True,
      'target_file': 'resources/lib/entry.py', 'marker': '# WIZARD_POV_DIRECTORY_CLOCK_v1',
      'target_alternatives': ['resources/lib/modules/entry.py'],
+     'alternatives': [{'anchor': 'from threading import Timer'}],     # 6.12.16
      'anchor': 'from threading import Thread', 'action': 'prepend_before',
      'hook': "import time as _povil_clock\n_povil_entry_started = _povil_clock.perf_counter()\n"},
     {'id': 'pov_directory_latency', 'name': 'Slow catalogue route measurements',
@@ -2344,10 +2345,17 @@ PATCH_CONFIG.extend([
     {'id': 'pov_continuation_service_prefetch', 'name': 'Prepare exclusion snapshots before opening continuation',
      'addon_id': 'plugin.video.pov', 'enabled': True,
      'target_file': 'resources/lib/entry.py',
-     'marker': '# WIZARD_POV_CONTINUE_PREFETCH_v1',
+     'marker': '# WIZARD_POV_CONTINUE_PREFETCH_v2',
      'target_alternatives': ['resources/lib/modules/entry.py'],
      'anchor': '\t\tfor i in threads: i.start()', 'action': 'prepend_before',
-     'hook': _continue_import + 'threads = (*threads, Thread(target=pov_continue_watching.service_prefetch, args=(self,)))\n'},
+     # (Its own import: the hook took POV's Thread, 6.12.16 has none any more, and with the error went POV's whole service --
+     # no sync with Trakt or MDBList, no setting heard. Nothing of ours may end it.)
+     'hook': ("try:\n\timport sys, threading, xbmcvfs\n"
+              "\tp = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "\tsys.path.append(p) if p not in sys.path else None\n"
+              "\timport pov_continue_watching\n"
+              "\tthreads = (*threads, threading.Thread(target=pov_continue_watching.service_prefetch, args=(self,)))\n"
+              "except Exception as exc: logger('POV IL', 'continue watching is not prepared ahead: %r' % exc)\n")},
     {'id': 'pov_continuation_extra_sources', 'name': 'Apply exclusions to bookmarks and optional watchlists',
      'addon_id': 'plugin.video.pov', 'enabled': True,
      'target_file': 'resources/lib/menus/episodes.py',

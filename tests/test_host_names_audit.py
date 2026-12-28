@@ -7,9 +7,14 @@ ku.confirm_dialog), so pov_continue_watching.dropped_choice() -- handed that
 module's globals() -- raised KeyError on native['confirm_dialog'] and every
 "remove from continue watching" ended in "POV error".  The pin verifier said
 "verified".  audit_host_names() is the missing check."""
+import hashlib
+import io
+import json
 import runpy
+import shutil
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -165,6 +170,59 @@ class TheRealPatches(unittest.TestCase):
         self.assertEqual(len(found), 1, found)
         self.assertIn("dropped_choice() reads native['confirm_dialog'], which modules/dialogs.py does not define",
                       found[0])
+
+
+class NamesInTheHostsOwnFiles(unittest.TestCase):
+    """POV 6.12.16 imports Timer where Thread was. Our hook in its service said Thread: every anchor fitted, and on the
+    devices the whole service ended at its start (28 Dec 2026)."""
+    ENTRY = ("from threading import %s\n\nclass Monitor:\n\tdef __call__(self):\n\t\tthreads = (%s(target=print),)\n"
+             "\t\tfor i in threads: i.start()\n")
+
+    def undefined(self, **files):
+        with tempfile.TemporaryDirectory() as temp:
+            return VERIFY['undefined_names'](tree(temp, {name + '.py': text for name, text in files.items()}))
+
+    def test_a_name_nobody_defines_is_found_wherever_it_stands(self):
+        self.assertEqual(self.undefined(a=self.ENTRY % ('Timer', 'Timer')), set())
+        self.assertEqual(self.undefined(a=self.ENTRY % ('Timer', 'Thread')), {('a.py', 'Thread')})
+        for text in ('print(gone)\n', 'class A:\n\tx = gone\n', 'def f(a=gone): pass\n', '@gone\ndef f(): pass\n',
+                     'f = lambda: [gone for _ in ()]\n', 'def f(a):\n\treturn [a for a in a if (gone := a)]\nprint(gone)\n', 'def f():\n\tdef g():\n\t\treturn gone.x\n\treturn g\n'):
+            self.assertEqual(self.undefined(a=text), {('a.py', 'gone')}, text)
+
+    def test_every_way_to_have_a_name_counts(self):
+        text = ('import os.path, json as j\nfrom re import sub as s\ntry: import q\nexcept ImportError as e: q = str(e)\n'
+                'for i, (k, l) in (): pass\nwith open(__file__) as h: pass\ndef late():\n\tglobal made\n\tmade = 1\n'
+                'print([o for o in () if (v := o)], v)\nclass D:\n\tn = __qualname__, __module__\n'
+                'class C:\n\tn = 1\n\tm = n\n\tdef f(self, *a, **kw):\n\t\tw = [z for z in a if (y := z)]\n'
+                '\t\tdef g(): return w, y, kw, self, made, os, j, s, q, i, k, l, h, C, late, len, __name__\n\t\treturn g\n')
+        self.assertEqual(self.undefined(a=text), set())
+
+    def test_what_cannot_be_judged_is_left_alone(self):
+        self.assertEqual(self.undefined(star='from os import *\ngetcwd()\n', broken='def (:\n'), set())
+
+    def verified(self, entry, hook):
+        with tempfile.TemporaryDirectory() as temp:
+            root, wizard = Path(temp), 'plugin.program.kodipovilwizard/resources/libs/'
+            tree(root, {wizard + 'patches/patches_config.py': 'PATCH_CONFIG = [%r]\n' % {
+                'id': 'ours', 'name': 'ours', 'addon_id': 'plugin.video.other', 'enabled': True, 'target_file': 'entry.py',
+                'marker': '# OURS_v1', 'anchor': '\t\tfor i in threads: i.start()', 'action': 'prepend_before', 'hook': hook}})
+            for name in ('patch_engine.py', 'patches/povil_place.py'):
+                shutil.copyfile(ROOT / wizard / name, root / wizard / name)
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, 'w') as package:
+                package.writestr('plugin.video.other/entry.py', entry)
+            data = data.getvalue()
+            tree(root, {'pin.json': json.dumps({'id': 'plugin.video.other', 'version': '1', 'size': len(data),
+                                                'sha256': hashlib.sha256(data).hexdigest()})})
+            VERIFY['verify'](root, data, 'pin.json')
+
+    def test_the_pin_does_not_move_to_a_version_that_lacks_a_name_our_hook_uses(self):
+        ours, own = 'threads = (*threads, Thread(target=len))\n', 'import threading\nthreads = (*threads, threading.Thread(target=len))\n'
+        self.verified(self.ENTRY % ('Thread', 'Thread'), ours)
+        with self.assertRaisesRegex(ValueError, 'entry.py: Thread'):
+            self.verified(self.ENTRY % ('Timer', 'Timer'), ours)
+        self.verified(self.ENTRY % ('Timer', 'Timer'), own)
+        self.verified(self.ENTRY % ('Timer', 'Timer') + '\ndef theirs(): return never_there\n', own)     # the host's own fault
 
 
 if __name__ == '__main__':
