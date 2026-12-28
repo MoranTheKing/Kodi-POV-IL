@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-27T17:14:32Z",
+  "generated": "2026-12-28T06:36:48Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -47,24 +47,24 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.112",
+      "version": "0.5.113",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.112.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.112.zip",
-      "size": 2890389,
-      "sha256": "b4591b84a88d87c1b8a1ab7b719fe188bdc903bb1b31d8287544aee85b68fb4a",
-      "updated": "2026-12-27T17:14:32Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.113.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.113.zip",
+      "size": 2273433,
+      "sha256": "e644bfe0d0f7915e56f91830439322ae201e72e30ce1f39bf20a9190d3ae070c",
+      "updated": "2026-12-28T06:36:48Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
       "name": "מועדפים ואייקונים",
-      "version": "1.4.16",
+      "version": "1.4.17",
       "type": "plugin",
-      "filename": "plugin.program.orderfavourites-hebrew-1.4.16.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.orderfavourites-hebrew-1.4.16.zip",
-      "size": 13339850,
-      "sha256": "902da43853e98b516e86e4d4a002ed805e136f09fee89ace0d88a316970d979b",
-      "updated": "2026-12-27T15:54:04Z"
+      "filename": "plugin.program.orderfavourites-hebrew-1.4.17.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.orderfavourites-hebrew-1.4.17.zip",
+      "size": 11304127,
+      "sha256": "857df56ad2a1a92e92d1799c1b8618b53fb0a43dd5813a8144e27f6630e01e21",
+      "updated": "2026-12-28T06:36:48Z"
     },
     "repository.709": {
       "id": "repository.709",
@@ -135,13 +135,13 @@
     "script.module.acctmgr": {
       "id": "script.module.acctmgr",
       "name": "[COLOR dodgerblue][B]Account Manager[/B][/COLOR] [COLOR white][B]Lite[/B][/COLOR]",
-      "version": "1.2.1a",
+      "version": "1.2.1b",
       "type": "script",
-      "filename": "script.module.acctmgr-1.2.1a.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/script.module.acctmgr-1.2.1a.zip",
-      "size": 6567335,
-      "sha256": "ba87962d345451076eae3ba6ebd122f4d887e12472033be6d2de6d50a6516c5e",
-      "updated": "2026-11-25T18:57:52Z"
+      "filename": "script.module.acctmgr-1.2.1b.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/script.module.acctmgr-1.2.1b.zip",
+      "size": 6567544,
+      "sha256": "305c474650691e1ca5506364adfdb0bf522091a2e60292ac07e4e8c3024c77fe",
+      "updated": "2026-12-28T06:36:48Z"
     },
     "script.module.acctvwr": {
       "id": "script.module.acctvwr",
@@ -168,13 +168,13 @@
     "service.subtitles.kodipovilai": {
       "id": "service.subtitles.kodipovilai",
       "name": "MoranSubs",
-      "version": "0.3.133",
+      "version": "0.3.134",
       "type": "subtitle",
-      "filename": "service.subtitles.kodipovilai-0.3.133.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.133.zip",
-      "size": 4826975,
-      "sha256": "b236723014d465f4c5a2bcfef7e59c49fe56b17ed9b6d55d19a78a7f81bbd13c",
-      "updated": "2026-12-27T15:54:04Z"
+      "filename": "service.subtitles.kodipovilai-0.3.134.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.134.zip",
+      "size": 4710894,
+      "sha256": "59a675c68bf1ff9a5a86f60ab38bba9f09568c919f0f19013c2d8d264b95d6e4",
+      "updated": "2026-12-28T06:36:48Z"
     },
     "skin.estuary": {
       "id": "skin.estuary",
@@ -201,13 +201,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Onyx",
-      "version": "5.0.4",
+      "version": "5.0.5",
       "type": "skin",
-      "filename": "skin.povil.onyx-5.0.4.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-5.0.4.zip",
-      "size": 37363976,
-      "sha256": "a61832c553b02f6d9c480fb56b0b2c4979c1e92bf8d53010c5129bc9457976a4",
-      "updated": "2026-12-27T15:54:04Z"
+      "filename": "skin.povil.onyx-5.0.5.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-5.0.5.zip",
+      "size": 37273690,
+      "sha256": "a432d72ed413a0e23d8a72d502a7c84b163841519fd97070e01335173209f37e",
+      "updated": "2026-12-28T06:36:48Z"
     }
   }
 }
