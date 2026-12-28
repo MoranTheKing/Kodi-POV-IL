@@ -5,7 +5,7 @@
 	<onload>ClearProperty(povil.order.tab,home)</onload>
 	<onload>ClearProperty(povil.order.slot,home)</onload>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
 			<control type="group">
 				<centerleft>960</centerleft><centertop>540</centertop><width>760</width><height>1010</height>
 				<control type="image"><top>3</top><left>3</left><width>754</width><height>1004</height><aspectratio>scale</aspectratio><texture background="true" colordiffuse="$VAR[MenuTransperancy]">povil/five/marble_d.jpg</texture></control><control type="image"><width>760</width><height>1010</height><texture border="30">povil/five/rim.png</texture></control></control>
@@ -19,7 +19,7 @@
 			<control type="grouplist" id="9300">
 				<centerleft>960</centerleft><posy>135</posy><width>640</width><height>792</height>
 				<onleft>noop</onleft><onright>noop</onright><onup>9300</onup><ondown>9300</ondown><itemgap>0</itemgap>
-				<animation effect="slide" end="3000,0" time="0" condition="![String.IsEmpty(Window(home).Property(povil.order.tab))]">Conditional</animation>
+				<animation effect="slide" end="3000,0" condition="![String.IsEmpty(Window(home).Property(povil.order.tab))]">Conditional</animation>
 				<control type="button" id="9301">
 					<width>640</width><height>66</height><font>size22</font>
 					<label>סרטים</label><align>right</align><aligny>center</aligny><textoffsetx>24</textoffsetx>
@@ -60,7 +60,7 @@
 			<control type="grouplist" id="9400">
 				<centerleft>960</centerleft><posy>135</posy><width>640</width><height>792</height>
 				<onleft>noop</onleft><onright>noop</onright><onup>9400</onup><ondown>9400</ondown><itemgap>0</itemgap>
-				<animation effect="slide" end="3000,0" time="0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),movies) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
+				<animation effect="slide" end="3000,0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),movies) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
 				<onback>ClearProperty(povil.order.tab,home)</onback><onback>SetFocus(9300)</onback>
 				<control type="button" id="9401">
 					<width>640</width><height>66</height><font>size22</font>
@@ -153,7 +153,7 @@
 			<control type="grouplist" id="9600">
 				<centerleft>960</centerleft><posy>135</posy><width>640</width><height>792</height>
 				<onleft>noop</onleft><onright>noop</onright><onup>9600</onup><ondown>9600</ondown><itemgap>0</itemgap>
-				<animation effect="slide" end="3000,0" time="0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),movies) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + !String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
+				<animation effect="slide" end="3000,0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),movies) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + !String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
 				<onback>ClearProperty(povil.order.slot,home)</onback><onback>SetFocus(9400)</onback>
 				<control type="button" id="9601">
 					<width>640</width><height>66</height><font>size22</font>
@@ -356,7 +356,7 @@
 			<control type="grouplist" id="9420">
 				<centerleft>960</centerleft><posy>135</posy><width>640</width><height>792</height>
 				<onleft>noop</onleft><onright>noop</onright><onup>9420</onup><ondown>9420</ondown><itemgap>0</itemgap>
-				<animation effect="slide" end="3000,0" time="0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),tv) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
+				<animation effect="slide" end="3000,0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),tv) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
 				<onback>ClearProperty(povil.order.tab,home)</onback><onback>SetFocus(9300)</onback>
 				<control type="button" id="9421">
 					<width>640</width><height>66</height><font>size22</font>
@@ -449,7 +449,7 @@
 			<control type="grouplist" id="9620">
 				<centerleft>960</centerleft><posy>135</posy><width>640</width><height>792</height>
 				<onleft>noop</onleft><onright>noop</onright><onup>9620</onup><ondown>9620</ondown><itemgap>0</itemgap>
-				<animation effect="slide" end="3000,0" time="0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),tv) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + !String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
+				<animation effect="slide" end="3000,0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),tv) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + !String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
 				<onback>ClearProperty(povil.order.slot,home)</onback><onback>SetFocus(9420)</onback>
 				<control type="button" id="9621">
 					<width>640</width><height>66</height><font>size22</font>
@@ -652,7 +652,7 @@
 			<control type="grouplist" id="9440">
 				<centerleft>960</centerleft><posy>135</posy><width>640</width><height>792</height>
 				<onleft>noop</onleft><onright>noop</onright><onup>9440</onup><ondown>9440</ondown><itemgap>0</itemgap>
-				<animation effect="slide" end="3000,0" time="0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),kids) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
+				<animation effect="slide" end="3000,0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),kids) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
 				<onback>ClearProperty(povil.order.tab,home)</onback><onback>SetFocus(9300)</onback>
 				<control type="button" id="9441">
 					<width>640</width><height>66</height><font>size22</font>
@@ -745,7 +745,7 @@
 			<control type="grouplist" id="9640">
 				<centerleft>960</centerleft><posy>135</posy><width>640</width><height>792</height>
 				<onleft>noop</onleft><onright>noop</onright><onup>9640</onup><ondown>9640</ondown><itemgap>0</itemgap>
-				<animation effect="slide" end="3000,0" time="0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),kids) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + !String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
+				<animation effect="slide" end="3000,0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),kids) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + !String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
 				<onback>ClearProperty(povil.order.slot,home)</onback><onback>SetFocus(9440)</onback>
 				<control type="button" id="9641">
 					<width>640</width><height>66</height><font>size22</font>
@@ -948,7 +948,7 @@
 			<control type="grouplist" id="9460">
 				<centerleft>960</centerleft><posy>135</posy><width>640</width><height>792</height>
 				<onleft>noop</onleft><onright>noop</onright><onup>9460</onup><ondown>9460</ondown><itemgap>0</itemgap>
-				<animation effect="slide" end="3000,0" time="0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),favourites) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
+				<animation effect="slide" end="3000,0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),favourites) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
 				<onback>ClearProperty(povil.order.tab,home)</onback><onback>SetFocus(9300)</onback>
 				<control type="button" id="9461">
 					<width>640</width><height>66</height><font>size22</font>
@@ -1067,7 +1067,7 @@
 			<control type="grouplist" id="9660">
 				<centerleft>960</centerleft><posy>135</posy><width>640</width><height>792</height>
 				<onleft>noop</onleft><onright>noop</onright><onup>9660</onup><ondown>9660</ondown><itemgap>0</itemgap>
-				<animation effect="slide" end="3000,0" time="0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),favourites) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + !String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
+				<animation effect="slide" end="3000,0" condition="![String.IsEqual(Window(home).Property(povil.order.tab),favourites) + !String.IsEmpty(Window(home).Property(povil.order.tab)) + !String.IsEmpty(Window(home).Property(povil.order.slot))]">Conditional</animation>
 				<onback>ClearProperty(povil.order.slot,home)</onback><onback>SetFocus(9460)</onback>
 				<control type="button" id="9661">
 					<width>640</width><height>66</height><font>size22</font>

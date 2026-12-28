@@ -126,15 +126,22 @@ def adapt_fonts(layout, path):
                     row.text = names[row.text]
 
 
+# What a child can choose in their own home (8415: Onyx's "one more episode and that's it").
+ROOM = (9500, 9501, 9502, 9503, 9504, 8415)
+
+
 def focus_home():
     # Several skins set their adult defaultcontrol after onload actions.
     # The short bootstrap invocation places child focus after that step.
+    # A child who was quicker keeps what they have chosen: on a slow box this
+    # comes seconds after the room has opened.
     if not xbmc.getCondVisibility('Skin.HasSetting(POVILChild)'):
         return
     if xbmc.Monitor().waitForAbort(0.2):
         return
     if (xbmc.getCondVisibility('Skin.HasSetting(POVILChild)') and
-            xbmc.getCondVisibility('Window.IsActive(home)')):
+            xbmc.getCondVisibility('Window.IsActive(home)') and
+            not any(xbmc.getCondVisibility('Control.HasFocus(%d)' % ident) for ident in ROOM)):
         xbmc.executebuiltin('SetFocus(9500)')
 
 

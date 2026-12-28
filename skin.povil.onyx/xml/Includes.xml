@@ -302,39 +302,29 @@
     <control type="group" description="the world behind a window">
       <visible>!$EXP[BGvideoPlaying] + ![[Window.IsActive(videos) + [Control.IsVisible(50) | Control.IsVisible(51) | Control.IsVisible(55) | Control.IsVisible(502)]] | [[Window.IsActive(addonbrowser) | Window.IsActive(programs) | Window.IsActive(favouritesbrowser)] + Control.IsVisible(50)]]</visible>
       <control type="image">
-        <left>0</left>
-        <top>0</top>
         <width>1920</width>
         <height>1080</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture colordiffuse="FF050508">povil/white.png</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="image">
-        <left>0</left>
-        <top>0</top>
         <width>1920</width>
         <height>706</height>
         <aspectratio>scale</aspectratio>
         <fadetime>400</fadetime>
         <texture background="true">$VAR[BehindSky]</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="image">
         <left>-30</left>
         <top>700</top>
         <width>1980</width>
         <height>380</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture>povil/five/floor0.jpg</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="image">
         <left>-1020</left>
         <top>712</top>
         <width>2040</width>
         <height>76</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/crowdm0.png</texture>
       </control>
       <control type="image">
@@ -342,8 +332,6 @@
         <top>712</top>
         <width>2040</width>
         <height>76</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/crowdm0.png</texture>
       </control>
       <control type="image">
@@ -351,8 +339,6 @@
         <top>600</top>
         <width>2040</width>
         <height>116</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/crowd0.png</texture>
       </control>
       <control type="image">
@@ -360,8 +346,6 @@
         <top>600</top>
         <width>2040</width>
         <height>116</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/crowd0.png</texture>
       </control>
       <control type="image">
@@ -369,8 +353,6 @@
         <top>712</top>
         <width>2040</width>
         <height>76</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/crowdm1.png</texture>
       </control>
       <control type="image">
@@ -378,8 +360,6 @@
         <top>712</top>
         <width>2040</width>
         <height>76</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/crowdm1.png</texture>
       </control>
       <control type="image">
@@ -387,8 +367,6 @@
         <top>600</top>
         <width>2040</width>
         <height>116</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/crowd1.png</texture>
       </control>
       <control type="image">
@@ -396,20 +374,14 @@
         <top>600</top>
         <width>2040</width>
         <height>116</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/crowd1.png</texture>
       </control>
       <control type="image">
-        <left>0</left>
-        <top>0</top>
         <width>1920</width>
         <height>1080</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture colordiffuse="8C050508">povil/white.png</texture>
         <visible>String.IsEmpty(Skin.String(FanartVisibility))</visible>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
     </control>
     <control type="videowindow">
       <visible>$EXP[BGvideoPlaying]</visible>
@@ -510,7 +482,7 @@
   <include name="DialogOpenClose">
     <animation type="WindowOpen">
       <effect type="fade" start="0" end="100" time="240" />
-      <effect type="zoom" tween="cubic" easing="out" start="30" end="100" center="auto" time="240" />
+      <effect type="zoom" tween="cubic" start="30" end="100" center="auto" time="240" />
     </animation>
     <animation type="WindowClose">
       <effect type="fade" start="100" end="0" time="180" />
@@ -520,7 +492,7 @@
   <include name="DialogOpenCloseVisible">
     <animation type="Visible">
       <effect type="fade" start="0" end="100" time="240" />
-      <effect type="zoom" tween="cubic" easing="out" start="30" end="100" center="auto" time="240" />
+      <effect type="zoom" tween="cubic" start="30" end="100" center="auto" time="240" />
     </animation>
     <animation type="Hidden">
       <effect type="fade" start="100" end="0" time="180" />
@@ -610,7 +582,7 @@
           <height>75</height>
           <texture>$INFO[MusicPlayer.Cover]</texture>
           <aspectratio>keep</aspectratio>
-        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="52.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" center="52.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
         <control type="image">
           <posx>15</posx>
           <posy>15</posy>
@@ -618,7 +590,7 @@
           <height>75</height>
           <texture>$INFO[VideoPlayer.Cover]</texture>
           <aspectratio>keep</aspectratio>
-        <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="52.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+        <animation effect="zoom" start="123.46,100" end="123.46,100" center="52.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
         <control type="label">
           <posx>105</posx>
           <posy>9</posy>

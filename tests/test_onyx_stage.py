@@ -15,7 +15,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
-from onyx_looks import holds, LOOKS, of_the_look_before, opened
+from onyx_looks import holds, LOOKS, moves, of_the_look_before, opened, when
+from test_onyx_start import Kodi
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
@@ -366,7 +367,7 @@ class Waiting(unittest.TestCase):
             self.assertEqual((self.holds(timer.findtext('start'), now), self.holds(timer.findtext('stop'), now)), (left is None, left is not None), left)
         plain = ET.parse(SKIN / 'xml/View_POVIL_List.xml').getroot()
         rows = next(c for c in plain.iter('control') if c.get('id') == '50')
-        self.assertIn(('fade', '100', '0', '0', '$EXP[ListWait]', 'Conditional'), [(a.get('effect'), a.get('start'), a.get('end'), a.get('time'), a.get('condition'), (a.text or '').strip()) for a in rows.findall('animation')])
+        self.assertIn(('fade', '100', '0', '0', '$EXP[ListWait]', 'Conditional'), [(m['kind'], m['start'], m['end'], m['time'], a.get('condition'), when(a)) for a in rows.findall('animation') for m in moves(a)])
 
     def test_no_grey_page_behind_the_stage(self):
         """The page of a plain list is grey. Between two dark windows it would flash whenever a list comes or goes."""
@@ -389,10 +390,10 @@ class Waiting(unittest.TestCase):
     def test_the_seasons_come_when_there_is_room(self):
         view = next(c for c in ET.parse(SKIN / 'xml/View_502_Panel.xml').getroot().iter('control') if c.get('description') == 'Panel view')
         come = [a for a in view.findall('animation') if '$EXP[ListSeasons]' in (a.get('condition') or '')]
-        self.assertEqual([(a.get('type'), a.get('reversible'), a[0].get('start'), a[0].get('end')) for a in come], [('Conditional', 'false', '0', '100')])
+        self.assertEqual([(when(a), a.get('reversible'), m['start'], m['end']) for a in come for m in moves(a)], [('Conditional', 'false', '0', '100')])
         self.assertIn('Onyx2LowMotion', come[0].get('condition'), 'without movement there is nothing to wait for')
-        self.assertGreaterEqual(int(come[0][0].get('delay')), 150)
-        self.assertIn(('100', '0', '0', '$EXP[ListWait]'), [(a.get('start'), a.get('end'), a.get('time'), a.get('condition')) for a in view.findall('animation')])
+        self.assertGreaterEqual(int(moves(come[0])[0]['delay']), 150)
+        self.assertIn(('100', '0', '0', '$EXP[ListWait]'), [(m['start'], m['end'], m['time'], a.get('condition')) for a in view.findall('animation') for m in moves(a)])
 
     def test_nothing_is_called_by_a_name_that_is_not_its_own(self):
         views = ET.parse(SKIN / 'xml/View_POVIL.xml').getroot()
@@ -536,6 +537,8 @@ def script(name, **stand_ins):
     """A script of the skin, with stand-ins for Kodi's own modules."""
     spec = importlib.util.spec_from_file_location(name + '_under_test', SKIN / ('scripts/%s.py' % name))
     module = importlib.util.module_from_spec(spec)
+    if 'xbmc' in stand_ins and not hasattr(stand_ins['xbmc'], 'executebuiltin'):
+        stand_ins['xbmc'].executebuiltin = lambda *a: None          # (every Kodi has it, and ask62.py takes it at once)
     with mock.patch.dict(sys.modules, stand_ins), mock.patch.object(sys, 'path', [str(SKIN / 'scripts')] + sys.path):
         spec.loader.exec_module(module)
     return module
@@ -834,58 +837,52 @@ class SwitchOff(unittest.TestCase):
 
 class Start(unittest.TestCase):
     """A device on which the new look closes Kodi while it opens. Nobody there can reach the settings, so after two such starts in a row the look before it comes back by itself.
-    Here is Kodi's side of it, played with the skin's own lines: behind the "who is watching" screen the skin is loaded twice, and at first with the settings of whoever was there before."""
+    Here is Kodi's side of it, played with the skin's own lines: behind the "who is watching" screen the skin is loaded once more (from the second time on in one run twice), and at first
+    with the settings of whoever was there before. The home is opened when the skin is there for good (test_onyx_start), and only that is counted."""
 
     @classmethod
     def setUpClass(cls):
         def lines(name):
             return [(e.get('condition') or 'true', e.text) for e in ET.parse(SKIN / 'xml' / name).getroot().findall('onload')]
-        cls.startup, cls.home, cls.quiet = lines('Startup.xml'), lines('Home.xml'), lines('Custom_LivingSafe.xml')
+        cls.home, cls.quiet = lines('Home.xml'), lines('Custom_LivingSafe.xml')
         cls.clocks = {t.findtext('name'): t for t in ET.parse(SKIN / 'xml/Timers.xml').getroot()}
 
     def fresh(self, profiles=1, login=False):
         self.profiles, self.login, self.disk, self.props, self.writes = profiles, login, '', {}, 0
 
-    def true(self):
-        t = {'true'} | ({'System.HasLoginScreen'} if self.login else set()) | {'Integer.IsEqual(System.ProfileCount,%d)' % self.profiles}
-        for name, value in [('Skin.String(LivingStarts)', self.memory)] + [('Window(home).Property(living.%s)' % k, self.props.get('living.' + k, '')) for k in ('count', 'counted', 'safe')]:
-            t.add('String.IsEqual(%s,%s)' % (name, value) if value else 'String.IsEmpty(%s)' % name)
-        return t
+    def starts(self, window):
+        self.kodi, self.scripts = Kodi('TopOwn_movie', profiles=self.profiles, window=window, LivingStarts=self.disk), 0
+        self.kodi.home = self.props
+        return self.kodi
 
     def does(self, lines):
-        """Kodi works out all the conditions of a window before it does the first thing. Returns where it goes from here."""
-        there = None
-        for what in [w for c, w in lines if re.search(r'LivingStarts|living[.](count|safe)|ReplaceWindow|look60[.]py,safe', w) and holds(c, self.true())]:
-            how, args = re.match(r'([\w.]+)\((.*)\)$', what).groups()
-            args = args.split(',')
-            if how == 'Skin.SetString':
-                self.memory = args[1]
-                self.writes += 1
-            elif how == 'SetProperty':
-                self.props[args[0]] = args[1]
-            elif how == 'ClearProperty':
-                self.props.pop(args[0], None)
-            elif how == 'ReplaceWindow':
-                self.assertIsNone(there, 'one way out')
-                there = '1175' if args[0] == '1175' else 'home'
-            else:
-                self.assertEqual(how, 'RunScript')
-                self.scripts += 1
-        return there
+        """What the window that has just been opened does. Returns where Kodi goes from here."""
+        self.kodi.done = []
+        self.kodi.do([(c if c != 'true' else None, w) for c, w in lines if re.search(r'LivingStarts|living[.](count|safe)|ReplaceWindow|look60[.]py,safe', w)])
+        return self.went()
+
+    def went(self):
+        ways = [a[len('ReplaceWindow('):-1] for a in self.kodi.done if a.startswith('ReplaceWindow(')]
+        self.assertLess(len(ways), 2, 'one way out')
+        self.writes += len([a for a in self.kodi.done if a.startswith('Skin.SetString(LivingStarts,')])
+        self.scripts += self.kodi.done.count('RunScript(special://skin/scripts/look60.py,safe)')
+        return {'10000': 'home'}.get(ways[0], ways[0]) if ways else None
 
     def begin(self, slow=False, same_run=False):
         """One start of Kodi, up to the moment its window stands. slow: what is written to the settings is on the disk before the skin is loaded again."""
         if not same_run:
             self.props = {}
-        self.memory, self.scripts = self.disk, 0
-        window = self.does(self.startup)
-        self.assertIn(window, ('home', '1175'), 'there is always a window to go to')
-        for again in range(2 if self.login else 1):
-            if again:
-                self.memory = self.memory if slow else self.disk
-            self.does(self.quiet if window == '1175' else self.home)
-        self.disk = self.memory
-        return window
+        kodi, windows = self.starts('loginscreen' if self.login else 'splash'), []
+        for again in range((3 if same_run else 2) if self.login else 1):
+            if again and not slow:
+                kodi.strings['LivingStarts'] = self.disk
+            kodi.startup()
+            windows.append(self.went())
+        self.assertEqual(windows[:-1], [None] * (len(windows) - 1), 'nothing is opened that the next loading of the skin would throw away')
+        self.assertIn(windows[-1], ('home', '1175'), 'there is always a window to go to')
+        self.does(self.quiet if windows[-1] == '1175' else self.home)
+        self.disk = kodi.strings.get('LivingStarts', '')
+        return windows[-1]
 
     def test_the_third_start_is_a_quiet_one(self):
         for login, slow in ((False, False), (True, False), (True, True)):
@@ -920,7 +917,8 @@ class Start(unittest.TestCase):
         self.assertEqual(root.get('id'), '1175')
         self.assertEqual([f.name for f in (SKIN / 'xml').glob('*.xml') if ET.parse(f).getroot().get('id') == '1175'], ['Custom_LivingSafe.xml'])
         self.fresh()
-        self.memory, self.props, self.scripts = '', {'living.safe': 'done'}, 0
+        self.props = {'living.safe': 'done'}
+        self.starts('startup')
         self.assertEqual((self.does(self.quiet), self.scripts), ('home', 0), 'the look has been changed, and the skin was loaded again')
         self.assertEqual({c.get('type') for c in root.iter('control')}, {'label'}, 'nothing here that a weak device could fall over')
 

@@ -78,8 +78,14 @@ class WindowsInstaller(unittest.TestCase):
         self.assertRegex(install, r'robocopy\.exe" "\$Old" "\$INSTDIR\\portable_data-new"')
         self.assertEqual(install.count(r'Rename "$INSTDIR\portable_data-new" "$INSTDIR\portable_data"'), 1)
         self.assertIn(r'${IfNot} ${FileExists} "$INSTDIR\portable_data\userdata\*.*"', install)
-        self.assertNotRegex(self.CODE, r'(RMDir|Delete|Rename)[^\n]*(\$Old|PROGRAMFILES)')          # the Kodi 21 build is only read
+        self.assertNotRegex(self.CODE, r'(RMDir|Delete|Rename)[^\n]*(\$Old|\$From|PROGRAMFILES)')   # the Kodi 21 build is only read
         self.assertRegex(remove, r'(?s)MB_DEFBUTTON2.*IDNO keep\s+RMDir /r "\$INSTDIR\\portable_data"\s+DeleteRegKey HKCU "\$\{KEY\}"\s+keep:')
+
+    def test_nobodys_accounts_are_copied_unasked(self):
+        question = re.search(r'(?s)(StrCpy \$Old "").*?MessageBox MB_YESNO[^\n]* /SD (\w+) (\w+) (\w+)\s+StrCpy \$Old \$From\s+(\w+):', self.CODE)
+        self.assertEqual(question.groups()[1:], ('IDNO', 'IDNO', 'fresh', 'fresh'))
+        self.assertLess(question.end(), self.CODE.index('robocopy.exe'))
+        self.assertEqual(self.CODE.count('StrCpy $Old '), 2)
 
     def test_it_gets_what_it_asks_for(self):
         call = TEXT.split('makensis', 1)[1].split('windows.nsi')[0]

@@ -127,6 +127,7 @@ TRAKT_PUBLIC_PREFIXES = ('trakt_movies_', 'trakt_tv_', 'trakt_moviesanime_', 'tr
 OWN_FAVOURITES_PREFIX = 'favorites_'
 OWN_FAVOURITES = 'favorites'
 NEXT_FAVOURITES = 'next_favorites'
+RETRY = '&povil_retry='             # Onyx asks a row that came back empty once more, under another address: for POV it is the same list
 LISTS_TOKEN = '$INFO[Window(home).Property(povil.lists.t)]'
 # (Onyx 1.0.26: a row that changes after a film -- continue watching, the next episode -- carries the time the last
 # film or episode ended, gen_home.py PLAY_TOKEN; empty at start, like the lists' token)
@@ -618,7 +619,7 @@ def _fnv64(text):
 def _key(argv, versions, context):
     """(file name, full key). The name is a short hash; the full key is kept
     in the file and compared on load, so a hash collision is just a miss."""
-    raw = repr([FORMAT, argv[0], argv[2] if len(argv) > 2 else '', versions, context])
+    raw = repr([FORMAT, argv[0], (argv[2] if len(argv) > 2 else '').split(RETRY)[0], versions, context])
     return _fnv64(raw), raw
 
 
@@ -713,9 +714,9 @@ def read(path, raw):
     return None if _pagination_only(snap.get('calls', ())) else snap
 
 
-def _age(snap, now):
+def _age(snap, now, longest=MAX_AGE_S):
     age = now - float(snap.get('created', 0))
-    return age if 0 <= age < MAX_AGE_S else None
+    return age if 0 <= age < longest else None
 
 
 def load(path, raw, deps, now=None):
@@ -1020,15 +1021,23 @@ def replay(snap, handle, kodi_utils, xbmc, xbmcgui, xbmcplugin, widget=False):
 # ------------------------------------------------------------------ install --
 
 ROWS_PROPERTY = 'povil.rows.last'
+HOLD_PROPERTY = 'povil.hold'            # the number of Onyx's dialog that holds the services back
 PLAY_PROPERTY = 'povil.play.started'   # pov_play_guard.PROPERTY
 PLAY_WINDOW_S = 60.0
 
 
 def stamp(xbmcgui):
     """Tell the build's own services a list was just served: they hold
-    their start-up work until the home rows stop arriving (shared CPU)."""
+    their start-up work until the home rows stop arriving (shared CPU).
+    And Onyx, whose home keeps the add-ons' services waiting for its first
+    row behind a dialog nobody sees (Startup.xml), hears that it is there."""
     try:
-        xbmcgui.Window(10000).setProperty(ROWS_PROPERTY, '%.3f' % time.time())
+        home = xbmcgui.Window(10000)
+        home.setProperty(ROWS_PROPERTY, '%.3f' % time.time())
+        held = home.getProperty(HOLD_PROPERTY)
+        if held.isdigit():
+            import xbmc
+            xbmc.executebuiltin('Dialog.Close(%s,true)' % held)
     except Exception:
         pass
 
@@ -1111,6 +1120,54 @@ def _adult_profile():
 # only rebuilds it (same interpreter: router.py's hook and POV share modules).
 EARLY = {}
 
+# One script builds a list anew, however often it is asked for meanwhile. Every row that has changed makes Kodi ask for all
+# of the home's rows again; each of these scripts showed the old copy and then built the same list too, five and six of them
+# side by side in the first minute (test Android, 28 Dec 2026). Now the first one says so in a small file beside the copy,
+# and the others leave: when it is done, the rows are asked again anyway.
+BUSY = '.busy.tmp'                  # (a file somebody left behind goes with save()'s old .tmp files)
+BUSY_S = 90.0                       # after that somebody else may try
+HELD = []                           # what this script has said
+
+
+def _claim(path):
+    """True: this script builds the list anew. False: another one is at it."""
+    name, mine = path + BUSY, str(os.getpid()).encode()
+    for _ in range(2):
+        try:
+            with open(name, 'xb') as out:
+                out.write(mine)
+            HELD.append(name)
+            return True
+        except FileExistsError:
+            try:
+                with open(name, 'rb') as source:
+                    whose = source.read()
+                if whose in (mine, b'') and abs(time.time() - os.path.getmtime(name)) < BUSY_S:
+                    return False
+                os.remove(name)     # (of a Kodi that is gone, or of a script that was cut off)
+            except OSError:
+                pass
+        except OSError:
+            break
+    return True
+
+
+def _let_go():
+    while HELD:
+        try:
+            os.remove(HELD.pop())
+        except OSError:
+            pass
+
+
+def _others_build(store):
+    """Whether other lists are being built anew just now."""
+    try:
+        return any(name.endswith(BUSY) and abs(time.time() - os.path.getmtime(os.path.join(store, name))) < BUSY_S
+                   for name in os.listdir(store))
+    except OSError:
+        return False
+
 
 def _watch_only_change(old, new):
     """True when the only dependencies that differ are watch-state marks
@@ -1147,11 +1204,13 @@ def _same(a, b):
 
 
 REFRESHED_PROPERTY = 'povil.rows.refreshed'
+TOGETHER_S = 4.0
 
 
-def _refresh_widgets(xbmc, saved_at):
+def _refresh_widgets(xbmc, saved_at, store=None):
     """POV's widget_refresh(), once for every row that changed around the
-    same time: each refresh asks every home row again."""
+    same time: each refresh asks every home row again. While other rows are
+    still being built anew (store: where they say so) it waits a moment more."""
     try:
         import xbmcgui
         win = xbmcgui.Window(10000)
@@ -1159,13 +1218,19 @@ def _refresh_widgets(xbmc, saved_at):
     except Exception:
         win = monitor = None
     if win is not None:
+        end = time.time() + TOGETHER_S
         if monitor.waitForAbort(1.0):
             return 'abort'
-        try:
-            if float(win.getProperty(REFRESHED_PROPERTY) or 0) >= saved_at:
-                return 'joined'          # another row's refresh already covers this one
-        except ValueError:
-            pass
+        while True:
+            try:
+                if float(win.getProperty(REFRESHED_PROPERTY) or 0) >= saved_at:
+                    return 'joined'      # another row's refresh already covers this one
+            except ValueError:
+                pass
+            if store is None or time.time() > end or not _others_build(store):
+                break
+            if monitor.waitForAbort(.25):
+                return 'abort'
         win.setProperty(REFRESHED_PROPERTY, repr(time.time()))
     # (the third word: no dialog. Kodi's scan progress showed over the home for a moment -- and stopped a trailer
     # there, the skin's povil_trailer_stop: the reviewer, Wizard 0.5.41, where a list built again after the update
@@ -1174,7 +1239,7 @@ def _refresh_widgets(xbmc, saved_at):
     return 'widgets'
 
 
-def _refresh_shown(xbmc, argv, context, saved_at=None):
+def _refresh_shown(xbmc, argv, context, saved_at=None, store=None):
     """The rebuilt list differs from the copy on screen: show the new one --
     the open list (also when a home tile opened it) or the home rows."""
     shown = xbmc.getInfoLabel('Container.FolderPath')
@@ -1182,7 +1247,7 @@ def _refresh_shown(xbmc, argv, context, saved_at=None):
         xbmc.executebuiltin('Container.Refresh')
         return 'container'
     if context[0]:
-        return _refresh_widgets(xbmc, time.time() if saved_at is None else saved_at)
+        return _refresh_widgets(xbmc, time.time() if saved_at is None else saved_at, store)
     return 'none'
 
 
@@ -1199,16 +1264,17 @@ def _query(argv):
     return out
 
 
-def _adult_fast(xbmc, xbmcvfs):
+def _adult_fast(xbmc, xbmcvfs, ahead=False):
     """profile_age_guard.active_policy() is None, decided without importing
     it (json, re, urllib) where that is certain: no profile policy or child
-    marker anywhere, so only the skin's child flag decides. None: undecided."""
+    marker anywhere, so only the skin's child flag decides. None: undecided.
+    (ahead: the skin has looked at its flag itself before it started first_row.py.)"""
     master = os.path.realpath(xbmcvfs.translatePath('special://masterprofile/'))
     active = os.path.realpath(xbmcvfs.translatePath('special://profile/'))
     if master != active and (os.path.isfile(os.path.join(master, GUARD_POLICY_FILE)) or
                              os.path.isfile(os.path.join(active, GUARD_CHILD_MARKER))):
         return None
-    return not xbmc.getCondVisibility('Skin.HasSetting(POVILChild)')
+    return True if ahead else not xbmc.getCondVisibility('Skin.HasSetting(POVILChild)')
 
 
 # ------------------------------------------------- a mark shown at once --
@@ -1411,14 +1477,153 @@ def _marked(snap, marks, win=None):
 ACTION_PROPERTY = 'povil.pov.action'       # when POV was last asked to do something that is not a list
 
 
-def serve_early(argv):
+# --------------------------------------- the lists that came with the app --
+# The Kodi 22 app brings the home's lists as they were on the day it was made (tools/kodi22/first_lists.py). On a new
+# device nothing is saved yet, and the home had no film until each one had been asked for at TMDb: close to a minute on
+# a slow box (test Android, 28 Dec 2026). A list that was brought is shown like a copy that has grown old: at once, and
+# built anew right behind it, so it is seen once, for a moment. Only while the profile itself is new: whoever has saved
+# lists already, or came from Kodi 21, has settings and marks that these lists know nothing of.
+BROUGHT = 'special://xbmc/addons/plugin.video.pov/resources/first/'
+BROUGHT_LISTS = 'lists.bin'
+BROUGHT_CHART = 'community_top.json'
+BROUGHT_MAGIC = b'PVL1'
+BROUGHT_S = 170 * 24 * 3600         # (TMDb lets nobody keep its texts for longer than six months)
+NEWCOMER = 'newcomer'               # beside the saved copies: this profile began with the app's lists, when this file was made
+NEWCOMER_S = 2 * 24 * 3600
+# What is done once on a device that had an older build before (pov_rating.lists_once, pov_trailer_pick.purge_once,
+# pov_air_time.purge_once -- a test keeps the names equal): here there is nothing old. Without these the marks came a minute
+# after the first start, every list saved until then counted as one of before, and at the second start the home came up
+# without a film (test Android, 28 Dec 2026).
+NOTHING_OLD = ('povil_rating_v1', 'povil_trailer_pick_v2', 'povil_air_networks_v1')
+
+
+def _newcomer(profile, folder):
+    """Whether this profile is new to the app. The first list it is asked for makes it one, and lays the build's own chart
+    as it was when the lists were made (community_top.py asks for today's as soon as it runs)."""
+    store = _store_dir(profile)
+    mark = os.path.join(store, NEWCOMER)
+    try:
+        return abs(time.time() - os.path.getmtime(mark)) < NEWCOMER_S
+    except OSError:
+        pass
+    if os.path.isdir(store) or not os.path.isfile(os.path.join(folder, BROUGHT_LISTS)):
+        return False
+    # The folder appears with its mark inside, or not at all: two rows may ask in the same moment.
+    made = '%s.%d' % (store, int(time.perf_counter() * 1e9))
+    try:
+        os.makedirs(made)
+        with open(os.path.join(made, NEWCOMER), 'wb'):
+            pass
+        os.rename(made, store)
+    except OSError:
+        for gone, leave in ((os.path.join(made, NEWCOMER), os.remove), (made, os.rmdir)):
+            try:
+                leave(gone)
+            except OSError:
+                pass
+        return os.path.isfile(mark)
+    for flag in NOTHING_OLD:
+        try:
+            with open(os.path.join(profile, flag), 'x') as out:
+                out.write('1')
+        except OSError:
+            pass
+    chart = os.path.join(profile, COMMUNITY_FILE)
+    if not os.path.exists(chart):
+        try:
+            with open(os.path.join(folder, BROUGHT_CHART), 'rb') as source:
+                data = source.read()
+            os.makedirs(os.path.dirname(chart), exist_ok=True)
+            with open(chart + '.new', 'wb') as out:
+                out.write(data)
+            os.replace(chart + '.new', chart)
+        except OSError:
+            pass
+    return True
+
+
+def _brought_index(source):
+    if source.read(4) != BROUGHT_MAGIC:
+        raise ValueError('not the lists of the app')
+    index = marshal.loads(source.read(int.from_bytes(source.read(4), 'little')))
+    if index['format'] != FORMAT:
+        raise ValueError('lists of another format')
+    return index
+
+
+def brought_first(profile, folder):
+    """What a new home asks for first, if the app brought it to somebody new."""
+    try:
+        if not _newcomer(profile, folder):
+            return None
+        with open(os.path.join(folder, BROUGHT_LISTS), 'rb') as source:
+            return _brought_index(source)['first']
+    except (OSError, ValueError, EOFError, TypeError, KeyError):
+        return None
+
+
+def _brought(profile, query, context, now, xbmcvfs):
+    """The app's copy of this list, for somebody new; None to go on without."""
+    if context != [True, '']:
+        return None                 # (only what stands on the home)
+    try:
+        folder = xbmcvfs.translatePath(BROUGHT)
+        if not _newcomer(profile, folder):
+            return None
+        with open(os.path.join(folder, BROUGHT_LISTS), 'rb') as source:
+            index = _brought_index(source)
+            here = source.tell()
+            at, size = index['lists'][query.split(RETRY)[0]]
+            if now - index['made'] > BROUGHT_S:
+                return None
+            source.seek(here + at)
+            snap = marshal.loads(zlib.decompress(source.read(size)))
+        snap.update(format=FORMAT, created=index['made'], day='')
+        return snap
+    except (OSError, ValueError, EOFError, TypeError, KeyError, zlib.error):
+        return None
+
+
+# ------------------------------------------- the home's first row at a start --
+# Nothing else is on the screen yet, and what stands there is the build's chart or another public list: it is shown even
+# when something has changed since it was saved -- an add-on was updated, a setting, the chart itself -- or when nobody has
+# been here for weeks, and built anew right behind it. A home without a film for as long as POV needs (fourteen seconds on
+# the slow box) was the answer before. The viewer's own lists keep the strict rule.
+FIRST_ROW = 'first_row.txt'         # first_row.LAST (a test keeps them equal): base, query, the versions it was saved under
+
+
+def _last_version(profile, argv, context):
+    """The copy that the last start showed, saved under the add-ons' versions of then."""
+    try:
+        with open(os.path.join(_store_dir(profile), FIRST_ROW), encoding='utf-8') as source:
+            versions = source.read().split('\n')[2].split(' ')
+    except (OSError, ValueError, IndexError):
+        return None
+    return read(*_path(profile, argv, versions, context))
+
+
+def saved_under(profile, base, query, before=''):
+    """For first_row.py: the versions this home row is saved under -- today's, or those of before while today's is still
+    being built."""
+    import xbmcaddon
+    versions = _versions(xbmcaddon)
+    today = ' '.join(versions)
+    return today if not before or os.path.exists(_path(profile, [base, '', query], versions, [True, ''])[0]) else before
+
+
+def serve_early(argv, ahead=False):
     """From POV's router.py, BEFORE POV is imported: True when a fresh saved
     list was shown (the caller exits), False to continue as usual. Importing
     POV's entry costs 0.3-2.5 s per row on a busy Android box at start-up --
     more than the replay itself. An old copy (yesterday's, the first click
     after Kodi starts) is shown here too; False then lets POV load and
-    rebuild it behind the scenes (EARLY)."""
+    rebuild it behind the scenes (EARLY).
+    ahead: first_row.py makes the home's first row before Kodi asks for it, and nothing may be asked of
+    Kodi's screen yet. What comes back is then a function for the moment the row has been handed over: it
+    says whether the copy has to be renewed. The router comes here after it (first_row.shown) and renews."""
     begun = time.perf_counter()
+    already = not ahead and getattr(sys.modules.get('first_row'), 'shown', False)
+    first = ahead or already
     try:
         import xbmc, xbmcgui, xbmcplugin, xbmcvfs, xbmcaddon
         argv = list(argv)
@@ -1443,22 +1648,35 @@ def serve_early(argv):
         if (params is None or handle < 0 or not eligible(params)
                 or os.path.exists(xbmcvfs.translatePath(KILL_SWITCH))):
             return False
-        adult = _adult_fast(xbmc, xbmcvfs)
+        adult = _adult_fast(xbmc, xbmcvfs, ahead)
+        if ahead and adult is None:
+            return False
         if not (_adult_profile() if adult is None else adult):
             return False
         profile = _profile_dir(xbmcvfs)
         personal = _personal(params)
-        labels = _labels(xbmc, argv)
-        path, raw = _path(profile, argv, _versions(xbmcaddon), _context(labels, params))
+        labels = {name: '' for name in PINNED_LABELS} if ahead else _labels(xbmc, argv)
+        context = _context(labels, params)
+        path, raw = _path(profile, argv, _versions(xbmcaddon), context)
         now = time.time()
+        if already:                 # it stands on the home: whatever turns out below, POV only builds it anew
+            EARLY[handle] = ({'calls': (), 'items': (), 'created': now}, labels, False)
         sig = _stat_sig(profile, now)
         snap = read(path, raw)
-        age = _age(snap, now) if snap is not None else None
+        older = snap is None and first
+        if older:
+            snap = _last_version(profile, argv, context)
+        age = _age(snap, now, BROUGHT_S if first and not personal else MAX_AGE_S) if snap is not None else None
+        came = None
         if age is None:
-            return False      # missing or too old: the normal route builds it
+            # missing or too old: the normal route builds it -- unless somebody new has it from the app
+            came = _brought(profile, argv[2] if len(argv) > 2 else '', context, now, xbmcvfs)
+            if came is None:
+                return False
+            snap, age = came, max(0, now - came['created'])
         checked = None
-        watch_changed = False
-        if not proven(snap, sig, now):
+        watch_changed = changed = False
+        if came is None and not proven(snap, sig, now):
             fresh = None
             if sig is not None and snap.get('sig') is not None and isinstance(snap.get('deps'), dict):
                 # Only what the changed files feed (often just POV's list
@@ -1467,19 +1685,19 @@ def serve_early(argv):
                 if snap.get('expires') is not None and now >= snap['expires']:
                     fresh |= {'list', 'tmdblist'}
             deps, sig = _settled_sig(profile, lambda: _deps(profile, params, snap.get('deps'), fresh))
-            if not _trusted(deps):
-                return False
-            if snap.get('deps') != deps:
-                if not _watch_only_change(snap.get('deps'), deps):
-                    return False  # changed: the normal route builds it
-                watch_changed = True  # shown now, rebuilt and refreshed right after
-            else:
+            if _trusted(deps) and snap.get('deps') == deps:
                 checked = (deps, sig)
-        stale = watch_changed or _stale(snap, age, personal)
+            elif _trusted(deps) and _watch_only_change(snap.get('deps'), deps):
+                watch_changed = True  # shown now, rebuilt and refreshed right after
+            elif first and not personal:
+                changed = True        # (the same, at a start)
+            else:
+                return False          # changed: the normal route builds it
+        stale = watch_changed or changed or older or _stale(snap, age, personal)
         # titles marked a moment ago: shown with their marks (the databases may not have them yet)
         try:
-            home = xbmcgui.Window(10000)
-            marks = _pending_marks(home, now)
+            home = None if ahead else xbmcgui.Window(10000)
+            marks = [] if ahead else _pending_marks(home, now)
         except Exception:
             home, marks = None, []
         shown = _marked(snap, marks, home) if marks else snap
@@ -1488,40 +1706,57 @@ def serve_early(argv):
     started = time.perf_counter()
 
     def pov_utils():
+        if ahead:
+            raise LookupError('POV is not loaded yet')
         from modules import kodi_utils
         return kodi_utils
     try:
-        count = replay(shown, handle, pov_utils, xbmc, xbmcgui, xbmcplugin, widget=_context(labels, params)[0])
+        count = 0 if already else replay(shown, handle, pov_utils, xbmc, xbmcgui, xbmcplugin,
+                                         widget=context[0])
     except BadRecord:
+        if ahead:
+            return False
         _discard(path, xbmc)
         return False          # nothing sent: POV builds it as usual
     except Exception as exc:
+        if ahead:
+            return False
         try:
             os.remove(path)
         except OSError:
             pass
         xbmc.log('[POV IL snapshot] early replay failed: %s' % type(exc).__name__, xbmc.LOGWARNING)
         return True           # this handle was already answered (partly)
-    stamp(xbmcgui)
-    xbmc.log('[POV IL snapshot] hit early mode=%s items=%d age_s=%d ms=%d check_ms=%d%s%s%s' % (
-        params.get('mode'), count, age, round((time.perf_counter() - started) * 1000),
-        round((started - begun) * 1000), ' (files)' if checked is None else ' (content)',
-        ' (refreshing)' if stale else '', ' (marked)' if shown is not snap else ''), xbmc.LOGINFO)
-    if checked is not None and checked[1] is not None and not stale:
-        # Same content, newer file times: record them so the next visit is
-        # proven by the files alone. Already on screen; best effort.
-        try:
-            snap['sig'], snap['expires'] = checked[1], _expiry(checked[0])
-            save(path, snap)
-        except Exception:
-            pass
-    if stale:
+    took = round((time.perf_counter() - started) * 1000)
+
+    def on_screen():
+        stamp(xbmcgui)
+        xbmc.log('[POV IL snapshot] hit early mode=%s items=%d age_s=%d ms=%d check_ms=%d%s%s%s%s' % (
+            params.get('mode'), count, age, took, round((started - begun) * 1000),
+            ' (from the app)' if came else ' (of before)' if changed or older else ' (files)' if checked is None else ' (content)',
+            ' (refreshing)' if stale else '',
+            ' (marked)' if shown is not snap else '', ' (ahead)' if ahead else ''), xbmc.LOGINFO)
+        if checked is not None and checked[1] is not None and not stale:
+            # Same content, newer file times: record them so the next visit is
+            # proven by the files alone. Already on screen; best effort.
+            try:
+                snap['sig'], snap['expires'] = checked[1], _expiry(checked[0])
+                save(path, snap)
+            except Exception:
+                pass
+        return stale
+    if ahead:
+        return on_screen
+    if not already:
+        on_screen()
+    if stale and (_claim(path) or watch_changed):       # (who builds it already may not know of this change yet)
         # After a mark the viewer just made, the rebuild does not wait for the home rows to be
         # quiet (1.5 s at least): the copy on screen already shows the mark, the rest should follow.
-        if not _wait_rows_quiet(xbmc, quiet=0.0 if (marks and watch_changed) else 1.5):
-            return True       # shown; rebuilt on a later visit
-        EARLY[handle] = (shown, labels, watch_changed)
-        return False          # POV loads and rebuilds it; nothing more is shown
+        if _wait_rows_quiet(xbmc, quiet=0.0 if (marks and watch_changed) else 1.5):
+            EARLY[handle] = (shown, labels, watch_changed)
+            return False      # POV loads and rebuilds it; nothing more is shown
+        _let_go()             # shown; rebuilt on a later visit
+    EARLY.pop(handle, None)
     return True
 
 
@@ -2003,6 +2238,12 @@ def wrap(original, native):
 
     def routing(sys_obj):
         try:
+            return answer(sys_obj)
+        finally:
+            _let_go()
+
+    def answer(sys_obj):
+        try:
             import xbmc, xbmcgui, xbmcplugin, xbmcvfs, xbmcaddon
             ku = native['kodi_utils']
             argv = list(sys_obj.argv)
@@ -2073,7 +2314,7 @@ def wrap(original, native):
                 xbmc.log('[POV IL snapshot] hit mode=%s items=%d age_s=%d ms=%d%s' % (
                     params.get('mode'), count, age, round((time.perf_counter() - started) * 1000),
                     ' (refreshing)' if stale else ''), xbmc.LOGINFO)
-                if not stale:
+                if not stale or not (_claim(path) or watch_stale):
                     return None
                 if not _wait_rows_quiet(xbmc, quiet=0.0 if (marks and watch_stale) else 1.5):
                     return None
@@ -2108,8 +2349,9 @@ def wrap(original, native):
                         prev.get('created', 0) > shown.get('created', 0) and _same(prev, new))
                 save(path, new)
                 saved_at = time.time()      # the refresh must come after the file is in place
+                _let_go()
                 if shown is not None and not done and not _same(new, shown):
-                    how = _refresh_shown(xbmc, argv, context, saved_at)
+                    how = _refresh_shown(xbmc, argv, context, saved_at, _store_dir(profile))
                     xbmc.log('[POV IL snapshot] changed mode=%s refresh=%s' % (params.get('mode'), how), xbmc.LOGINFO)
             elif recorder.state['unsupported']:
                 xbmc.log('[POV IL snapshot] not saved: %s' % recorder.state['unsupported'][:80], xbmc.LOGINFO)

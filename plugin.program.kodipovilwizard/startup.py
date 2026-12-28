@@ -19,6 +19,35 @@
 
 import xbmc
 import xbmcgui
+
+
+# The home stands and nobody has said yet whether the build's own chart is there (Onyx remembers it, TopOwn_movie, but not in a profile that was left in its
+# first seconds): then the first row waits for this add-on, and this add-on must not wait for the row (28 Dec 2026: forty seconds without a film).
+NO_CHART = ' + '.join(['Window.IsVisible(home)'] + ['!String.IsEqual(Window(home).Property(povil.community.%s),1)' % name for name in ('movie', 'fallback.movie')])
+
+
+def _the_row_goes_first():
+    """The Kodi 22 app: the home's first row before all that follows here (home_first.py). Not in a start that has something to do before anybody looks:
+    the first one of a new app, a child's profile, updates that were cut, a "who is watching" screen. False: Kodi is closing."""
+    import xbmcvfs
+    from resources.libs.patches import home_first
+    home_first.early()
+    here, wizard = 'special://profile/', 'special://profile/addon_data/plugin.program.kodipovilwizard/'
+
+    def text(path):
+        with open(xbmcvfs.translatePath(path), encoding='utf-8') as source:
+            return source.read()
+    try:
+        ready = '"%s"' % text(here + 'kodipovil.inside') in text('special://xbmc/system/povil-inside.json')
+    except (OSError, ValueError):
+        return True
+    if not ready or any(xbmcvfs.exists(path) for path in (here + 'povil.child-profile', wizard + 'live_swap.json')) or xbmc.getCondVisibility('Window.IsActive(loginscreen)'):
+        return True
+    return home_first.wait(1, True, NO_CHART)
+
+
+if not _the_row_goes_first():
+    raise SystemExit
 from resources.libs.common import safe_labels       # before anything is read: Kodi 21 can fall over a new question
 from resources.libs.common import known_labels
 known_labels.name_all()                             # and what the other add-ons ask, before they do
@@ -752,10 +781,11 @@ if not _inside and getattr(CONFIG, 'FORCEUPDATEFAST_ONSTARTUP', 'false') == "tru
 # skins that wait can consume its full 90-second budget; source selection must
 # not spend that period using unpatched POV after an upstream self-update.
 # The later pass still repeats after a modular update replaces add-on files.
+_patches_in_order = False
 if os.path.isfile(povil_place.addon('plugin.video.pov', 'addon.xml')):
     try:
         from resources.libs.patch_engine import PatchEngine
-        PatchEngine().run_if_changed()
+        _patches_in_order = bool(PatchEngine().run_if_changed().get('unchanged_targets'))
     except Exception as _early_patch_err:
         logging.log('[PatchEngine] Early boot run failed: {0}'.format(
             _early_patch_err), level=xbmc.LOGERROR)
@@ -1017,9 +1047,11 @@ if CONFIG.get_setting('buildname'):
     # Repair installed add-ons even when the manifest server is unavailable or
     # the updater raises. An upstream POV update can erase these hooks while
     # the network is down; patching must not depend on OTA success.
+    # (In the app nothing was replaced since the look above.)
     try:
         from resources.libs.patch_engine import PatchEngine
-        PatchEngine().run_if_changed()
+        if not (_inside and _patches_in_order):
+            PatchEngine().run_if_changed()
     except Exception as _patch_err:
         logging.log("[PatchEngine] Boot-cycle run failed: {0}".format(_patch_err),
                     level=xbmc.LOGERROR)
@@ -1052,10 +1084,13 @@ except Exception as _widget_repair_error:
     logging.log('[FENtastic widgets] repair deferred: {}'.format(_widget_repair_error),
                 level=xbmc.LOGWARNING)
 
-if tools.platform() in ['android', 'windows'] and CONFIG.get_setting('buildname'):
+# (The app brings its Kodi with its own new version: nothing to ask there.)
+if not _inside and tools.platform() in ['android', 'windows'] and CONFIG.get_setting('buildname'):
     try:
-        from resources.libs.wizard import kodi_version_update_check
-        kodi_version_update_check()
+        from resources.libs import kodi_update
+        if kodi_update.due(os.path.join(CONFIG.PLUGIN_DATA, 'kodi_update.json'), time.time()):
+            from resources.libs.wizard import kodi_version_update_check
+            kodi_version_update_check()
     except Exception as _kodi_version_error:
         logging.log('[Kodi version] start-up check failed: {}'.format(_kodi_version_error),
                     level=xbmc.LOGWARNING)

@@ -3,15 +3,13 @@
   <defaultcontrol always="true">3000</defaultcontrol>
   <onload condition="String.IsEmpty(Window(Home).Property(onyx.changelog))">RunScript(special://skin/scripts/onyx_tools.py,changelog)</onload>
   <controls>
-    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
     <control type="image" description="living stone">
-      <left>0</left>
-      <top>0</top>
       <width>1920</width>
       <height>1080</height>
       <texture>povil/ambient.jpg</texture>
       <visible>!Player.HasVideo</visible>
-    <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+    <animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
     <control type="group">
       <include>OpenClose</include>
       <control type="label" description="Title">
@@ -60,16 +58,12 @@
       </itemlayout>
       <focusedlayout width="390" height="80">
         <control type="image">
-          <left>0</left>
-          <top>0</top>
           <width>390</width>
           <height>72</height>
           <texture border="20">povil/five/key.png</texture>
           <visible>!Control.HasFocus(3000)</visible>
         </control>
         <control type="image">
-          <left>0</left>
-          <top>0</top>
           <width>390</width>
           <height>72</height>
           <texture border="20">povil/five/keya.png</texture>
@@ -140,8 +134,6 @@
       <control type="textbox" id="3950" description="Changelog">
         <align>right</align>
         <visible>Container(3000).HasFocus(3110)</visible>
-        <left>0</left>
-        <top>0</top>
         <width>1290</width>
         <height>781</height>
         <font>povil_plot</font>
@@ -501,27 +493,21 @@
           <height>72</height>
           <width>1290</width>
           <control type="list" id="3304">
-            <left>0</left>
-            <top>0</top>
             <height>72</height>
             <width>1290</width>
             <onup>3320</onup>
             <ondown>3305</ondown>
             <onright>3000</onright>
             <scrolltime>0</scrolltime>
-            <itemlayout width="1290" height="72"/>
+            <itemlayout width="1290" height="72" />
             <focusedlayout width="1290" height="72">
               <control type="image">
-                <left>0</left>
-                <top>0</top>
                 <width>1290</width>
                 <height>72</height>
                 <texture border="20">povil/five/key.png</texture>
                 <visible>!ControlGroup(3303).HasFocus()</visible>
               </control>
               <control type="image">
-                <left>0</left>
-                <top>0</top>
                 <width>1290</width>
                 <height>72</height>
                 <texture border="20">povil/five/keya.png</texture>
@@ -531,7 +517,6 @@
                 <align>right</align>
                 <textcolor>povil_white</textcolor>
                 <left>462</left>
-                <top>0</top>
                 <height>72</height>
                 <width>800</width>
                 <label>$LOCALIZE[31158]</label>
@@ -542,7 +527,6 @@
               <control type="label">
                 <textcolor>povil_white</textcolor>
                 <left>28</left>
-                <top>0</top>
                 <height>72</height>
                 <width>800</width>
                 <align>left</align>
@@ -599,27 +583,21 @@
           <height>72</height>
           <width>1290</width>
           <control type="list" id="3306">
-            <left>0</left>
-            <top>0</top>
             <height>72</height>
             <width>1290</width>
             <onup>3303</onup>
             <ondown>3300</ondown>
             <onright>3000</onright>
             <scrolltime>0</scrolltime>
-            <itemlayout width="1290" height="72"/>
+            <itemlayout width="1290" height="72" />
             <focusedlayout width="1290" height="72">
               <control type="image">
-                <left>0</left>
-                <top>0</top>
                 <width>1290</width>
                 <height>72</height>
                 <texture border="20">povil/five/key.png</texture>
                 <visible>!ControlGroup(3305).HasFocus()</visible>
               </control>
               <control type="image">
-                <left>0</left>
-                <top>0</top>
                 <width>1290</width>
                 <height>72</height>
                 <texture border="20">povil/five/keya.png</texture>
@@ -629,7 +607,6 @@
                 <align>right</align>
                 <textcolor>povil_white</textcolor>
                 <left>462</left>
-                <top>0</top>
                 <height>72</height>
                 <width>800</width>
                 <label>$LOCALIZE[31160]</label>
@@ -640,7 +617,6 @@
               <control type="label">
                 <textcolor>povil_white</textcolor>
                 <left>28</left>
-                <top>0</top>
                 <height>72</height>
                 <width>800</width>
                 <align>left</align>
@@ -1300,6 +1276,6 @@
       <width>60</width>
       <aspectratio>keep</aspectratio>
       <texture colordiffuse="$VAR[FocusColor]">DefaultIconWarning.png</texture>
-    <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="148,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+    <animation effect="zoom" start="123.46,100" end="123.46,100" center="148,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
   </control></controls>
 </window>

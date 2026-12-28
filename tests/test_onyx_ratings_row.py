@@ -2,7 +2,7 @@
 views, the info screen and the player (tools/skin_onyx/ratings_row.py; the Wizard's ratings.py answers)."""
 import re
 import unittest
-from onyx_looks import of_the_look_before
+from onyx_looks import number, of_the_look_before
 from onyx_windows import classic, window, window_text
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -180,7 +180,7 @@ class WhoseNumberTests(unittest.TestCase):
                 self.assertEqual(images[0], 'povil/ratings/meta.png', name)
                 self.assertEqual(images.count('povil/ratings/square.png'), 3, 'the plate, once per verdict')
                 mark, plate = [c for c in meta if c.get('type') == 'image'][:2]
-                self.assertGreaterEqual(int(plate.findtext('left')), int(mark.findtext('left')) + int(mark.findtext('width')),
+                self.assertGreaterEqual(number(plate, 'left'), number(mark, 'left') + number(mark, 'width'),
                                         'beside the mark, not over it')
                 letterboxd = next(c for c in row if c.get('description') == 'letterboxd')
                 label = next(c for c in letterboxd if c.get('type') == 'label').findtext('label')

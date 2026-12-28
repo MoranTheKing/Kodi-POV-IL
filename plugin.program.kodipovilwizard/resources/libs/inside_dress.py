@@ -96,22 +96,27 @@ def first_settings(folder, ident, pack):
 POV = 'plugin.video.pov'
 READY = '''
 
-# WIZARD_POV_READY_DATABASES_v1
+# WIZARD_POV_READY_DATABASES_v2
 def _povil_ready():
 	"""The Kodi 22 app: a new profile starts with databases that are there already, the build's shortcuts and views in them."""
 	import os, shutil, time
 	there, ready = translate_path(databases_path), translate_path('special://xbmc/addons/plugin.video.pov/resources/first/')
-	if os.path.exists(os.path.join(there, 'views.db')) or not os.path.isdir(ready): return
+	if not os.path.isdir(ready): return
+	# (each one that is missing: a single one that somebody else had laid first was taken for all of them, and the home's first row found no tables)
+	missing = lambda: [n for n in sorted(os.listdir(ready)) if n.endswith('.db') and not os.path.exists(os.path.join(there, n))]
+	if not missing(): return
 	os.makedirs(there, exist_ok=True)
 	lock = os.path.join(there, 'first.lock')
 	try: os.mkdir(lock)
 	except OSError:			# (the service and the home's first row start together: one of them does it)
 		end = time.time() + 3
 		while os.path.isdir(lock) and time.time() < end: time.sleep(0.02)
+		if os.path.isdir(lock) and time.time() - os.path.getmtime(lock) > 60: os.rmdir(lock)	# (left by a Kodi that was ended in the middle)
 		return
 	try:
-		for name in sorted(os.listdir(ready), key=lambda n: n == 'views.db'):
-			if not os.path.exists(os.path.join(there, name)): shutil.copyfile(os.path.join(ready, name), os.path.join(there, name))
+		for name in missing():
+			shutil.copyfile(os.path.join(ready, name), os.path.join(there, name + '.new'))
+			os.replace(os.path.join(there, name + '.new'), os.path.join(there, name))	# (whole, or not there)
 	finally: os.rmdir(lock)
 
 try: _povil_ready()

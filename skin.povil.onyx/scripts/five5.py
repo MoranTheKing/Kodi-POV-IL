@@ -786,6 +786,23 @@ def wide():
         xbmc.executebuiltin('Skin.SetString(Wide5,%s)' % w if w else 'Skin.Reset(Wide5)')
 
 
+AHEAD = []
+
+
+def early(titles):
+    """titles: the films of the home's first row, as they will be handed to Kodi (wake12.py). Told at once: whose figure, giant and world lie here."""
+    work, tell, known = Work(), Told(), {}
+    for t in titles:
+        tag = t.getVideoInfoTag()
+        i = made([tag.getMediaType(), tag.getUniqueID('tmdb')] + [t.getArt(a) for a in ('tvshow.fanart', 'fanart', 'tvshow.poster', 'poster')] + [tag.getTVShowTitle(), tag.getTitle(), t.getLabel(), t.getArt('icon')])
+        if isinstance(i, Item) and i.good:
+            known[i.fan or i.key] = i
+    for p in 'sbw':
+        tell(p, '\n'.join(i.fan for i in known.values() if work.ready(i, p)))
+    tell('n', '\n'.join(i.fan for i in known.values() if i.fan and work.ready(i, 't') and not work.have[i.key].get('no')))
+    AHEAD.append((work, tell, known))
+
+
 def main():
     me, mon = '%.6f' % time.time(), Mon()          # (first the ear, then the word: whoever ran before us goes when it hears the word)
     home.setProperty('five.run', me)
@@ -810,12 +827,12 @@ def ring():
 
 
 def loop(me, mon):
-    work, tell = Work(), Told()
+    work, tell, known = AHEAD.pop() if AHEAD else (Work(), Told(), {})
     tubes, sets, light = Tubes(tell), [], worlds()
     work.start()
     slow = float(home.getProperty('inf.slow') or 1)         # (when the skin is filmed, everything takes longer)
     said, at, here, near, since, seen, fell, last, heard, tick, row, plan, looked = '', None, None, [], 0, -1, '', '', 0, 0, 0, [], time.monotonic()
-    known, odd, fresh, seen_, plays, cast = {}, [], False, home.getProperty('inf.seen'), False, []
+    odd, fresh, seen_, plays, cast = [], False, home.getProperty('inf.seen'), False, []
     outs, asked, old, cast_of = out5.Out(log), None, False, ''
     tell('at', '')
     tell('t', '')

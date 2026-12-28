@@ -1,3 +1,8 @@
+0.3.134
+- A change of the profile no longer waits for this add-on: the folders of the profile are asked for once, at the very beginning (resources/lib/home_first.py, early). Asking for them while Kodi changes the profile could hold it for many seconds, or for good.
+- Four pictures lost the drawing program's hidden data; every pixel is as it was.
+- Only in the Kodi 22 app (which is not out yet): the service begins in a turn of its own after the home's first row, or with the first film.
+
 0.3.133
 - Only in the Kodi 22 app (which is not out yet): the service begins after the home screen has its first rows, at most 40 seconds after Kodi, and leaves Kodi's update setting to the app. On Kodi 21 nothing changes.
 

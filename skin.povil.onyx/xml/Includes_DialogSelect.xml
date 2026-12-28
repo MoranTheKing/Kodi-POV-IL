@@ -23,7 +23,7 @@
 				<onleft condition="!Control.IsVisible(5)">7</onleft>
 				<onleft condition="Control.IsVisible(5)">5</onleft>
 				<itemlayout width="700" height="75">
-					<control type="image"><left>0</left><top>3</top><width>685</width><height>69</height><texture border="20" colordiffuse="C8FFFFFF">povil/five/key.png</texture></control><control type="label" description="Main Label"><align>right</align><posy>0</posy>
+					<control type="image"><top>3</top><width>685</width><height>69</height><texture border="20" colordiffuse="C8FFFFFF">povil/five/key.png</texture></control><control type="label" description="Main Label"><align>right</align><posy>0</posy>
 						<height>75</height>
 						<width>604</width>
 						<selectedcolor>$VAR[HighlightColor]</selectedcolor>
@@ -32,9 +32,9 @@
 					<posx>23</posx><aligny>center</aligny><textcolor>FFEEEAE6</textcolor></control>
 				<control type="image"><left>636</left><top>23</top><width>28</width><height>28</height><visible>ListItem.IsSelected</visible><texture>povil/check.png</texture></control></itemlayout>
 				<focusedlayout width="700" height="75">
-					<control type="image"><left>0</left><top>3</top><width>685</width><height>69</height><texture border="20">povil/five/keya.png</texture></control><control type="group" description="Name (hidden while the focus-color override is shown)">
+					<control type="image"><top>3</top><width>685</width><height>69</height><texture border="20">povil/five/keya.png</texture></control><control type="group" description="Name (hidden while the focus-color override is shown)">
 						
-						<animation effect="fade" start="100" end="0" time="0" condition="$EXP[DialogRowColorTagged]">Focus</animation>
+						<animation effect="fade" start="100" end="0" condition="$EXP[DialogRowColorTagged]">Focus</animation>
 						<control type="label" description="Main Label"><align>right</align><posy>0</posy>
 							<height>75</height>
 							<width>604</width>
@@ -56,7 +56,7 @@
 				<onleft condition="!Control.IsVisible(5)">7</onleft>
 				<onleft condition="Control.IsVisible(5)">5</onleft>
 				<itemlayout width="700" height="75">
-					<control type="image"><left>0</left><top>3</top><width>685</width><height>69</height><texture border="20" colordiffuse="C8FFFFFF">povil/five/key.png</texture></control><control type="label" description="Main Label"><align>right</align><posy>0</posy>
+					<control type="image"><top>3</top><width>685</width><height>69</height><texture border="20" colordiffuse="C8FFFFFF">povil/five/key.png</texture></control><control type="label" description="Main Label"><align>right</align><posy>0</posy>
 						<height>75</height>
 						<width>604</width>
 						<selectedcolor>$VAR[HighlightColor]</selectedcolor>
@@ -65,9 +65,9 @@
 					<posx>23</posx><aligny>center</aligny><textcolor>FFEEEAE6</textcolor></control>
 				<control type="image"><left>636</left><top>23</top><width>28</width><height>28</height><visible>ListItem.IsSelected</visible><texture>povil/check.png</texture></control></itemlayout>
 				<focusedlayout width="700" height="75">
-					<control type="image"><left>0</left><top>3</top><width>685</width><height>69</height><texture border="20">povil/five/keya.png</texture></control><control type="group" description="Name (hidden while the focus-color override is shown)">
+					<control type="image"><top>3</top><width>685</width><height>69</height><texture border="20">povil/five/keya.png</texture></control><control type="group" description="Name (hidden while the focus-color override is shown)">
 						
-						<animation effect="fade" start="100" end="0" time="0" condition="$EXP[DialogRowColorTagged]">Focus</animation>
+						<animation effect="fade" start="100" end="0" condition="$EXP[DialogRowColorTagged]">Focus</animation>
 						<control type="label" description="Main Label"><align>right</align><posy>0</posy>
 							<height>75</height>
 							<width>604</width>
@@ -114,19 +114,18 @@
 					<ondown>7</ondown>
 					<onup>7</onup>
 				<align>center</align><aligny>center</aligny><textcolor>FFFFF7ED</textcolor><focusedcolor>FF151011</focusedcolor></control>
-				<control type="group"><visible>Control.IsVisible(6)</visible><control type="image"><left>4</left><top>184</top><width>396</width><height>350</height><texture fallback="povil/studio/mark.png" background="true">$INFO[Container(6).ListItem.Thumb]</texture><fadetime>120</fadetime><aspectratio>keep</aspectratio><visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image"><left>41.62</left><top>184</top><width>320.76</width><height>350</height><texture fallback="povil/studio/mark.png" background="true">$INFO[Container(6).ListItem.Thumb]</texture><fadetime>120</fadetime><aspectratio>keep</aspectratio><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="202,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label"><left>-9</left><top>562</top><width>426</width><height>113</height><font>povil_meta</font><label>$INFO[Container(6).ListItem.Label2]</label><align>center</align><aligny>center</aligny><textcolor>FFE7DACE</textcolor><shadowcolor>C3000000</shadowcolor><wrapmultiline>true</wrapmultiline></control></control><control type="group"><visible>Control.IsVisible(3)</visible><control type="image"><left>3</left><top>184</top><width>398</width><height>398</height><texture>povil/studio/orbit16.png</texture></control><control type="image"><left>154</left><top>334</top><width>97</width><height>97</height><texture>povil/studio/mark.png</texture></control><control type="label"><left>-10</left><top>584</top><width>425</width><height>100</height><font>povil_row_title</font><label>$INFO[Container(3).ListItem.Label]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor><wrapmultiline>true</wrapmultiline></control></control></control>
+				<control type="group"><visible>Control.IsVisible(6)</visible><control type="image"><left>4</left><top>184</top><width>396</width><height>350</height><texture fallback="povil/studio/mark.png" background="true">$INFO[Container(6).ListItem.Thumb]</texture><fadetime>120</fadetime><aspectratio>keep</aspectratio><visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image"><left>41.62</left><top>184</top><width>320.76</width><height>350</height><texture fallback="povil/studio/mark.png" background="true">$INFO[Container(6).ListItem.Thumb]</texture><fadetime>120</fadetime><aspectratio>keep</aspectratio><animation effect="zoom" start="123.46,100" end="123.46,100" center="202,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label"><left>-9</left><top>562</top><width>426</width><height>113</height><font>povil_meta</font><label>$INFO[Container(6).ListItem.Label2]</label><align>center</align><aligny>center</aligny><textcolor>FFE7DACE</textcolor><shadowcolor>C3000000</shadowcolor><wrapmultiline>true</wrapmultiline></control></control><control type="group"><visible>Control.IsVisible(3)</visible><control type="image"><left>3</left><top>184</top><width>398</width><height>398</height><texture>povil/studio/orbit16.png</texture></control><control type="image"><left>154</left><top>334</top><width>97</width><height>97</height><texture>povil/studio/mark.png</texture></control><control type="label"><left>-10</left><top>584</top><width>425</width><height>100</height><font>povil_row_title</font><label>$INFO[Container(3).ListItem.Label]</label><align>center</align><aligny>center</aligny><textcolor>FFFFD799</textcolor><shadowcolor>C3000000</shadowcolor><wrapmultiline>true</wrapmultiline></control></control></control>
 		</control>
 
 	</include>
 	<include name="GameDialogSelectFilterLayout">
 		<control type="button">
 			<description>background close area</description>
-			<left>0</left>
 			<top>0</top>
 			<width>100%</width>
 			<bottom>540</bottom>
-			<texturefocus/>
-			<texturenofocus/>
+			<texturefocus />
+			<texturenofocus />
 			<onclick>Action(close)</onclick>
 		</control>
 		<control type="group">
@@ -162,7 +161,7 @@
 							<texture border="4">DefaultVideo.png</texture>
 							<bordertexture>colors/black.png</bordertexture>
 							<bordersize>4</bordersize>
-						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
+						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
 							<width>444</width>
 							<height>250</height>
 							<videofilter>$INFO[ListItem.Property(game.videofilter)]</videofilter>
@@ -200,7 +199,7 @@
 							<texture border="4">DefaultVideo.png</texture>
 							<bordertexture>colors/black.png</bordertexture>
 							<bordersize>4</bordersize>
-						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
+						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
 							<width>444</width>
 							<height>250</height>
 							<videofilter>$INFO[ListItem.Property(game.videofilter)]</videofilter>
@@ -244,12 +243,11 @@
 	<include name="GameDialogSelectViewLayout">
 		<control type="button">
 			<description>background close area</description>
-			<left>0</left>
 			<top>0</top>
 			<width>100%</width>
 			<bottom>410</bottom>
-			<texturefocus/>
-			<texturenofocus/>
+			<texturefocus />
+			<texturenofocus />
 			<onclick>Action(close)</onclick>
 		</control>
 		<control type="group">
@@ -285,7 +283,7 @@
 							<texture border="4">DefaultVideo.png</texture>
 							<bordertexture>colors/black.png</bordertexture>
 							<bordersize>4</bordersize>
-						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
+						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
 							<width>444</width>
 							<height>250</height>
 							<videofilter>$INFO[ListItem.Property(game.videofilter)]</videofilter>
@@ -324,7 +322,7 @@
 							<texture border="4">DefaultVideo.png</texture>
 							<bordertexture>colors/black.png</bordertexture>
 							<bordersize>4</bordersize>
-						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
+						<left>42.18</left><animation effect="zoom" start="123.46,100" end="123.46,100" center="222,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="gamewindow">
 							<width>444</width>
 							<height>250</height>
 							<videofilter>$INFO[ListItem.Property(game.videofilter)]</videofilter>

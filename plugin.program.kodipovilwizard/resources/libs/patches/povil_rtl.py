@@ -134,7 +134,44 @@ def _view_for(content, addon, query):
             con.close()
         return row[0] if row else ''
     import xbmcgui
-    return xbmcgui.Window(10000).getProperty('pov_view.%s' % _pov_view_key(content, query))
+    home, kind = xbmcgui.Window(10000), 'view.%s' % _pov_view_key(content, query)
+    return home.getProperty('pov_' + kind) or _pov_views(home).get(kind, '')
+
+
+def _pov_views(home):
+    """In which view each kind of POV's lists opens. POV's service writes that down for the whole session, but it begins only
+    after the home's first row (home_first.py, Onyx's Custom_1186_First.xml): whoever opened a list sooner got it from left to
+    right, in whatever view Kodi had at hand (seen 28 Dec 2026). So the first list of a session looks it up itself."""
+    import os
+    import sqlite3
+    import xbmcvfs
+    path = xbmcvfs.translatePath('special://profile/addon_data/plugin.video.pov/views.db')
+    if not os.path.isfile(path):
+        return {}
+    con = sqlite3.connect(path, timeout=2)
+    try:
+        views = {str(kind): str(view) for kind, view in con.execute('SELECT view_type, view_id FROM views')}
+    except sqlite3.Error:
+        return {}
+    finally:
+        con.close()
+    for kind, view in views.items():
+        home.setProperty('pov_' + kind, view)       # POV opens the list in this view a moment later (kodi_utils.set_view_mode)
+    return views
+
+
+def _pov_unwanted():
+    """The words in a release's name that nobody wants: POV's search reads them from here, and its service puts them here, at its
+    very end. The first film of a session may be chosen before that."""
+    import xbmcgui
+    home = xbmcgui.Window(10000)
+    if home.getProperty('pov_unwanted'):
+        return
+    import xbmcaddon
+    import xbmcvfs
+    folder = xbmcvfs.translatePath(xbmcaddon.Addon('plugin.video.pov').getAddonInfo('path'))
+    with open(folder.rstrip('/\\') + '/resources/unwanted.json', encoding='utf-8') as fh:
+        home.setProperty('pov_unwanted', fh.read())
 
 
 def _season_strip_ready():
@@ -632,6 +669,11 @@ def install(pov=False, umbrella=False):
     if umbrella and onyx:
         try:
             _seed_umbrella_once()
+        except Exception:
+            pass
+    if pov and 'mode=play_media' in query:
+        try:
+            _pov_unwanted()
         except Exception:
             pass
     return state['active']

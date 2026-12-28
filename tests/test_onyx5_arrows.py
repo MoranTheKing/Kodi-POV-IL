@@ -189,12 +189,12 @@ class OneLight(unittest.TestCase):
 
     def test_a_line_of_light_lies_under_whoever_has_the_eye(self):
         light = [c for c in self.skin.root.iter('control') if c.get('description') in ('the eye is here', 'left and right')]
-        self.assertEqual([c.findtext('visible') for c in light], ['Control.IsVisible(871079)'] * 2)
+        self.assertEqual(len(light), 2)
         for tab, rows in ROWS.items():
             home = Home(self.skin, tab, rows)
             home.place(str(rows[0]))
             for _ in range(4):
-                self.assertEqual(home.seen('871079'), isinstance(home.where(), int), (tab, home.where()))
+                self.assertEqual([home.true(c.findtext('visible')) for c in light], [isinstance(home.where(), int)] * 2, (tab, home.where()))
                 home.press('Down')
 
     def test_a_running_trailer_does_not_darken_what_the_eye_is_on(self):

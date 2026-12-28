@@ -3,7 +3,7 @@
 	<defaultcontrol always="true">20</defaultcontrol>
 	<include>OpenClose</include>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
 		<control type="label">
 			<description>header label</description>
 			<posx>320</posx>
@@ -61,7 +61,7 @@
 						<width>145.8</width>
 						<texture>$INFO[ListItem.Thumb]</texture>
 						<aspectratio align="right">keep</aspectratio>
-					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="705,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
+					<animation effect="zoom" start="123.46,100" end="123.46,100" center="705,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
 						<selectedcolor>$VAR[HighlightColor]</selectedcolor>
 						<visible>!String.IsEmpty(ListItem.Icon)</visible>
 						<posx>30</posx>
@@ -110,10 +110,8 @@
 						<width>145.8</width>
 						<texture>$INFO[ListItem.Thumb]</texture>
 						<aspectratio align="right">keep</aspectratio>
-					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="705,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
+					<animation effect="zoom" start="123.46,100" end="123.46,100" center="705,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="image">
 						<visible>!Skin.HasSetting(Bars5Off)</visible>
-						<left>0</left>
-						<top>0</top>
 						<width>810</width>
 						<height>110</height>
 						<texture border="20">povil/five/keya.png</texture>
@@ -126,7 +124,7 @@
 						<include>51MainLabelFO</include>
 						<label>$INFO[ListItem.Label]$INFO[ListItem.ChannelNumberLabel, (,)]</label>
 						<scroll>false</scroll>
-						<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+						<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 					</control>
 					<control type="label" description="Main Label">
 						<visible>!String.IsEmpty(ListItem.Icon)</visible>
@@ -135,7 +133,7 @@
 						<include>51MainLabelFO</include>
 						<label>$INFO[ListItem.Label]$INFO[ListItem.ChannelNumberLabel, (,)]</label>
 						<scroll>true</scroll>
-						<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+						<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 					</control>
 					<control type="label" description="Main Label">
 						<visible>String.IsEmpty(ListItem.Icon)</visible>
@@ -144,7 +142,7 @@
 						<include>51MainLabelFO</include>
 						<label>$INFO[ListItem.Label]$INFO[ListItem.ChannelNumberLabel, (,)]</label>
 						<scroll>false</scroll>
-						<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+						<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 					</control>
 					<control type="label" description="Main Label">
 						<visible>String.IsEmpty(ListItem.Icon)</visible>
@@ -153,7 +151,7 @@
 						<include>51MainLabelFO</include>
 						<label>$INFO[ListItem.Label]$INFO[ListItem.ChannelNumberLabel, (,)]</label>
 						<scroll>true</scroll>
-						<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+						<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 					</control>
 					<control type="label" description="Label2">
 						<visible>!String.IsEmpty(ListItem.Icon)</visible>
@@ -259,7 +257,7 @@
 						<height>45</height>
 						<aspectratio>keep</aspectratio>
 						<info>ListItem.Property(Icon)</info>
-					<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="540.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+					<animation effect="zoom" start="123.46,100" end="123.46,100" center="540.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 					<control type="radiobutton" id="12">
 						<description>EPG activated</description>
 						<posx>0</posx>

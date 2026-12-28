@@ -56,7 +56,7 @@ class Wide(unittest.TestCase):
                 mine = zooms(group)
                 self.assertEqual(len(mine), 1, path.name)
                 self.assertEqual(mine[0].get('end'), '%.2f,100' % SMALLER, path.name)
-                self.assertEqual(mine[0].get('time'), '0', path.name)
+                self.assertEqual(mine[0].get('time', '0'), '0', path.name)
 
     def test_what_fills_the_width_goes_on_to_the_edges(self):
         """Its own movement for a wide screen stands first: Kodi does the first one last, after whatever else moves it."""

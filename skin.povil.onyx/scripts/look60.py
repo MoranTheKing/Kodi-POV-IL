@@ -12,7 +12,7 @@ finished from that note the next time Home opens, and files of a half-switched s
     RunScript(special://skin/scripts/look60.py,guests)          the add-ons' own search and source windows
 Kodi looks for an add-on's window first in its folder resources/skins/<skin id>/xml. Ours go there: no file of the add-on
 changes, another skin never sees them, and a window is used only while everything it shows still exists in the add-on's own."""
-import io, os, re, sys, zipfile, zlib
+import io, os, re, sys, zipfile, zlib, time
 import povil_place
 import xbmc, xbmcgui, xbmcvfs
 import ask62              # (before anything is read)
@@ -324,15 +324,15 @@ def change(name, quiet, chose=True):
         if did == 1:
             if chose:
                 for look, choice in CHOICE.items():
-                    xbmc.executebuiltin('Skin.%s(%s)' % ('SetBool' if look == name else 'Reset', choice), True)
+                    finish('Skin.%s(%s)' % ('SetBool' if look == name else 'Reset', choice))
             if name == 'onyx4' and chose:          # (no tour of what was there yesterday)
-                xbmc.executebuiltin('Skin.SetBool(DeepHello)', True)
+                finish('Skin.SetBool(DeepHello)')
             if xbmc.getCondVisibility('Integer.IsEqual(System.ProfileCount,1) + !String.IsEmpty(Skin.String(LivingStarts))'):
-                xbmc.executebuiltin('Skin.Reset(LivingStarts)', True)   # another look begins with a clean count (Startup.xml)
+                finish('Skin.Reset(LivingStarts)')   # another look begins with a clean count (Startup.xml)
             home.clearProperty('living.count')
             if name != 'living':
                 if chose:                        # (the older looks have no button for the night: what was lifted goes back by their timer povil_day)
-                    xbmc.executebuiltin('Skin.Reset(Night5)', True)
+                    finish('Skin.Reset(Night5)')
                 home.clearProperty('d.run')      # the loops behind the new look's stage end (deep62.py, five5.py)
                 home.clearProperty('five.run')
             for k in ('state', 'par', 'A', 'B', 'tab'):
@@ -342,7 +342,7 @@ def change(name, quiet, chose=True):
             guests(root, name != 'classic')
             seen()
             xbmc.sleep(800)            # Kodi writes what was just set half a second later: not while it reads it
-            xbmc.executebuiltin('ReloadSkin()', True)
+            finish('ReloadSkin()')
             xbmc.sleep(700)
         elif not quiet:
             xbmcgui.Dialog().notification('Onyx', 'לא הצלחנו להחליף מראה. לא השתנה כלום' if did == 0 else
@@ -367,6 +367,19 @@ def resume():
         home.setProperty('living.whole', '1')
 
 
+def finish(command, seconds=60):
+    """One of Kodi's own commands, done to its end, with the lock of all of Kodi's Python left free meanwhile."""
+    home, mon = xbmcgui.Window(10000), xbmc.Monitor()
+    mark = 'povil.done.look.%x' % id(mon)
+    xbmc.executebuiltin(command)
+    xbmc.executebuiltin('SetProperty(%s,1,home)' % mark)
+    end = time.monotonic() + seconds
+    while not home.getProperty(mark):
+        if time.monotonic() > end or mon.waitForAbort(.02):
+            return
+    home.clearProperty(mark)
+
+
 def ordinary():
     """Kodi keeps the log of the run before this one, and writes this into it last, when somebody has closed it."""
     try:
@@ -387,13 +400,13 @@ def safe():
             break
         if mon.waitForAbort(.05):
             return
-    xbmc.executebuiltin('Skin.Reset(LivingStarts)', True)   # first of all: whatever happens here, the next start counts from the beginning
+    finish('Skin.Reset(LivingStarts)')   # first of all: whatever happens here, the next start counts from the beginning
     home.setProperty('living.safe', 'done')   # from here the window opens the home as soon as Kodi shows it again
     before = chosen()
     if not ordinary():
         change(before if before != 'living' else 'onyx4', True)
     if xbmc.getCondVisibility('Window.IsActive(1175)'):   # (after the change the window opens the home itself)
-        xbmc.executebuiltin('ReplaceWindow(home)', True)
+        finish('ReplaceWindow(home)')
     if before == 'living' and chosen() != before:
         for _ in range(60):
             if xbmc.getCondVisibility('Window.IsVisible(home) + !System.HasActiveModalDialog'):

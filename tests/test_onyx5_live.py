@@ -8,7 +8,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from onyx_looks import holds
+from onyx_looks import answer, holds
 
 SKIN = Path(__file__).resolve().parents[1] / 'skin.povil.onyx'
 LISTS, NAMES = ('5041', '5042', '5043'), ('ערוצים', 'רדיו', 'ערוצי ה-IPTV שלי')
@@ -63,8 +63,8 @@ class LiveRows(unittest.TestCase):
                 k = full.index(i)
                 below, over = full[k + 1:k + 2], full[k - 1:k] if k else []
                 for name, row, what in (('LvNextTitle', below, NAMES), ('LvPrevTitle', over, NAMES), ('LvNextId', below, LISTS), ('LvPrevId', over, LISTS)):
-                    said = next((t for c, t in self.variables[name] if c and re.search(r'87006[345]', c) and holds(c, now)), '')
-                    self.assertEqual(said, what[row[0]] if row else '', (order, full, i, name))
+                    said = answer(self.variables, name, now)
+                    self.assertEqual(said, what[row[0]] if row else {'LvPrevTitle': 'כל הכפתורים', 'LvPrevId': '$VAR[POVIL_TabButton_live]'}.get(name, ''), (order, full, i, name))
 
     def loads(self, i, true):
         return bool(next((t for c, t in self.variables['POVIL_Path_' + LISTS[i]] if not c or holds(c, true)), ''))

@@ -2,6 +2,7 @@
 look for add-on updates waits for a quiet moment (quiet_updates.py). On Kodi 21 both do nothing."""
 import importlib.util
 import json
+import re
 import sqlite3
 import sys
 import tempfile
@@ -28,8 +29,10 @@ def load(path, name):
 class Kodi:
     """A clock that only waiting moves on, and a home whose rows come when the test says so."""
 
-    def __init__(self, app=True, rows_at=None, shows=(), closing_at=None, trailer='', asks=''):
+    def __init__(self, app=True, rows_at=None, shows=(), closing_at=None, trailer='', asks='', key_at=None, login_until=0, dumb=False, closed=False):
         self.app, self.rows_at, self.shows, self.closing_at, self.trailer, self.asks, self.now = app, rows_at, shows, closing_at, trailer, asks, 0.0
+        self.key_at, self.login_until, self.dumb, self.closed = key_at, login_until, dumb, closed
+        self.direct, self.asked, self.named, self.knocks = [], [], [], 0
 
     def modules(self):
         kodi = self
@@ -46,14 +49,34 @@ class Kodi:
             if name in ('povil.tr.on', 'povil.tr.ask'):
                 return kodi.trailer if name == 'povil.tr.on' else kodi.asks
             return str(1000 + kodi.rows_at) if kodi.rows_at is not None and kodi.now >= kodi.rows_at else ''
-        return {'xbmc': types.SimpleNamespace(Monitor=Monitor, getCondVisibility=lambda c: c in kodi.shows),
-                'xbmcgui': types.SimpleNamespace(Window=lambda n: types.SimpleNamespace(getProperty=prop)),
-                'xbmcvfs': types.SimpleNamespace(exists=lambda path: kodi.app and path == 'special://xbmc/system/povil-inside.json')}
 
-    def wait(self):
+        def shown(condition):
+            return condition in kodi.shows or condition == 'Window.IsActive(loginscreen)' and kodi.now < kodi.login_until
+
+        def direct(condition):
+            kodi.direct.append(condition)
+            return shown(condition)
+
+        def rpc(text):
+            ask = json.loads(text)
+            assert ask['method'] == 'XBMC.GetInfoBooleans', ask
+            if ask['params']['booleans'] == ['true']:           # (only to hear whether anybody answers: null is what both Kodis say once they close)
+                kodi.knocks += 1
+                return json.dumps({'id': 1, 'jsonrpc': '2.0', 'result': None if kodi.closed else {'true': True}})
+            kodi.asked += ask['params']['booleans']
+            return json.dumps({'id': 1, 'jsonrpc': '2.0', 'result': {} if kodi.dumb else {c: shown(c) for c in ask['params']['booleans']}})
+
+        def idle():
+            return 0 if kodi.key_at is not None and kodi.key_at <= kodi.now < kodi.key_at + 1 else 60
+        return {'xbmc': types.SimpleNamespace(Monitor=Monitor, getCondVisibility=direct, executeJSONRPC=rpc, getGlobalIdleTime=idle),
+                'xbmcgui': types.SimpleNamespace(Window=lambda n: types.SimpleNamespace(getProperty=prop)),
+                'xbmcvfs': types.SimpleNamespace(exists=lambda path: kodi.app and path == 'special://xbmc/system/povil-inside.json',
+                                                 translatePath=lambda path: kodi.named.append(path) or 'C:/' + path.split('//')[1])}
+
+    def wait(self, *how):
         first = load(WIZARD / FIRST, 'home_first')
         with patch.dict(sys.modules, self.modules()), patch.object(first.time, 'time', lambda: 1000 + self.now):
-            return first.wait(), self.now
+            return first.wait(*how), self.now
 
 
 class HomeFirstTests(unittest.TestCase):
@@ -65,10 +88,28 @@ class HomeFirstTests(unittest.TestCase):
         self.assertTrue(go)
         self.assertTrue(13 < when < 15, when)
 
+    def test_everybody_in_his_own_turn(self):
+        whens = [Kodi(rows_at=12).wait(turn)[1] for turn in (1, 2.5, 4.5, 6.5, 8, 9, 10)]
+        self.assertEqual(whens, sorted(set(whens)))
+        self.assertEqual(whens[0], 13)
+        self.assertEqual(whens[-1], 22)
+
+    def test_not_while_the_remote_is_being_pressed(self):
+        self.assertEqual(Kodi(rows_at=12, key_at=13).wait(1), (True, 14))
+
     def test_never_longer_than_this(self):
         go, when = Kodi().wait()
         self.assertTrue(go)
         self.assertEqual(when, 40)
+
+    def test_nobody_begins_while_kodi_asks_who_is_watching(self):
+        """Kodi stops them all when somebody is chosen; its time only counts from then on"""
+        go, when = Kodi(rows_at=3, login_until=90).wait()
+        self.assertTrue(go)
+        self.assertTrue(when < 6, 'a row was there: somebody was chosen before')
+        go, when = Kodi(login_until=90).wait()
+        self.assertTrue(go)
+        self.assertTrue(125 < when < 131, when)
 
     def test_whoever_chose_a_channel_to_start_with_gets_it_at_once(self):
         config = load(WIZARD / 'resources/libs/patches/patches_config.py', 'patches_config').PATCH_CONFIG
@@ -77,15 +118,27 @@ class HomeFirstTests(unittest.TestCase):
             asked = []
             addon = types.SimpleNamespace(getSettingBool=lambda name: name in chosen)
             with patch.dict(sys.modules, {'xbmcvfs': types.SimpleNamespace(translatePath=str), 'xbmcaddon': types.SimpleNamespace(Addon=lambda ident: addon),
-                                          'home_first': types.SimpleNamespace(wait=lambda: asked.append(1) or True)}), patch.object(sys, 'path', list(sys.path)):
+                                          'home_first': types.SimpleNamespace(wait=lambda turn: asked.append(turn) or True)}), patch.object(sys, 'path', list(sys.path)):
                 exec(hook, {})
             self.assertEqual(len(asked), waited, chosen)
 
     def test_at_once_when_somebody_needs_them(self):
-        for shows in (('Player.HasMedia',), ('Window.IsActive(loginscreen)',)):
-            self.assertEqual(Kodi(shows=shows).wait(), (True, 0), shows)
-        self.assertEqual(Kodi(trailer='1').wait(), (True, 0))
-        self.assertEqual(Kodi(asks='plugin://a trailer').wait(), (True, 0), 'its player waits for one of these services')
+        for needed, when in ((True, 0), (False, 40)):          # (only the ones a film or a trailer cannot do without)
+            self.assertEqual(Kodi(shows=('Player.HasMedia',)).wait(2, needed), (True, when))
+            self.assertEqual(Kodi(trailer='1').wait(2, needed), (True, when))
+            self.assertEqual(Kodi(asks='plugin://a trailer').wait(2, needed), (True, when), 'its player waits for one of these services')
+
+    def test_not_for_rows_that_wait_for_the_service_itself(self):
+        """A profile that was left in its first seconds: the home stands, but Onyx does not know yet which chart its first row shows. The Wizard says so -- after
+        its start, which waited for that row (28 Dec 2026: forty seconds without a film)"""
+        words = re.search(r'^NO_CHART = .*$', (WIZARD / 'startup.py').read_text('utf-8'), re.M).group(0)
+        scope = {}
+        exec(words, scope)
+        self.assertEqual(scope['NO_CHART'], 'Window.IsVisible(home) + !String.IsEqual(Window(home).Property(povil.community.movie),1)'
+                                            ' + !String.IsEqual(Window(home).Property(povil.community.fallback.movie),1)')
+        self.assertEqual(Kodi(shows=(scope['NO_CHART'],)).wait(1, True, scope['NO_CHART']), (True, 0))
+        self.assertEqual(Kodi().wait(1, True, scope['NO_CHART']), (True, 40), 'the chart is known: the row comes first')
+        self.assertIn('home_first.wait(1, True, NO_CHART)', (WIZARD / 'startup.py').read_text('utf-8'))
 
     def test_a_service_that_begins_anew_later_does_not_wait(self):
         kodi = Kodi(rows_at=5)
@@ -97,20 +150,153 @@ class HomeFirstTests(unittest.TestCase):
         self.assertFalse(go)
         self.assertEqual(when, 3)
 
+    def test_kodi_had_said_so_before_the_service_began(self):
+        """A slow box, closed twelve seconds after it was opened: the Wizard's service read its first line two seconds after Kodi's word, and Kodi stood there for forty."""
+        kodi = Kodi(closed=True)
+        self.assertEqual((kodi.wait(), kodi.knocks), ((False, 0), 1))
+        self.assertEqual((Kodi(rows_at=2).wait()[0], Kodi(closed=True, shows=('Player.HasMedia',)).wait(2, True)), (True, (False, 0)))
+
+    def test_a_service_outside_the_app_hears_of_it_when_it_waits_for_the_first_time(self):
+        for closed in (True, False):
+            kodi = Kodi(app=False, closed=closed)
+            modules = kodi.modules()
+            first = load(WIZARD / FIRST, 'home_first')
+            with patch.dict(sys.modules, modules):
+                self.assertTrue(first.wait(), 'nobody is kept waiting here')
+                self.assertEqual(kodi.knocks, 0, 'a Kodi that is busy would answer late: not before the service has time')
+                its = modules['xbmc'].Monitor()
+                self.assertFalse(its.abortRequested())
+                self.assertIs(its.waitForAbort(2), closed)
+                self.assertIs(modules['xbmc'].Monitor().abortRequested(), closed, 'and all that it makes later know it')
+                its.waitForAbort(2)
+            self.assertEqual(kodi.knocks, 1, 'asked once')
+
+    def test_a_kodi_that_cannot_be_asked(self):
+        for answer in ('no words', 'null', '[]', '{"error": {"code": -32601}}', None):
+            kodi = Kodi(app=False)
+            modules = kodi.modules()
+            modules['xbmc'].executeJSONRPC = lambda text: answer
+            with patch.dict(sys.modules, modules):
+                first = load(WIZARD / FIRST, 'home_first')
+                self.assertIs(first.closing(), False, answer)
+
     def test_one_file_in_three_add_ons(self):
         one = (WIZARD / FIRST).read_bytes().replace(b'\r\n', b'\n')
-        for other in ('service.subtitles.kodipovilai', 'plugin.program.orderfavourites-hebrew'):
+        for other, turn in (('service.subtitles.kodipovilai', 'home_first.wait(2.5, True)'), ('plugin.program.orderfavourites-hebrew', 'home_first.wait(6.5)')):
             self.assertEqual((ROOT / other / 'resources/lib/home_first.py').read_bytes().replace(b'\r\n', b'\n'), one, other)
-            self.assertIn('home_first.wait()', (ROOT / other / 'service.py').read_text('utf-8'))
+            self.assertIn(turn, (ROOT / other / 'service.py').read_text('utf-8'))
 
     def test_other_peoples_services_only_in_the_app(self):
         config = load(WIZARD / 'resources/libs/patches/patches_config.py', 'patches_config').PATCH_CONFIG
-        wait = [p for p in config if p.get('only_inside')]
-        self.assertEqual({p['addon_id'] for p in wait}, {'plugin.video.youtube', 'script.xbmc.unpausejumpback', 'plugin.video.idanplus'})
-        for p in wait:
+        wait = {p['addon_id']: p for p in config if p['id'].endswith('_home_first')}
+        turns = {'plugin.video.pov': 'home_first.wait(4.5)', 'plugin.video.idanplus': 'home_first.wait(8)', 'script.xbmc.unpausejumpback': 'home_first.wait(9)',
+                 'plugin.video.youtube': 'home_first.wait(10, True)'}
+        self.assertEqual(set(wait), set(turns))
+        for name, p in wait.items():
             self.assertTrue(p['optional'])
             compile(p['hook'], p['id'], 'exec')
-            self.assertIn('home_first.wait()', p['hook'])
+            self.assertIn(turns[name], p['hook'])
+        # these two ask Kodi questions as long as they live: on Kodi 21 they get the way of asking that holds nobody up (and wait for nothing)
+        self.assertEqual({name for name, p in wait.items() if not p.get('only_inside')}, {'plugin.video.pov', 'plugin.video.youtube'})
+        self.assertFalse([p['id'] for p in config if p.get('only_inside') and p['id'] not in {q['id'] for q in wait.values()}])
+
+
+class SomebodyElseWantsToWatch(unittest.TestCase):
+    """Kodi changes the profile: its main thread stops every service, one after another, with its list of profiles and the turn to draw in its hand. A service
+    that asked for one of the two just then was waited for, or stopped Kodi for good (measured 28 Dec 2026: 26 seconds on Kodi 21, for ever on 22)."""
+
+    def test_the_two_folders_are_asked_for_at_once_and_only_then(self):
+        for app in (True, False):
+            kodi = Kodi(app=app, rows_at=3)
+            first = load(WIZARD / FIRST, 'home_first')
+            with patch.dict(sys.modules, kodi.modules()), patch.object(first.time, 'time', lambda: 1000 + kodi.now):
+                self.assertTrue(first.wait())
+            self.assertEqual(kodi.named, ['special://database/', 'special://thumbnails/'])
+            self.assertEqual(first.folders, {'database': 'C:/database/', 'thumbnails': 'C:/thumbnails/'})
+
+    def test_questions_do_not_wait_for_the_turn_to_draw(self):
+        kodi = Kodi(shows=('Player.HasMedia',))
+        modules = kodi.modules()
+        first = load(WIZARD / FIRST, 'home_first')
+        with patch.dict(sys.modules, modules):
+            first.early()
+            first.early()          # (a second time changes nothing)
+            ask = modules['xbmc'].getCondVisibility
+            self.assertIs(ask('Player.HasMedia'), True)
+            self.assertIs(ask('Player.Paused'), False)
+        self.assertEqual((kodi.asked, kodi.direct), (['Player.HasMedia', 'Player.Paused'], []))
+
+    def test_without_an_answer_the_old_way(self):
+        kodi = Kodi(shows=('Player.HasMedia',), dumb=True)
+        modules = kodi.modules()
+        with patch.dict(sys.modules, modules):
+            load(WIZARD / FIRST, 'home_first').early()
+            self.assertIs(modules['xbmc'].getCondVisibility('Player.HasMedia'), True)
+        self.assertEqual(kodi.direct, ['Player.HasMedia'])
+
+    def test_who_comes_too_late_hears_it_all_the_same(self):
+        """Kodi says once that a service has to end, to the monitors that are there. YouTube makes its own after two seconds of reading."""
+        kodi, there = Kodi(app=False), []
+
+        class Strict(type):
+            """Kodi 22: nobody changes one of its classes, or one made of it, once it is there."""
+            def __setattr__(cls, name, value):
+                raise AttributeError("cannot modify read-only attribute '%s'" % name)
+
+        class Monitor(metaclass=Strict):
+            def __init__(self):
+                self.told = False
+                there.append(self)
+
+            def abortRequested(self):
+                return self.told
+
+            def waitForAbort(self, timeout=-1):
+                kodi.now += timeout
+                return self.told
+        modules = dict(kodi.modules())
+        modules['xbmc'].Monitor = Monitor
+        first = load(WIZARD / FIRST, 'home_first')
+        with patch.dict(sys.modules, modules):
+            first.early()
+            self.assertTrue(first.wait(10, True), 'outside the app nobody waits')
+            self.assertEqual(len(there), 1, 'one is enough, however often it is asked for')
+
+            class Its(modules['xbmc'].Monitor):             # (as an add-on makes its own)
+                def __init__(self):
+                    super().__init__()
+                    self.heard = []
+            before = Its()
+            self.assertFalse(before.abortRequested() or before.waitForAbort(3))
+            self.assertEqual(kodi.now, 3)
+            for monitor in there:
+                monitor.told = True
+            after = Its()
+            self.assertFalse(after.told)
+            self.assertTrue(before.abortRequested() and before.waitForAbort(3))
+            self.assertTrue(after.abortRequested() and after.waitForAbort(5) and after.waitForAbort())
+            self.assertEqual(kodi.now, 3, 'and nobody waits any more')
+
+    def test_who_reads_these_folders_takes_them_from_there(self):
+        """xbmcvfs.translatePath of one of Kodi's own folders does not let go of Python while the profile is being changed"""
+        mine = {'plugin.program.kodipovilwizard/resources/libs/common/config.py': ("early.get('database') or ", "early.get('thumbnails') or "),
+                'service.subtitles.kodipovilai/resources/lib/addon_autoupdate_repair.py': ("home_first.folders.get('database') or ",)}
+        import re
+        asks = re.compile(r"translatePath\(\s*'special://(?:database|thumbnails|userdata)/")
+        for part in ('plugin.program.kodipovilwizard', 'service.subtitles.kodipovilai', 'plugin.program.orderfavourites-hebrew'):
+            for path in (ROOT / part).rglob('*.py'):
+                name, text = path.relative_to(ROOT).as_posix(), path.read_text('utf-8', 'replace')
+                for found in asks.finditer(text):
+                    line = text[text.rfind('\n', 0, found.start()) + 1:text.find('\n', found.end())]
+                    if name.endswith('restore.py'):
+                        continue          # (the viewer's own restore, not a service)
+                    self.assertTrue(any(first in line for first in mine.get(name, ())), name + ': ' + line.strip())
+
+    def test_the_wizard_does_it_before_anything_else(self):
+        text = (WIZARD / 'startup.py').read_text('utf-8')
+        begins = text.index('def _the_row_goes_first')
+        self.assertLess(begins, text.index('from resources.libs.common import safe_labels'))
+        self.assertLess(text.index('home_first.early()'), text.index("text(here + 'kodipovil.inside')"))
 
 
 class QuietUpdatesTests(unittest.TestCase):

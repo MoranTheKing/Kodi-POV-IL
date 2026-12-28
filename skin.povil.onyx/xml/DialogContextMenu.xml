@@ -5,16 +5,16 @@
 	<coordinates>
 		<left>0</left>
 		<top>0</top>
-		<origin x="34%" y="235"/>
+		<origin x="34%" y="235" />
 	</coordinates>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="image"><left>-1920</left><top>-1080</top><width>5760</width><height>3240</height><texture colordiffuse="96060505">povil/white.png</texture><animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control><control type="button">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="image"><left>-1920</left><top>-1080</top><width>5760</width><height>3240</height><texture colordiffuse="96060505">povil/white.png</texture><animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control><control type="button">
 			<left>-1920</left>
 			<top>-1080</top>
 			<width>5760</width>
 			<height>3240</height>
-			<texturefocus/>
-			<texturenofocus/>
+			<texturefocus />
+			<texturenofocus />
 			<onclick>Action(close)</onclick>
 		</control>
 		<control type="group">
@@ -25,7 +25,6 @@
 				<height max="920">720</height>
 				<control type="image"><top>3</top><left>3</left><width>694</width><height>714</height><aspectratio>scale</aspectratio><texture background="true">povil/five/marble_d.jpg</texture></control><control type="image"><width>700</width><height>720</height><texture border="30">povil/five/rim.png</texture></control></control>
 			<control type="grouplist" id="996">
-				<left>0</left>
 				<top>0</top>
 				<width>610</width>
 				<itemgap>7</itemgap>
@@ -33,15 +32,14 @@
 				<usecontrolcoords>true</usecontrolcoords>
 			</control>
 			<include content="UpDownArrows">
-				<param name="container_id" value="996"/>
-				<param name="posx" value="281"/>
-				<param name="up_posy" value="-40"/>
-				<param name="down_posy" value="630"/>
+				<param name="container_id" value="996" />
+				<param name="posx" value="281" />
+				<param name="up_posy" value="-40" />
+				<param name="down_posy" value="630" />
 			</include>
 		</control>
 		<control type="button" id="1000">
-			<left>0</left>
-			<top/>
+			<top />
 			<width>610</width>
 			<height>72</height>
 			<align>center</align>

@@ -76,6 +76,18 @@ def should_check(state, now, manual):
     return True
 
 
+def due(path, now):
+    """Is there anything to ask today? By the file the check leaves behind (wizard.kodi_version_update_check): a start asks this first, for the
+    check itself brings half of the Wizard into the memory."""
+    import json
+    try:
+        with open(path, encoding='utf-8') as source:
+            state = json.load(source)
+        return not isinstance(state, dict) or should_check(state, now, False)
+    except (OSError, ValueError):
+        return True
+
+
 def vstr(ver):
     return '.'.join(str(x) for x in ver) if ver else ''
 

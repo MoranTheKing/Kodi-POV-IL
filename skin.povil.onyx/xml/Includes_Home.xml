@@ -30,38 +30,38 @@
 	</include>
 	<include name="HomeBarAnimation">
 		
-		<animation condition="[Control.HasFocus(301) | Control.HasFocus(311)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(302) | Control.HasFocus(312)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(302) | Control.HasFocus(312)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(303) | Control.HasFocus(313)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(303) | Control.HasFocus(313)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(303) | Control.HasFocus(313)] + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(304) | Control.HasFocus(314)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(304) | Control.HasFocus(314)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(304) | Control.HasFocus(314)] + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(304) | Control.HasFocus(314)] + Control.IsVisible(303)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(303)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(304)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(303)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(304)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(307)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="Control.HasFocus(306) + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="Control.HasFocus(306) + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="Control.HasFocus(306) + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="Control.HasFocus(306) + Control.IsVisible(303)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="Control.HasFocus(306) + Control.IsVisible(304)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="Control.HasFocus(306) + Control.IsVisible(307)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
-		<animation condition="Control.HasFocus(306) + Control.IsVisible(305)" effect="slide" start="0,0" end="300,0" time="100" easing="inout" reversible="true">Conditional</animation>
+		<animation condition="[Control.HasFocus(301) | Control.HasFocus(311)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(302) | Control.HasFocus(312)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(302) | Control.HasFocus(312)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(303) | Control.HasFocus(313)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(303) | Control.HasFocus(313)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(303) | Control.HasFocus(313)] + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(304) | Control.HasFocus(314)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(304) | Control.HasFocus(314)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(304) | Control.HasFocus(314)] + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(304) | Control.HasFocus(314)] + Control.IsVisible(303)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(303)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(307) | Control.HasFocus(317)] + Control.IsVisible(304)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(303)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(304)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="[Control.HasFocus(305) | Control.HasFocus(315)] + Control.IsVisible(307)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="Control.HasFocus(306) + Control.IsVisible(300)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="Control.HasFocus(306) + Control.IsVisible(301)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="Control.HasFocus(306) + Control.IsVisible(302)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="Control.HasFocus(306) + Control.IsVisible(303)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="Control.HasFocus(306) + Control.IsVisible(304)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="Control.HasFocus(306) + Control.IsVisible(307)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
+		<animation condition="Control.HasFocus(306) + Control.IsVisible(305)" effect="slide" start="0,0" end="300,0" time="100">Conditional</animation>
 	</include>
 	<include name="Animation300">
 		<animation type="Conditional" condition="!ControlGroup(9000).HasFocus(300)">
-			<effect type="fade" start="100" end="0" time="0" reversible="false" />
+			<effect type="fade" start="100" end="0" reversible="false" />
 		</animation>
 		<animation type="Conditional" condition="ControlGroup(9000).HasFocus(300)">
 			<effect type="fade" start="0" end="100" time="150" delay="250" reversible="false" />
@@ -72,7 +72,7 @@
 	</include>
 	<include name="Animation301">
 		<animation type="Conditional" condition="!ControlGroup(9000).HasFocus(301)">
-			<effect type="fade" start="100" end="0" time="0" reversible="false" />
+			<effect type="fade" start="100" end="0" reversible="false" />
 		</animation>
 		<animation type="Conditional" condition="ControlGroup(9000).HasFocus(301)">
 			<effect type="fade" start="0" end="100" time="150" delay="250" reversible="false" />
@@ -83,7 +83,7 @@
 	</include>
 	<include name="Animation302">
 		<animation type="Conditional" condition="!ControlGroup(9000).HasFocus(302)">
-			<effect type="fade" start="100" end="0" time="0" reversible="false" />
+			<effect type="fade" start="100" end="0" reversible="false" />
 		</animation>
 		<animation type="Conditional" condition="ControlGroup(9000).HasFocus(302)">
 			<effect type="fade" start="0" end="100" time="150" delay="250" reversible="false" />
@@ -94,7 +94,7 @@
 	</include>
 	<include name="Animation303">
 		<animation type="Conditional" condition="!ControlGroup(9000).HasFocus(303)">
-			<effect type="fade" start="100" end="0" time="0" reversible="false" />
+			<effect type="fade" start="100" end="0" reversible="false" />
 		</animation>
 		<animation type="Conditional" condition="ControlGroup(9000).HasFocus(303)">
 			<effect type="fade" start="0" end="100" time="150" delay="250" reversible="false" />
@@ -105,7 +105,7 @@
 	</include>
 	<include name="Animation304">
 		<animation type="Conditional" condition="!ControlGroup(9000).HasFocus(304)">
-			<effect type="fade" start="100" end="0" time="0" reversible="false" />
+			<effect type="fade" start="100" end="0" reversible="false" />
 		</animation>
 		<animation type="Conditional" condition="ControlGroup(9000).HasFocus(304)">
 			<effect type="fade" start="0" end="100" time="150" delay="250" reversible="false" />
@@ -116,7 +116,7 @@
 	</include>
 	<include name="Animation307">
 		<animation type="Conditional" condition="!ControlGroup(9000).HasFocus(307)">
-			<effect type="fade" start="100" end="0" time="0" reversible="false" />
+			<effect type="fade" start="100" end="0" reversible="false" />
 		</animation>
 		<animation type="Conditional" condition="ControlGroup(9000).HasFocus(307)">
 			<effect type="fade" start="0" end="100" time="150" delay="250" reversible="false" />
@@ -127,7 +127,7 @@
 	</include>
 	<include name="Animation305">
 		<animation type="Conditional" condition="!ControlGroup(9000).HasFocus(305)">
-			<effect type="fade" start="100" end="0" time="0" reversible="false" />
+			<effect type="fade" start="100" end="0" reversible="false" />
 		</animation>
 		<animation type="Conditional" condition="ControlGroup(9000).HasFocus(305)">
 			<effect type="fade" start="0" end="100" time="150" delay="250" reversible="false" />
@@ -138,7 +138,7 @@
 	</include>
 	<include name="Animation306">
 		<animation type="Conditional" condition="!ControlGroup(9000).HasFocus(306)">
-			<effect type="fade" start="100" end="0" time="0" reversible="false" />
+			<effect type="fade" start="100" end="0" reversible="false" />
 		</animation>
 		<animation type="Conditional" condition="ControlGroup(9000).HasFocus(306)">
 			<effect type="fade" start="0" end="100" time="150" delay="250" reversible="false" />
@@ -192,7 +192,7 @@
 				<align>center</align>
 				<aligny>center</aligny>
 				<scroll>false</scroll>
-				<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+				<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 			</control>
 			<control type="label">
 				<visible>ControlGroup(9000).HasFocus()</visible>
@@ -207,7 +207,7 @@
 				<align>center</align>
 				<aligny>center</aligny>
 				<scroll>true</scroll>
-				<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+				<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 			</control>
 		</focusedlayout>
 	</include>
@@ -215,12 +215,12 @@
 		<control type="image">
 			<visible>Control.IsVisible(300)</visible>
 			<include>SliderCommons</include>
-			<animation condition="Container(300).Position(0)" effect="slide" start="0,0" end="0,0" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(300).Position(1)" effect="slide" start="0,0" end="0,72" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(300).Position(2)" effect="slide" start="0,0" end="0,144" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(300).Position(3)" effect="slide" start="0,0" end="0,216" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(300).Position(4)" effect="slide" start="0,0" end="0,288" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(300).Position(5)" effect="slide" start="0,0" end="0,360" time="0" reversible="true">Conditional</animation>
+			<animation condition="Container(300).Position(0)" effect="slide" start="0,0" end="0,0">Conditional</animation>
+			<animation condition="Container(300).Position(1)" effect="slide" start="0,0" end="0,72">Conditional</animation>
+			<animation condition="Container(300).Position(2)" effect="slide" start="0,0" end="0,144">Conditional</animation>
+			<animation condition="Container(300).Position(3)" effect="slide" start="0,0" end="0,216">Conditional</animation>
+			<animation condition="Container(300).Position(4)" effect="slide" start="0,0" end="0,288">Conditional</animation>
+			<animation condition="Container(300).Position(5)" effect="slide" start="0,0" end="0,360">Conditional</animation>
 			<include>Animation300</include>
 		</control>
 	</include>
@@ -228,12 +228,12 @@
 		<control type="image" description="Slider301">
 			<visible>Control.IsVisible(301)</visible>
 			<include>SliderCommons</include>
-			<animation condition="Container(301).Position(0)" effect="slide" start="0,0" end="0,0" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(301).Position(1)" effect="slide" start="0,0" end="0,72" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(301).Position(2)" effect="slide" start="0,0" end="0,144" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(301).Position(3)" effect="slide" start="0,0" end="0,216" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(301).Position(4)" effect="slide" start="0,0" end="0,288" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(301).Position(5)" effect="slide" start="0,0" end="0,360" time="0" reversible="true">Conditional</animation>
+			<animation condition="Container(301).Position(0)" effect="slide" start="0,0" end="0,0">Conditional</animation>
+			<animation condition="Container(301).Position(1)" effect="slide" start="0,0" end="0,72">Conditional</animation>
+			<animation condition="Container(301).Position(2)" effect="slide" start="0,0" end="0,144">Conditional</animation>
+			<animation condition="Container(301).Position(3)" effect="slide" start="0,0" end="0,216">Conditional</animation>
+			<animation condition="Container(301).Position(4)" effect="slide" start="0,0" end="0,288">Conditional</animation>
+			<animation condition="Container(301).Position(5)" effect="slide" start="0,0" end="0,360">Conditional</animation>
 			<include>Animation301</include>
 		</control>
 	</include>
@@ -241,12 +241,12 @@
 		<control type="image">
 			<visible>Control.IsVisible(302)</visible>
 			<include>SliderCommons</include>
-			<animation condition="Container(302).Position(0)" effect="slide" start="0,0" end="0,0" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(302).Position(1)" effect="slide" start="0,0" end="0,72" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(302).Position(2)" effect="slide" start="0,0" end="0,144" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(302).Position(3)" effect="slide" start="0,0" end="0,216" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(302).Position(4)" effect="slide" start="0,0" end="0,288" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(302).Position(5)" effect="slide" start="0,0" end="0,360" time="0" reversible="true">Conditional</animation>
+			<animation condition="Container(302).Position(0)" effect="slide" start="0,0" end="0,0">Conditional</animation>
+			<animation condition="Container(302).Position(1)" effect="slide" start="0,0" end="0,72">Conditional</animation>
+			<animation condition="Container(302).Position(2)" effect="slide" start="0,0" end="0,144">Conditional</animation>
+			<animation condition="Container(302).Position(3)" effect="slide" start="0,0" end="0,216">Conditional</animation>
+			<animation condition="Container(302).Position(4)" effect="slide" start="0,0" end="0,288">Conditional</animation>
+			<animation condition="Container(302).Position(5)" effect="slide" start="0,0" end="0,360">Conditional</animation>
 			<include>Animation302</include>
 		</control>
 	</include>
@@ -254,12 +254,12 @@
 		<control type="image">
 			<visible>Control.IsVisible(303)</visible>
 			<include>SliderCommons</include>
-			<animation condition="Container(303).Position(0)" effect="slide" start="0,0" end="0,0" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(303).Position(1)" effect="slide" start="0,0" end="0,72" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(303).Position(2)" effect="slide" start="0,0" end="0,144" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(303).Position(3)" effect="slide" start="0,0" end="0,216" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(303).Position(4)" effect="slide" start="0,0" end="0,288" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(303).Position(5)" effect="slide" start="0,0" end="0,360" time="0" reversible="true">Conditional</animation>
+			<animation condition="Container(303).Position(0)" effect="slide" start="0,0" end="0,0">Conditional</animation>
+			<animation condition="Container(303).Position(1)" effect="slide" start="0,0" end="0,72">Conditional</animation>
+			<animation condition="Container(303).Position(2)" effect="slide" start="0,0" end="0,144">Conditional</animation>
+			<animation condition="Container(303).Position(3)" effect="slide" start="0,0" end="0,216">Conditional</animation>
+			<animation condition="Container(303).Position(4)" effect="slide" start="0,0" end="0,288">Conditional</animation>
+			<animation condition="Container(303).Position(5)" effect="slide" start="0,0" end="0,360">Conditional</animation>
 			<include>Animation303</include>
 		</control>
 	</include>
@@ -267,12 +267,12 @@
 		<control type="image">
 			<visible>Control.IsVisible(304)</visible>
 			<include>SliderCommons</include>
-			<animation condition="Container(304).Position(0)" effect="slide" start="0,0" end="0,0" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(304).Position(1)" effect="slide" start="0,0" end="0,72" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(304).Position(2)" effect="slide" start="0,0" end="0,144" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(304).Position(3)" effect="slide" start="0,0" end="0,216" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(304).Position(4)" effect="slide" start="0,0" end="0,288" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(304).Position(5)" effect="slide" start="0,0" end="0,360" time="0" reversible="true">Conditional</animation>
+			<animation condition="Container(304).Position(0)" effect="slide" start="0,0" end="0,0">Conditional</animation>
+			<animation condition="Container(304).Position(1)" effect="slide" start="0,0" end="0,72">Conditional</animation>
+			<animation condition="Container(304).Position(2)" effect="slide" start="0,0" end="0,144">Conditional</animation>
+			<animation condition="Container(304).Position(3)" effect="slide" start="0,0" end="0,216">Conditional</animation>
+			<animation condition="Container(304).Position(4)" effect="slide" start="0,0" end="0,288">Conditional</animation>
+			<animation condition="Container(304).Position(5)" effect="slide" start="0,0" end="0,360">Conditional</animation>
 			<include>Animation304</include>
 		</control>
 	</include>
@@ -281,12 +281,12 @@
 		<control type="image">
 			<visible>Control.IsVisible(307)</visible>
 			<include>SliderCommons</include>
-			<animation condition="Container(307).Position(0)" effect="slide" start="0,0" end="0,0" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(307).Position(1)" effect="slide" start="0,0" end="0,72" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(307).Position(2)" effect="slide" start="0,0" end="0,144" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(307).Position(3)" effect="slide" start="0,0" end="0,216" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(307).Position(4)" effect="slide" start="0,0" end="0,288" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(307).Position(5)" effect="slide" start="0,0" end="0,360" time="0" reversible="true">Conditional</animation>
+			<animation condition="Container(307).Position(0)" effect="slide" start="0,0" end="0,0">Conditional</animation>
+			<animation condition="Container(307).Position(1)" effect="slide" start="0,0" end="0,72">Conditional</animation>
+			<animation condition="Container(307).Position(2)" effect="slide" start="0,0" end="0,144">Conditional</animation>
+			<animation condition="Container(307).Position(3)" effect="slide" start="0,0" end="0,216">Conditional</animation>
+			<animation condition="Container(307).Position(4)" effect="slide" start="0,0" end="0,288">Conditional</animation>
+			<animation condition="Container(307).Position(5)" effect="slide" start="0,0" end="0,360">Conditional</animation>
 			<include>Animation307</include>
 		</control>
 	</include>
@@ -294,12 +294,12 @@
 		<control type="image">
 			<visible>Control.IsVisible(305)</visible>
 			<include>SliderCommons</include>
-			<animation condition="Container(305).Position(0)" effect="slide" start="0,0" end="0,0" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(305).Position(1)" effect="slide" start="0,0" end="0,72" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(305).Position(2)" effect="slide" start="0,0" end="0,144" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(305).Position(3)" effect="slide" start="0,0" end="0,216" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(305).Position(4)" effect="slide" start="0,0" end="0,288" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(305).Position(5)" effect="slide" start="0,0" end="0,360" time="0" reversible="true">Conditional</animation>
+			<animation condition="Container(305).Position(0)" effect="slide" start="0,0" end="0,0">Conditional</animation>
+			<animation condition="Container(305).Position(1)" effect="slide" start="0,0" end="0,72">Conditional</animation>
+			<animation condition="Container(305).Position(2)" effect="slide" start="0,0" end="0,144">Conditional</animation>
+			<animation condition="Container(305).Position(3)" effect="slide" start="0,0" end="0,216">Conditional</animation>
+			<animation condition="Container(305).Position(4)" effect="slide" start="0,0" end="0,288">Conditional</animation>
+			<animation condition="Container(305).Position(5)" effect="slide" start="0,0" end="0,360">Conditional</animation>
 			<include>Animation305</include>
 		</control>
 	</include>
@@ -307,12 +307,12 @@
 		<control type="image">
 			<visible>Control.IsVisible(306)</visible>
 			<include>SliderCommons</include>
-			<animation condition="Container(306).Position(0)" effect="slide" start="0,0" end="0,0" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(306).Position(1)" effect="slide" start="0,0" end="0,72" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(306).Position(2)" effect="slide" start="0,0" end="0,144" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(306).Position(3)" effect="slide" start="0,0" end="0,216" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(306).Position(4)" effect="slide" start="0,0" end="0,288" time="0" reversible="true">Conditional</animation>
-			<animation condition="Container(306).Position(5)" effect="slide" start="0,0" end="0,360" time="0" reversible="true">Conditional</animation>
+			<animation condition="Container(306).Position(0)" effect="slide" start="0,0" end="0,0">Conditional</animation>
+			<animation condition="Container(306).Position(1)" effect="slide" start="0,0" end="0,72">Conditional</animation>
+			<animation condition="Container(306).Position(2)" effect="slide" start="0,0" end="0,144">Conditional</animation>
+			<animation condition="Container(306).Position(3)" effect="slide" start="0,0" end="0,216">Conditional</animation>
+			<animation condition="Container(306).Position(4)" effect="slide" start="0,0" end="0,288">Conditional</animation>
+			<animation condition="Container(306).Position(5)" effect="slide" start="0,0" end="0,360">Conditional</animation>
 			<include>Animation306</include>
 		</control>
 	</include>

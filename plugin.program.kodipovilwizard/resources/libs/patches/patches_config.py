@@ -2,9 +2,23 @@
 
 # Registry schema for Engine v2 patches
 PATCH_CONFIG = [
-    # Three for the Kodi 22 app only: a service that nobody needs in the first seconds begins once the home's rows are there (home_first.py)
-    {'id': 'youtube_home_first', 'name': "YouTube's service begins after the home's rows (Kodi 22 app)",
-     'addon_id': 'plugin.video.youtube', 'enabled': True, 'optional': True, 'only_inside': True,
+    # Four services that nobody needs in the first seconds: in the Kodi 22 app they begin once the home's rows are there, each in its turn
+    # (home_first.py). The first two ask Kodi questions all the time; everywhere they ask them so that nobody waits when the profile is changed.
+    {'id': 'pov_home_first', 'name': "POV's service begins after the home's rows (Kodi 22 app), and holds no change of the profile up",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/service.py', 'marker': '# WIZARD_POV_HOME_FIRST_v1',
+     'anchor': "if __name__ == '__main__':", 'action': 'prepend_before',
+     'hook': ("try:\n"
+              "    import sys, xbmcvfs\n"
+              "    _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "    if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
+              "    import home_first\n"
+              "    _povil_go = home_first.wait(4.5)\n"
+              "except Exception:\n"
+              "    _povil_go = True\n"
+              "if not _povil_go: sys.exit()\n")},
+    {'id': 'youtube_home_first', 'name': "YouTube's service begins after the home's rows (Kodi 22 app), and holds no change of the profile up",
+     'addon_id': 'plugin.video.youtube', 'enabled': True, 'optional': True,
      'target_file': 'resources/lib/service.py', 'marker': '# WIZARD_YOUTUBE_HOME_FIRST_v1',
      'anchor': 'from youtube_plugin.kodion import service_runner', 'action': 'prepend_before',
      'hook': ("try:\n"
@@ -12,7 +26,7 @@ PATCH_CONFIG = [
               "    _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
               "    if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
               "    import home_first\n"
-              "    _povil_go = home_first.wait()\n"
+              "    _povil_go = home_first.wait(10, True)\n"
               "except Exception:\n"
               "    _povil_go = True\n"
               "if not _povil_go: sys.exit()\n")},
@@ -25,7 +39,7 @@ PATCH_CONFIG = [
               "    _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
               "    if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
               "    import home_first\n"
-              "    _povil_go = home_first.wait()\n"
+              "    _povil_go = home_first.wait(9)\n"
               "except Exception:\n"
               "    _povil_go = True\n"
               "if not _povil_go: sys.exit()\n")},
@@ -39,10 +53,41 @@ PATCH_CONFIG = [
               "    _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
               "    if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
               "    import home_first\n"
-              "    _povil_go = any(xbmcaddon.Addon('plugin.video.idanplus').getSettingBool(s) for s in ('is_startup_ch', 'is_startup_rd')) or home_first.wait()\n"
+              "    _povil_go = any(xbmcaddon.Addon('plugin.video.idanplus').getSettingBool(s) for s in ('is_startup_ch', 'is_startup_rd')) or home_first.wait(8)\n"
               "except Exception:\n"
               "    _povil_go = True\n"
               "if not _povil_go: sys.exit()\n")},
+    # Idan Plus had Kodi unpack its guide with executebuiltin("Extract(...)", True): that waits for Kodi's main thread with the lock of all of
+    # Kodi's Python in its hand. Its service asks for the guide at every start and after every change of person; a log-off in that moment and
+    # Kodi stood still for good (28 Dec 2026, Kodi 22 and 21 alike). Python unpacks it by itself.
+    {'id': 'idanplus_list_unpacked', 'name': "Idan Plus: its guide is unpacked without holding all of Kodi's Python up",
+     'addon_id': 'plugin.video.idanplus', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/common.py', 'marker': '# WIZARD_IDANPLUS_LIST_UNPACKED_v1',
+     'anchor': "data = OpenURL(listUrl, headers=headers, responseMethod='content')", 'action': 'append_after',
+     'hook': ("if isZip:\n"
+              "\timport zipfile\n"
+              "\twith zipfile.ZipFile(io.BytesIO(data)) as _povil_zip:\n"
+              "\t\t_povil_own = [n for n in _povil_zip.namelist() if n.split('/')[-1] == os.path.basename(listFile)][0]\n"
+              "\t\tfor _povil_n in _povil_zip.namelist():\n"
+              "\t\t\tif _povil_n != _povil_own: _povil_zip.extract(_povil_n, profileDir)\n"
+              "\t\tdata, aFile, isZip = _povil_zip.read(_povil_own), listFile, False\n")},
+    # ... and it wrote the guide for the live channels (1.3 MB, 4,200 programmes) anew at every start, although nothing had changed: only when
+    # the list is newer, the clock was moved (summer time, the add-on's own setting) or the last writing was cut.
+    {'id': 'idanplus_guide_kept', 'name': "Idan Plus: the channels' guide is written when something changed, not at every start",
+     'addon_id': 'plugin.video.idanplus', 'enabled': True, 'optional': True,
+     'target_file': 'resources/main.py', 'marker': '# WIZARD_IDANPLUS_GUIDE_KEPT_v1',
+     'anchor': '\tiptv.MakeChannelsGuide()', 'action': 'prepend_before',
+     'hook': ("try:\n"
+              "\timport io, os, re\n"
+              "\tif os.path.getmtime(iptv.xmlFile) > os.path.getmtime(common.epgFile):\n"
+              "\t\tiptv.timeZone = common.GetAddonSetting('timeZone')\n"
+              "\t\twith io.open(iptv.xmlFile, 'rb') as _povil_f:\n"
+              "\t\t\t_povil_f.seek(max(0, os.path.getsize(iptv.xmlFile) - 65536))\n"
+              "\t\t\t_povil_end = _povil_f.read().decode('utf-8', 'replace').rstrip()\n"
+              "\t\tif _povil_end.endswith('</tv>') and re.findall(r'<programme start=\"\\d{14} ([+-]\\d{4})\"', _povil_end)[-1] == iptv.GetTZtime(86400)[-5:]:\n"
+              "\t\t\treturn\n"
+              "except Exception:\n"
+              "\tpass\n")},
     # Otaku's start-up threads wait two minutes (patches/otaku_quiet_start.py; Wizard 0.5.67): Kodi updating Otaku at start
     # stopped its busy service ("let's kill it") and Kodi froze -- the owner and many viewers, 5 Dec 2026. Optional: an
     # Otaku whose service file changed is left as it is and never holds a fresh install up.
@@ -64,9 +109,9 @@ PATCH_CONFIG = [
     # ahead of the saved-list blocks, so a saved list is reversed the same way.
     {'id': 'pov_rtl_rows', 'name': 'Right-to-left rows for the Onyx skin',
      'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
-     'target_file': 'resources/lib/router.py', 'marker': '# WIZARD_POV_RTL_ROWS_v1',
+     'target_file': 'resources/lib/router.py', 'marker': '# WIZARD_POV_RTL_ROWS_v2',
      'anchor': "if __name__ == '__main__':", 'action': 'prepend_before',
-     'hook': "import sys, xbmcvfs\n_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\nif _povil_p not in sys.path: sys.path.append(_povil_p)\ntry:\n\timport povil_rtl\n\tpovil_rtl.install(pov=True)\nexcept Exception:\n\tpass\n"},
+     'hook': "import sys, xbmcvfs\n_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\nif _povil_p not in sys.path: sys.path.append(_povil_p)\ntry:\n\timport first_row\n\t_povil_done = __name__ == '__main__' and first_row.answered(sys.argv)\nexcept Exception:\n\t_povil_done = False\nif _povil_done: raise SystemExit\ntry:\n\timport povil_rtl\n\tpovil_rtl.install(pov=True)\nexcept Exception:\n\tpass\n"},
     {'id': 'idanplus_rtl_rows', 'name': 'Right-to-left Idan Plus rows for the Onyx skin',
      'addon_id': 'plugin.video.idanplus', 'enabled': True, 'optional': True, 'target_file': 'default.py',
      'marker': '# WIZARD_IDANPLUS_RTL_ROWS_v1',
@@ -612,15 +657,29 @@ PATCH_CONFIG = [
         "enabled": True,
         "target_file": "resources/lib/menus/navigator.py",
         "anchor_repeats": "first",
-        "marker": "# WIZARD_POV_GENRE_ICONS_v2",
+        "marker": "# WIZARD_POV_GENRE_ICONS_v3",
         "anchor": "\t\t\tself._add_item({'mode': mode, 'action': action, 'genre_id': value[0], 'name': genre}, 'genres.png', list_name=list_name)",
         "action": "prepend_before",
         "hook": (
             "\t\t\t# WIZARD: Loop bypass to inject distinct genre icon\n"
-            "\t\t\tfrom xbmcvfs import translatePath\n"
-            "\t\t\t_icon_path = translatePath('special://home/media/povil_icons/%s' % value[1])\n"
+            "\t\t\t_icon_path = 'special://home/media/povil_icons/%s' % value[1].replace('genre_tv.', 'genre_reality.')     # (a TV film: the picture of a TV set)\n"
             "\t\t\tself._add_item({'mode': mode, 'action': action, 'genre_id': value[0], 'name': genre}, _icon_path, list_name=list_name)\n"
             "\t\t\tcontinue\n"
+        )
+    },
+    {
+        # POV puts its own folder before every picture it is given (menus/navigator.py, _add_item): the genres' own pictures, which lie in the build's
+        # folder, were asked for under an address that does not exist, on every device (seen 28 Dec 2026).
+        "id": "pov_whole_picture_address",
+        "name": "POV A Picture With Its Whole Address",
+        "addon_id": "plugin.video.pov",
+        "enabled": True,
+        "target_file": "resources/lib/menus/navigator.py",
+        "marker": "# WIZARD_POV_WHOLE_ADDRESS_v1",
+        "anchor": "\t\telse: icon = media_path(iconImage)",
+        "action": "append_after",
+        "hook": (
+            "\t\tif str(iconImage).startswith(('special://', 'http', 'resource://')): icon = iconImage\n"
         )
     },
     {

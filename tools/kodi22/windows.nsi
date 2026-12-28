@@ -12,6 +12,7 @@
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 !include "WordFunc.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
@@ -46,6 +47,7 @@ VIAddVersionKey "LegalCopyright" "Kodi is a trademark of the XBMC Foundation"
 !insertmacro MUI_LANGUAGE "Hebrew"
 
 Var Old
+Var From
 Var Shared
 Var Given
 Var Runtime
@@ -153,12 +155,20 @@ FunctionEnd
 Section "Install"
   Call WaitUntilClosed
 
-  ; Asked before anything is written, so nobody comes back to a computer that still waits for an answer
+  ; Asked before anything is written, so nobody comes back to a computer that still waits for an answer. A silent installation
+  ; (/S) asks nobody, so it copies nobody's accounts. (/OLD=<folder>, for tests: a build to take them from that is no viewer's)
+  StrCpy $From "$PROGRAMFILES64\Kodi POV IL\portable_data"
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/OLD=" $1
+  ${IfNot} ${Errors}
+    StrCpy $From $1
+  ${EndIf}
   StrCpy $Old ""
   ${IfNot} ${FileExists} "$INSTDIR\portable_data\userdata\*.*"
-  ${AndIf} ${FileExists} "$PROGRAMFILES64\Kodi POV IL\portable_data\userdata\guisettings.xml"
-    MessageBox MB_YESNO|MB_ICONQUESTION|${BOX} "מצאנו במחשב את הבילד הקודם.$\r$\nלהעביר לכאן את החשבונות, ההיסטוריה והקיצורים שלכם?$\r$\n$\r$\nהבילד הקודם יישאר במקומו." /SD IDYES IDNO fresh
-    StrCpy $Old "$PROGRAMFILES64\Kodi POV IL\portable_data"
+  ${AndIf} ${FileExists} "$From\userdata\guisettings.xml"
+    MessageBox MB_YESNO|MB_ICONQUESTION|${BOX} "מצאנו במחשב את הבילד הקודם.$\r$\nלהעביר לכאן את החשבונות, ההיסטוריה והקיצורים שלכם?$\r$\n$\r$\nהבילד הקודם יישאר במקומו." /SD IDNO IDNO fresh
+    StrCpy $Old $From
     fresh:
   ${EndIf}
 

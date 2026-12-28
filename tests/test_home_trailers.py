@@ -535,7 +535,7 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(home_xml.count('<control type="textbox" id="9809">'), 1)
         # an id of its own: until Onyx 1.0.17 it shared 9808 with the ratings row's hidden TMDb label
         self.assertEqual(home_xml.count('id="9808"'), 1)
-        self.assertIn('id="9808"><left>-2000</left><top>0</top><width>10</width><height>10</height><label>$VAR[POVIL_RatingsTmdb]</label>', home_xml)
+        self.assertRegex(home_xml, r'id="9808"><left>-2000</left>(?:<top>0</top>)?<width>10</width><height>10</height><label>\$VAR\[POVIL_RatingsTmdb\]</label>')
         # the log is told of a stop during an opening five times at most
         home, player, said, now = Home(**{trailers.ASK: ADDRESS}), Player(), [], [1000.0]
         desk = desk_on(home, player, lambda key: True, said, now)
@@ -645,7 +645,7 @@ class DeskTests(unittest.TestCase):
             spec_s.loader.exec_module(snap)
         self.assertEqual(snap.ACTION_PROPERTY, trailers.ACTION)
         source = (WIZARD / 'resources/libs/patches/pov_list_snapshot.py').read_text('utf-8')
-        early = source[source.index('def serve_early(argv):'):]
+        early = source[source.index('def serve_early(argv, ahead=False):'):]
         self.assertLess(early.index("setProperty(ACTION_PROPERTY, '%.3f' % time.time())"), early.index('if params is not None and handle < 0 and params.get'),
                         'for every route that is not a list, before anything else')
         code = (WIZARD / 'resources/libs/trailers.py').read_text('utf-8')

@@ -7,8 +7,9 @@
 		<font>size22</font>
 		<textcolor>White</textcolor>
 		<shadowcolor>ShadowDark</shadowcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<scrollspeed>50</scrollspeed>
 		<scrollsuffix> • </scrollsuffix>
@@ -21,8 +22,9 @@
 		<textoffsetx>20</textoffsetx>
 		<textcolor>White</textcolor>
 		<shadowcolor>ShadowDark</shadowcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<scrollout>false</scrollout>
 		<pauseatend>3000</pauseatend>
@@ -33,17 +35,13 @@
 		<textcolor>Silver</textcolor>
 		<align>justify</align>
 		<shadowcolor>ShadowDark</shadowcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<pagecontrol>61</pagecontrol>
 		<pulseonselect>false</pulseonselect>
 		<autoscroll delay="8000" time="4300" repeat="10000">[!Skin.HasSetting(_AutoScrollOff)] + !System.IdleTime(90)</autoscroll>
-	</default>
-	<default type="image">
-		<align>center</align>
-		<aligny>center</aligny>
-		<aspectratio>stretch</aspectratio>
 	</default>
 	<default type="button">
 		<width>390</width>
@@ -54,8 +52,9 @@
 		<textoffsetx>20</textoffsetx>
 		<textcolor>White</textcolor>
 		<shadowcolor>ShadowDark</shadowcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<texturefocus border="20">povil/five/keya.png</texturefocus>
 		<pulseonselect>false</pulseonselect>
@@ -69,8 +68,9 @@
 		<textoffsetx>20</textoffsetx>
 		<textcolor>White</textcolor>
 		<shadowcolor>ShadowDark</shadowcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<texturenofocus border="20">povil/five/key.png</texturenofocus>
 		<texturefocus border="20">povil/five/keya.png</texturefocus>
@@ -84,8 +84,9 @@
 		<textoffsetx>20</textoffsetx>
 		<textcolor>White</textcolor>
 		<shadowcolor>ShadowDark</shadowcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<altselectedcolor>HL</altselectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<texturefocus border="20">povil/five/keya.png</texturefocus>
@@ -101,14 +102,15 @@
 		<font>size22</font>
 		<textcolor>White</textcolor>
 		<shadowcolor>ShadowDark</shadowcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<radiowidth>30</radiowidth>
 		<radioheight>30</radioheight>
 		<texturefocus border="20">povil/five/keya.png</texturefocus>
 		<textureradiofocus>img/RadioON.png</textureradiofocus>
-		<textureradionofocus/>
+		<textureradionofocus />
 		<textoffsetx>20</textoffsetx>
 		
 		<pulseonselect>false</pulseonselect>
@@ -124,8 +126,9 @@
 		<font>size22</font>
 		<textcolor>White</textcolor>
 		<shadowcolor>ShadowDark</shadowcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<textoffsetx>20</textoffsetx>
 		<align>left</align>
@@ -142,13 +145,14 @@
 		<texturedown>img/ArrowDownNF.png</texturedown>
 		<texturedownfocus>img/ArrowDownFO.png</texturedownfocus>
 		<texturefocus border="20">povil/five/keya.png</texturefocus>
-		<texturenofocus/>
+		<texturenofocus />
 		<spinwidth>18</spinwidth>
 		<spinheight>18</spinheight>
 		<textcolor>White</textcolor>
 		<shadowcolor>ShadowDark</shadowcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<textoffsetx>20</textoffsetx>
 		<align>left</align>
@@ -173,11 +177,12 @@
 		<textureslidernib>HUD/SliderNibNF.png</textureslidernib>
 		<textureslidernibfocus>HUD/SliderNibFO.png</textureslidernibfocus>
 		<texturefocus border="20">povil/five/keya.png</texturefocus>
-		<texturenofocus/>
+		<texturenofocus />
 		<font>size22</font>
 		<textcolor>White</textcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<textoffsetx>20</textoffsetx>
 	</default>
@@ -187,7 +192,7 @@
 		<lefttexture>controls/ProgressLeft.png</lefttexture>
 		<midtexture>controls/ProgressMid.png</midtexture>
 		<righttexture>controls/ProgressRight.png</righttexture>
-		<overlaytexture/>
+		<overlaytexture />
 	</default>
 	<default type="scrollbar">
 		<width>10</width>
@@ -204,11 +209,12 @@
 		<texturecolormask>picker/color-button-box.png</texturecolormask>
 		<texturecolordisabledmask colordiffuse="Disabled">picker/color-button-box.png</texturecolordisabledmask>
 		<texturefocus border="20">povil/five/keya.png</texturefocus>
-		<texturenofocus/>
+		<texturenofocus />
 		<font>size22</font>
 		<textcolor>White</textcolor>
-		<focusedcolor>$VAR[FocusColor]</focusedcolor>
-		<selectedcolor>$VAR[FocusColor]</selectedcolor>
+		<include condition="!String.IsEmpty(Skin.String(FocusColor))">FocusColorOwn</include>
+		<focusedcolor>HL</focusedcolor>
+		<selectedcolor>HL</selectedcolor>
 		<disabledcolor>Disabled</disabledcolor>
 		<textoffsetx>20</textoffsetx>
 		<pulseonselect>false</pulseonselect>

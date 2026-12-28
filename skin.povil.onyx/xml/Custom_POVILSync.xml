@@ -4,7 +4,7 @@
   <animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
   <animation effect="fade" start="100" end="0" time="160">WindowClose</animation>
   <controls>
-    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="group">
       <left>358</left>
       <top>72</top>
       <control type="image">
@@ -13,16 +13,11 @@
         <width>1198</width>
         <height>320</height>
         <aspectratio>scale</aspectratio>
-        <fadetime>0</fadetime>
         <texture colordiffuse="$VAR[OSDTransperancy]">povil/five/marble.jpg</texture>
       </control>
       <control type="image">
-        <left>0</left>
-        <top>0</top>
         <width>1204</width>
         <height>326</height>
-        <aspectratio>stretch</aspectratio>
-        <fadetime>0</fadetime>
         <texture border="30">povil/five/rim.png</texture>
       </control>
       <control type="image">
@@ -31,17 +26,16 @@
         <width>146</width>
         <height>100</height>
         <aspectratio>keep</aspectratio>
-        <fadetime>0</fadetime>
         <texture background="true">povil/five/t/clock_i146.png</texture>
-      <animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="81,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+      <animation effect="zoom" start="123.46,100" end="123.46,100" center="81,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
       <control type="button" id="100">
         <left>410</left>
         <top>118</top>
         <width>384</width>
         <height>146</height>
-        <texturefocus/>
-        <texturenofocus/>
-        <label/>
+        <texturefocus />
+        <texturenofocus />
+        <label />
         <onright>Action(subtitledelayplus)</onright>
         <onleft>Action(subtitledelayminus)</onleft>
         <onup>Action(subtitledelayplus)</onup>

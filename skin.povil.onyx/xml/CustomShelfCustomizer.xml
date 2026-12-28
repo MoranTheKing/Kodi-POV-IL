@@ -2,7 +2,7 @@
 <window id="1117">
 	<defaultcontrol always="true">50</defaultcontrol>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include> 
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include> 
 		<control type="group" description="Content">
 			<include>OpenClose</include>
 			<control type="label" description="Heading">
@@ -23,14 +23,14 @@
 					<width>1920</width>
 					<height>1</height>
 					<texture>img/Line1.png</texture>
-				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 				<control type="image" description="Line bottom">
 					<posx>0</posx>
 					<posy>236</posy>
 					<width>1920</width>
 					<height>1</height>
 					<texture>img/Line1.png</texture>
-				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation></control>
 				<control type="group">
 					<control type="fixedlist" id="50">
 						<posx>60</posx>
@@ -60,8 +60,8 @@
 						</itemlayout>
 						<focusedlayout width="600" height="111">
 							<control type="image" description="Selector">
-								<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="300,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation type="Conditional" condition="!Control.HasFocus(50)">
-									<effect type="fade" start="100" end="50" time="0" reversible="true" />
+								<animation effect="zoom" start="123.46,100" end="123.46,100" center="300,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation type="Conditional" condition="!Control.HasFocus(50)">
+									<effect type="fade" start="100" end="50" reversible="true" />
 								</animation>
 								<posx>0</posx>
 								<posy>0</posy>

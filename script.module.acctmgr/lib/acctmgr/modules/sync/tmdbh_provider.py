@@ -250,7 +250,9 @@ def startup_install():
             if not install_addon():
                 raise RuntimeError('Provider installation failed or timed out')
         if installed() and not provider_enabled():
-            xbmc.executebuiltin('EnableAddon(%s)' % PROVIDER, wait=True)
+            # Not the builtin with a wait: it holds the lock of all of Kodi's Python until its question is answered.
+            xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Addons.SetAddonEnabled',
+                                            'params': {'addonid': PROVIDER, 'enabled': True}}))
         if not provider_enabled():
             raise RuntimeError('Provider not installed/enabled; retry at next startup')
         from acctmgr.modules.sync import tmdbh_choice

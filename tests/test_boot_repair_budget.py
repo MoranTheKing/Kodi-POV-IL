@@ -69,6 +69,34 @@ class RepairReceiptTests(unittest.TestCase):
             result = self.run_engine()
         self.assertEqual(result['unchanged_targets'], 1)
 
+    def test_an_add_on_is_looked_for_once_in_a_quick_look(self):
+        # 28 Dec 2026, a weak box: 230 patches in some seventy files of eight add-ons, each looked for six times over, 0.7 s of every start.
+        self.config += [dict(self.config[0], id='sample%d' % i, marker='HOOK%d_v1' % i, target_alternatives=['older.py']) for i in range(20)]
+        self.assertEqual(self.run_engine()['applied'], 21)
+        self.assertEqual(self.run_engine()['skipped_current'], 21)
+        engine, asked, there, isfile = self.module.PatchEngine, [], [], os.path.isfile
+        original = engine._resolve_paths
+        with patch.object(engine, '_resolve_paths', side_effect=lambda *a: asked.append(a) or original(*a)), \
+                patch.object(self.module.os.path, 'isfile', side_effect=lambda path: there.append(path) or isfile(path)):
+            result = self.run_engine()
+        self.assertEqual((result['unchanged_targets'], sorted({a for a, _f in asked}), len(there)), (1, ['plugin.program.kodipovilwizard', 'plugin.video.pov'], 1))
+        self.assertEqual(len(asked), 2)
+        # ... and the full pass, and whoever uses the engine's parts by themselves, ask every time
+        machine = engine(self.config)
+        self.assertIsNone(machine._places)
+        machine.run_if_changed()
+        self.assertEqual((machine._places, machine._there), (None, None))
+
+    def test_an_add_on_that_moved_is_seen(self):
+        # (a live update: from the app into the viewer's folder, or a file of another shape under the same name)
+        self.certify()
+        moved = self.root / 'elsewhere'
+        moved.mkdir()
+        for name in ('sample.py', 'addon.xml'):
+            (moved / name).write_bytes((self.addon / name).read_bytes())
+        with patch.object(self.module.PatchEngine, '_resolve_paths', side_effect=lambda ident, name: (str(moved), str(moved / name))):
+            self.assertNotIn('unchanged_targets', {k: v for k, v in self.run_engine().items() if v})
+
     def test_explicit_repair_always_reads_the_target(self):
         self.certify()
         original = self.module.PatchEngine._process_target

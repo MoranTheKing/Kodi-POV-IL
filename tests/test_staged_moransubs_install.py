@@ -155,6 +155,18 @@ class StagedInstallTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, dict(kodi_command_for_tests.modules(fake), xbmc=fake)),                 mock.patch.object(installer.time, 'monotonic', lambda: next(clock)),                 mock.patch.object(installer.time, 'sleep', lambda s: None):
             self.assertEqual(self.install(), 2)
 
+    def test_kodi_that_closes_while_it_unpacks_leaves_the_old_one_at_once(self):
+        fake = types.SimpleNamespace(
+            getCondVisibility=lambda condition: True, executebuiltin=mock.Mock(),
+            Monitor=lambda: types.SimpleNamespace(abortRequested=lambda: True))
+        modules = kodi_command_for_tests.modules(fake)
+        modules['resources.libs'].kodi_command.finish = lambda command, seconds=60: False
+        self.bundle_with()
+        with mock.patch.dict(sys.modules, dict(modules, xbmc=fake)), mock.patch.object(installer.time, 'sleep', side_effect=AssertionError('it waits')):
+            with self.assertRaisesRegex(RuntimeError, 'closing'):
+                self.install()
+        self.assertEqual((self.old / 'old.py').read_text(), 'old code')
+
     def test_locked_abandoned_root_uses_reader(self):
         fake = types.SimpleNamespace(
             getCondVisibility=lambda condition: True,

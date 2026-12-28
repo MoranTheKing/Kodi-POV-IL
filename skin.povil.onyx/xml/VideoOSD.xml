@@ -20,7 +20,7 @@
   <onunload>Skin.TimerStart(povil_osd_closed)</onunload>
   <zorder>2</zorder>
   <controls>
-    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include condition="![String.IsEqual(Skin.String(POVILPlayer),simple) | String.IsEqual(Skin.String(POVILPlayer),advanced) | String.IsEqual(Skin.String(POVILPlayer),netflix) | String.IsEqual(Skin.String(POVILPlayer),pretty)]">StudioPlayer0</include>
+    <control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include condition="![String.IsEqual(Skin.String(POVILPlayer),simple) | String.IsEqual(Skin.String(POVILPlayer),advanced) | String.IsEqual(Skin.String(POVILPlayer),netflix) | String.IsEqual(Skin.String(POVILPlayer),pretty)]">StudioPlayer0</include>
     <include condition="String.IsEqual(Skin.String(POVILPlayer),simple)">StudioPlayer1</include>
     <include condition="String.IsEqual(Skin.String(POVILPlayer),advanced)">StudioPlayer2</include>
     <include condition="String.IsEqual(Skin.String(POVILPlayer),netflix)">StudioPlayer3</include>

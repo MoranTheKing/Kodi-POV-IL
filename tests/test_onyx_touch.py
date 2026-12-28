@@ -14,7 +14,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
-from onyx_looks import of_the_look_before
+from onyx_looks import holds, of_the_look_before
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIN = ROOT / 'skin.povil.onyx'
@@ -288,22 +288,18 @@ class Swipes(unittest.TestCase):
 
         def opened(child, told):
             """The home opens: every condition is looked at first, then the actions come."""
-            facts = {'System.Platform.Android': True, 'Skin.HasSetting(POVILChild)': child}
-
-            def one(term):
-                no, term = term.startswith('!'), term.lstrip('!')
-                same = re.match(r'String\.IsEqual\(Window\(home\)\.Property\(povil\.touch\),(\w+)\)$', term)
-                return (told[0] == same[1] if same else facts[term]) != no
+            true = {'System.Platform.Android', 'String.IsEqual(Window(home).Property(povil.touch),%s)' % told[0]} | ({'Skin.HasSetting(POVILChild)'} if child else set())
             runs = []
-            for condition, act in loads:                # (each line of a window's onload is looked at when its turn comes)
-                if all(one(t) for t in condition.split(' + ')):
-                    if act.startswith('SetProperty(povil.touch,'):
-                        told[0] = act.split(',')[1]
-                    else:
-                        runs.append(act.rstrip(')').split('touchkeymap')[1])
+            for act in [act for condition, act in loads if holds(condition, true)]:
+                if act.startswith('SetProperty(povil.touch,'):
+                    told[0] = act.split(',')[1]
+                else:
+                    runs.append(act.rstrip(')').split('touchkeymap')[1])
             return runs
         told = ['']
         self.assertEqual([opened(False, told), opened(False, told), opened(True, told), opened(True, told), opened(False, told)], [[''], [], [',child'], [], ['']])
+        early = {'System.Platform.Android', 'String.IsEmpty(Window(home).Property(inf.begun))'}
+        self.assertEqual([act for condition, act in loads if holds(condition, early)], [], 'the first row of films goes first (Timers.xml, povil_go, asks the same behind it)')
         clock = next(t for t in ET.parse(SKIN / 'xml/Timers.xml').getroot() if t.findtext('name') == 'living_place_0')
         self.assertIn('ClearProperty(povil.touch,home)', [a.text for a in clock.findall('onstart')], 'the next viewer has a folder of their own')
 

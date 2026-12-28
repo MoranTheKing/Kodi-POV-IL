@@ -17,7 +17,7 @@
 	</coordinates>
 	<controls>
 		
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="660,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="button">
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="660,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><control type="button">
 			<description>background close area</description>
 			<left>-1920</left>
 			<top>-1080</top>
@@ -29,8 +29,6 @@
 		</control>
 		<control type="button">
 			<description>button overlay to avoid closing in dialog area</description>
-			<left>0</left>
-			<top>0</top>
 			<width>1320</width>
 			<height>780</height>
 			<texturefocus />
@@ -53,8 +51,6 @@
 			<itemlayout height="60">
 				<control type="label">
 					<selectedcolor>$VAR[HighlightColor]</selectedcolor>
-					<left>0</left>
-					<top>0</top>
 					<width>1300</width>
 					<height>60</height>
 					<font>size23</font>
@@ -67,8 +63,6 @@
 			</itemlayout>
 			<focusedlayout height="60">
 				<control type="label">
-					<left>0</left>
-					<top>0</top>
 					<width>1300</width>
 					<height>60</height>
 					<font>size26B</font>
@@ -83,7 +77,6 @@
 		<control type="label">
 			<description>Pick label</description>
 			<left>10</left>
-			<top>0</top>
 			<width>1300</width>
 			<height>70</height>
 			<align>center</align>

@@ -7,7 +7,7 @@
 	</coordinates>
 	<include>FullBackground</include>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
 		<include>MediaHeader</include>
 		<control type="group" description="Content">
 			<include>OpenClose</include>
@@ -17,7 +17,7 @@
 			<control type="label" id="2" description="Heading">
 				<width>930</width>
 				<font>size25</font>
-				<label/>
+				<label />
 				<textcolor>$VAR[HighlightColor]</textcolor>
 				<align>center</align>
 			</control>
@@ -96,7 +96,7 @@
 			</control>
 			<control type="edit" id="12" description="Source Name Button Field">
 				<posy>567</posy>
-				<label/>
+				<label />
 				<width>930</width>
 				<align>left</align>
 				<texturenofocus border="20">povil/five/key.png</texturenofocus>

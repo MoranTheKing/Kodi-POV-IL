@@ -2,7 +2,7 @@
 <window>
 	<views>50</views>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
         <control type="button" id="990">
             <onright>9000</onright>
             <onleft>noop</onleft>
@@ -17,7 +17,6 @@
 				<posy>961</posy>
 				<width>100%</width>
 				<height>136</height>
-				<aspectratio>stretch</aspectratio>
 				<texture>img/HomeMenuBar.png</texture>
 			</control>
 			<control type="list" id="9000" description="Bottom button bar">
@@ -31,7 +30,6 @@
 					<itemlayout height="75" width="190">
 						<control type="label">
 							<left>10</left>
-							<top>0</top>
 							<height>75</height>
 							<width>190</width>
 							<align>center</align>
@@ -54,7 +52,6 @@
 						</control>
 						<control type="label">
 							<left>10</left>
-							<top>0</top>
 							<height>75</height>
 							<width>190</width>
 							<align>center</align>
@@ -70,27 +67,27 @@
 			<visible>Control.IsVisible(50)</visible>
 			<include>DefaultSquareThumbs</include>
 			<control type="group" description="Slider and List">
-				<animation effect="slide" start="0,0" end="0,-324" time="0" condition="Integer.IsLess(Container.NumAllItems,3)">conditional</animation>
-				<animation effect="slide" start="0,0" end="0,-243" time="0" condition="Integer.IsEqual(Container.NumAllItems,3)">conditional</animation>
-				<animation effect="slide" start="0,0" end="0,-243" time="0" condition="Integer.IsEqual(Container.NumAllItems,4)">conditional</animation>
-				<animation effect="slide" start="0,0" end="0,-162" time="0" condition="Integer.IsEqual(Container.NumAllItems,5)">conditional</animation>
-				<animation effect="slide" start="0,0" end="0,-162" time="0" condition="Integer.IsEqual(Container.NumAllItems,6)">conditional</animation>
-				<animation effect="slide" start="0,0" end="0,-81" time="0" condition="Integer.IsEqual(Container.NumAllItems,7)">conditional</animation>
-				<animation effect="slide" start="0,0" end="0,-81" time="0" condition="Integer.IsEqual(Container.NumAllItems,8)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-324" condition="Integer.IsLess(Container.NumAllItems,3)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-243" condition="Integer.IsEqual(Container.NumAllItems,3)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-243" condition="Integer.IsEqual(Container.NumAllItems,4)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-162" condition="Integer.IsEqual(Container.NumAllItems,5)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-162" condition="Integer.IsEqual(Container.NumAllItems,6)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-81" condition="Integer.IsEqual(Container.NumAllItems,7)">conditional</animation>
+				<animation effect="slide" start="0,0" end="0,-81" condition="Integer.IsEqual(Container.NumAllItems,8)">conditional</animation>
 				<posx>1020</posx>
 				<posy>141</posy>
 				<control type="group" description="Slider">
 					<visible>!Control.HasFocus(9000)</visible>
 					<include>Slider4</include>
-					<animation condition="Container.Position(0)" effect="slide" start="0,0" end="0,-405" time="0" tween="cubic" easing="inout" reversible="true">Conditional</animation>
-					<animation condition="Container.Position(1)" effect="slide" start="0,0" end="0,-324" time="0" tween="cubic" easing="inout" reversible="true">Conditional</animation>
-					<animation condition="Container.Position(2)" effect="slide" start="0,0" end="0,-243" time="0" tween="cubic" easing="inout" reversible="true">Conditional</animation>
-					<animation condition="Container.Position(3)" effect="slide" start="0,0" end="0,-162" time="0" tween="cubic" easing="inout" reversible="true">Conditional</animation>
-					<animation condition="Container.Position(4)" effect="slide" start="0,0" end="0,-81" time="0" tween="cubic" easing="inout" reversible="true">Conditional</animation>
-					<animation condition="Container.Position(6)" effect="slide" start="0,0" end="0,81" time="0" tween="cubic" easing="inout" reversible="true">Conditional</animation>
-					<animation condition="Container.Position(7)" effect="slide" start="0,0" end="0,162" time="0" tween="cubic" easing="inout" reversible="true">Conditional</animation>
-					<animation condition="Container.Position(8)" effect="slide" start="0,0" end="0,243" time="0" tween="cubic" easing="inout" reversible="true">Conditional</animation>
-					<animation condition="Container.Position(9)" effect="slide" start="0,0" end="0,324" time="0" tween="cubic" easing="inout" reversible="true">Conditional</animation>					
+					<animation condition="Container.Position(0)" effect="slide" start="0,0" end="0,-405">Conditional</animation>
+					<animation condition="Container.Position(1)" effect="slide" start="0,0" end="0,-324">Conditional</animation>
+					<animation condition="Container.Position(2)" effect="slide" start="0,0" end="0,-243">Conditional</animation>
+					<animation condition="Container.Position(3)" effect="slide" start="0,0" end="0,-162">Conditional</animation>
+					<animation condition="Container.Position(4)" effect="slide" start="0,0" end="0,-81">Conditional</animation>
+					<animation condition="Container.Position(6)" effect="slide" start="0,0" end="0,81">Conditional</animation>
+					<animation condition="Container.Position(7)" effect="slide" start="0,0" end="0,162">Conditional</animation>
+					<animation condition="Container.Position(8)" effect="slide" start="0,0" end="0,243">Conditional</animation>
+					<animation condition="Container.Position(9)" effect="slide" start="0,0" end="0,324">Conditional</animation>					
 				</control>
 				<control type="fixedlist" id="50">
 					<posx>0</posx>
@@ -118,13 +115,13 @@
 							<include>52MainLabelFO</include>
 							<label>$VAR[FocusListLabel]</label>
 							<scroll>false</scroll>
-							<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+							<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 						</control>
 						<control type="label" description="Main Label">
 							<include>52MainLabelFO</include>
 							<label>$VAR[FocusListLabel]</label>
 							<scroll>true</scroll>
-							<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+							<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 						</control>
 					</focusedlayout>
 				</control>
@@ -136,7 +133,7 @@
 			<centertop>840</centertop>
 			<width>201</width>
 			<height>210</height>
-			<texturenofocus/>
+			<texturenofocus />
 			<texturefocus colordiffuse="$VAR[MenuTransperancy]" border="12">HUD/ScrollVertical.png</texturefocus>
 			<label>$INFO[ListItem.SortLetter]</label>
 			<font>Scroll</font>

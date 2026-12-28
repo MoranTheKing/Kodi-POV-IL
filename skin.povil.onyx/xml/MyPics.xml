@@ -3,7 +3,7 @@
 	<defaultcontrol always="true">50</defaultcontrol>
 	<views>50,51,53</views>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>FullBackground</include>
 		<control type="group" description="List 50">
 			<visible>Control.IsVisible(50)</visible>
 			<include>DefaultSquareThumbs</include>
@@ -36,18 +36,18 @@
 						<include>ArrowFO</include>
 						<control type="group" description="Name (hidden while the focus-color override is shown)">
 							
-							<animation effect="fade" start="100" end="0" time="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
+							<animation effect="fade" start="100" end="0" condition="$EXP[FocusedLabelColorTagged]">Focus</animation>
 							<control type="label" description="Main Label">
 								<include>52MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>false</scroll>
-								<animation effect="fade" start="100" end="0" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="100" end="0" delay="1000">Focus</animation>
 							</control>
 							<control type="label" description="Main Label">
 								<include>52MainLabelFO</include>
 								<label>$VAR[FocusListLabel]</label>
 								<scroll>true</scroll>
-								<animation effect="fade" start="0" end="100" time="0" delay="1000">Focus</animation>
+								<animation effect="fade" start="0" end="100" delay="1000">Focus</animation>
 							</control>
 						</control>
 					</focusedlayout>
@@ -97,7 +97,7 @@
 							<bordersize>6</bordersize>
 							<texture fallback="DefaultFolder.png" background="true">$INFO[ListItem.Thumb]</texture>
 							<aspectratio>scale</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
 							<selectedcolor>$VAR[HighlightColor]</selectedcolor>
 							<scroll>false</scroll>
 							<textcolor>White</textcolor>
@@ -130,7 +130,7 @@
 							<bordersize>6</bordersize>
 							<texture fallback="DefaultFolder.png" background="true">$INFO[ListItem.Thumb]</texture>
 							<aspectratio>scale</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="55.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label" description="Main Label">
 							<include>51MainLabel</include>
 							<textcolor>White2</textcolor>
 							<label>$INFO[ListItem.Label]</label>
@@ -181,7 +181,7 @@
 							<texture fallback="DefaultFolder.png" background="true" diffuse="img/Round_267x267.png">$INFO[ListItem.Thumb]</texture>
 							<bordersize>6</bordersize>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="149.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></itemlayout>
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="149.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control></itemlayout>
 					<focusedlayout height="375" width="300">
 						<control type="image" description="Selection frame (part of the focused item, no animation)">
 							<posx>-5</posx>
@@ -190,8 +190,7 @@
 							<height>309</height>
 							<texture border="49" colordiffuse="$VAR[FrameColor]">img/FrameRound.png</texture>
 							<bordersize>-9</bordersize>
-							<aspectratio>stretch</aspectratio>
-						</control>
+							</control>
 						<control type="image">
 							<posx>16</posx>
 							<posy>18</posy>
@@ -209,7 +208,7 @@
 							<texture fallback="DefaultFolder.png" background="true" diffuse="img/Round_267x267.png">$INFO[ListItem.Thumb]</texture>
 							<bordersize>6</bordersize>
 							<aspectratio scalediffuse="false">scale</aspectratio>
-						<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="149.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
+						<animation effect="zoom" start="123.46,100" end="123.46,100" center="149.5,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="label">
 							<animation effect="fade" start="0" end="100" time="200" delay="100">Focus</animation>
 							<posx>16</posx>
 							<posy>300</posy>
@@ -230,8 +229,7 @@
 				<width>1748</width>
 				<height>1</height>
 				<texture>img/LineL.png</texture>
-				<aspectratio>stretch</aspectratio>
-			</control>
+				</control>
 			<control type="grouplist" description="Media Header">
 				<posx>82</posx>
 				<posy>24</posy>
@@ -265,14 +263,13 @@
 				<label>$INFO[ListItem.label][COLOR=Grey]$VAR[TopLabel, ][/COLOR]</label>
 			</control>
 			<control type="image" description="Bottom fade">
-				<animation effect="zoom" start="123.46,100" end="123.46,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation condition="Container(53).Row(2)" effect="fade" start="100" end="0" time="140" reversible="true">Conditional</animation>
+				<animation effect="zoom" start="123.46,100" end="123.46,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><animation condition="Container(53).Row(2)" effect="fade" start="100" end="0" time="140">Conditional</animation>
 				<posx>0</posx>
 				<posy>930</posy>
 				<width>1920</width>
 				<height>150</height>
 				<texture>img/DefaultGradient.png</texture>
-				<aspectratio>stretch</aspectratio>
-			</control>
+				</control>
 		</control>
 		<control type="group" description="Side menu 9000 group">
 			<include>9000Commons</include>
@@ -289,7 +286,7 @@
 				</control>
 				<control type="togglebutton" id="4" description="SortMode">
 					<visible>Control.IsEnabled(4)</visible>
-					<alttexturenofocus/>
+					<alttexturenofocus />
 					<include>9000Buttons</include>
 					<label>$LOCALIZE[21429]: $LOCALIZE[584]</label>
 					<altlabel>$LOCALIZE[21429]: $LOCALIZE[585]</altlabel>

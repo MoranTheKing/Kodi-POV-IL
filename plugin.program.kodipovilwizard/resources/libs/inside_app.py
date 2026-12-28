@@ -24,6 +24,7 @@ REMEMBERED = 'kodi21_settings.json'
 _settled = False                # this very start changed texts that Kodi has already read
 # carried by the add-ons as their own defaults, by Kodi as its, or of a skin that is fetched when it is chosen
 ELSEWHERE = ('guisettings.xml', 'advancedsettings.xml', 'favourites.xml', 'config_policy.json', 'addon_data/skin.',
+             'addon_data/plugin.video.pov/',        # (its databases, with the build's shortcuts in them: inside_dress.READY)
              'addon_data/script.fentastic.helper/', 'addon_data/plugin.video.otaku/',
              'addon_data/service.subtitles.kodipovilai/widget_baselines/')
 KEPT_TEXTS = ('favourites.xml', 'addon_data/plugin.program.orderfavourites-hebrew/favourites_state.json')
@@ -59,7 +60,7 @@ def _profiles():
 
 
 def welcome(mark):
-    """Somebody new: the shortcuts of POV, the remote's keys, and the Wizard's own notes about the build it is."""
+    """Somebody new: the remote's keys, and the Wizard's own notes about the build it is."""
     pack = povil_place.addon(CONFIG.ADDON_ID, 'resources', 'bootstrap', 'config.zip')
     made = []
     with zipfile.ZipFile(pack) as archive:

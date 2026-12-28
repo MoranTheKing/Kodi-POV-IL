@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<window type="dialog" id="1186">
+	<onload>AlarmClock(povil.hold,Dialog.Close(1186,true),00:06,silent)</onload>
+	<onload condition="!String.IsEmpty(Window(home).Property(povil.rows.last))">Dialog.Close(1186,true)</onload>
+	<onunload>ClearProperty(povil.hold,home)</onunload>
+	<onunload>CancelAlarm(povil.hold,silent)</onunload>
+	<controls />
+</window>

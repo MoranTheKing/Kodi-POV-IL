@@ -3,13 +3,11 @@
 	<zorder>2</zorder>
 	<visible>!Window.IsVisible(startup)</visible>
 	<controls>
-		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" time="0" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>Weather</include>
+		<control type="group" id="878999" description="wide"><animation effect="zoom" start="81.00,100" end="81.00,100" center="960,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><include>Weather</include>
 		<include>SystemClock</include>
 		<include>MuteIcon</include>
 		<control type="image">
 			<visible>Skin.HasSetting(_DebugGrid)</visible>
-			<left>0</left>
-			<top>0</top>
 			<width>100%</width>
 			<height>100%</height>
 			<texture>debuggrid1080.png</texture>

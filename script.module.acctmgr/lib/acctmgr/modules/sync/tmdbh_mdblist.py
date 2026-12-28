@@ -148,7 +148,9 @@ def startup_install():
                 raise RuntimeError('Provider installation failed or timed out')
         if installed() and not enabled():
             log('MDBList provider disabled; attempting to enable it')
-            xbmc.executebuiltin('EnableAddon(%s)' % PROVIDER, wait=True)
+            # Not the builtin with a wait: it holds the lock of all of Kodi's Python until its question is answered.
+            xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Addons.SetAddonEnabled',
+                                            'params': {'addonid': PROVIDER, 'enabled': True}}))
         if not enabled():
             raise RuntimeError('MDBList provider not installed/enabled; retry at next startup')
         set_key(key)

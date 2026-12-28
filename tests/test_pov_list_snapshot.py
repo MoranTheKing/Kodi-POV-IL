@@ -5,12 +5,14 @@ import importlib.util
 import json
 import marshal
 import os
+import shutil
 import sqlite3
 import sys
 import tempfile
 import time
 import types
 import unittest
+import zlib
 from pathlib import Path
 from unittest import mock
 
@@ -547,6 +549,186 @@ class SnapshotTests(unittest.TestCase):
             self.assertEqual(self.m._refresh_widgets(self.env.xbmc, saved), 'joined')
             self.assertEqual(self.m._refresh_widgets(self.env.xbmc, time.time() + 5), 'widgets')
         self.assertEqual(self.env.builtins, ['UpdateLibrary(video,special://skin/foo,false)'] * 2)
+
+    def _old_row(self):
+        """A home row whose copy is five hours old, and the two of them that ask for it."""
+        self.env.parent['Container.PluginName'] = ''
+        self.env.opens_window = False
+        self.open()
+        path = next((self.env.profile / 'povil_snapshots').glob('*.snap'))
+        data = rec_load(path); data['created'] -= 5 * 3600
+        path.write_bytes(marshal.dumps(data))
+        self.env.sent, self.env.built = [], 0
+        self.env.labels_gui = dict(self.env.parent)
+        pov = mock.patch.dict(sys.modules, {'modules': types.SimpleNamespace(kodi_utils=self.env.ku), 'modules.kodi_utils': self.env.ku})
+        pov.start()
+        self.addCleanup(pov.stop)
+        spec = importlib.util.spec_from_file_location('snap_test_2', MOD)      # (every request has its own Python)
+        other = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(other)
+        return path, other, lambda handle: ['plugin://plugin.video.pov/', str(handle), self.QUERY]
+
+    def test_one_script_builds_an_old_row_anew_and_the_others_leave(self):
+        path, other, argv = self._old_row()
+        self.assertFalse(self.m.serve_early(argv(9)), 'the first one goes on to POV')
+        busy = path.parent / (path.name + self.m.BUSY)
+        self.assertTrue(busy.exists())
+        self.assertTrue(other.serve_early(argv(10)), 'the second one has shown the copy, and that is all')
+        self.assertEqual([call[1] for call in self.env.sent if call[0] == 'endOfDirectory'], [9, 10])
+        self.assertEqual((other.EARLY, other.HELD), ({}, []))
+        self.env.label = 'Today'
+        self.routing(types.SimpleNamespace(argv=argv(9)))
+        self.assertEqual(self.env.built, 1)
+        self.assertFalse(busy.exists())
+        self.assertEqual(self.env.builtins, ['UpdateLibrary(video,special://skin/foo,false)'])
+        self.env.sent = []
+        self.assertTrue(other.serve_early(argv(11)))
+        self.assertEqual(self.labels(self.env.sent)[0], 'Today 0', 'asked again, it is the new one')
+
+    def test_a_build_that_fails_or_never_ends_does_not_stand_in_the_way(self):
+        path, other, argv = self._old_row()
+        busy = path.parent / (path.name + self.m.BUSY)
+
+        def fails(sys_obj):
+            raise RuntimeError('TMDb')
+        self.assertFalse(self.m.serve_early(argv(9)))
+        self.m.wrap(fails, {'kodi_utils': self.env.ku})(types.SimpleNamespace(argv=argv(9)))
+        self.assertFalse(busy.exists())
+        busy.write_bytes(b'1' if os.getpid() != 1 else b'2')                    # of a Kodi that was switched off
+        self.assertFalse(self.m.serve_early(argv(9)))
+        self.m._let_go()
+        busy.write_bytes(str(os.getpid()).encode())
+        self.assertTrue(self.m.serve_early(argv(9)))
+        long_ago = time.time() - self.m.BUSY_S - 5
+        os.utime(busy, (long_ago, long_ago))                                    # of a script that was cut off
+        self.assertFalse(self.m.serve_early(argv(9)))
+        self.assertTrue(busy.exists())
+
+    def test_a_row_whose_marks_changed_is_built_anew_even_so(self):
+        """who is building it already may have read the marks of before"""
+        path, other, argv = self._old_row()
+        self.assertFalse(self.m.serve_early(argv(9)))
+        con = sqlite3.connect(str(self.env.profile / 'watched.db'))
+        con.execute("insert into watched_status values ('movie', '1', '', '', '2026-12-28', 'x')")
+        con.commit(); con.close()
+        self.assertFalse(other.serve_early(argv(10)))
+        self.assertTrue(other.EARLY[10][2])
+
+    def test_nothing_is_claimed_while_a_film_plays(self):
+        path, other, argv = self._old_row()
+        self.m._wait_rows_quiet = lambda *args, **more: False
+        self.assertTrue(self.m.serve_early(argv(9)))
+        self.assertFalse((path.parent / (path.name + self.m.BUSY)).exists())
+        self.assertEqual(self.m.EARLY, {})
+
+    def test_the_refresh_waits_a_moment_for_the_other_rows(self):
+        props, waits = {}, []
+        store = self.env.profile / 'povil_snapshots'
+        store.mkdir()
+        other = store / ('b.snap' + self.m.BUSY)
+        other.write_bytes(b'')
+
+        def wait(seconds):
+            waits.append(seconds)
+            if len(waits) == 3:
+                other.unlink()
+        self.env.xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=wait)
+        win = types.SimpleNamespace(getProperty=lambda k: props.get(k, ''), setProperty=lambda k, v: props.__setitem__(k, v))
+        with mock.patch.dict(sys.modules, {'xbmcgui': types.SimpleNamespace(Window=lambda wid: win)}):
+            self.assertEqual(self.m._refresh_widgets(self.env.xbmc, time.time(), str(store)), 'widgets')
+            self.assertEqual(waits, [1.0, .25, .25])
+            other.write_bytes(b'')                          # (one that never ends: four seconds, not more)
+            waits.clear()
+            clock = [time.time()]
+            self.env.xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=lambda s: clock.__setitem__(0, clock[0] + s) or waits.append(s))
+            with mock.patch.object(self.m.time, 'time', lambda: clock[0]):
+                self.assertEqual(self.m._refresh_widgets(self.env.xbmc, clock[0] + 3, str(store)), 'widgets')
+            self.assertAlmostEqual(sum(waits), self.m.TOGETHER_S + .25, delta=.3)
+
+    def _brought(self):
+        """The app's own folder with one list and the chart, as tools/kodi22/first_lists.py lays them."""
+        self.env.parent.update({'Container.PluginName': '', 'Container.FolderPath': ''})
+        self.env.opens_window = False
+        self.open()
+        store = self.env.profile / 'povil_snapshots'
+        record = rec_load(next(store.glob('*.snap')))
+        shutil.rmtree(str(store))
+        real = self.env.xbmcvfs.translatePath
+        self.env.xbmcvfs.translatePath = lambda path: real(path.replace('special://xbmc/', 'special://home/'))
+        folder = Path(self.env.xbmcvfs.translatePath(self.m.BROUGHT))
+        folder.mkdir(parents=True)
+        data = zlib.compress(marshal.dumps({'calls': record['calls'], 'items': record['items'], 'deps': {}}))
+        index = marshal.dumps({'format': self.m.FORMAT, 'made': time.time() - 9 * 24 * 3600, 'first': self.QUERY,
+                               'lists': {self.QUERY: (0, len(data))}})
+        (folder / self.m.BROUGHT_LISTS).write_bytes(self.m.BROUGHT_MAGIC + len(index).to_bytes(4, 'little') + index + data)
+        (folder / self.m.BROUGHT_CHART).write_text('{"at": 0}')
+        self.env.sent, self.env.built = [], 0
+        self.env.labels_gui = dict(self.env.parent)
+        pov = mock.patch.dict(sys.modules, {'modules': types.SimpleNamespace(kodi_utils=self.env.ku), 'modules.kodi_utils': self.env.ku})
+        pov.start()
+        self.addCleanup(pov.stop)
+        return store, ['plugin://plugin.video.pov/', '9', self.QUERY]
+
+    def test_somebody_new_sees_the_lists_of_the_app_and_they_are_built_anew(self):
+        store, argv = self._brought()
+        self.assertFalse(self.m.serve_early(argv), 'shown, and POV goes on')
+        self.assertEqual(self.labels(self.env.sent)[0], 'Movie 0')
+        self.env.sent, self.env.label = [], 'Today'
+        self.routing(types.SimpleNamespace(argv=argv))
+        self.assertEqual((self.env.sent, self.env.built), ([], 1))
+        self.assertTrue(self.m.serve_early(argv))
+        self.assertEqual(self.labels(self.env.sent)[0], 'Today 0')
+        self.assertEqual((self.env.profile / self.m.COMMUNITY_FILE).read_text(), '{"at": 0}')
+
+    def test_at_the_second_start_of_somebody_new_the_copies_still_count(self):
+        """What the Wizard does once on a device with an older build has nothing to do here"""
+        store, argv = self._brought()
+        self.m.serve_early(argv)
+        self.routing(types.SimpleNamespace(argv=argv))
+        patches = ROOT / 'plugin.program.kodipovilwizard/resources/libs/patches'
+        names = []
+        for name, flag in (('pov_rating', 'LISTS_FLAG'), ('pov_trailer_pick', 'PURGE_FLAG'), ('pov_air_time', 'PURGE_FLAG')):
+            spec = importlib.util.spec_from_file_location(name + '_once', patches / (name + '.py'))
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            names.append(getattr(module, flag))
+            once = getattr(module, 'lists_once', None) or module.purge_once
+            self.assertFalse(once(str(self.env.profile)), name)
+        self.assertEqual(sorted(names), sorted(self.m.NOTHING_OLD))
+        self.env.sent = []
+        self.assertTrue(self.m.serve_early(argv), 'nothing has changed since')
+
+    def test_who_has_saved_lists_or_came_long_ago_is_not_new(self):
+        store, argv = self._brought()
+        store.mkdir()
+        self.assertFalse(self.m.serve_early(argv))
+        self.assertEqual(self.env.sent, [])
+        self.assertFalse((self.env.profile / 'povil_rating_v1').exists())
+        mark = store / self.m.NEWCOMER
+        mark.write_bytes(b'')
+        self.assertFalse(self.m.serve_early(argv))
+        self.assertTrue(self.env.sent)
+        self.m._let_go()
+        self.env.sent = []
+        os.utime(mark, (time.time() - 3 * 24 * 3600,) * 2)
+        self.assertFalse(self.m.serve_early(argv))
+        self.assertEqual(self.env.sent, [])
+
+    def test_a_row_that_is_asked_once_more_is_the_same_list(self):
+        path, other, argv = self._old_row()
+        self.assertFalse(self.m.serve_early(argv(9)))
+        self.routing(types.SimpleNamespace(argv=argv(9)))
+        self.env.sent, self.env.built = [], 0
+        again = argv(10)
+        again[2] += self.m.RETRY + '1'
+        self.assertTrue(self.m.serve_early(again))
+        self.assertEqual((len(self.labels(self.env.sent)), self.env.built), (3, 0))
+
+    def test_the_lists_of_the_app_are_for_the_home_alone(self):
+        store, argv = self._brought()
+        self.env.labels_gui = {'Container.PluginName': 'plugin.video.pov', 'Container.FolderPath': 'plugin://plugin.video.pov/?mode=navigator'}
+        self.assertFalse(self.m.serve_early(argv))
+        self.assertEqual(self.env.sent, [])
 
     def test_a_damaged_record_is_dropped_and_the_list_built_as_usual(self):
         self.open()

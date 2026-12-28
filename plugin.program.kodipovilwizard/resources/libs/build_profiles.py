@@ -122,10 +122,41 @@ def install_bootstrap(path):
                     os.unlink(temporary)
 
 
+LOOKED_AT = tuple('%s/%s' % (folder, name) for folder in ('xml', '1080i', '720p')
+                  for name in ('Home.xml', 'Home_child.xml', 'LoginScreen.xml', 'Font.xml', 'Includes_Font.xml')) + (
+                      'resources/ChildHome.xml', 'resources/login/ProfileLogin.xml')
+
+
+def _skins_stand(addons):
+    """The files install_login_hooks() goes by, as they stand: where, how long, since when."""
+    found = [xbmcaddon.Addon(WIZARD).getAddonInfo('version')]
+    for ident, _label in SKINS:
+        skin = povil_place.under(addons, ident)
+        for part in LOOKED_AT if os.path.isdir(skin) else ():
+            try:
+                file = os.stat(os.path.join(skin, *part.split('/')))
+            except OSError:
+                continue
+            found.append('%s/%s %d %d' % (skin, part, file.st_size, file.st_mtime_ns))
+    return '\n'.join(found)
+
+
 def install_login_hooks():
-    """Keep profile bootstrap and the native branded picker in build skins."""
+    """Keep profile bootstrap and the native branded picker in build skins.
+
+    It reads every window it looks after (Onyx's home alone is 2 MB), at every
+    start of Kodi, and finds the same each time: a tenth of a second on a PC,
+    a second and more of a weak streamer, just when its home comes up. What was
+    in order is written down, and only looked at again when a file has changed."""
     addons = xbmcvfs.translatePath('special://home/addons/')
-    active_home_changed = False
+    receipt = os.path.join(xbmcvfs.translatePath('special://masterprofile/addon_data/'), WIZARD, 'skins_in_order.txt')
+    try:
+        with open(receipt, encoding='utf-8') as kept:
+            if kept.read() == _skins_stand(addons):
+                return
+    except (OSError, ValueError):
+        pass
+    active_home_changed, deferred = False, False
     for ident, _label in SKINS:
         for folder in ('xml', '1080i', '720p'):
             path = os.path.join(povil_place.under(addons, ident), folder, 'Home.xml')
@@ -137,6 +168,7 @@ def install_login_hooks():
                     active_home_changed = True
                 install_bootstrap(path)
             except (OSError, ValueError, ET.ParseError):
+                deferred = True
                 xbmc.log('[Profiles] startup hook deferred for ' + ident, xbmc.LOGWARNING)
         for folder in ('xml', '1080i', '720p'):
             path = os.path.join(povil_place.under(addons, ident), folder, 'LoginScreen.xml')
@@ -145,7 +177,15 @@ def install_login_hooks():
             try:
                 install_login_design(path)
             except (OSError, ValueError, ET.ParseError):
+                deferred = True
                 xbmc.log('[Profiles] login hook deferred for ' + ident, xbmc.LOGWARNING)
+    if not deferred:
+        try:
+            os.makedirs(os.path.dirname(receipt), exist_ok=True)
+            with open(receipt, 'w', encoding='utf-8', newline='') as kept:
+                kept.write(_skins_stand(addons))
+        except OSError:
+            pass
     if active_home_changed and profile_age_guard.active_policy() is not None:
         xbmc.executebuiltin('ReloadSkin()')
 

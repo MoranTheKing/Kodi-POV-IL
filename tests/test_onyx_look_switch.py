@@ -48,6 +48,7 @@ class Switch(unittest.TestCase):
         fake['povil_place'] = povil_place_for_tests.place()
         with mock.patch.dict(sys.modules, fake), mock.patch.object(sys, 'dont_write_bytecode', True):   # nothing of a test stays in the skin's folder
             spec.loader.exec_module(self.sut)
+        self.finish, self.sut.finish = self.sut.finish, lambda command, seconds=60: self.sut.xbmc.executebuiltin(command)          # (Kodi has done it by the time it answers: test_what_it_asks_of_kodi_is_done_when_it_goes_on)
         real = types.SimpleNamespace(replace=os.replace, fsync=lambda fd: None, remove=os.remove)   # (waiting for a real disk thousands of times proves nothing)
 
         def step(kind, act, *args):
@@ -59,6 +60,22 @@ class Switch(unittest.TestCase):
         for patch in patches:
             patch.start()
             self.addCleanup(patch.stop)
+
+    def test_what_it_asks_of_kodi_is_done_when_it_goes_on(self):
+        """executebuiltin(command, True) would keep the lock of all of Kodi's Python while it waits, and Kodi may stand still for good."""
+        asked = []
+
+        def kodi(command, wait=False):
+            asked.append((command, wait))
+            if len(asked) == 2:                 # (what was asked for first is done, and the word behind it is said)
+                name, value, where = command[len('SetProperty('):-1].split(',')
+                self.props[name] = value
+        with mock.patch.object(self.sut.xbmc, 'executebuiltin', kodi):
+            self.finish('ReloadSkin()')
+        self.assertEqual([command.split('(')[0] for command, wait in asked], ['ReloadSkin', 'SetProperty'])
+        self.assertFalse(any(wait for command, wait in asked))
+        self.assertEqual(self.props, {}, 'nothing stays behind')
+        self.assertNotRegex(SUT.read_text('utf-8'), r'executebuiltin\(.*, True\)')
 
     def compose(self):
         # what the viewer has to see: a file which a look does not bring is the one of the look after it
@@ -80,6 +97,7 @@ class Switch(unittest.TestCase):
         (self.root / 'addon.xml').write_text('<?xml version="1.0"?>\n<addon id="skin.povil.onyx" version="%s"/>' % version)
 
     def builtin(self, name, wait=False):
+        self.assertFalse(wait, 'it would keep the lock of all of Kodi\'s Python while it waits: ' + name)
         for look, choice in CHOICE.items():
             if name == 'Skin.SetBool(%s)' % choice:
                 self.chosen = look

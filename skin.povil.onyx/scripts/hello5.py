@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The first opening with Onyx 5: what is new, a page for each thing, and the way back.  Home.xml asks for it at every opening until it was seen once in this profile (Skin.HasSetting(Hello5))."""
 import os, sys, threading, time
-import xbmc, xbmcgui
+import xbmc, xbmcgui, xbmcvfs
 import living60 as l
 SEEN, SEP = 'Skin.HasSetting(Hello5)', u'\u00a6'
 PAGES = (          # what stands there, in which light, its name, what is said
@@ -18,6 +18,12 @@ PAGES = (          # what stands there, in which light, its name, what is said
 FIRST = ('', '', 'אוניקס 5', 'ברוכים הבאים![CR]לכל סרט ולכל סדרה יש כאן עולם משלהם, והדמויות עומדות ממש מולכם.')
 LAST = ('star', 'amber', 'מתחילים?', 'נשאר רק לחבר את השירותים שלכם,[CR]כמו Real-Debrid, TorBox ו־Trakt.[CR]אפשר עכשיו, ואפשר בכל רגע מההגדרות.')
 NEW = 'Skin.HasSetting(PovilNew)'          # (somebody whose first Kodi POV IL this is: inside_app.py of the Wizard)
+
+
+def newcomer():
+    """Is this somebody's first Kodi POV IL?  In the Kodi 22 app the greeting stands there before the Wizard has said so (NEW): whoever brought nothing along from Kodi 21 is new."""
+    return bool(l.vis(NEW)) or xbmcvfs.exists('special://xbmc/system/povil-inside.json') and not xbmcvfs.exists(
+        'special://profile/addon_data/plugin.program.kodipovilwizard/kodi21_settings.json')
 
 
 class Hello(xbmcgui.WindowXMLDialog):
@@ -77,6 +83,14 @@ def whom():
     return '', ''
 
 
+def ends(w):
+    """Kodi waits for whoever still has a window open when it closes: this one goes at once."""
+    while not w.end:
+        if l.u.mon.waitForAbort(.3):
+            w.close()
+            return
+
+
 def main():
     if not l.u.allowed() or l.vis(SEEN) or l.p('living.hello'):
         return
@@ -84,24 +98,26 @@ def main():
     l.setp('living.hello', me)
     try:
         xbmc.sleep(60)
-        quiet = 0
+        quiet, new = 0, newcomer()
         for _ in range(480):          # (the Wizard may still have something to say first; the trailers wait meanwhile)
             if l.p('living.hello') != me or l.u.mon.waitForAbort(.25) or not l.u.same() or l.vis(SEEN):
                 return
-            free = l.vis('Window.IsActive(home) + !System.HasActiveModalDialog') and (not l.vis('Player.HasVideo') or bool(l.p('povil.tr.on')))
+            free = bool(l.p('inf.seen')) and l.vis('Window.IsActive(home) + !System.HasActiveModalDialog') and (not l.vis('Player.HasVideo') or bool(l.p('povil.tr.on')))
             if free != (quiet > 0):
                 l.hold(free)
             quiet = quiet + 1 if free else 0
-            if quiet >= 40 or quiet >= 12 and whom()[0]:
+            if quiet >= 40 or quiet >= (4 if new else 12) and whom()[0]:          # (somebody new sees the home for a moment, and is welcomed)
                 break
         else:
             return
         w = Hello('OnyxHello5.xml', l.u.tr('special://skin/'), 'Default', '1080i')
         w.film = whom()
-        w.new = bool(l.vis(NEW))
+        w.new = new
         if w.new:
             w.pages = (FIRST,) + PAGES[1:-1] + (LAST,)
+        threading.Thread(target=ends, args=(w,), daemon=True).start()
         w.doModal()
+        w.end = True
         old, new = w.old, w.new
         del w
         if not l.u.same():

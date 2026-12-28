@@ -282,7 +282,7 @@ class StandaloneTests(unittest.TestCase):
         # a step's list slides off the screen instead of hiding: Kodi gives a hidden control's focus to the window's
         # default one, and that overrode the dialog's own SetFocus (QA Kodi, window 1163)
         self.assertNotIn('allowhiddenfocus', rows)
-        self.assertIn('<animation effect="slide" end="3000,0" time="0" condition="![String.IsEqual(Window(home).Property(povil.rows.step),source)]">', rows)
+        self.assertRegex(rows, r'<animation effect="slide" end="3000,0"(?: time="0")? condition="!\[String\.IsEqual\(Window\(home\)\.Property\(povil\.rows\.step\),source\)\]">')
 
     def test_the_rows_dialog_asks_a_library_row_s_order_and_lists_the_chips(self):
         rows = (SKIN / 'xml/Custom_POVILRows.xml').read_text(encoding='utf-8')
@@ -422,7 +422,7 @@ class HomeOrderTests(unittest.TestCase):
         includes = (SKIN / 'xml/Includes_POVIL_Home.xml').read_text(encoding='utf-8')
         for kind in ('poster', 'landscape', 'square'):
             block = includes.split('<include name="POVIL_SlotItem_%s">' % kind)[1].split('</include>')[0]
-            self.assertIn('<param name="when"/>', block)
+            self.assertRegex(block, r'<param name="when" ?/>')
             self.assertIn('<itemlayout width=', block)
             self.assertIn('condition="$PARAM[when]"', block)
 

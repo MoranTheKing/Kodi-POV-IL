@@ -1,3 +1,5 @@
+1.2.1b - (Kodi POV IL) Kodi can no longer stand still while a TMDb Helper provider is switched on.
+
 1.2.1a - Updated TMDb Helper Trakt and MDBList authorization process.
 
 1.2.1 - Added support for a4kStreaming. Added Trakt support for Mad Titan Sports. Improved Trakt startup synchronization. Other minor fixes and stability improvements.
