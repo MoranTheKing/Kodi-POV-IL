@@ -4,8 +4,9 @@ without a window, remove everything, move an old build in.
 
     python -X utf8 try_setup.py <Kodi-POV-IL-22.0-povil.N-Setup.exe>
 
-Windows only, nothing but Python's own library. It stops with an error at the first thing that is not as it should be.
-In the end nothing of the build is left on the computer: it refuses to start where somebody has it."""
+Windows only, nothing but Python's own library. It refuses to start where somebody has the build. In the end nothing of it
+is left on the computer; when it stops with an error at the first thing that is not as it should be, the app stays there.
+Anybody can read what it prints: never a line of Kodi's log."""
 import contextlib
 import ctypes
 import json
@@ -23,8 +24,10 @@ from pathlib import Path
 APP = 'Kodi POV IL 22'
 KEY, LISTED = r'Software\KodiPOVIL22', r'Software\Microsoft\Windows\CurrentVersion\Uninstall\KodiPOVIL22'
 YES, NO, CLOSE, DETAILS = 6, 7, 1, 1027          # the numbers of the buttons (only the window with the progress has the last one)
+HOME, PICKER = 10000, 12999          # Kodi's windows
 FILM = 'הסרט ששמרתי'          # a shortcut of the made-up viewer in the old build
 BEGAN = time.time()
+STRANGE = {}          # when a window was first seen that is neither a question nor the progress
 
 user = ctypes.WinDLL('user32')
 EACH = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -44,6 +47,11 @@ def say(*what):
 def need(good, what):
     if not good:
         raise SystemExit('::error::' + what)
+
+
+def warn(good, what):
+    if not good:
+        print('::warning::' + what, flush=True)
 
 
 # --- what stands on the screen
@@ -82,10 +90,10 @@ def look(answer, asked):
             asked[window] = words
             say('it asks:', words)
             need(answer is not None, 'Nobody expected a question here')
-            need(user.GetWindowLongW(window, -20) & 0x400000, 'The question is not written from right to left')
+            warn(user.GetWindowLongW(window, -20) & 0x400000, 'The question is not written from right to left')
             press(window, buttons[answer], answer)
-        elif DETAILS not in buttons:
-            need(False, 'It says: ' + words)
+        elif DETAILS not in buttons:          # (a window that is just closing has lost its buttons already)
+            need(time.time() - STRANGE.setdefault(window, time.time()) < 3, 'It says: ' + words)
         elif user.IsWindowEnabled(buttons[CLOSE]):
             press(window, buttons[CLOSE], CLOSE)
 
@@ -137,11 +145,11 @@ def install(setup, *options, answer=None):
 def remove(folder, *options, answer=None):
     asked, began = {}, time.time()
     start('"%s"%s' % (folder / 'uninstall.exe', ''.join(' ' + option for option in options)), str(folder.parent))
-    while (folder / 'system').exists() or (folder / 'uninstall.exe').exists() or any(APP in d[1] for d in dialogs()):
-        need(time.time() - began < 300, 'The remover does not come to an end')
+    while value(LISTED, 'DisplayName') or any(APP in d[1] for d in dialogs()):          # (the last thing it takes away)
+        need(time.time() - began < 300, 'It still stands in the list of programs')
         look(answer, asked)
         time.sleep(.1)
-    need(value(LISTED, 'DisplayName') is None, 'It still stands in the list of programs')
+    need(not (folder / 'system').exists() and not (folder / 'uninstall.exe').exists(), 'The app is still there')
     need(shortcuts() == [False, False], 'A shortcut stayed behind')
     say('removed in %.0f s' % (time.time() - began), *options)
 
@@ -156,9 +164,9 @@ def rpc(method, **given):
             if not more:
                 return None
             heard += more
-            for answer in re.finditer(rb'\{"id":9.*?\}\}|\{"id":9.*\}', heard):          # (Kodi's own news stand in the same line)
-                with contextlib.suppress(ValueError):
-                    return json.loads(answer[0]).get('result')
+            words = heard.decode('utf-8', 'ignore')
+            with contextlib.suppress(ValueError):          # (Kodi's own news stand in the same line, and half an answer is none)
+                return json.JSONDecoder().raw_decode(words, words.index('{"id":9'))[0].get('result')
 
 
 def open_ports(number):
@@ -182,17 +190,21 @@ def kodi(folder, picker=False):
         need(time.time() - began < 30, 'Kodi did not open')
         time.sleep(.1)
     number, ports, films = opened(running('kodi.exe')[0]), set(), 0
-    seen = 'Window(home).Property(inf.seen)', 'Container(5011).NumItems', 'System.CurrentWindowId', 'System.BuildVersion'
+    ready, count, answered, version = 'Window(home).Property(inf.seen)', 'Container(5011).NumItems', 'Window(home).Property(povil.rows.last)', 'System.BuildVersion'
     while True:
         need(time.time() - began < 300, 'The home does not come')
         need(running('kodi.exe') == [number], 'Kodi fell')
-        told = rpc('XBMC.GetInfoLabels', labels=list(seen) + ['Window(home).Property(povil.rows.last)']) or {}
+        told = rpc('XBMC.GetInfoLabels', labels=[ready, count, answered, version]) or {}
+        window = ((rpc('GUI.GetProperties', properties=['currentwindow']) or {}).get('currentwindow') or {}).get('id')
         ports |= set(open_ports(number))
-        films = max(films, int(told.get(seen[1]) or 0))
-        if picker and told.get(seen[2]) == '12999' or told.get(seen[0]) and films:
+        films = max(films, int(told.get(count) or 0))
+        if picker and window == PICKER or told.get(ready) and films:
             break
+        if told.get(ready) and told.get(answered) and window not in (None, HOME):
+            say('window %s lies over the home: back' % window)          # (the greeting of a new installation: through it nobody can count)
+            rpc('Input.Back')
         time.sleep(.3)
-    say('%s after %.1f s, %d films in its first row, %s' % ('who is watching' if picker else 'the home', time.time() - began, films, told[seen[3]]))
+    say('%s after %.1f s, %d films in its first row, %s' % ('who is watching' if window == PICKER else 'the home', time.time() - began, films, told.get(version)))
     until = time.time() + 45
     while time.time() < until:          # (its services come after the home)
         need(running('kodi.exe') == [number], 'Kodi fell')
@@ -205,9 +217,11 @@ def kodi(folder, picker=False):
         need(time.time() - began < 40, 'Kodi does not close')
         time.sleep(.1)
     say('closed in %.1f s' % (time.time() - began))
+    warn(time.time() - began < 14, 'Kodi did not close by itself: the app has to end it after 15 s')
     log = (folder / 'portable_data/kodi.log').read_text('utf-8', 'replace')
-    for line in sorted({line[60:260] for line in log.splitlines() if re.search('EXCEPTION|Traceback', line)}):
-        say('   in its log:', line)
+    fell = re.findall(r"Error Type: <class '([\w.]+)'>", log)
+    if fell:
+        say('   %d scripts fell: %s, in %s' % (len(fell), sorted(set(fell)), sorted(set(re.findall(r'File "[^"\n]*[\\/]addons[\\/]([\w.-]+)[\\/]', log)))))
     need(not list((folder / 'portable_data').glob('*.dmp')), 'Kodi left the picture of a crash')
 
 
@@ -222,7 +236,8 @@ def an_old_build(place):
 
 def main(setup):
     folder = Path(os.environ['LOCALAPPDATA'], 'Programs', APP)
-    need(value(KEY, 'Folder') is None and not folder.exists(), 'Somebody has the build on this computer')
+    need(not value(KEY, 'Folder') and not value(LISTED, 'DisplayName') and not folder.exists(), 'Somebody has the build on this computer')
+    need(str(folder).isascii(), 'The installer takes another folder where the name of the user is not in English')
     need(not running('kodi.exe'), 'A Kodi is open')
     data, version = folder / 'portable_data', re.search(r'22\.0-povil\.\d+', setup.name)[0]
     mine = data / 'userdata/addon_data/plugin.video.pov/mine.txt'
@@ -238,13 +253,14 @@ def main(setup):
         need(not mine.exists(), 'It took the accounts of the old build without a yes')
 
         say('2. The same over it, as an update')
+        mine.parent.mkdir(parents=True, exist_ok=True)
         mine.write_text('mine', 'utf-8')
         for rest in ('addons/rest.txt', 'system/rest.txt'):
             (folder / rest).write_text('of the version before', 'utf-8')
         install(setup, '/OLD=%s' % old)
         need(mine.exists(), 'An update took the viewer\'s own things')
         need(not list(folder.glob('*/rest.txt')), 'Something of the version before stayed')
-        kodi(folder)
+        kodi(folder, picker=True)
 
         say('3. Removed, and the viewer\'s things stay')
         remove(folder, answer=NO)

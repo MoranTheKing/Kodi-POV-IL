@@ -24,7 +24,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 40
     steps:
-      - name: Try it
+      - name: Fetch the installer
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -35,4 +35,8 @@ jobs:
           gh release download "v22.0-povil.${NUMBER}" --repo "$GITHUB_REPOSITORY" --pattern '*-Setup.exe' --dir setup
           gh api "repos/$GITHUB_REPOSITORY/contents/tools/kodi22/try_setup.py?ref=$GITHUB_SHA" \
             -H 'Accept: application/vnd.github.raw' > try_setup.py
-          python -X utf8 try_setup.py setup/*-Setup.exe
+
+      # In a step of its own, without the token: every add-on of the app runs here
+      - name: Try it
+        shell: bash
+        run: python -X utf8 try_setup.py setup/*-Setup.exe

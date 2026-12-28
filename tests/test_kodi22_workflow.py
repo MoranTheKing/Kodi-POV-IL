@@ -135,7 +135,11 @@ class WindowsInstaller(unittest.TestCase):
         self.assertEqual((knows['APP'], knows['KEY'], knows['LISTED']), (defines['APP'], defines['KEY'], defines['UNKEY']))
         self.assertIn(r'$LOCALAPPDATA\Programs\${APP}', self.CODE)
         self.assertIn('"/OLD="', self.CODE)
-        self.assertIn('tools/kodi22/try_setup.py', TRY)
+        fetch, use = re.split(r'(?m)^      - name: Try it\n', TRY)
+        self.assertIn('tools/kodi22/try_setup.py', fetch)
+        self.assertIn('python -X utf8 try_setup.py', use)
+        self.assertNotRegex(use, 'env:|secrets|TOKEN')          # (the whole app runs in that step, with everybody's add-ons)
+        self.assertNotRegex(fetch.split('steps:')[0], 'env:|TOKEN')
 
     def test_it_gets_what_it_asks_for(self):
         call = TEXT.split('makensis', 1)[1].split('windows.nsi')[0]
