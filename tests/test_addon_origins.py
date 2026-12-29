@@ -267,6 +267,26 @@ class UpstreamCheckTests(unittest.TestCase):
                                                     warn=warnings.append), {})
         self.assertTrue(warnings)
 
+    def test_an_addon_that_left_its_developers_list_is_named(self):
+        gone = []
+        newest = upstream.upstream_versions(fetcher=lambda url: self.INDEX, gone=gone)
+        self.assertEqual(set(gone), {aid for aid, _u in upstream.WATCH} - set(newest))
+        self.assertIn('plugin.video.umbrella', gone)
+        self.assertNotIn('plugin.video.pov', gone)
+
+    def test_a_list_that_cannot_be_read_says_nothing_about_an_addon(self):
+        def one_is_down(url):
+            if 'umbrellaplug' in url and '/master/zips/' in url:
+                raise IOError('down')
+            return self.INDEX
+        gone = []
+        upstream.upstream_versions(fetcher=one_is_down, gone=gone)
+        self.assertNotIn('plugin.video.umbrella', gone)
+        self.assertIn('plugin.video.idanplus', gone)
+        gone = []
+        upstream.upstream_versions(fetcher=lambda url: '<addons></addons>', gone=gone)       # (half published: nothing in it)
+        self.assertEqual(gone, [])
+
     def test_the_marker_lists_every_watched_addon(self):
         marker = upstream.read_marker(
             (ROOT / 'UPSTREAM_VERSIONS.txt').read_text('utf-8'))

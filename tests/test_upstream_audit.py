@@ -51,6 +51,32 @@ def open_issue(body='**skin.arctic.fuse.3 3.5.4** is published', title=TITLE, nu
     return {'number': number, 'title': title, 'body': body, 'comments': []}
 
 
+class LostTests(unittest.TestCase):
+    """An add-on that its developer's lists name no more (28 Dec 2026, Umbrella): one issue, until one of them names it again."""
+    TITLE = "Upstream plugin.video.umbrella: in none of its developer's lists"
+
+    def test_one_issue_says_where_the_new_address_goes(self):
+        gh = Gh()
+        done = audit.sync_lost(['plugin.video.umbrella'], {'plugin.video.pov': '6.12.16'}, 'o/r', gh=gh, assignee='owner')
+        self.assertEqual(done, ['opened: ' + self.TITLE])
+        created = gh.did('create')[0]
+        self.assertIn(self.TITLE, created)
+        self.assertIn('check_upstream_addons.py', created[created.index('--body') + 1])
+        self.assertEqual(created[-2:], ['--assignee', 'owner'])
+        self.assertIn('in none of its developer', gh.calls[0][gh.calls[0].index('--search') + 1])
+
+    def test_it_is_not_opened_twice(self):
+        gh = Gh([{'number': 5, 'title': self.TITLE}])
+        self.assertEqual(audit.sync_lost(['plugin.video.umbrella'], {}, 'o/r', gh=gh), [])
+        self.assertEqual([call[1] for call in gh.calls], ['list'])
+
+    def test_it_closes_once_a_list_names_the_addon_again_and_only_then(self):
+        gh = Gh([{'number': 5, 'title': self.TITLE}])
+        self.assertEqual(audit.sync_lost([], {}, 'o/r', gh=gh), [])             # (his list could not be read: nothing is known)
+        self.assertEqual(audit.sync_lost([], {'plugin.video.umbrella': '6.8.05'}, 'o/r', gh=gh), ['closed: ' + self.TITLE])
+        self.assertEqual(gh.did('close')[0][2], '5')
+
+
 class IssueTests(unittest.TestCase):
     def test_a_version_on_which_everything_fits_opens_nothing(self):
         gh = Gh()

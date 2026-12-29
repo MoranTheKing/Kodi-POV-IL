@@ -33,9 +33,12 @@ WATCH = (
         '/master/omega/zips/addons.xml',
         'https://raw.githubusercontent.com/jurialmunkey/repository.jurialmunkey'
         '/master/repo/zips/addons.xml')),
+    # (28 Dec 2026, 6.8.05: one folder for every Kodi; the old one lists only his repository)
     ('plugin.video.umbrella', (
         'https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io'
-        '/master/omega/zips/addons.xml',)),
+        '/master/zips/addons.xml',
+        'https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io'
+        '/master/omega/zips/addons.xml')),
     ('plugin.video.otaku', (
         'https://raw.githubusercontent.com/Goldenfreddy0703/repository.otaku'
         '/master/repo/zips/addons.xml',)),
@@ -90,7 +93,12 @@ def fetch(url, timeout=30):
     return data.decode('utf-8', 'replace')
 
 
-def upstream_versions(fetcher=fetch, warn=None):
+def upstream_versions(fetcher=fetch, warn=None, gone=None):
+    """{add-on: its newest published version}.
+
+    `gone` (a list) gets the add-ons that none of their developers' lists names although every one of them could be read.
+    Umbrella's developer moved his packages to another folder on 28 Dec 2026 and left the old list standing, without
+    Umbrella: this check read "nothing newer" out of it while 6.8.05 cured sources that did not play."""
     cache, newest = {}, {}
     for aid, urls in WATCH:
         for url in urls:
@@ -105,6 +113,8 @@ def upstream_versions(fetcher=fetch, warn=None):
             if ver and (aid not in newest
                         or version_key(ver) > version_key(newest[aid])):
                 newest[aid] = ver
+    if gone is not None:
+        gone += [aid for aid, urls in WATCH if aid not in newest and all(cache[url] for url in urls)]
     return newest
 
 
@@ -118,9 +128,12 @@ def main(argv):
     path = argv[1] if len(argv) > 1 else 'UPSTREAM_VERSIONS.txt'
     with open(path, encoding='utf-8') as handle:
         marker = read_marker(handle.read())
+    gone = []
     for line in changes(marker, upstream_versions(
-            warn=lambda m: sys.stderr.write(m + '\n'))):
+            warn=lambda m: sys.stderr.write(m + '\n'), gone=gone)):
         print(line)
+    for aid in gone:
+        print('{0}: in none of its developer\'s lists'.format(aid))
     return 0
 
 
