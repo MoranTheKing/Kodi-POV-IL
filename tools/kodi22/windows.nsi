@@ -88,16 +88,33 @@ Function LookForRuntime
   ClearErrors
 FunctionEnd
 
+; Where the build may be as well: inside an ordinary Kodi, whose things are with the user's own.
+!macro OR_THE_BUILD_IN FOLDER
+  ${IfNot} ${FileExists} "$From\userdata\guisettings.xml"
+  ${AndIf} ${FileExists} "${FOLDER}\userdata\guisettings.xml"
+  ${AndIf} ${FileExists} "${FOLDER}\userdata\kodipovil.provisioned"          ; (the Wizard's mark: the whole build stands there)
+    StrCpy $From "${FOLDER}"
+  ${EndIf}
+!macroend
+!define STORE "$LOCALAPPDATA\Packages\XBMCFoundation.Kodi_4n2hpmxwrvr6p"
+
 !macro WAIT_UNTIL_CLOSED UN
 ; Any Kodi: the old build's files are copied too, and an open Kodi is still writing them. (Without a match tasklist answers
 ; in the language of Windows, so only the name is looked for.)
 Function ${UN}WaitUntilClosed
+  StrCpy $3 0
   again:
   nsExec::ExecToStack '"$SYSDIR\tasklist.exe" /FI "IMAGENAME eq kodi.exe" /NH'
   Pop $0
   Pop $1
   ${${UN}WordFind} "$1" "kodi.exe" "E+1{" $2
   IfErrors closed
+  ${If} $3 < 40             ; (whoever closes it now does not have to come back here, and the app that brings its own next number closes itself)
+    !insertmacro SAY "קודי פתוח עכשיו. סגרו אותו, ונמשיך לבד…"
+    IntOp $3 $3 + 1
+    Sleep 1000
+    Goto again
+  ${EndIf}
   MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "קודי פתוח עכשיו.$\r$\nסגרו אותו ולחצו על 'נסה שוב'." /SD IDCANCEL IDRETRY again
   Abort
   closed:
@@ -174,6 +191,9 @@ Section "Install"
   ; Asked before anything is written, so nobody comes back to a computer that still waits for an answer. A silent installation
   ; (/S) asks nobody, so it copies nobody's accounts. (/OLD=<folder>, for tests: a build to take them from that is no viewer's)
   StrCpy $From "$PROGRAMFILES64\Kodi POV IL\portable_data"
+  !insertmacro OR_THE_BUILD_IN "$APPDATA\Kodi"                             ; Kodi from kodi.tv
+  !insertmacro OR_THE_BUILD_IN "${STORE}\LocalCache\Roaming\Kodi"          ; and the one from Microsoft's store
+  !insertmacro OR_THE_BUILD_IN "${STORE}\LocalState"
   ${GetParameters} $0
   ClearErrors
   ${GetOptions} $0 "/OLD=" $1
@@ -216,10 +236,10 @@ Section "Install"
   ${EndIf}
 
   ${If} $Old != ""
-    ; What Kodi makes again by itself stays behind (pictures, packages, the log), and so do the old build's backups. The copy
+    ; What Kodi makes again by itself stays behind (pictures, packages, the log, pictures of its crashes), and so do the old build's backups. The copy
     ; gets its name only when it is whole: a computer that went off in the middle is asked again, and never opens on half.
     !insertmacro SAY "מעבירים את החשבונות וההיסטוריה…"
-    nsExec::Exec '"$SYSDIR\robocopy.exe" "$Old" "$INSTDIR\portable_data-new" /E /R:1 /W:1 /XJ /XD "$Old\temp" "$Old\addons\temp" "$Old\addons\packages" "$Old\userdata\Thumbnails" "$Old\My_Builds"'
+    nsExec::Exec '"$SYSDIR\robocopy.exe" "$Old" "$INSTDIR\portable_data-new" /E /R:1 /W:1 /XJ /XD "$Old\temp" "$Old\cache" "$Old\addons\temp" "$Old\addons\packages" "$Old\userdata\Thumbnails" "$Old\My_Builds" /XF kodi.log kodi.old.log kodi_stacktrace*.txt kodi_crashlog*.dmp'
     Pop $0
     ${If} $0 != "error"
     ${AndIf} $0 < 8

@@ -159,6 +159,26 @@ class WindowsInstaller(unittest.TestCase):
         self.assertLess(question.end(), self.CODE.index('robocopy.exe'))
         self.assertEqual(self.CODE.count('StrCpy $Old '), 2)
 
+    def test_the_build_in_an_ordinary_kodi_is_found_too(self):
+        """It looked only where our own installer puts a build (review of 29 Dec 2026). An ordinary Kodi without the build is nobody's business."""
+        place = re.search(r'(?s)!macro OR_THE_BUILD_IN FOLDER\n(.*?)!macroend', self.CODE.replace('\r', ''))[1]
+        self.assertEqual(re.findall(r'(\$\{\w+\}) \$\{FileExists\} "([^"]+)"', place), [
+            ('${IfNot}', r'$From\userdata\guisettings.xml'), ('${AndIf}', r'${FOLDER}\userdata\guisettings.xml'),
+            ('${AndIf}', r'${FOLDER}\userdata\kodipovil.provisioned')])
+        looks = [self.CODE.index(words) for words in (r'StrCpy $From "$PROGRAMFILES64\Kodi POV IL\portable_data"', r'OR_THE_BUILD_IN "$APPDATA\Kodi"',
+                                                      r'OR_THE_BUILD_IN "${STORE}\LocalCache\Roaming\Kodi"', 'StrCpy $From $1', 'StrCpy $Old $From')]
+        self.assertEqual(looks, sorted(looks))
+
+    def test_what_kodi_makes_again_does_not_come(self):
+        copy = re.search(r'robocopy\.exe"[^\n]*', self.CODE)[0]
+        folders, names = copy.split('/XD')[1].split('/XF')
+        self.assertEqual(re.findall(r'"\$Old\\([^"]+)"', folders), ['temp', 'cache', r'addons\temp', r'addons\packages', r'userdata\Thumbnails', 'My_Builds'])
+        self.assertEqual(names.strip(" \r'").split(), ['kodi.log', 'kodi.old.log', 'kodi_stacktrace*.txt', 'kodi_crashlog*.dmp'])
+
+    def test_a_closing_kodi_is_waited_for(self):
+        wait = re.search(r'(?s)Function \$\{UN\}WaitUntilClosed(.*?)FunctionEnd', self.CODE)[1]
+        self.assertRegex(wait, r'(?s)StrCpy \$3 0\s+again:.*IfErrors closed\s+\$\{If\} \$3 < 40 .*IntOp \$3 \$3 \+ 1\s+Sleep 1000\s+Goto again\s+\$\{EndIf\}\s+MessageBox')
+
     def test_the_trial_knows_this_installer(self):
         """try_setup.py looks for what windows.nsi writes; what it cannot find it would take for a fault."""
         tree = ast.parse((ROOT / 'tools/kodi22/try_setup.py').read_text('utf-8'))
