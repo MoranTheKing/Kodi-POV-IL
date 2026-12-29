@@ -200,12 +200,14 @@ class NamesInTheHostsOwnFiles(unittest.TestCase):
     def test_what_cannot_be_judged_is_left_alone(self):
         self.assertEqual(self.undefined(star='from os import *\ngetcwd()\n', broken='def (:\n'), set())
 
-    def verified(self, entry, hook):
+    def verified(self, entry, hook, app=None):
+        """app: a second patch, for the Kodi 22 app alone"""
         with tempfile.TemporaryDirectory() as temp:
             root, wizard = Path(temp), 'plugin.program.kodipovilwizard/resources/libs/'
-            tree(root, {wizard + 'patches/patches_config.py': 'PATCH_CONFIG = [%r]\n' % {
-                'id': 'ours', 'name': 'ours', 'addon_id': 'plugin.video.other', 'enabled': True, 'target_file': 'entry.py',
-                'marker': '# OURS_v1', 'anchor': '\t\tfor i in threads: i.start()', 'action': 'prepend_before', 'hook': hook}})
+            ours = {'id': 'ours', 'name': 'ours', 'addon_id': 'plugin.video.other', 'enabled': True, 'target_file': 'entry.py',
+                    'marker': '# OURS_v1', 'anchor': '\t\tfor i in threads: i.start()', 'action': 'prepend_before', 'hook': hook}
+            tree(root, {wizard + 'patches/patches_config.py': 'PATCH_CONFIG = %r\n' % (
+                [ours] + ([dict(ours, id='app', marker='# APP_v1', only_inside=True, **app)] if app else []))})
             for name in ('patch_engine.py', 'patches/povil_place.py'):
                 shutil.copyfile(ROOT / wizard / name, root / wizard / name)
             data = io.BytesIO()
@@ -223,6 +225,17 @@ class NamesInTheHostsOwnFiles(unittest.TestCase):
             self.verified(self.ENTRY % ('Timer', 'Timer'), ours)
         self.verified(self.ENTRY % ('Timer', 'Timer'), own)
         self.verified(self.ENTRY % ('Timer', 'Timer') + '\ndef theirs(): return never_there\n', own)     # the host's own fault
+
+    def test_a_patch_for_the_app_alone_is_judged_as_in_the_app(self):
+        """The first one for POV stopped a release (29 Dec 2026): the check counted it, and the engine left it out, as on Kodi 21."""
+        entry, own = self.ENTRY % ('Timer', 'Timer') + '\nlast = 1\n', 'threads = ()\n'
+        self.verified(entry, own, dict(anchor='last = 1', hook='first = len\n'))
+        with self.assertRaisesRegex(ValueError, r'^Host patch audit failed \(in the Kodi 22 app\)'):
+            self.verified(entry, own, dict(anchor='it moved', hook='first = len\n'))
+        with self.assertRaisesRegex(ValueError, r'does not define \(in the Kodi 22 app\): entry.py: gone'):
+            self.verified(entry, own, dict(anchor='last = 1', hook='first = gone\n'))
+        with self.assertRaisesRegex(ValueError, r'^Host patch audit failed: '):
+            self.verified(entry.replace('i.start()', 'i.begin()'), own, dict(anchor='last = 1', hook='first = len\n'))
 
 
 class OurOwnNames(unittest.TestCase):

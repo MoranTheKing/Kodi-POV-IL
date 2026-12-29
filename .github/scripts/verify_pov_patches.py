@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import runpy
+import shutil
 import subprocess
 import symtable
 import sys
@@ -474,31 +475,38 @@ def verify(root, archive=None, pin_path='.github/pov-host-migration.json'):
             def _resolve_paths(addon_id, filename):
                 return str(host), str(host / filename)
 
-        active = sum(entry.get('enabled', True) for entry in config)
         without = undefined_names(host)
-        first = Engine(config).run()
-        second = Engine(config).run()
-        for stats in (first, second):
-            if any(stats.get(key, 0) for key in ('failed', 'missing', 'anchor_missing', 'malformed', 'legacy_host_deferred')):
-                raise ValueError('Host patch audit failed: ' + repr(stats))
-            completed = sum(stats.get(key, 0) for key in ('applied', 'upgraded', 'skipped_current', 'superseded'))
-            if completed != active:
-                raise ValueError('Incomplete host patch audit: ' + repr(stats))
-        if second['applied'] or second['upgraded'] or second['removed']:
-            raise ValueError('Host patches are not idempotent')
-        for source in host.rglob('*.py'):
-            ast.parse(source.read_text('utf-8-sig'), filename=str(source.relative_to(host)))
-        problems = sorted('%s: %s' % found for found in undefined_names(host) - without)
-        if problems:
-            raise ValueError('Wizard patches use names that this %s does not define: %s' % (
-                pin['id'], '; '.join(problems[:10])))
-        if pin['id'] == 'plugin.video.pov':
-            # After the hooks: what the patch modules ask this POV for by name.
-            problems = audit_host_names(host, wizard / 'resources/libs/patches')
+        shutil.copytree(host, target / 'as it came')
+        # Twice: as on Kodi 21, and as inside the Kodi 22 app, which has patches of its own (only_inside).
+        for inside, where in ((False, ''), (True, ' (in the Kodi 22 app)')):
+            if inside:
+                shutil.rmtree(host)
+                shutil.copytree(target / 'as it came', host)
+            module._place_module = types.SimpleNamespace(inside=lambda: inside, path=lambda path, translate: translate(path))
+            active = sum(bool(entry.get('enabled', True) and (inside or not entry.get('only_inside'))) for entry in config)
+            first = Engine(config).run()
+            second = Engine(config).run()
+            for stats in (first, second):
+                if any(stats.get(key, 0) for key in ('failed', 'missing', 'anchor_missing', 'malformed', 'legacy_host_deferred')):
+                    raise ValueError('Host patch audit failed%s: %r' % (where, stats))
+                completed = sum(stats.get(key, 0) for key in ('applied', 'upgraded', 'skipped_current', 'superseded'))
+                if completed != active:
+                    raise ValueError('Incomplete host patch audit%s: %r' % (where, stats))
+            if second['applied'] or second['upgraded'] or second['removed']:
+                raise ValueError('Host patches are not idempotent' + where)
+            for source in host.rglob('*.py'):
+                ast.parse(source.read_text('utf-8-sig'), filename=str(source.relative_to(host)))
+            problems = sorted('%s: %s' % found for found in undefined_names(host) - without)
             if problems:
-                raise ValueError('Wizard patches ask this POV for names it does not have: '
-                                 + '; '.join(problems[:10]))
-        print('Official', pin['id'], pin['version'], 'verified:', first, 'repeat:', second)
+                raise ValueError('Wizard patches use names that this %s does not define%s: %s' % (
+                    pin['id'], where, '; '.join(problems[:10])))
+            if pin['id'] == 'plugin.video.pov':
+                # After the hooks: what the patch modules ask this POV for by name.
+                problems = audit_host_names(host, wizard / 'resources/libs/patches')
+                if problems:
+                    raise ValueError('Wizard patches ask this POV for names it does not have%s: %s' % (
+                        where, '; '.join(problems[:10])))
+            print('Official', pin['id'], pin['version'], 'verified%s:' % where, first, 'repeat:', second)
 
 
 if __name__ == '__main__':
