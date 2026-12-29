@@ -66,14 +66,25 @@ class _Service(object):
     def put(self, times, key, value):
         *path, last = key.split('/')
         for part in path:
-            times = times.setdefault(part, {})
+            if not isinstance(times.get(part), dict):
+                times[part] = {}
+            times = times[part]
         times[last] = value
+
+    def fill(self, times):
+        """POV asks for each time by its name: one that a service leaves out
+        (or that nobody knew when the ones of before were stored) stopped
+        everything. An empty one has not moved."""
+        for key in self.seen() + self.lists:
+            self.put(times, key, self.at(times, key))
+        return times
 
     def moved(self, latest, stored, keys):
         return [key for key in keys
                 if self.at(latest, key) > self.at(stored, key)]
 
     def seen(self):
+        """In the order of `takes`, POV's functions that read them."""
         return tuple(self.watched.values()) + tuple(self.places.values())
 
 
@@ -84,6 +95,8 @@ SERVICES = {
         paused='mdbl_playback_progress', pages='_get_mdbl_paginated_list',
         call='call_mdblist', cache='mdbl_cache', keeper='MDBLCache',
         proof='journal_at',
+        takes=('mdbl_indicators_movies', 'mdbl_indicators_tv',
+               'mdbl_progress_movies', 'mdbl_progress_tv'),
         watched={'movie': 'watched_at', 'episode': 'episode_watched_at'},
         places={'movie': 'paused_at', 'episode': 'episode_paused_at'},
         dropped='dropped_at',
@@ -96,6 +109,8 @@ SERVICES = {
         paused='trakt_playback_progress', pages='_get_trakt_paginated_list',
         call='call_trakt', cache='trakt_cache', keeper='TraktCache',
         proof='all',
+        takes=('trakt_indicators_movies', 'trakt_indicators_tv',
+               'trakt_progress_movies', 'trakt_progress_tv'),
         watched={'movie': 'movies/watched_at',
                  'episode': 'episodes/watched_at'},
         places={'movie': 'movies/paused_at', 'episode': 'episodes/paused_at'},
@@ -224,7 +239,8 @@ class _Sync(object):
         self.path = kodi_utils.translate_path(
             getattr(kodi_utils, self.what.db))
         self.latest = None        # what the service said, when the keeper has asked already
-        self.old = {}             # the times of before
+        self.began, self.old = None, {}         # the times of before, as they are stored and read
+        self.reached = set()      # the times whose list POV has come to
         self.changed = 0          # rows a viewer can see the difference of
         self.later = set()        # times to go on from at the next question
         self.again = ()           # 'episode': to be read though its time has not moved (stale)
@@ -235,7 +251,8 @@ class _Sync(object):
     def run(self, init_callback=None):
         with _one_at_a_time(self.path):
             began = time.monotonic()
-            self.old = _times(self.stored())
+            self.began = self.stored()
+            self.old = _times(self.began)
             _here.sync = self
             try:
                 status = self.api[self.what.sync](init_callback=init_callback)
@@ -243,6 +260,7 @@ class _Sync(object):
                 status = 'failed'
                 _log('%s: not taken (%s)' % (self.name, _short(error)))
                 if not _not_whole(error):
+                    self.later.update(set(self.what.seen()) - self.reached)
                     self.note()
             else:
                 self.note()
@@ -310,7 +328,9 @@ class _Sync(object):
     def note(self):
         """The new times, last of all: whatever is cut off before that (a page
         that does not come, Kodi's end, the plug) is asked for once more. So is
-        what has to wait: it keeps the time of before."""
+        what has to wait: it keeps the time of before. And nothing is noted
+        when others are there meanwhile than this sync began with: the cache
+        was emptied in its middle, or another sync did not wait for it."""
         if not self.compared:
             return                          # POV came to no comparison: no account
         times = json.loads(json.dumps(self.latest))
@@ -320,6 +340,9 @@ class _Sync(object):
             con = sqlite3.connect(self.path, timeout=5, isolation_level=None)
             try:
                 con.execute('BEGIN IMMEDIATE')
+                if self._data(con, self.what.activity) != self.began:
+                    return _log('%s: somebody else was here, once more at the '
+                                'next question' % self.name)
                 self._set_data(con, self.what.activity, json.dumps(times))
                 if self.whole:
                     whole = _times(self._data(con, WHOLE))
@@ -351,7 +374,7 @@ class _Sync(object):
                 for table in 'watched_status', 'progress', self.what.table:
                     self.changed += con.execute('DELETE FROM ' + table
                                                 ).rowcount
-                self.old = {}
+                self.began, self.old = None, {}
             self._set_data(con, WHOSE, user)
             con.execute('COMMIT')
         finally:
@@ -385,7 +408,7 @@ class _Sync(object):
             raise Unavailable('last_activities')
         if self.another(clear=True):
             _log('%s: another account, everything is read anew' % self.name)
-        return self.latest
+        return self.what.fill(self.latest)
 
     def compare(self, native, latest):
         """The times of before, which POV compares the new ones with. Its own
@@ -396,7 +419,21 @@ class _Sync(object):
         for kind in self.again:
             self.what.put(times, self.what.watched[kind], '')
             self.what.put(times, self.what.proof, '')
-        return times
+        return self.what.fill(times)
+
+    def take(self, native, key, *args):
+        """Each list by itself: a film that POV cannot read (a row without its
+        numbers) kept the episodes away, for good."""
+        self.reached.add(key)
+        try:
+            return native(*args)
+        except Exception as error:
+            if _not_whole(error):
+                raise
+            _log('%s: POV cannot read %s (%s)' % (self.name, key,
+                                                  _short(error)))
+            self.whole.update(kind for kind, its in self.what.watched.items()
+                              if its == key)        # (tomorrow once more)
 
     def playback(self, native):
         answer = native()
@@ -646,6 +683,11 @@ def _stand_in(what, api):
              what.pages: _Sync.pages, what.call: _Sync.request}
     reads = dict((name, _only_here(api[name], strict))
                  for name, strict in reads.items())
+
+    def taker(key):
+        return lambda sync, native, *args: sync.take(native, key, *args)
+    for name, key in zip(what.takes, what.seen()):
+        reads[name] = _only_here(api[name], taker(key))
 
     def writer(table, kind):
         return lambda sync, native, cache, rows: sync.write(

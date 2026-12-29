@@ -88,9 +88,10 @@ def mdbl_sync_activities(force_update=False, init_callback=None):
     latest = mdbl_get_activity()
     if not (isinstance(latest, dict) and 'journal_at' in latest): return 'failed'
     cached = mdbl_cache.reset_activity(latest)
-    new = lambda key: latest[key] > (cached.get(key) or '')
+    new = lambda key: (latest[key] or '') > (cached[key] or '')
     success = 'not needed'
-    if new('collected_at') or new('watchlisted_at') or new('dropped_at') or new('list_updated_at'): success = 'success'
+    if new('collected_at') or new('watchlisted_at') or new('dropped_at'): success = 'success'
+    if new('list_updated_at') or new('external_lists_updated_at') or new('liked_lists_updated_at'): success = 'success'
     if new('watched_at'): success = 'success'; mdbl_indicators_movies()
     if new('episode_watched_at'): success = 'success'; mdbl_indicators_tv()
     if new('paused_at') or new('episode_paused_at'):
@@ -137,6 +138,7 @@ def trakt_sync_activities(force_update=False, init_callback=None):
     cached = trakt_cache.reset_activity(latest)
     if not latest['all'] > cached['all']: return 'not needed'
     new = lambda part, key: latest[part][key] > cached[part][key]
+    if new('shows', 'recommendations_at') or new('lists', 'updated_at') or new('lists', 'liked_at'): pass
     if new('movies', 'watched_at'): trakt_indicators_movies()
     if new('episodes', 'watched_at'): trakt_indicators_tv()
     if new('movies', 'paused_at') or new('episodes', 'paused_at'):
@@ -154,6 +156,7 @@ class Account:
         self.name, self.asked, self.hurt = name, [], []
         self.watched, self.places, self.page = {}, {}, 100
         self.films, self.film_places = {}, {}
+        self.odd = []                   # films without their numbers
         self.knows_since = True
         self.times = dict.fromkeys(('films', 'episodes', 'film_places', 'places', 'lists', 'dropped'), ago(9 * DAY))
 
@@ -165,9 +168,11 @@ class Account:
         if self.name == 'mdblist':
             return {'watched_at': t['films'], 'episode_watched_at': t['episodes'], 'paused_at': t['film_places'], 'episode_paused_at': t['places'],
                     'collected_at': ago(9 * DAY), 'watchlisted_at': t['lists'], 'dropped_at': t['dropped'], 'list_updated_at': ago(9 * DAY),
-                    'journal_at': max(t.values())}
-        return {'all': max(t.values()), 'movies': {'watched_at': t['films'], 'paused_at': t['film_places'], 'watchlisted_at': t['lists']},
-                'episodes': {'watched_at': t['episodes'], 'paused_at': t['places']}, 'shows': {'dropped_at': t['dropped']}, 'lists': {}}
+                    'external_lists_updated_at': '', 'liked_lists_updated_at': '', 'journal_at': max(t.values())}
+        more = dict.fromkeys(('collected_at', 'favorited_at', 'recommendations_at'), ago(9 * DAY))
+        return {'all': max(t.values()), 'movies': dict(more, watched_at=t['films'], paused_at=t['film_places'], watchlisted_at=t['lists']),
+                'episodes': {'watched_at': t['episodes'], 'paused_at': t['places'], 'collected_at': ago(9 * DAY)},
+                'shows': dict(more, dropped_at=t['dropped'], watchlisted_at=t['lists']), 'lists': {'updated_at': ago(9 * DAY), 'liked_at': ''}}
 
     def line(self, path, params, pagination=False):
         self.asked.append((path, params))
@@ -181,7 +186,7 @@ class Account:
                      'id': v[2]} for k, v in self.places.items()]
             rows += [{'type': 'movie', 'movie': {'ids': {'tmdb': k}}, 'progress': v[0], 'paused_at': v[1], 'id': v[2]} for k, v in self.film_places.items()]
             return rows if self.name == 'trakt' else {'items': rows}
-        films = [{'last_watched_at': at, 'movie': {'ids': {'tmdb': k}}} for k, at in self.films.items()]
+        films = [{'last_watched_at': at, 'movie': {'ids': {'tmdb': k}}} for k, at in self.films.items()] + self.odd
         if self.name == 'mdblist':
             film = params['mediatype'] == 'movie'
             rows = films if film else [{'last_watched_at': at, 'episode': {'season': k[1], 'number': k[2], 'show': {'ids': {'tmdb': k[0]}}}}
@@ -210,7 +215,7 @@ class Kodi:
         self.settings = {name + '_user': 'viewer', name + '.token': 'token'}
         self.utils = types.SimpleNamespace(get_setting=lambda key, fallback=None: self.settings.get(key, fallback), translate_path=lambda p: p,
                                            mdbl_db=self.db, trakt_db=self.db, get_property=lambda name: 'there', logger=Mock())
-        first = {'collected_at': '', 'all': '', 'movies': {'watched_at': '', 'paused_at': ''}, 'episodes': {'watched_at': '', 'paused_at': ''}}
+        first = {'collected_at': '', 'all': '', 'movies': {'watched_at': '', 'paused_at': ''}, 'episodes': {'watched_at': '', 'paused_at': ''}}     # (POV's is whole)
         self.cache = types.ModuleType(what.cache)
         self.cache.__dict__.update(PATH=self.db, ACTIVITY=what.activity, FIRST=first, contextlib=contextlib)
         exec(CACHE.replace('KEEPER', what.keeper).replace('DATA', what.table), self.cache.__dict__)
@@ -416,12 +421,93 @@ class WholeOrNotAtAll(Case):
 
     @both
     def test_an_answer_pov_cannot_read_is_not_read_over_and_over(self, kodi, there):
-        there.watched['no show', 1, 1] = None
+        there.watched[2, 2, 61] = ago(60)
         there.tell('episodes')
         with patch.object(kodi.cache.__dict__[watch.SERVICES[kodi.name].keeper], 'set_bulk_tvshow_watched', side_effect=KeyError('a shape nobody knew')):
             kodi.api.__dict__.pop('_povil_watch')
-            self.assertEqual(kodi.sync(), 'failed')
+            there.films[701] = ago(50); there.places[2, 2, 7] = (40.0, ago(40), 11); there.tell('films', 'places')
+            self.assertEqual(kodi.sync(), 'success')
         self.assertEqual(json.loads(kodi.times()), there.activities())          # as POV did: until the next change
+        self.assertEqual((len(kodi.history('movie')), list(kodi.places())), (2, [(2, 2, 7)]))       # and the rest came
+
+    @both
+    def test_a_film_nobody_can_read_does_not_keep_the_episodes_away(self, kodi, there):
+        there.odd = [{'last_watched_at': ago(5), 'movie': {}}]
+        films, read = kodi.history('movie'), []
+        keeper = watch.Keeper(types.SimpleNamespace(abortRequested=lambda: False))
+        keeper.ask = lambda name, api, utils: there.activities()
+        hidden = types.SimpleNamespace(prefetch_once=Mock(return_value=False), still_true=Mock())
+        def look(later):
+            there.asked.clear(); keeper.__dict__.update(asked=1.0, back=False)
+            with patch.dict(sys.modules, dict(kodi.modules, pov_continue_watching=hidden)), patch.object(watch, 'tell') as tell, \
+                    patch.object(watch.time, 'time', return_value=NOW + later), patch.object(watch.time, 'sleep'):
+                keeper.look()
+            with kodi.con() as con: whole = json.loads(con.execute('SELECT data FROM %s WHERE id = ?' % watch.SERVICES[kodi.name].table, (watch.WHOLE,)).fetchone()[0])
+            return any('movie' in path + str(params) for path, params in there.asked if 'watched' in path), tell.call_count, whole
+        for day in (1, 2):
+            for n in range(1, 4):
+                later = day * watch.WHOLE_S + 300 * n
+                there.watched[2, 2, 60 + 10 * day + n] = ago(-later); there.tell('episodes', at=ago(-later))
+                *seen, whole = look(later + 1)
+                self.assertEqual((kodi.history(), kodi.history('movie'), keeper.unread, keeper.failed, seen[1]), (there.watched, films, 0, 0, 1))
+                read.append(seen[0])
+        self.assertEqual(read, [True, False, False] * 2)                        # the films once a day, not at every question
+        self.assertEqual(hidden.prefetch_once.call_count + hidden.still_true.call_count, 6)
+        there.tell('films', at=ago(-later - 900))
+        self.assertEqual(look(later + 901)[::2], (True, dict(whole, movie=int(NOW + later + 901))))     # (and says nothing of the episodes)
+
+    @both
+    def test_an_answer_nobody_can_read_keeps_back_what_comes_after_it(self, kodi, there):
+        there.watched[2, 2, 61] = ago(60); there.places[2, 2, 7] = (40.0, ago(40), 11); there.tell('episodes', 'places')
+        line, kodi.account.line = there.line, None
+        kodi.api.line = lambda path, params, *more: ({'items': ['text']} if kodi.name == 'mdblist' else ['text']) if 'playback' in path else line(path, params, *more)
+        self.assertEqual((kodi.sync(), kodi.history(), kodi.places()), ('failed', there.watched, {}))
+        kodi.api.line = line; there.asked.clear()
+        self.assertEqual((kodi.sync(), list(kodi.places())), ('success', [(2, 2, 7)]))
+        self.assertFalse([path for path, params in there.asked if 'watched' in path])       # (what came before it is not read again)
+        self.assertEqual((kodi.sync(), json.loads(kodi.times())), ('not needed', there.activities()))
+
+    @both
+    def test_a_time_that_a_service_leaves_out(self, kodi, there):
+        there.watched[2, 2, 61] = ago(60); there.tell('episodes')
+        whole = there.activities()
+        for now, before in (({}, {'lists': 0, 'shows': None, 'liked_lists_updated_at': 0}), ({'lists': None, 'shows': 0, 'external_lists_updated_at': 0}, {})):
+            there.watched[2, 2, 62 + len(now)] = ago(50 - len(now)); there.tell('episodes', at=ago(50 - len(now)))
+            left_out = lambda times, names: dict({k: v for k, v in times.items() if k not in names}, **{k: None for k, v in names.items() if v is None and k in times})
+            there.activities = lambda now=now: left_out(Account.activities(there), now)
+            with kodi.con() as con:
+                con.execute('UPDATE %s SET data = ? WHERE id = ?' % watch.SERVICES[kodi.name].table,
+                            (json.dumps(left_out(json.loads(kodi.times()), before)), watch.SERVICES[kodi.name].activity))
+            self.assertEqual((kodi.sync(), kodi.history(), kodi.sync()), ('success', there.watched, 'not needed'))
+        self.assertEqual(watch._times(kodi.times()).keys(), whole.keys())
+
+    @both
+    def test_the_cache_is_emptied_in_the_middle(self, kodi, there):
+        there.films[701] = ago(50); there.watched[2, 2, 61] = ago(60); there.tell('films', 'episodes')
+        line = there.line
+        def cleared(path, params, *more):
+            if 'episode' in str(params) or 'shows' in path: kodi.cache.clear_all(); kodi.api.line = line
+            return line(path, params, *more)
+        kodi.api.line = cleared
+        kodi.sync()
+        self.assertEqual((kodi.history('movie'), kodi.times()), ({}, None))     # half of it, and nothing says that it is whole
+        self.assertEqual((kodi.sync(), kodi.history(), len(kodi.history('movie')), kodi.sync()), ('success', there.watched, 2, 'not needed'))
+
+    @both
+    def test_a_sync_that_did_not_wait_for_this_one(self, kodi, there):
+        """The lock waits ten seconds. The other one has asked later, and noted its times first."""
+        there.watched[2, 2, 61] = ago(60); there.tell('episodes', at=ago(60))
+        line, newer = there.line, None
+        def overtaken(path, params, *more):
+            answer = line(path, params, *more)
+            if 'watched' in path:
+                there.watched[2, 2, 62] = ago(10); there.tell('episodes', at=ago(10))
+                with kodi.con() as con:
+                    con.execute('UPDATE %s SET data = ? WHERE id = ?' % watch.SERVICES[kodi.name].table, (json.dumps(there.activities()), watch.SERVICES[kodi.name].activity))
+            return answer
+        kodi.api.line = overtaken
+        kodi.sync()
+        self.assertEqual(json.loads(kodi.times()), there.activities())          # the older times do not come over the newer ones
 
     @both
     def test_nothing_is_read_to_its_end_while_kodi_closes(self, kodi, there):
