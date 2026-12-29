@@ -493,7 +493,7 @@ class PickerKodi:
         self.folder, self.count, self.shown, self.lock = Path(folder), profiles, shown, lock
         self.now, self.window, self.dialog, self.media, self.pressed = 100.0, 'home', 9999, False, 0.0
         self.takes, self.opens_after, self.at, self.did, self.quiet, self.seen = True, 0, {}, [], False, []
-        self.coming, self.ends = None, 10 ** 9
+        self.coming, self.ends, self.waits = [], 10 ** 9, 0
         if file:
             self.save()
         if once:
@@ -518,19 +518,22 @@ class PickerKodi:
         return path.read_text() if path.exists() else None
 
     def wait(self, seconds):
-        self.now += seconds
+        self.now, self.waits = self.now + seconds, self.waits + 1
+        if self.waits > 100000:
+            raise AssertionError('it waits for ever')
+        while self.coming and self.now >= self.coming[0][1]:        # (one order after the other)
+            window = self.coming.pop(0)[0]
+            if self.dialog in (0, 9999, 10000):                     # (Kodi refuses to change the window under a dialog)
+                self.window = window
         for when in sorted(t for t in self.at if t <= self.now - 100):
             self.at.pop(when)()
-        if self.coming and self.now >= self.coming[1]:
-            self.window, self.coming = self.coming[0], None
         return self.now >= self.ends
 
     def builtin(self, command, *_):
         self.did.append(command)
         if command.startswith('ActivateWindow('):
-            if self.dialog in (0, 9999, 10000):             # (Kodi refuses to change the window under a dialog)
-                self.coming = (command[15:-1], self.now + self.opens_after)
-                self.wait(0)
+            self.coming.append((command[15:-1], max([self.now + self.opens_after] + [when for _, when in self.coming])))
+            self.wait(0)
         elif command == 'SendClick(10034,4)' and self.window == '10034' and self.takes:
             self.seen.append(self.quiet)
             self.shown = not self.shown
@@ -647,7 +650,8 @@ class WhoIsWatching(unittest.TestCase):
             kodi.window = '10034'
             self.assertIs(kodi.wizard().fit_login(kodi.xbmc.Monitor(), here=True), False)
 
-    def test_adding_a_profile_from_its_first_question_to_the_home(self):
+    def adding(self, kind=0, seed=lambda new: None):
+        """The build's own "add a profile", from its first question on. Returns Kodi, what was said and what was done."""
         kodi, said, order = self.kodi(profiles=1, note='off', lock=1), [], []
         (kodi.folder / 'kodipovil.provisioned').write_text('1')
         cond, builtin = kodi.xbmc.getCondVisibility, kodi.xbmc.executebuiltin
@@ -661,17 +665,36 @@ class WhoIsWatching(unittest.TestCase):
         kodi.xbmc.executebuiltin = done
         kodi.xbmc.getCondVisibility = lambda c: c == 'Control.HasFocus(2)' or cond(c)
         kodi.xbmc.getInfoLabel = lambda label: '2'
-        kodi.gui.Dialog = lambda: types.SimpleNamespace(select=lambda *a: 0, ok=lambda *a: said.append(a), yesno=lambda *a: said.append((kodi.window, kodi.shown)) or False)
+        kodi.gui.Dialog = lambda: types.SimpleNamespace(select=lambda *a: kind, ok=lambda *a: said.append(a), yesno=lambda *a: said.append((kodi.window, kodi.shown)) or False)
         wizard = kodi.wizard()
         connections = types.SimpleNamespace(choose=lambda master: [], copy_selected=lambda master, new, chosen: order.append('copied %s' % new['name']))
+        marker = kodi.folder / 'profiles/p1/povil.child-profile'
+        libs = types.SimpleNamespace(profile_connections=connections, child_profiles=types.SimpleNamespace(preset_native_locks=lambda locks: None),
+                                     parental_profiles=types.SimpleNamespace(setup=lambda new: order.append('age of %s' % new['name'])))
+        guard = types.SimpleNamespace(CHILD_MARKER=marker.name, policy_for=lambda *a: {'age': 8})
         add = _load_function(LIBS / 'build_profiles.py', 'add_profile', dict(
             _require_master=lambda: True, _master_path=lambda: str(kodi.folder), is_master=lambda: True, profile_store=store,
             os=__import__('os'), time=types.SimpleNamespace(monotonic=lambda: kodi.now), xbmc=kodi.xbmc, xbmcgui=kodi.gui, ET=ET, zipfile=zipfile,
             _native_settings=wizard._native_settings, fit_login=wizard.fit_login, copy_native_profile_defaults=lambda: None,
-            _seed=lambda new: order.append('seeded %s' % new['name']), load_profile=None, profile_age_guard=None))
-        with mock.patch.dict(sys.modules, {'resources.libs': types.SimpleNamespace(profile_connections=connections)}), \
-                mock.patch.object(store, 'forget_first_picture'):
+            _seed=lambda new: order.append('seeded %s%s' % (new['name'], ', a child' * marker.is_file())) or seed(new),
+            load_profile=None, profile_age_guard=guard))
+        with mock.patch.dict(sys.modules, {'resources.libs': libs}), mock.patch.object(store, 'forget_first_picture'):
             add()
+        return kodi, said, order
+
+    def test_a_child_is_a_child_from_the_first_moment(self):
+        """A Kodi that closes in the middle leaves a profile that waits for its age, never one without a limit."""
+        kodi, said, order = self.adding(kind=1)
+        steps = [order.index(step) for step in ('seeded p1, a child', 'copied p1', self.CLICK, 'ActivateWindow(home)', 'age of p1')]
+        self.assertEqual(steps, sorted(steps))
+        self.assertEqual((said[-1], kodi.note()), (('home', True), 'on'))
+        kodi, said, order = self.adding(kind=1, seed=mock.Mock(side_effect=OSError))
+        self.assertTrue((kodi.folder / 'profiles/p1/povil.child-profile').is_file(), 'and also when its settings could not be written')
+        self.assertNotIn('age of p1', order)
+
+    def test_adding_a_profile_from_its_first_question_to_the_home(self):
+        kodi, said, order = self.adding()
+        self.assertFalse((kodi.folder / 'profiles/p1/povil.child-profile').exists())
         self.assertEqual(said[-1], ('home', True), 'at home, and from now on Kodi asks who is watching')
         self.assertEqual(kodi.note(), 'on')
         steps = [order.index(step) for step in ('seeded p1', 'copied p1', self.CLICK, 'ActivateWindow(home)')]
@@ -682,8 +705,11 @@ class WhoIsWatching(unittest.TestCase):
         kodi = self.kodi(profiles=1, shown=True)
         self.assertIs(kodi.wizard(master=False).fit_login(), False)
         (kodi.folder / 'profiles.xml').write_text('<profiles><profile>')
-        self.assertIs(kodi.wizard().fit_login(), False)
+        self.assertIsNone(kodi.wizard().fit_login())
         self.assertEqual((kodi.shown, kodi.did, kodi.note()), (True, [], None))
+        kodi.ends, kodi.at = 400, {20: kodi.save}                   # and it is read again when it can be read
+        kodi.wizard().watch_login()
+        self.assertEqual((kodi.shown, kodi.note()), (False, 'off'))
 
     def test_kodi_does_not_take_it(self):
         kodi = self.kodi(profiles=1, shown=True)
@@ -695,10 +721,49 @@ class WhoIsWatching(unittest.TestCase):
         """A box so slow that the window opens after we stopped waiting for it: nobody is left standing in it."""
         kodi = self.kodi(profiles=1, shown=True)
         kodi.opens_after = 7
-        kodi.at = {7.05: lambda: setattr(kodi, 'opens_after', 0)}
         self.assertIsNone(kodi.wizard().fit_login())
         kodi.wait(30)
         self.assertEqual((kodi.window, kodi.shown, kodi.quiet), ('home', True, False))
+
+    def test_only_the_service_stops(self):
+        """An update of the Wizard in the Kodi 22 app: Kodi goes on, and the window we asked for still comes."""
+        for stops in (0.5, 1.95, 2.05, 5.5, 6):
+            with self.subTest(stops=stops):
+                kodi = self.kodi(profiles=1, shown=True)
+                kodi.opens_after, kodi.ends = 2 if stops < 5 else 7, 100 + stops
+                kodi.wizard().fit_login()
+                self.assertLess(kodi.now, 100 + stops + 0.2, 'it does not hold the update up')
+                self.assertIs(kodi.quiet, False)
+                kodi.wait(30)
+                self.assertEqual(kodi.window, 'home')
+
+    def test_a_skin_that_is_loaded_anew_brings_the_window_back(self):
+        kodi = self.kodi(profiles=1, shown=True)
+        kodi.at = {0: lambda: None}
+        builtin = kodi.xbmc.executebuiltin
+
+        def reload(command, *_):
+            builtin(command)
+            if command == 'ActivateWindow(home)' and kodi.did.count(command) == 1:
+                kodi.window = ''                                    # (no window at all, for a moment)
+                kodi.at[kodi.now - 100 + 2] = lambda: setattr(kodi, 'window', '10034')
+        kodi.xbmc.executebuiltin = reload
+        self.assertIs(kodi.wizard().fit_login(), True)
+        self.assertEqual((kodi.window, kodi.shown), ('home', False))
+        self.assertLess(kodi.now, 103)
+
+    def test_somebody_goes_elsewhere_meanwhile(self):
+        kodi = self.kodi(profiles=1, shown=True)
+        builtin = kodi.xbmc.executebuiltin
+
+        def elsewhere(command, *_):
+            builtin(command)
+            if command == 'ActivateWindow(home)':
+                kodi.window = '10025'
+        kodi.xbmc.executebuiltin = elsewhere
+        self.assertIs(kodi.wizard().fit_login(), True)
+        self.assertEqual((kodi.window, kodi.did.count('ActivateWindow(home)')), ('10025', 1), 'and is left there')
+        self.assertLess(kodi.now, 106)
 
     def test_something_happens_while_the_window_opens(self):
         kodi = self.kodi(profiles=1, shown=True)                    # somebody has switched it off in that moment
@@ -712,18 +777,20 @@ class WhoIsWatching(unittest.TestCase):
         self.assertEqual((kodi.window, kodi.shown, kodi.did.count(self.CLICK)), ('home', True, 0))
 
     def test_a_question_opens_over_the_window(self):
-        kodi = self.kodi(profiles=1, shown=True)
-        builtin = kodi.xbmc.executebuiltin
+        for stands in (20, 3600):                                   # (somebody who went to the kitchen)
+            with self.subTest(stands=stands):
+                kodi = self.kodi(profiles=1, shown=True)
+                builtin = kodi.xbmc.executebuiltin
 
-        def ask(command, *_):
-            builtin(command)
-            if command == self.CLICK:
-                kodi.dialog = 10100
-                kodi.at[kodi.now - 100 + 20] = lambda: setattr(kodi, 'dialog', 9999)
-        kodi.xbmc.executebuiltin = ask
-        self.assertIs(kodi.wizard().fit_login(), True)
-        self.assertEqual((kodi.window, kodi.shown), ('home', False))
-        self.assertLess(kodi.now, 122, 'home as soon as the question is answered')
+                def ask(command, *_):
+                    builtin(command)
+                    if command == self.CLICK:
+                        kodi.dialog = 10100
+                        kodi.at[kodi.now - 100 + stands] = lambda: setattr(kodi, 'dialog', 9999)
+                kodi.xbmc.executebuiltin = ask
+                self.assertIs(kodi.wizard().fit_login(), True)
+                self.assertEqual((kodi.window, kodi.shown, kodi.quiet), ('home', False, False))
+                self.assertLess(kodi.now, 102 + stands, 'home as soon as the question is answered')
 
     def test_the_watch_waits_for_a_moment_of_rest(self):
         kodi = self.kodi(profiles=1, shown=True, once=True)
@@ -740,8 +807,22 @@ class WhoIsWatching(unittest.TestCase):
         kodi.xbmc.executebuiltin = noted
         kodi.wizard().watch_login()
         self.assertEqual(len(changed), 1)
-        self.assertTrue(9 <= changed[0] <= 10, changed)
+        self.assertTrue(10 <= changed[0] <= 11, changed)
         self.assertFalse(kodi.shown)
+
+    def test_a_home_with_a_trailer_behind_every_poster(self):
+        """In Onyx it begins one second after the last key: only that second is quiet, and it has to do."""
+        kodi = self.kodi(profiles=1, shown=True)
+        kodi.ends = 170
+
+        def step():                                                 # the next poster every four seconds
+            kodi.pressed, kodi.media = kodi.now - 100, False
+            kodi.at[kodi.now - 100 + 1.7] = lambda: setattr(kodi, 'media', True)
+            kodi.at[kodi.now - 100 + 4] = step
+        kodi.at = {0: step}
+        kodi.wizard().watch_login()
+        self.assertEqual((kodi.shown, kodi.note()), (False, 'off'))
+        self.assertEqual(kodi.did.count(self.CLICK), 1)
 
     def test_profiles_that_come_and_go_while_kodi_runs(self):
         """Made or deleted in Kodi's own window, not through the build."""
@@ -760,6 +841,10 @@ class WhoIsWatching(unittest.TestCase):
         kodi.wizard().watch_login()
         self.assertEqual(kodi.did.count(self.CLICK), 3)
         self.assertEqual(kodi.window, 'home')
+        kodi = self.kodi(profiles=1, shown=True)                    # what stood in the way for a while is over at the next try
+        kodi.takes, kodi.ends, kodi.at = False, 5000, {40: lambda: setattr(kodi, 'takes', True)}
+        kodi.wizard().watch_login()
+        self.assertEqual((kodi.shown, kodi.note()), (False, 'off'))
         kodi = self.kodi(profiles=2, note='on')                     # somebody's own choice is looked at once
         kodi.ends = 1000
         wizard = kodi.wizard()
