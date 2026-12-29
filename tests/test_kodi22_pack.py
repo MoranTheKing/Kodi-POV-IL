@@ -62,6 +62,59 @@ class Texts(unittest.TestCase):
         self.assertEqual(self.pack.TEXTS['Continue'], 'המשך')
 
 
+class Manifest(unittest.TestCase):
+    INTERNET, INSTALL = 'android.permission.INTERNET', 'android.permission.REQUEST_INSTALL_PACKAGES'
+
+    def setUp(self):
+        self.pack = load(TOOLS / 'pack_apk.py', 'pack_apk')
+
+    def manifest(self, *rights):
+        """A small one, as Android's own tools write it: <manifest versionCode versionName><uses-permission name/>...</manifest>."""
+        texts = ['versionCode', 'versionName', 'name', '22.0', 'manifest', 'uses-permission'] + list(rights)
+        NONE = 0xffffffff
+
+        def element(name, *attributes):
+            own = b''.join(struct.pack('<IIIHBBI', NONE, key, value if kind == 3 else NONE, 8, 0, kind, value) for key, kind, value in attributes)
+            return struct.pack('<HHIIIIIHHHHHH', 0x0102, 16, 36 + len(own), 1, NONE, NONE, name, 20, 20, len(attributes), 0, 0, 0) + own
+
+        def end(name):
+            return struct.pack('<HHIIIII', 0x0103, 16, 24, 1, NONE, NONE, name)
+        body = struct.pack('<HHI3I', 0x0180, 8, 20, self.pack.VERSION_CODE, self.pack.VERSION_NAME, 0x01010003)
+        body += element(4, (0, 16, 7), (1, 3, 3)) + b''.join(element(5, (2, 3, 6 + n)) + end(5) for n in range(len(rights))) + end(4)
+        pool = a_pool(texts)
+        return struct.pack('<HHI', 3, 8, 8 + len(pool) + len(body)) + pool + body
+
+    def read(self, data):
+        """(versionCode, versionName, [the rights it asks for])"""
+        self.assertEqual(struct.unpack_from('<HHI', data), (3, 8, len(data)))
+        pool, at, open_, rights, version = self.pack.Pool(data, 8), 0, [], [], []
+        rest = data[8 + pool.size:]
+        while at < len(rest):
+            kind, head, size = struct.unpack_from('<HHI', rest, at)
+            if kind == 0x0102:
+                open_.append(struct.unpack_from('<I', rest, at + 20)[0])
+                count = struct.unpack_from('<H', rest, at + 28)[0]
+                for one in (struct.unpack_from('<IIIHBBI', rest, at + 36 + 20 * n) for n in range(count)):
+                    self.assertIn(one[2], (0xffffffff, one[6]), 'the text and the value say the same')
+                    (rights if len(open_) > 1 else version).append(pool.text[one[6]] if one[5] == 3 else one[6])
+            elif kind == 0x0103:
+                self.assertEqual(open_.pop(), struct.unpack_from('<I', rest, at + 20)[0])
+            at += size
+        self.assertEqual((at, open_), (len(rest), []))
+        return version[0], version[1], rights
+
+    def test_the_app_may_hand_android_a_newer_one_of_itself(self):
+        old = self.manifest('android.permission.BLUETOOTH', self.INTERNET, 'android.permission.RECORD_AUDIO')
+        self.assertEqual(self.read(old), (7, '22.0', ['android.permission.BLUETOOTH', self.INTERNET, 'android.permission.RECORD_AUDIO']))
+        new = self.pack.edit_manifest(old, 2200008, '22.0-povil.8')
+        self.assertEqual(self.read(new), (2200008, '22.0-povil.8', ['android.permission.BLUETOOTH', self.INTERNET, self.INSTALL, 'android.permission.RECORD_AUDIO']))
+        self.assertEqual(self.read(self.pack.edit_manifest(new, 2200009, 'x')), (2200009, 'x', self.read(new)[2]), 'asked for once')
+
+    def test_a_manifest_that_looks_otherwise_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.pack.edit_manifest(self.manifest('android.permission.BLUETOOTH'), 1, 'x')
+
+
 class Compiled(unittest.TestCase):
     def test_another_python_is_refused(self):
         if sys.version_info[:2] == (3, 14):

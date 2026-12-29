@@ -1415,7 +1415,7 @@
   <timer>
     <name>living_gallery</name>
     <description>Home at rest becomes a gallery</description>
-    <start reset="true">System.IdleTime(150) + !Player.HasMedia + Window.IsActive(home) + !System.HasActiveModalDialog + !Skin.HasSetting(LivingNoGallery) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</start>
+    <start reset="true">System.IdleTime(150) + !Player.HasMedia + Integer.IsGreater(Skin.TimerElapsedSecs(home_widgets),149) + Window.IsActive(home) + !System.HasActiveModalDialog + !Skin.HasSetting(LivingNoGallery) + !Skin.HasSetting(POVILChild) + !String.IsEqual(Window(home).Property(POVIL.ChildProfile),true)</start>
     <stop>![System.IdleTime(150) + !Player.HasMedia + Window.IsActive(home)]</stop>
     <onstart>ActivateWindow(1166)</onstart>
     <onstop>Dialog.Close(1166,true)</onstop>

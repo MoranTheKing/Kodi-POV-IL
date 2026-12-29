@@ -125,6 +125,14 @@ class Router:
             # the order of an Onyx home screen's rows (the tile "סדר השורות")
             from resources.libs import home_rows
             home_rows.choose()
+        elif mode == 'moving':
+            # Android, the Kodi 22 app: what the viewer has in the build of Kodi 21 beside it moves here
+            from resources.libs import moving_talk
+            moving_talk.by_hand()
+        elif mode == 'new_app':
+            # the build of Kodi 21, Android and Windows: the way to the app with Kodi 22
+            from resources.libs import moving_talk
+            moving_talk.new_app()
         elif mode == 'cloud_sync':
             # the device-to-device sync of POV's and Umbrella's own lists (the tile in Onyx's settings screen)
             from resources.libs.cloud_sync import ui as cloud_sync_ui

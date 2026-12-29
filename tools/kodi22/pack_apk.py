@@ -10,7 +10,8 @@ assets/. The result still has to go through zipalign and apksigner.
 Why no apktool: Kodi 22 is built for a newer Android than the apktool of the 21 installers knows, and its resource names are
 shortened (res/o-.png), so the icons are found through the resource table and not through a folder name. Three things are
 edited in place: the package id (the same length, as in the 21 installers), the texts in the resource table (the label, and
-what is asked before Kodi itself starts), and the version in the manifest.
+what is asked before Kodi itself starts), and the version in the manifest. One right is added there: the app may hand Android
+a newer one of itself (REQUEST_INSTALL_PACKAGES; Kodi 22 has the file provider for it, and Android still asks the viewer).
 """
 import argparse
 import hashlib
@@ -27,6 +28,7 @@ import light  # noqa: E402  (what of Kodi's own files nobody needs)
 OLD = 'org.xbmc.kodi'
 VERSION_CODE = 0x0101021b
 VERSION_NAME = 0x0101021c
+RIGHTS = ('android.permission.REQUEST_INSTALL_PACKAGES',)
 STORED = {'.png', '.jpg', '.jpeg', '.webp', '.xbt', '.zip', '.ogg', '.mp3', '.wav', '.gif', '.gz'}
 # What Android shows before Kodi itself is there: in the first start, and in the 21 installers in English
 TEXTS = {
@@ -101,6 +103,13 @@ class Pool:
         else:
             self.raw[index] = struct.pack('<H', len(text)) + text.encode('utf-16-le') + b'\0\0'
 
+    def add(self, text):
+        self.text.append('')
+        self.raw.append(b'')
+        self.count += 1
+        self.put(self.count - 1, text)
+        return self.count - 1
+
     def bytes(self):
         seen, offsets, body = {}, [], bytearray()
         for r in self.raw:
@@ -142,8 +151,32 @@ def edit_manifest(data, code, name):
         p += size
     if done != {'code', 'name'}:
         raise ValueError('the manifest has no version to replace: %s' % done)
+    for right in RIGHTS:
+        rest = permit(pool, rest, right)
     new = pool.bytes()
     return struct.pack('<HHI', 3, head, head + len(new) + len(rest)) + data[8:head] + new + bytes(rest)
+
+
+def permit(pool, rest, right, like='android.permission.INTERNET'):
+    """One more <uses-permission>: a copy of one that is there (its beginning and its end), with another name."""
+    if right in pool.text:
+        return rest
+    there, p = pool.text.index(like), 0
+    while p < len(rest):
+        kind, h, size = struct.unpack_from('<HHI', rest, p)
+        if kind == 0x0102:
+            first, step, count = struct.unpack_from('<HHH', rest, p + h + 8)
+            a = h + first                                       # its only attribute: the name, as text and as value
+            if count == 1 and {struct.unpack_from('<I', rest, p + a + n)[0] for n in (8, 16)} == {there}:
+                closing, _, more = struct.unpack_from('<HHI', rest, p + size)
+                if closing != 0x0103:
+                    raise ValueError('something stands inside of ' + like)
+                piece, new = bytearray(rest[p:p + size + more]), pool.add(right)
+                for n in (8, 16):
+                    struct.pack_into('<I', piece, a + n, new)
+                return rest[:p + len(piece)] + piece + rest[p + len(piece):]
+        p += size
+    raise ValueError('the manifest does not ask for ' + like)
 
 
 class Table:

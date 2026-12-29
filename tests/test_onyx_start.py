@@ -777,6 +777,36 @@ class TheGreeting(unittest.TestCase):
             with self.subTest(files=files, said=said):
                 self.assertEqual(bool(self.hello(*files, said=said).newcomer()), new)
 
+    def opens_after(self, android, app, asks, seconds=400):
+        """After how many seconds the welcome opens (None: not at all). asks: {second: what the Wizard says from then on}."""
+        now, home, opened = [0.0], {'inf.seen': '1'}, []
+        said = {'System.Platform.Android': android, 'Window.IsActive(home) + !System.HasActiveModalDialog': True}
+
+        def wait(seconds_):
+            now[0] += seconds_
+            home.update({'povil.asks': word for at, word in asks.items() if at <= now[0]})
+            return now[0] > seconds
+        module = self.hello(*([self.APP] if app else []))
+        module.l = types.SimpleNamespace(vis=lambda question: said.get(question, False), p=lambda name: home.get(name, ''), setp=home.__setitem__, get=lambda what: 'x', hold=lambda on: None,
+                                         call=lambda what: None, u=types.SimpleNamespace(allowed=lambda: True, same=lambda: True, tr=lambda path: path,
+                                                                                         mon=types.SimpleNamespace(waitForAbort=wait), home=types.SimpleNamespace(clearProperty=lambda name: home.pop(name, None))))
+        module.xbmc = types.SimpleNamespace(sleep=lambda ms: None)
+        module.threading = types.SimpleNamespace(Thread=lambda **k: types.SimpleNamespace(start=lambda: None))
+        module.Hello = lambda *a: types.SimpleNamespace(doModal=lambda: opened.append(now[0]), old=False, new=False, end=False)
+        module.main()
+        self.assertNotIn('living.hello', home)
+        return opened[0] if opened else None
+
+    def test_the_wizard_asks_first_whether_to_bring_what_the_old_build_has(self):
+        self.assertLess(self.opens_after(False, False, {}), 5)                      # Kodi 21, and a computer: nobody is waited for
+        self.assertLess(self.opens_after(False, True, {}), 5)
+        self.assertLess(self.opens_after(True, False, {}), 5)
+        self.assertLess(self.opens_after(True, True, {0: '0'}), 5)                  # the app on Android: there is nothing to ask
+        self.assertTrue(9 <= self.opens_after(True, True, {9: '0'}) < 14)           # (it came to say so after nine seconds)
+        self.assertTrue(28 <= self.opens_after(True, True, {}) < 36)                # (it never came)
+        self.assertTrue(300 <= self.opens_after(True, True, {3: '1', 300: '0'}) < 305)
+        self.assertIsNone(self.opens_after(True, True, {3: '1'}))                   # (the things came, and Kodi opens anew with them)
+
     def test_somebody_new_is_not_told_of_a_look_they_never_had(self):
         hello = self.hello()
         new = (hello.FIRST,) + hello.PAGES[1:-1] + (hello.LAST,)
@@ -785,6 +815,22 @@ class TheGreeting(unittest.TestCase):
         for page in new:
             self.assertNotIn('הקודם', page[3])
         self.assertIn('ברוכים הבאים', new[0][3])
+
+
+class SmallThings(unittest.TestCase):
+    def test_a_perfect_subtitle_shows_five_whole_stars(self):
+        """Kodi's own list: the number goes from 0 to 5, our pictures from 0 to 10 half stars."""
+        stars = next(v for v in E.parse(SKIN / 'xml/Includes_Variables.xml').getroot().iter('variable') if v.get('name') == 'SubsStars')
+        said = {re.fullmatch(r'String\.IsEqual\(ListItem\.ActualIcon,(\d)\)', v.get('condition'))[1]: v.text for v in stars}
+        self.assertEqual(said, {str(n): 'badges/rating%d.png' % (2 * n) for n in range(6)})
+        window = (SKIN / 'xml/DialogSubtitles.xml').read_text('utf-8')
+        self.assertEqual((window.count('$VAR[SubsStars]'), window.count('badges/rating')), (4, 0))
+
+    def test_the_clock_does_not_come_the_moment_a_film_ends(self):
+        """Nobody has pressed a key for two hours then: it counts from when the home came back too."""
+        timer = next(t for t in E.parse(SKIN / 'xml/Timers.xml').getroot().iter('timer') if t.findtext('name') == 'living_gallery')
+        self.assertIn('System.IdleTime(150)', timer.findtext('start'))
+        self.assertIn('Integer.IsGreater(Skin.TimerElapsedSecs(home_widgets),149)', timer.findtext('start').split(' + '))
 
 
 class Awake(unittest.TestCase):

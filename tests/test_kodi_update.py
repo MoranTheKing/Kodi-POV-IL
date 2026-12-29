@@ -105,10 +105,17 @@ class Text(unittest.TestCase):
 
     def test_ours_points_at_our_downloads(self):
         for plat in ('android', 'windows'):
-            t = ku.message(plat, 'ours', (21, 3), None, 64)
+            t = ku.message(plat, 'ours', (22, 0), None, 64)
             self.assertIn('Kodi POV IL', t)
             self.assertIn(ku.DOWNLOADS_PAGE, t)
+            self.assertIn('22.0', t)
+
+    def test_the_build_of_kodi_21_points_at_the_line_that_brings_the_app(self):
+        menu = (WIZARD / 'resources' / 'libs' / 'gui' / 'main_menu.py').read_text(encoding='utf-8')
+        for plat in ('android', 'windows'):
+            t = ku.message(plat, 'ours', (21, 3), None, 64)
             self.assertIn('21.3', t)
+            self.assertIn("add_file('%s" % re.search('"(.+?)"', t).group(1), menu)
 
     def test_every_line_reads_right_to_left(self):
         # Kodi takes a line's direction from its first strong letter: each line opens with a Hebrew word (a line

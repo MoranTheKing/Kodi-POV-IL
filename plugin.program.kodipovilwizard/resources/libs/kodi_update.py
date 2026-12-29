@@ -98,6 +98,10 @@ def message(platform, kind, current, latest, bits):
     cur, new = vstr(current), vstr(latest)
     if kind == 'ours':
         what = 'האפליקציה Kodi POV IL' if platform == 'android' else 'ההתקנה של Kodi POV IL'
+        if current and current[0] < 22:             # (moving_talk.new_app: the line in the Wizard's menu)
+            return ('%s מבוססת על Kodi %s.\n'
+                    'יש כבר גם גרסה עם קודי 22, והיא מותקנת ליד הקיימת: בתפריט האשף, השורה "הבילד עם קודי 22".\n'
+                    'הבילד הזה ממשיך להתעדכן לבד, בלי קשר לגרסת Kodi.') % (what, cur)
         return ('%s מבוססת על Kodi %s.\n'
                 'גרסת Kodi חדשה מגיעה עם גרסה חדשה של %s באתר שלנו:\n'
                 '%s\n'
