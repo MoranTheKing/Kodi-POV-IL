@@ -1097,16 +1097,25 @@ def _owns_translation_job(token):
     return xbmcgui.Window(10000).getProperty('ai_subs.live_translate_job') == token
 
 
+_jobs_done = set()          # this script's jobs that gave their place up
+
+
 def _job_superseded(token):
     """Another translation began after this one. The same subtitle picked again
     keeps its selection, so the selection alone does not tell: both ran to the
-    end side by side, and each asked Gemini for everything (0.3.136)."""
+    end side by side, and each asked Gemini for everything (0.3.136).
+
+    The newer job empties the place when it is done. A request of this one
+    that had been on its way for a minute found it empty, went on, and
+    translated the whole film a second time (its review): empty, and not
+    emptied by this job itself, is taken too."""
     current = xbmcgui.Window(10000).getProperty('ai_subs.live_translate_job')
-    return bool(current) and current != token
+    return current != token and bool(current or token not in _jobs_done)
 
 
 def _clear_translation_job(token):
     if _owns_translation_job(token):
+        _jobs_done.add(token)
         win = xbmcgui.Window(10000)
         win.clearProperty('ai_subs.live_translate_active')
         win.clearProperty('ai_subs.live_translate_source')

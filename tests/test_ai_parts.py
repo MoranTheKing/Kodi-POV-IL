@@ -131,7 +131,7 @@ class Evening(object):
             text = ai(number(b))
             if step == 'leak' and i in (4, 17, 30):
                 text = 'שורה אחרת\n(Wait: Drella to Lorelai, Lorelai is female)\n-> שורה אחרת'
-            if step == 'leaky' and i % 3 == 0:
+            if step == 'leaky' and i % 7 == 0:
                 text = 'שורה אחרת\n(Wait: Drella to Lorelai, Lorelai is female)\n-> שורה אחרת'
             if number(b) in self.omit:
                 continue
@@ -426,12 +426,30 @@ class ABusyModel(Case):
 
     def test_a_shortened_wait_is_not_one_of_the_eight_tries(self):
         # turned away more often than there are waits, while the others are answered
-        job = self.pick(script={1: ['busy'] * 11}, takes=4.0)
-        tries = job.times(1)
-        self.assertEqual(len(tries), 12)
-        self.assertLess(max(b - a for a, b in zip(tries, tries[1:])), 25, tries)
+        job = self.pick(script={1: ['busy'] * 9}, takes=4.0)
+        self.assertEqual(len(job.times(1)), 10)
         self.assertIn(ai(1), job.final)
         self.assertNotIn('גוגל', job.final)
+
+    def test_and_there_are_only_so_many_of_them(self):
+        # a part that is never answered costs what it did before, and six requests more
+        t = self.mods['resources.lib.translate']
+        job = self.pick(script={1: ['busy'] * 99}, takes=20.0, more=[
+            mock.patch.object(t, '_google_translate_and_save', lambda *a, **k: None)])
+        tries = job.times(1)
+        self.assertEqual(len(tries), 15)
+        waits = [b - a for a, b in zip(tries, tries[1:])]
+        self.assertLess(max(waits[:6]), 17, waits)
+        self.assertEqual(sum(w > 100 for w in waits), 4, waits)
+
+    def test_an_answer_brings_one_part_back_and_not_all_that_wait(self):
+        served = self.mods['resources.lib.ai_parts'].Answers()
+        served.came()
+        self.assertFalse(served.turn(1))
+        served.came()
+        self.assertEqual([served.turn(1), served.turn(1)], [True, False])
+        served.came()
+        self.assertTrue(served.turn(1))
 
 
 class AFewBadLines(Case):
@@ -441,10 +459,30 @@ class AFewBadLines(Case):
 
     def test_only_they_are_asked_for_again(self):
         job = self.pick(script={3: ['leak']})
-        self.assertEqual(self.sizes(job, 3), [LINES, 3])
+        self.assertEqual(self.sizes(job, 3), [LINES, 9])        # each with the line before it and the one after
         self.assertNotIn('Lorelai', job.final)
         self.assertEqual(sum(ai(n) in job.final for n in range(101, 151)), LINES)
-        self.assertTrue(any('asking for these lines again' in m for m in job.log))
+        self.assertTrue(any('asking for 9 line(s) again' in m for m in job.log))
+
+    def test_what_the_note_ran_into_goes_with_it(self):
+        # the model begins to think aloud in one line and fills the next with it: no Hebrew there for the detector
+        real = Evening.generate
+        note = 'Lorelai is female here, so the previous line needs the feminine form.'
+
+        def generate(evening, **kw):
+            out = real(evening, **kw)
+            if len(evening.sizes3) == 0 and '\n%s' % ai(105) in out and '\n%s' % ai(140) in out:
+                evening.sizes3.append(1)
+                out = out.replace(ai(105), 'שורה אחרת\n(Wait: Drella to Lorelai, Lorelai is female)\n-> שורה אחרת')
+                out = out.replace(ai(106), note).replace(ai(140), '(X speaking to Y, male addressee)')
+            return out
+        with mock.patch.object(Evening, 'generate', generate), mock.patch.object(Evening, 'sizes3', [], create=True):
+            job = self.pick()
+        self.assertEqual(self.sizes(job, 3), [LINES, 4])            # 104, 105, 106 and 140
+        for text in (job.final,) + tuple(view for _w, view in job.views):
+            self.assertNotIn(note, text)
+            self.assertNotIn('speaking to', text)
+        self.assertEqual(sum(ai(n) in job.final for n in range(101, 151)), LINES)
 
     def test_a_reply_full_of_them_is_thrown_away_whole(self):
         job = self.pick(script={3: ['leaky']})
@@ -527,12 +565,49 @@ class PickedAgain(Case):
             self.assertIn(ai(1), again.views[0][1])
             self.assertEqual(sorted(p for _w, p, _n in again.asked), asked)
 
+    def test_a_part_another_model_made_is_proofread_as_that_models(self):
+        # 3.8 Flash with an Arabic reference needs no proofread. It was busy at the first pick, Flash-Lite made the
+        # parts, and at the second pick 3.8 answers: what Flash-Lite made does need one
+        with mock.patch.dict(sys.modules, self.mods):
+            from resources.lib import arabic_gender as gender
+        busy, skipped, real = [True], [], Evening.generate
+
+        class Plan(object):
+            last_diag = ''
+
+            def next(self, **kw):
+                return 'ar', dict((n, 'كنا نتحدث عن ذلك') for n in range(1, COUNT + 1))
+
+        def generate(evening, **kw):
+            if busy[0] and '3.8' in kw['model']:
+                raise evening.t.gemini.OverloadError('test: busy')
+            return real(evening, **kw)
+
+        def falls(block):
+            raise ValueError('test: falls at the end')
+        fall = mock.patch.object(self.mods['resources.lib.srt'], 'drop_model_notes', falls)
+        context = self.mods['resources.lib.translate'].gp_context
+        more = [mock.patch.object(gender, 'begin', lambda *a, **k: (Plan(), {'cands': 1})),
+                mock.patch.object(context, 'save', lambda path, final, src, skip, *a: skipped.append(skip))]
+        kw = {'bools': {'gender_ref_arabic': True}, 'settings': {'model': 'gemini-3.8-flash'}}
+        for first in (True, False):
+            self.folder = tempfile.mkdtemp(prefix='ai_parts_')
+            self.addCleanup(shutil.rmtree, self.folder, True)
+            busy[0] = first
+            del skipped[:]
+            with mock.patch.object(Evening, 'generate', generate):
+                self.pick(more=more + [fall], omit=tuple(range(110, 120)), google_answers=False, **kw)
+                busy[0] = False
+                again = self.pick(at=300.0, more=more, **kw)
+            self.assertEqual([p for _w, p, _n in again.asked], [3])
+            self.assertEqual(set(skipped), {not first})
+
     def test_googles_lines_are_there_again_at_once(self):
         # the viewer sits in the part that does not come: no English there after the second pick either
         first = self.left()
         self.assertTrue(first.google_asked)
         again = self.pick(at=300.0, script={3: [('busy until', 40)]})
-        self.assertLess(again.views[0][0], 1.5)
+        self.assertLess(again.views[0][0], self.mods['resources.lib.ai_parts'].LateLines.HURRY - 1)
         self.assertIn('גוגל', again.views[0][1])
         self.assertEqual(again.english(since=again.views[0][0]), [])
         self.assertNotIn('גוגל', again.final)
@@ -549,6 +624,16 @@ class PickedAgain(Case):
         self.assertEqual(sum(ai(n) in job.final for n in range(1, COUNT + 1)), COUNT)
         self.assertFalse([text for _w, text in job.notices if 'לא ניתן' in text], job.notices)
         self.assertEqual(job.kept, [])
+
+    def test_a_job_does_not_wake_up_when_the_one_after_it_has_ended(self):
+        # every request of the first job on its way while the second works and ends: it found its place empty again
+        job = self.pick(at=285.0, script={1: [('slow', 75)], 2: [('slow', 75)], 3: [('slow', 75)]}, again=4.0)
+        self.assertGreater(job.first_ended[0], 70)
+        self.assertEqual(max(w for w, _p, _n in job.asked if w), max(
+            w for w, _p, _n in job.asked if w < job.first_ended[0] - 5))        # nothing asked after it came back
+        self.assertEqual(len([e for e in kodi.EVENTS if e[0] == 'final']), 1)
+        self.assertFalse([text for _w, text in job.notices if 'לא ניתן' in text], job.notices)
+        self.assertLessEqual(len(job.asked), PARTS + 3)
 
     def test_a_job_that_was_left_says_nothing(self):
         job = self.left()
@@ -567,19 +652,30 @@ class PickedAgain(Case):
 
         class Nothing(object):
             last_diag = ''
+            compared = True
 
             def next(self, **kw):
                 return None, None
+
+            def none_fits(self):
+                return self.compared
+
+        class NotDownloaded(Nothing):
+            compared = False
 
         def none_fits(*a, **k):
             searched.append(1)
             return Nothing(), {'cands': 4}
 
+        def none_came(*a, **k):
+            searched.append(1)
+            return NotDownloaded(), {'cands': 4}
+
         def none_there(*a, **k):                                # no list at all: the line may have been down
             searched.append(1)
             return None, {'cands': 0, 'reason': 'no_arabic'}
         on = {'gender_ref_arabic': True}
-        for begin, times in ((none_fits, 1), (none_there, 2)):
+        for begin, times in ((none_fits, 1), (none_there, 2), (none_came, 2)):
             self.folder = tempfile.mkdtemp(prefix='ai_parts_')
             self.addCleanup(shutil.rmtree, self.folder, True)
             del searched[:]
@@ -599,6 +695,9 @@ class PickedAgain(Case):
             def next(plan, **kw):
                 self.job.clock.sleep(6)
                 return None, None
+
+            def none_fits(plan):
+                return True
         self.job = Evening(self.mods, self.folder, leave=3.0, bools={'gender_ref_arabic': True}, more=[
             mock.patch.object(gender, 'begin', lambda *a, **k: (Slow(), {'cands': 4}))])
         self.job.run()
@@ -616,13 +715,17 @@ class PickedAgain(Case):
         self.assertEqual(sum(ai(n) in again.final for n in range(1, COUNT + 1)), COUNT)
 
     def test_all_the_parts_there_and_the_end_fell(self):
-        # a fall after the last part: gone on from once, and not for ever
+        # a fall after the last part: gone on from, and not for ever
         def falls(block):
             raise ValueError('test: falls at the end')
         fall = mock.patch.object(self.mods['resources.lib.srt'], 'drop_model_notes', falls)
-        asked = [sorted(p for _w, p, _n in self.pick(more=[fall]).asked) for _ in range(3)]
         everything = list(range(1, PARTS + 1))
-        self.assertEqual(asked, [everything, [], everything])
+        for later, asks in ((0, everything), (0, []), (0, []), (120, []), (0, everything)):
+            for root, _dirs, files in os.walk(os.path.join(self.folder, 'parts')):
+                for name in files:
+                    at = os.path.getmtime(os.path.join(root, name)) - later
+                    os.utime(os.path.join(root, name), (at, at))
+            self.assertEqual(sorted(p for _w, p, _n in self.pick(more=[fall]).asked), asks)
 
 
 class TheStandIn(Case):
@@ -717,6 +820,18 @@ class TheParts(Case):
             self.assertIsNone(kept.part(b[:4], ''))
             kept.drop()
 
+    def test_a_search_that_could_not_download_is_no_search(self):
+        with mock.patch.dict(sys.modules, self.mods):
+            from resources.lib import arabic_gender as gender
+        for downloads, none_fits in (('', False), ('-', False), ('+', True), ('+' * 8 + '--', True),
+                                     ('+' * 7 + '---', False), ('-' * 9 + '+', False)):
+            plan = gender.ReferencePlan(ENGLISH, self.blocks, [('he', {'text': d}) for d in downloads], len(downloads))
+            with mock.patch.object(gender, '_download_candidate', lambda c: 'text' if c['text'] == '+' else None), \
+                    mock.patch.object(gender, 'align_one', lambda *a, **k: (None, 'another cut')), \
+                    mock.patch.object(gender, '_log', lambda *a, **k: None):
+                self.assertEqual(plan.next(), (None, None))
+            self.assertEqual(plan.none_fits(), none_fits, downloads)
+
     def test_how_long_a_search_that_found_nothing_holds(self):
         kept = self.parts.Kept('h')
         self.assertFalse(kept.no_reference())
@@ -731,8 +846,9 @@ class TheParts(Case):
         kept.drop()
         self.assertFalse(kept.no_reference())
 
-    def watch(self, over_after=99):
-        """LateLines beside a screen on which some line is always late; the job is over after `over_after` requests."""
+    def watch(self, over_after=99, open_=True):
+        """LateLines beside a screen on which some line is always late; the job is over after `over_after` requests.
+        `open_`: the screen still takes views."""
         seen = {'asked': 0, 'told': 0, 'stood in': 0, 'shown': 0}
 
         def count(what, answer=None):
@@ -740,7 +856,7 @@ class TheParts(Case):
             return answer
         screen = types.SimpleNamespace(
             late=lambda start, end: 0, ahead=lambda *a: [(0, self.blocks[0])],
-            stand_in=lambda asked, got: count('stood in', 1), show=lambda: count('shown'))
+            stand_in=lambda asked, got: count('stood in', 1), show=lambda: count('shown', open_))
         late = self.parts.LateLines(
             screen, lambda: 1000, lambda blocks: count('asked', [self.he(blocks[0], 'שלום')]),
             lambda: seen['asked'] >= over_after, lambda: count('told'), since=time.monotonic() - 100)
@@ -757,6 +873,9 @@ class TheParts(Case):
         self.assertGreaterEqual(seen['shown'], 3)
         self.assertEqual(seen['told'], 1)
 
+    def test_the_viewer_is_not_told_of_what_came_too_late(self):
+        self.assertEqual(self.watch(open_=False), {'asked': 1, 'told': 0, 'stood in': 1, 'shown': 1})
+
     def test_an_answer_after_the_end_is_not_used(self):
         self.assertEqual(self.watch(over_after=1), {'asked': 1, 'told': 0, 'stood in': 0, 'shown': 0})
 
@@ -766,7 +885,7 @@ class TheParts(Case):
         out = [self.he(x, 'שלום') for x in b[:5]]
         self.assertTrue(kept.save(b[:5], out, 'sign', {'noar': 5}, True))
         got = kept.part(b[:5], 'sign')
-        self.assertEqual((got['blocks'], got['counts'], got['ref']), (out, {'noar': 5}, True))
+        self.assertEqual((got['blocks'], got['counts'], got['ref'], got['by']), (out, {'noar': 5}, True, []))
         self.assertIsNone(kept.part(b[:5], 'another'))
         self.assertIsNone(kept.part(b[:6], 'sign'))
         self.assertIsNone(self.parts.Kept('abd').part(b[:5], 'sign'))

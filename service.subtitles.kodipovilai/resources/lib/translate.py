@@ -2113,6 +2113,12 @@ def _google_stand_in(blocks, source_lang):
     return got
 
 
+class _Fewer(str):
+    """A reply that we took lines out of. They are asked for alone, however
+    many: it is no reply that came back short (_answered)."""
+    left_out = 0
+
+
 class _IntegrityRejected(gemini.FilteredResponse):
     """A reply the output checks refused (a self-edit, an echoed source cue,
     a lost negation, no Hebrew). The ladder retries it as it does a content
@@ -2589,8 +2595,10 @@ def _is_mostly_hebrew(text, min_ratio=0.30):
 
 def _answered(source_blocks, response):
     """How many requested entries a reply answers: blocks whose start time is
-    one the chunk asked for (srt.align_blocks), not paragraphs of any kind."""
-    return len(srt.align_blocks(source_blocks, srt.parse_blocks(response)))
+    one the chunk asked for (srt.align_blocks), not paragraphs of any kind.
+    Lines we took out of it ourselves (_Fewer) were answered too."""
+    return (len(srt.align_blocks(source_blocks, srt.parse_blocks(response)))
+            + getattr(response, 'left_out', 0))
 
 
 def _is_untranslated_chunk_response(source_blocks, response_blocks):
@@ -8116,7 +8124,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                             'hinted': len(_ar_map or {}), 'lang': _ref_lang}
             elif plan is not None:
                 # candidates existed but none aligned confidently
-                if not _translation_cancelled():
+                if plan.none_fits() and not _translation_cancelled():
                     _finished.note_no_reference()
                 _ar_map = None
                 _ar_diag = {'reason': 'no_align',
@@ -8175,6 +8183,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     _chunk_lock = _threading.Lock()
     _chunk_stat = {'ar': 0, 'alt': 0, 'noar': 0, 'src': 0, 'blocks': 0}
     _part_counts = _threading.local()     # ...and those of this thread's part
+    _made_by = set()                      # the models behind the parts
 
     def _count(kind, n=1):
         try:
@@ -8185,6 +8194,12 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                 mine[kind] = mine.get(kind, 0) + n
         except Exception:
             pass
+
+    def _part_by(name):
+        _made_by.add(name)
+        mine = getattr(_part_counts, 'by', None)
+        if mine is not None:
+            mine.add(name)
 
     # The gender proofread's report (_proofread_gender, below), for the marker,
     # the pool upload and the telemetry event; empty until a model answers.
@@ -8310,6 +8325,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     # log, 28 Dec 2026: a part slept 30, 60 and 120 s while all the others
     # were answered, and the viewer had reached it.
     _OVERLOAD_SOON = 15
+    _OVERLOAD_SOON_TIMES = 6    # ...for one request; then the waits above
     _served = ai_parts.Answers()
     # Other transient (non-overload) Gemini errors get a shorter
     # schedule -- they're usually content / parse / safety issues,
@@ -9004,6 +9020,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                        .replace('{chunk}', body))
         overload_attempts = 0
         overload_step = 0          # how far down OVERLOAD_BACKOFF
+        overload_soon = 0          # waits made shorter than it says
         generic_attempts = 0
         filtered_attempts = 0
         ratelimit_attempts = 0
@@ -9029,6 +9046,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                         else _CHOSEN_MODEL_TIMEOUT),
                 )
                 _served.came()
+                _part_by(_asked_model)
                 if _NUMBERED_REQUESTS:
                     response = srt_wire.from_wire(ch, response)
                 # A model can expose its private self-correction inside a cue:
@@ -9055,6 +9073,10 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                     _bad = (set(editorial) | set(source_echo)
                             | set(negation_loss))
                     _few = not untranslated and len(_bad) * 10 <= len(ch)
+                    if _few and editorial:
+                        _bad |= srt.beside_editorial_leaks(
+                            parsed_response, editorial)
+                        _few = len(_bad) * 2 <= len(ch)
                     kodi_utils.log(
                         'Chunk {0}/{1}: generated-output integrity rejection '
                         '(self_edit={2}, source_echo={3}, negation_loss={4}, '
@@ -9062,7 +9084,8 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                         '-- {6}'
                         .format(idx, total, len(editorial), len(source_echo),
                                 len(negation_loss), bool(untranslated),
-                                'asking for these lines again' if _few
+                                'asking for {0} line(s) again'.format(
+                                    len(_bad)) if _few
                                 else 'retrying safely'),
                         level='WARNING')
                     if not _few:
@@ -9071,7 +9094,8 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                     parsed_response = [
                         b for _at, b in enumerate(parsed_response)
                         if _at not in _bad]
-                    response = srt.stitch_blocks(parsed_response)
+                    response = _Fewer(srt.stitch_blocks(parsed_response))
+                    response.left_out = len(_bad)
                 # Ref found is not enough. The prompt must have contained
                 # Arabic and Gemini must have returned a usable translation.
                 if (ar_block and ref_lang == 'ar' and ar_block in full_prompt
@@ -9145,12 +9169,13 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                 if ((_asked_model != model or not _paid_mode
                      or overload_attempts >= 1)
                         and _go_on_with_fallback(_asked_model, 'busy')):
-                    overload_attempts = overload_step = 0
+                    overload_attempts = overload_step = overload_soon = 0
                     continue
                 if overload_step < len(OVERLOAD_BACKOFF):
                     _full = OVERLOAD_BACKOFF[overload_step]
-                    wait = (min(_full, _OVERLOAD_SOON) if _served.lately()
-                            else _full)
+                    _may = overload_soon < _OVERLOAD_SOON_TIMES
+                    wait = (min(_full, _OVERLOAD_SOON)
+                            if _may and _served.lately() else _full)
                     overload_attempts += 1
                     kodi_utils.log(
                         'Gemini overloaded chunk {0}/{1}, '
@@ -9169,11 +9194,13 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                         _late.hurry()
                     _heard, _from = _served.count, time.monotonic()
                     _sooner = _cancel_aware_wait(
-                        wait, lambda: _served.count != _heard)
+                        wait, (lambda: _served.turn(_heard)) if _may else None)
                     _busy_waits.seconds = getattr(
                         _busy_waits, 'seconds', 0.0) + min(
                             wait, time.monotonic() - _from)
-                    if not _sooner and wait == _full:
+                    if _sooner or wait != _full:
+                        overload_soon += 1
+                    else:
                         overload_step += 1
                     continue
                 raise _AbortTranslation('overload',
@@ -9249,23 +9276,30 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
             source_lang=source_lang, title='', year='', cast=[],
             numbered=_NUMBERED_REQUESTS))))
 
+    def _made_before(part):
+        """A part an earlier run finished counts as if made here."""
+        for _kind, _n in part['counts'].items():
+            _count(_kind, _n)
+        if part['ref']:
+            _gp_used_ar.set()
+        _made_by.update(part['by'])
+
     def _one_part(idx):
-        """(reply, its counts) of one part: the run this job took the place of
-        may have finished it meanwhile, else from the model."""
-        _part_counts.now = {}
+        """(reply, its counts, its models) of one part: the run this job took
+        the place of may have finished it meanwhile, else from the model."""
+        _part_counts.now, _part_counts.by = {}, set()
         done_before = _finished.part(chunks[idx - 1], _sign)
         if done_before is None:
-            return _translate_one(idx, chunks[idx - 1]), _part_counts.now
-        for _kind, _n in done_before['counts'].items():
-            _count(_kind, _n)
-        if done_before['ref']:
-            _gp_used_ar.set()
-        return srt.stitch_blocks(done_before['blocks']), _part_counts.now
+            return (_translate_one(idx, chunks[idx - 1]), _part_counts.now,
+                    _part_counts.by)
+        _made_before(done_before)
+        return (srt.stitch_blocks(done_before['blocks']), _part_counts.now,
+                done_before['by'])
 
     def _take(idx, answer):
         """A finished part: into the job's table, and on disk for the next
         pick of this subtitle."""
-        response, counts = answer
+        response, counts, by = answer
         # The model is handed each block INCLUDING its timecode line and
         # asked to copy it verbatim. It almost always does -- but a single
         # mistyped digit welds a line to the screen for the rest of the
@@ -9289,7 +9323,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                     idx, len(_missing), _integrity_rejected),
                 level='WARNING')
         _finished.save(chunks[idx - 1], _shaped, _sign, counts,
-                       _gp_used_ar.is_set())
+                       _gp_used_ar.is_set(), by)
 
     for idx in range(1, total + 1):
         _part = _finished.part(chunks[idx - 1], _sign)
@@ -9297,16 +9331,12 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
             continue
         out_blocks_by_index[idx] = _part['blocks']
         completed += 1
-        for _kind, _n in _part['counts'].items():
-            _count(_kind, _n)
-        if _part['ref']:
-            _gp_used_ar.set()
+        _made_before(_part)
     if completed:
         kodi_utils.log('kept parts: {0} of {1} were finished by an earlier run '
                        'of this translation'.format(completed, total),
                        level='INFO')
-        if completed == total:
-            # used once: a run that falls after its last part starts anew
+        if completed == total and _finished.whole_again():
             _finished.drop()
         _progress['completed'] = completed
         if progress_cb:
@@ -10224,7 +10254,8 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     _gp_ref = _ref_lang if (_ar_on and _used_ar) else ''
     # Use the effective translation model, including a switch to Lite.
     # A selected but missing reference never suppresses the plain proofread.
-    _gp_skip = _gp_used_ar.is_set() and gp_context.skip(model, _gp_ref)
+    _gp_skip = _gp_used_ar.is_set() and all(
+        gp_context.skip(_m, _gp_ref) for _m in _made_by | {model})
     if (_gp_ref == 'ar' and not _gp_skip
             and kodi_utils.get_bool('gender_proofread', True)):
         _gp_arabic = gp_context.safe_hints(_ar_map, _AR_EXPLICIT_MARKERS)

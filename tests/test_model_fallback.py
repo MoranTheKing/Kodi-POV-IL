@@ -221,7 +221,8 @@ class Wiring(unittest.TestCase):
         self.assertIn("                if ((_asked_model != model or not _paid_mode\n"
                       "                     or overload_attempts >= 1)\n"
                       "                        and _go_on_with_fallback(_asked_model, 'busy')):\n"
-                      "                    overload_attempts = overload_step = 0\n                    continue\n", block)
+                      "                    overload_attempts = overload_step = overload_soon = 0\n"
+                      "                    continue\n", block)
         self.assertLess(block.index('_go_on_with_fallback'), block.index('OVERLOAD_BACKOFF[overload_step]'))
 
     def test_a_busy_default_model_is_asked_again_for_ten_minutes_before_google(self):

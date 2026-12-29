@@ -16,7 +16,8 @@ LateLines  asks Google for the lines the viewer is about to reach and the AI
            has not translated yet. A stand-in, on the screen only: never in
            the saved file, the pool or the counts.
 Answers    when the model last answered this job, so a part it turned away as
-           busy is asked for again then and not at the end of a long wait.
+           busy is asked for again then and not at the end of a long wait:
+           one part for one answer, and no part more than a few times.
 Kept       the finished parts on disk, for the next pick of the same subtitle.
 """
 import hashlib
@@ -233,7 +234,8 @@ class LateLines(object):
             changed = self._screen.stand_in(asked, got)
             if not changed:
                 continue
-            self._screen.show()
+            if not self._screen.show():
+                return
             start = srt._block_start(asked[0][1]) or 0
             kodi_utils.log(
                 'late lines: the viewer is at {0}:{1:02d}; {2} line(s) from '
@@ -252,10 +254,24 @@ class Answers(object):
     def __init__(self):
         self.count = 0
         self._last = None
+        self._turn = False
+        self._lock = threading.Lock()
 
     def came(self):
-        self.count += 1
-        self._last = time.monotonic()
+        with self._lock:
+            self.count += 1
+            self._turn = True
+            self._last = time.monotonic()
+
+    def turn(self, since):
+        """An answer came after the first `since`. True for one of the parts
+        that wait, so that each answer brings one more request and not one
+        from each of them."""
+        with self._lock:
+            if self._turn and self.count > since:
+                self._turn = False
+                return True
+        return False
 
     def lately(self):
         """It is serving this key now: what it turned away as busy was one
@@ -285,10 +301,11 @@ class Kept(object):
         return os.path.join(self.folder,
                             hashlib.sha1(text).hexdigest()[:16] + '.json')
 
-    def save(self, part, blocks, sign, counts=None, ref=False):
-        """`sign`: how it was made (model, reference...). A part with more
-        than a line or two left in its source language is good for the screen
-        only: the next pick asks for it again."""
+    def save(self, part, blocks, sign, counts=None, ref=False, by=()):
+        """`sign`: how it was made (the model chosen, the reference...); `by`:
+        the models that answered, another one when the chosen was busy. A part
+        with more than a line or two left in its source language is good for
+        the screen only: the next pick asks for it again."""
         left = sum(1 for before, after in zip(part, blocks)
                    if srt.block_text_only(before) == srt.block_text_only(after)
                    and any(c.isalpha() for c in srt.block_text_only(before)))
@@ -296,7 +313,8 @@ class Kept(object):
             sign = ''
         return self._write(self._file(part), {
             'sign': sign, 'blocks': list(blocks),
-            'counts': dict(counts or {}), 'ref': bool(ref)})
+            'counts': dict(counts or {}), 'ref': bool(ref),
+            'by': sorted(by)})
 
     def save_stand_in(self, blocks):
         """Google's Hebrew for lines whose part had not come: good for the
@@ -333,7 +351,7 @@ class Kept(object):
         return None
 
     def part(self, part, sign):
-        """{'blocks', 'counts', 'ref'} of a finished part made as `sign`
+        """{'blocks', 'counts', 'ref', 'by'} of a finished part made as `sign`
         says, else None."""
         got = self._read(self._file(part))
         if (not sign or not got or got.get('sign') != sign
@@ -345,6 +363,9 @@ class Kept(object):
             (k, int(n)) for k, n in (counts if isinstance(counts, dict)
                                      else {}).items()
             if isinstance(n, int))
+        by = got.get('by')
+        got['by'] = [m for m in (by if isinstance(by, list) else [])
+                     if isinstance(m, str)]
         return got
 
     def hebrew(self):
@@ -371,21 +392,36 @@ class Kept(object):
         """The search for a gender reference compared what there is and none
         fits: up to a minute of work and 50 downloads, not to be done again by
         the job that goes on from this one."""
+        self._note('no_reference')
+
+    def no_reference(self):
+        # a file's time can be a moment ahead of the clock
+        age = self._age('no_reference')
+        return age is not None and -60 < age < self.NO_REFERENCE
+
+    def whole_again(self):
+        """Every part is there at the start of a run. True when so it was for
+        an earlier one too, more than a minute ago: what comes after the last
+        part fails with these parts, and the next run should make its own."""
+        age = self._age('whole')
+        if age is None:
+            self._note('whole')
+        return age is not None and age > 60
+
+    def _note(self, name):
         try:
             if not os.path.isdir(self.folder):
                 os.makedirs(self.folder)
-            open(os.path.join(self.folder, 'no_reference'), 'w').close()
+            open(os.path.join(self.folder, name), 'w').close()
         except OSError:
             pass
 
-    def no_reference(self):
+    def _age(self, name):
         try:
-            age = time.time() - os.path.getmtime(
-                os.path.join(self.folder, 'no_reference'))
-            # a file's time can be a moment ahead of the clock
-            return -60 < age < self.NO_REFERENCE
+            return time.time() - os.path.getmtime(
+                os.path.join(self.folder, name))
         except OSError:
-            return False
+            return None
 
     def drop(self):
         shutil.rmtree(self.folder, ignore_errors=True)

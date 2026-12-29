@@ -2875,6 +2875,22 @@ def generated_editorial_leak_indices(src_blocks, out_blocks, strong_only=False):
         return []
 
 
+def beside_editorial_leaks(out_blocks, leaked):
+    """What the note in the cues `leaked` may have run into, as indices: the
+    cues next to each, and any with English words and no Hebrew at all -- a
+    model that begins to think aloud in one cue can fill the next one with it,
+    and the detector above reads Hebrew cues only."""
+    out = set()
+    for index in leaked:
+        out.update(i for i in (index - 1, index + 1)
+                   if 0 <= i < len(out_blocks))
+    for index, block in enumerate(out_blocks):
+        body = block_text_only(block) or ''
+        if not _HEB_RE.search(body) and re.search('[A-Za-z]{2}', body):
+            out.add(index)
+    return out
+
+
 # Everything generated_editorial_leak_indices looks for, in one pattern: a
 # file with none of it anywhere has no leaked cue. (An arrow, but not the
 # one in every timecode line, which may_carry_reasoning leaves out.)
