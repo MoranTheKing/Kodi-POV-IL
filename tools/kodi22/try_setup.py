@@ -1,10 +1,10 @@
 """Tries the Windows installer of the Kodi 22 app the way a person uses it, on a computer that has nothing of ours:
 install (no to the question about the old build), open, install over it, remove and keep the viewer's things, install
-without a window, remove everything, move an old build in.
+without a window, remove everything, move an old build in, and one that stands in an ordinary Kodi.
 
     python -X utf8 try_setup.py <Kodi-POV-IL-22.0-povil.N-Setup.exe>
 
-Windows only, nothing but Python's own library. It refuses to start where somebody has the build. In the end nothing of it
+Windows only, nothing but Python's own library. It refuses to start where somebody has the build or a Kodi. In the end nothing of it
 is left on the computer; when it stops with an error at the first thing that is not as it should be, the app stays there.
 Anybody can read what it prints: never a line of Kodi's log."""
 import contextlib
@@ -12,6 +12,7 @@ import ctypes
 import json
 import os
 import re
+import shutil
 import socket
 import sqlite3
 import subprocess
@@ -26,6 +27,7 @@ APP = 'Kodi POV IL 22'
 KEY, LISTED = r'Software\KodiPOVIL22', r'Software\Microsoft\Windows\CurrentVersion\Uninstall\KodiPOVIL22'
 YES, NO, CLOSE, DETAILS = 6, 7, 1, 1027          # the numbers of the buttons (only the window with the progress has the last one)
 HOME, PICKER = 10000, 12999          # Kodi's windows
+READY = 'Window(home).Property(inf.seen)'
 FILM = 'הסרט ששמרתי'          # a shortcut of the made-up viewer in the old build
 SEEN = 'הסרט שראיתי'          # and a film they have seen
 BEGAN = time.time()
@@ -132,12 +134,19 @@ def shortcuts():
 
 # --- the installer, its remover, and Kodi
 
-def install(setup, *options, answer=None):
-    asked, began = {}, time.time()
+def install(setup, *options, answer=None, over=None):
+    """over: the folder of a build that is open when the installer starts. It is closed a little later, and nobody comes back to the installer."""
+    asked, began, leave = {}, time.time(), time.time() + 6
     program = start('"%s"%s' % (setup, ''.join(' ' + option for option in options)), str(setup.parent))
     while program.poll() is None:
         need(time.time() - began < 600, 'The installer does not come to an end')
         look(answer, asked)
+        if over and time.time() > leave:
+            here = running('kodi.exe')
+            need(not here or (over / 'system/rest.txt').exists(), 'The installer did not wait for Kodi to close')
+            if here:
+                rpc('Application.Quit')
+            over, leave = here and over, time.time() + 4          # (once more, should Kodi not have heard it)
         time.sleep(.1)
     need(program.poll() == 0, 'The installer ended with %s' % program.poll())
     need(len(asked) == (answer is not None), 'The installer asked %d questions' % len(asked))
@@ -185,6 +194,20 @@ def opened(number):
     return number
 
 
+def where():
+    """The number of the window that Kodi shows."""
+    return ((rpc('GUI.GetProperties', properties=['currentwindow']) or {}).get('currentwindow') or {}).get('id')
+
+
+def open_it(folder):
+    """The build as the person opens it, until there is something to see."""
+    began = time.time()
+    start('"%s" -p' % (folder / 'kodi.exe'), str(folder))
+    while not (rpc('XBMC.GetInfoLabels', labels=[READY]) or {}).get(READY) and where() != PICKER:
+        need(time.time() - began < 120, 'Kodi did not open')
+        time.sleep(.3)
+
+
 def kodi(folder, picker=False):
     """The Kodi that the installer opens: its home, what it opens towards the network, and that it closes."""
     began = time.time()
@@ -192,12 +215,12 @@ def kodi(folder, picker=False):
         need(time.time() - began < 30, 'Kodi did not open')
         time.sleep(.1)
     number, ports, films = opened(running('kodi.exe')[0]), set(), 0
-    ready, count, answered, version = 'Window(home).Property(inf.seen)', 'Container(5011).NumItems', 'Window(home).Property(povil.rows.last)', 'System.BuildVersion'
+    ready, count, answered, version = READY, 'Container(5011).NumItems', 'Window(home).Property(povil.rows.last)', 'System.BuildVersion'
     while True:
         need(time.time() - began < 300, 'The home does not come')
         need(running('kodi.exe') == [number], 'Kodi fell')
         told = rpc('XBMC.GetInfoLabels', labels=[ready, count, answered, version]) or {}
-        window = ((rpc('GUI.GetProperties', properties=['currentwindow']) or {}).get('currentwindow') or {}).get('id')
+        window = where()
         ports |= set(open_ports(number))
         films = max(films, int(told.get(count) or 0))
         if picker and window == PICKER or told.get(ready) and films:
@@ -242,10 +265,16 @@ def seen(place, film=None):
         return [title for title, in base.execute('SELECT title FROM watched_status')]
 
 
+STAYS = 'addons/packages/large.zip', 'cache/large.bin', 'temp/kodi.log', 'kodi_crashlog-21.3.dmp'          # (Kodi makes them again by itself)
+
+
+MARK = 'userdata/kodipovil.provisioned'          # the Wizard writes it when the whole build is there
+
+
 def an_old_build(place):
-    for name, words in {'userdata/guisettings.xml': '<settings version="2"></settings>', 'userdata/kodipovil.provisioned': '1',
+    for name, words in {'userdata/guisettings.xml': '<settings version="2"></settings>', MARK: '1',
                         'userdata/favourites.xml': '<favourites><favourite name="%s">ActivateWindow(10025,&quot;plugin://plugin.video.pov/?mode=mine&quot;,return)</favourite></favourites>' % FILM,
-                        'addons/packages/large.zip': 'x' * 9, 'temp/kodi.log': 'x'}.items():
+                        **dict.fromkeys(STAYS, 'x' * 9)}.items():
         (place / name).parent.mkdir(parents=True, exist_ok=True)
         (place / name).write_text(words, 'utf-8')
     seen(place, SEEN)
@@ -257,6 +286,8 @@ def main(setup):
     need(not value(KEY, 'Folder') and not value(LISTED, 'DisplayName') and not folder.exists(), 'Somebody has the build on this computer')
     need(str(folder).isascii(), 'The installer takes another folder where the name of the user is not in English')
     need(not running('kodi.exe'), 'A Kodi is open')
+    usual = Path(os.environ['APPDATA'], 'Kodi')
+    need(not usual.exists(), 'Somebody has a Kodi on this computer')
     data, version = folder / 'portable_data', re.search(r'22\.0-povil\.\d+', setup.name)[0]
     with tempfile.TemporaryDirectory() as room:
         old = an_old_build(Path(room, 'old'))
@@ -269,11 +300,12 @@ def main(setup):
         kodi(folder)
         need(SEEN not in seen(data), 'It took the accounts of the old build without a yes')
 
-        say('2. The same over it, as an update')
+        say('2. The same over it, as an update. The build is open, and is closed while the installer waits')
         seen(data, SEEN)
         for rest in ('addons/rest.txt', 'system/rest.txt'):
             (folder / rest).write_text('of the version before', 'utf-8')
-        install(setup, '/OLD=%s' % old)
+        open_it(folder)
+        install(setup, '/OLD=%s' % old, over=folder)
         need(SEEN in seen(data), 'An update took the viewer\'s own things')
         need(not list(folder.glob('*/rest.txt')), 'Something of the version before stayed')
         kodi(folder, picker=True)
@@ -293,7 +325,7 @@ def main(setup):
 
         say('6. The old build moves in')
         install(setup, '/OLD=%s' % old, answer=YES)
-        need(SEEN in seen(data) and not (data / 'addons/packages/large.zip').exists(), 'The old build did not move in as it should')
+        need(SEEN in seen(data) and not [name for name in STAYS if (data / name).exists()], 'The old build did not move in as it should')
         kodi(folder)
         need(SEEN in seen(data), 'What was seen in the old build was lost at the first start')
         need(FILM in (data / 'userdata/favourites.xml').read_text('utf-8'), 'A shortcut of the old build was lost at the first start')
@@ -303,6 +335,22 @@ def main(setup):
         install(setup, '/S', '/OLD=%s' % old)
         remove(folder, answer=YES)
         need(not folder.exists(), 'Something stayed behind')
+
+        say('7. An ordinary Kodi: asked about only when the build is in it')
+        an_old_build(usual)
+        (usual / MARK).unlink()
+        install(setup)
+        kodi(folder)
+        need(SEEN not in seen(data), 'It took the accounts of somebody\'s Kodi without a question')
+        remove(folder, answer=YES)
+        (usual / MARK).write_text('1', 'utf-8')
+        before = files(usual)
+        install(setup, answer=YES)
+        need(SEEN in seen(data), 'The build in an ordinary Kodi did not move in')
+        kodi(folder)
+        need(files(usual) == before, 'The ordinary Kodi was touched')
+        remove(folder, answer=YES)
+        shutil.rmtree(usual)
     say('Everything is as it should be')
 
 
