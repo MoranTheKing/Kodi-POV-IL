@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-29T08:11:22Z",
+  "generated": "2026-12-29T13:26:24Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -47,13 +47,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.117",
+      "version": "0.5.118",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.117.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.117.zip",
-      "size": 2315866,
-      "sha256": "aab1bb43c69fab54de0df7f888667714b1e0c84f33290bc1bca633c010b77442",
-      "updated": "2026-12-29T07:07:13Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.118.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.118.zip",
+      "size": 2318013,
+      "sha256": "32a54ae99e78ad98862cc70d0e920fbb783e850da17c42ed7dcf54e02c8723b4",
+      "updated": "2026-12-29T13:26:24Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
@@ -124,13 +124,13 @@
     "script.fentastic.helper": {
       "id": "script.fentastic.helper",
       "name": "FENtastic Helper",
-      "version": "0.6.21",
+      "version": "0.6.22",
       "type": "module",
-      "filename": "script.fentastic.helper-0.6.21.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/script.fentastic.helper-0.6.21.zip",
-      "size": 19192,
-      "sha256": "6b22dc143e7bcdf71a2022aa16817ce2df2941ad6a457dfc687f50c2cbbd3106",
-      "updated": "2026-11-17T21:11:48Z"
+      "filename": "script.fentastic.helper-0.6.22.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/script.fentastic.helper-0.6.22.zip",
+      "size": 19427,
+      "sha256": "e070e3a5917d132ce74b92510c39c50699f755a2a4efe95352a3e149272a99a8",
+      "updated": "2026-12-29T13:26:24Z"
     },
     "script.module.acctmgr": {
       "id": "script.module.acctmgr",
