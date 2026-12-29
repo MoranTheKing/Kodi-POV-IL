@@ -53,7 +53,8 @@ def _load():
     with mock.patch.dict(sys.modules, stubs):
         sys.path.insert(0, str(ADDON))
         try:
-            from resources.lib.subs_engine import engine  # noqa: F401
+            from resources.lib.subs_engine import engine, general  # noqa: F401
+            from resources.lib import subs_engine_bridge  # noqa: F401
         finally:
             sys.path.remove(str(ADDON))
         mods = dict((k, v) for k, v in sys.modules.items()
@@ -162,6 +163,69 @@ class Search(Base):
             self.assertLess(time.monotonic() - started, 0.9)      # not held to the cut
             self.assertFalse(eng.last_search_cut_short)
             self.assertEqual(out, [{'name': 'en.srt'}])
+
+    def test_a_quiet_search_says_nothing_and_goes_round_once(self):
+        """0.3.137, a look at the next episode's subtitles while the film runs: "no subtitles found, searching again in
+        all languages" stood on the screen over a subtitle the viewer was reading."""
+        eng, general = self.eng, MODS['resources.lib.subs_engine.general']
+        asked, said = [], []
+
+        def nothing(video_data, all_lang_override=False):
+            asked.append(all_lang_override)
+        with mock.patch.object(eng.opensubtitles, 'get_subs', nothing), mock.patch.object(eng.ktuvit, 'get_subs', lambda *a: None), \
+                mock.patch.object(general, 'notify', said.append), mock.patch.object(general, 'show_msg', 'END', create=True), \
+                mock.patch.dict(SETTINGS, {'retry_search_with_all_langs': 'true', 'enable_autosub_notifications': 'true'}):
+            for quiet, rounds in ((True, [False]), (False, [False, True])):
+                del asked[:], said[:]
+                general.show_msg = 'END'
+                eng.last_search_cut_short = False
+                self.assertEqual(eng.c_get_subtitles({'title': 'x', 'imdb': 'tt1', 'season': '1', 'episode': '2', 'year': '2020'}, quiet=quiet), [])
+                self.assertEqual((asked, len(said), general.show_msg == 'END', eng.last_search_cut_short), (rounds, len(rounds) - 1, quiet, False))
+            now = time.time()                       # ...and one without a site that is down is no whole answer
+            for i in (0, 60):
+                eng._note_provider_outcomes(['ktuvit'], ['yify'], ['yify'], now=now - 120 + i)
+            for quiet in (False, True):
+                eng.last_search_cut_short = False
+                eng.c_get_subtitles({'title': 'x', 'imdb': 'tt1', 'season': '1', 'episode': '2', 'year': '2020'}, quiet=quiet)
+                self.assertEqual(eng.last_search_cut_short, quiet)
+
+    def test_the_bridge_tells_whether_every_site_answered(self):
+        bridge, eng = MODS['resources.lib.subs_engine_bridge'], self.eng
+        info = {'imdb_id': 'tt1', 'season': '4', 'episode': '23', 'tvshow': 'Show', 'picked_release': 'Show.S04E23.1080p.BluRay.x264-GROUP'}
+        kept, said, how = [], [], []
+
+        def engine(cut=False, fails=False, rows=()):
+            def c_get_subtitles(video_data, **more):
+                how.append(more)
+                eng.last_search_cut_short = cut
+                if fails:
+                    raise RuntimeError('no')
+                return list(rows)
+            return mock.patch.object(eng, 'c_get_subtitles', c_get_subtitles)
+        row = ('Hebrew', '', '5', 'he', 'u', 90, 'true', 'false', 'Show.S04E23.HDTV', '[Wizdom]')
+        with mock.patch.object(bridge, 'enabled', lambda: True), mock.patch.object(bridge, 'ensure_engine_settings', lambda: None), \
+                mock.patch.object(bridge, '_cache_get', lambda *a, **k: None), mock.patch.object(bridge, '_cache_put', lambda *a, **k: None), \
+                mock.patch.object(bridge, '_recent_get', lambda *a, **k: None), mock.patch.object(eng, '_lingering_provider_threads', []), \
+                mock.patch.object(bridge, '_recent_put', lambda i, out, prop='whole': kept.append((prop, len(out)))), \
+                mock.patch.object(bridge.kodi_utils, 'notify', lambda *a, **k: said.append(a)), \
+                mock.patch.object(eng, 'sort_subtitles', lambda found, video, silent=False: how.append(silent) or found), \
+                mock.patch.object(bridge, '_parse_download_url', lambda url: {'source': 'wizdom', 'language': 'Hebrew', 'filename': 'x', 'download_data': {}}):
+            for given, wanted, stored in (({}, (0, True), []), ({'rows': [row]}, (1, True), [('whole', 1)]), ({'cut': True}, (0, False), []),
+                                          ({'cut': True, 'rows': [row]}, (1, False), [(bridge._CUT_PROP, 1)]), ({'fails': True}, (0, False), [])):
+                del kept[:], how[:]
+                with engine(**given):
+                    out, whole = bridge.search_quietly(info)
+                self.assertEqual((len(out), whole, kept, said, how[0]), wanted + (stored, [], {'quiet': True}), given)
+                self.assertTrue(how[1] if given.get('rows') else True)
+            with engine(cut=True):
+                bridge.search_quietly(info)
+            with mock.patch.object(bridge, '_cache_get', lambda *a, **k: [{'link': 'kept'}]):
+                self.assertEqual(bridge.search_quietly(info), ([{'link': 'kept'}], True))            # (a list of an earlier evening)
+            with mock.patch.object(bridge, 'ensure_engine_settings', side_effect=OSError('locked')):
+                self.assertEqual((bridge.search_quietly(info), said), (([], False), []))             # (it never came to the sites)
+            with engine(fails=True):
+                bridge.search(info, modal_progress=False)
+            self.assertEqual(len(said), 1)                                                            # an ordinary one says what went wrong
 
     def test_a_timing_pass_without_a_provider_is_temporary(self):
         # review of 0.3.68: the all-language timing pass is all or nothing; one

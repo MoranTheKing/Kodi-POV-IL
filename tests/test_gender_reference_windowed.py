@@ -419,7 +419,7 @@ class Bridge(unittest.TestCase):
         info = {'imdb_id': 'tt1', 'season': '1', 'episode': '1'}
         runs = []
         with mock.patch.object(self.sb, '_search_inner',
-                               lambda i, modal_progress=True: runs.append(1) or [{'language': 'ar'}]), \
+                               lambda i, modal_progress=True, quiet=False: runs.append(1) or [{'language': 'ar'}]), \
                 mock.patch.object(self.sb, '_search_finished', lambda took=None: False):
             self.assertEqual(self.sb.search(info, modal_progress=False), [{'language': 'ar'}])
             self.assertEqual(self.sb.reusable_results(info), [{'language': 'ar'}])

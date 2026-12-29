@@ -89,7 +89,10 @@ STANDALONE_LIB_FILES = (
        # where an add-on is, home folder or app (0.3.132): default.py and service.py ask it
        "addon_presence.py",
        # what the viewer sees while the AI's parts come, and the finished ones on disk (0.3.136): translate.py
-       "ai_parts.py"}
+       "ai_parts.py",
+       # a file that holds another episode than its name says (0.3.137): subsync imports it inside a try -- absent,
+       # the standalone would silently never look for the right episode's subtitles
+       "other_episode.py"}
 )
 
 # default.py actions only the build has, and the helpers only they use.

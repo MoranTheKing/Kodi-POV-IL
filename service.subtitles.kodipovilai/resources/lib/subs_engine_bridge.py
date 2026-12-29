@@ -328,7 +328,7 @@ def _parse_download_url(url):
     }
 
 
-def search(info, modal_progress=True, cache_only=False):
+def search(info, modal_progress=True, cache_only=False, quiet=False):
     """Return MoranSubs candidate dicts for the subtitles the engine
     found. Empty list when the gate is off or anything fails.
 
@@ -372,7 +372,7 @@ def search(info, modal_progress=True, cache_only=False):
         return None           # nothing cached: the caller searches later
     try:
         started = time.monotonic()
-        out = _search_inner(info, modal_progress=modal_progress)
+        out = _search_inner(info, modal_progress=modal_progress, quiet=quiet)
         # NEVER cache an empty / failed search. A transient timeout, rate-limit
         # (429) or network hiccup returns [] -- caching that would hide every
         # source for 24h (the user sees only the community pool). DarkSubs's
@@ -382,7 +382,8 @@ def search(info, modal_progress=True, cache_only=False):
         if cacheable and out:
             _cache_put(info, out)
         if _search_finished(time.monotonic() - started):
-            _recent_put(info, out)
+            if out or not quiet:        # (the viewer's own search goes on in all languages)
+                _recent_put(info, out)
         elif out:
             # cut at max_search_time: never reused as a list to show, but
             # what it found serves the gender reference (reusable_results)
@@ -391,6 +392,9 @@ def search(info, modal_progress=True, cache_only=False):
     except Exception as e:
         kodi_utils.log('subs_engine_bridge.search failed: {0}'.format(e),
                        level='WARNING')
+        _SEARCH_STATE.finished = False
+        if quiet:
+            return []
         # The engine is experimental and the user explicitly turned it on,
         # so make a failure visible instead of silently showing nothing.
         try:
@@ -399,6 +403,15 @@ def search(info, modal_progress=True, cache_only=False):
         except Exception:
             pass
         return []
+
+
+def search_quietly(info):
+    """(candidates, whole): the same search without a word on the screen, for
+    a look at another episode's subtitles while the film runs (other_episode).
+    `whole` is False when a site did not answer in time, or none was asked."""
+    _SEARCH_STATE.finished = True       # (a kept result is one)
+    return (search(info, modal_progress=False, quiet=True) or [],
+            _search_finished())
 
 
 def reusable_results(info):
@@ -669,7 +682,8 @@ def search_all_languages_for_timing(info):
         return None
 
 
-def _search_inner(info, modal_progress=True, all_lang_override=False):
+def _search_inner(info, modal_progress=True, all_lang_override=False,
+                  quiet=False):
     # Make sure the engine's internal settings have real values before the
     # engine module (and general.py) is imported -- otherwise int('') / empty
     # language flags break it. Safe to call every time.
@@ -713,13 +727,15 @@ def _search_inner(info, modal_progress=True, all_lang_override=False):
                             video_data, all_lang_override=True,
                             timing_only=True)
                         if all_lang_override
+                        else engine.c_get_subtitles(video_data, quiet=True)
+                        if quiet
                         else engine.get_subtitles(video_data))
             # Read under the lock: another thread's search resets the flag.
             _SEARCH_STATE.finished = not (
                 getattr(engine, 'last_search_cut_short', True)
                 or getattr(engine, '_lingering_provider_threads', None))
             sorted_subs = engine.sort_subtitles(
-                f_result, video_data, silent=all_lang_override) \
+                f_result, video_data, silent=all_lang_override or quiet) \
                 if f_result else []
         finally:
             # Close the progress dialog (show_results exits on 'END') before a

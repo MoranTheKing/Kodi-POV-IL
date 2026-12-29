@@ -756,7 +756,7 @@ def _sync_hebrew_delivery(info, path, source_release='', embedded_timing=False,
         kwargs = {'selection': selection}
         if fallback_link:
             kwargs['fallback_link'] = fallback_link
-        if fallback_links:
+        if fallback_links is not None:
             kwargs['fallback_links'] = list(fallback_links)
         delivered, _verdict = subsync.process(
             info, path, (source_release or '').strip(), **kwargs)
@@ -976,8 +976,10 @@ def _finalize(info, results):
             pl = _decode_link(c.get('link') or '') or {}
             t = pl.get('type')
             # Real downloadable Hebrew releases only -- skip embedded streams
-            # and the synthetic "AI translate" / "current" display entries.
-            if t in ('passthrough', 'pool', 'engine') and not pl.get('embedded'):
+            # and the synthetic "AI translate" / "current" display entries,
+            # and one of another episode that fits just this file.
+            if (t in ('passthrough', 'pool', 'engine')
+                    and not pl.get('embedded') and not pl.get('other')):
                 nm = (c.get('filename') or '').strip()
                 if nm and not _looks_like_token(nm) and '» נוכחית' not in nm \
                         and not nm.startswith('תרגום'):
@@ -1501,6 +1503,15 @@ def list_candidates(info, modal_progress=True, quick=False):
                     engine_other.append(c)
         except Exception as e:
             kodi_utils.log('engine search failed: {0}'.format(e),
+                           level='WARNING')
+        # 0.3.137: this very file was found to hold the episode beside its own
+        try:
+            from . import other_episode
+            _beside = other_episode.first_row(info)
+            if _beside:
+                engine_human.insert(0, _beside)
+        except Exception as e:
+            kodi_utils.log('other episode row skipped: {0}'.format(e),
                            level='WARNING')
 
         # "עברית מסונכרנת למובנה" -- an external Hebrew subtitle re-timed onto
@@ -6935,8 +6946,9 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                     except Exception:
                         _ktext = ''
                     if _ktext:
+                        from . import other_episode
                         pool.contribute_ktuvit(
-                            info, _ktext,
+                            other_episode.own(payload, info), _ktext,
                             release=(payload.get('filename') or ''),
                             marker_path=_pool_source_path,
                             logical_source=(
@@ -6962,9 +6974,11 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
             # its timing against a release-matched oracle sub (any language).
             # Fail-open: any problem delivers the file exactly as before.
             if 'Hebrew' in (payload.get('language') or ''):
+                # (one of the episode beside it: its name proves nothing here)
                 path = _sync_hebrew_delivery(
                     info, path,
-                    source_release=payload.get('filename') or '',
+                    source_release=('' if payload.get('other')
+                                    else payload.get('filename') or ''),
                     selection=_timing_selection, fallback_link=fallback_link,
                     fallback_links=fallback_links)
             _status('כתוביות עברית מ-{0}'.format(

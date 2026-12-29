@@ -48,6 +48,11 @@ try:
 except Exception:
     double_part = None
 
+try:
+    from resources.lib import other_episode
+except Exception:
+    other_episode = None
+
 
 _VERDICT_FILE = ('special://profile/addon_data/service.subtitles.kodipovilai/'
                  'subsync_verdicts.json')
@@ -1463,6 +1468,12 @@ def _names_other_episode(name, info):
         return False
 
 
+def _from_beside(payload):
+    """A subtitle of the episode beside the one in the file's name, which the
+    file itself has proven to be its own (other_episode)."""
+    return bool(other_episode is not None and other_episode.number(payload))
+
+
 def diverse_human_alternatives(candidates, limit=6, info=None):
     """Keep first-play alternates from distinct release timing families.
 
@@ -1499,7 +1510,8 @@ def diverse_human_alternatives(candidates, limit=6, info=None):
         seen_links.add(link)
         release = next((value.strip() for value in release_fields
             if isinstance(value, str) and value.strip()), '')
-        if info is not None and _names_other_episode(release, info):
+        if (info is not None and not _from_beside(payload)
+                and _names_other_episode(release, info)):
             continue
         try:
             parsed = release_match.parse(release)
@@ -1587,7 +1599,9 @@ def rank_ready_candidates(info, candidates, max_candidates=4, cached_only=False)
                 # (S01E01-E02): timed to the whole file, unlike any single
                 # episode's subtitle, whatever its release score.
                 rank = 5
-            if _names_other_episode(rel, info):
+            if _from_beside(payload):
+                rank = 6        # proven against this file (other_episode)
+            elif _names_other_episode(rel, info):
                 # A row explicitly naming another episode ("...2014.201...",
                 # "S02E01") is never a first choice, whatever its score.
                 rank = -1
@@ -1796,6 +1810,11 @@ def process(info, path, delivered_release, selection=None, fallback_link='',
             return path, None
         if not path or not os.path.isfile(path):
             return path, None
+        if (info or {}).get('_subsync_proven'):
+            # The tournament proved this row and corrects it by itself. It got
+            # a corrected copy from here when the same row had been proven on
+            # an earlier play, and moved it a second time (0.3.137).
+            return path, None
         playing = playing_release(info)
         if not playing and not (_playing_url(info)
                                 or _remote_playing_url(info)):
@@ -1909,7 +1928,9 @@ def process(info, path, delivered_release, selection=None, fallback_link='',
                             else 'unverified'),
                     source='cache')
                 if (status == sync_align.STATUS_UNKNOWN
-                        and (fallback_link or fallback_links)
+                        and (fallback_link or fallback_links
+                             or _nobody_looked_beside(info, playing,
+                                                      cut_signature))
                         and _mark_pending(key, selection=selection)):
                     _enqueue_deep(
                         info, path, rel, playing, key, selection=selection,
@@ -5507,6 +5528,8 @@ def _enqueue_deep(info, path, rel, playing, key, identity_only=False,
             # first candidate proven against this exact media cue profile.
             'fallback_links': [str(link) for link in
                                list(fallback_links or [])[:6] if link],
+            # (the automatic pick hands a list over, be it an empty one)
+            'auto': fallback_links is not None,
             'info': {k: info.get(k) for k in _INFO_KEYS
                      if isinstance(info.get(k), (str, int, float, bool))},
         }
@@ -5680,7 +5703,87 @@ def _kept_verdict(job, cut_signature, cache_key):
             'cut_signature': cut_signature, 'cache_key': cache_key}
 
 
-def _apply_verified_human_fallback(job, cache_only=False, reference=None):
+def _nobody_looked_beside(info, playing, cut_signature):
+    """Nothing fitted this file before 0.3.137, and whether it holds the
+    episode beside its own has not been asked yet."""
+    try:
+        return bool(other_episode is not None and cut_signature
+                    and other_episode.open_question(info, playing, cut_signature)
+                    and _cached_reference_bundle(info).get('track_cues'))
+    except Exception:
+        return False
+
+
+def _apply_other_episode(job):
+    """Nothing of this episode fits the file: does a subtitle of the one
+    beside it?  Blu-ray sets count some seasons otherwise (other_episode).
+
+    Only the strict reading of the file's own track has a say here: a
+    provider's reference is of the episode in the name.  A pick of ours is
+    replaced; whoever picked by hand is told where the right ones are.
+    """
+    if (other_episode is None or not _job_matches_current(job)
+            or not _job_stream_is_current(job)):
+        return False
+    info = dict(job.get('info') or {})
+    info['_subsync_stream_url'] = (job.get('stream_url') or '').strip()
+    bundle = _cached_reference_bundle(info)
+    cut_signature = (bundle.get('cut_signature') or '').strip().lower()
+    profiles = [profile for profile in bundle.get('track_cues') or []
+                if len(profile.get('cues') or []) >= MIN_REMOTE_CUES]
+    if (not re.fullmatch(r'cut1:[0-9a-f]{32}', cut_signature) or not profiles
+            or (double_part is not None and double_part.playing(info))):
+        return False
+    playing = job.get('playing') or ''
+    row = other_episode.known(info, playing, cut_signature)
+    if row is None:
+        if not other_episode.open_question(info, playing, cut_signature):
+            return False                # a film, or a show without its number
+        row, tried, all_answered = {}, 0, True
+        for episode in other_episode.beside(info):
+            found, whole = other_episode.rows(info, episode)
+            all_answered = all_answered and whole
+            if (not _job_matches_current(job)
+                    or not _job_stream_is_current(job)):
+                return False
+            for one in found:
+                text, _payload = _tournament_candidate_text(info, one['link'])
+                if not text.strip():
+                    continue
+                tried += 1
+                fits = _stairs_file_verdict(profiles, text)
+                _log('other episode: E%02d %r: %s' % (
+                    episode, one['release'],
+                    fits[0].get('diag') if fits else 'does not fit'))
+                if (not _job_matches_current(job)
+                        or not _job_stream_is_current(job)):
+                    return False
+                if fits:
+                    row = one
+                    break
+            if row:
+                break
+        other_episode.remember(info, playing, cut_signature, row,
+                               tried if all_answered else 0)
+    elif row.get('link') and other_episode.known(info, playing) != row:
+        other_episode.remember(info, playing, cut_signature, row)
+    if not row.get('link') or kodi_utils.get_current_subtitle() == row['link']:
+        return False
+    said = 'נראה שבקובץ הזה נמצא פרק %d. ' % row['episode']
+    if job.get('auto'):
+        its = dict(job, fallback_links=[row['link']])
+        applied = _apply_verified_human_fallback(
+            its, notice=said + 'הכתוביות הוחלפו בהתאם.')
+        if its.get('_kept_by_alternate'):
+            job['_kept_by_alternate'] = its['_kept_by_alternate']
+        return applied
+    if _job_matches_current(job):
+        kodi_utils.notify(said + 'הכתוביות שלו בראש הרשימה.', time_ms=7000)
+    return False
+
+
+def _apply_verified_human_fallback(job, cache_only=False, reference=None,
+                                   notice=''):
     """Find and apply the first alternate human row proven for this cut.
 
     This is the first-play continuation path: the initially displayed row may
@@ -5822,7 +5925,8 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None):
                 raise RuntimeError('tournament selection/stream changed')
             from resources.lib import translate
             path = translate.resolve(
-                link, info, selection=fallback_selection)
+                link, dict(info, _subsync_proven=True),
+                selection=fallback_selection)
             if not path or not _selection_matches(fallback_selection):
                 raise RuntimeError('verified candidate resolve failed')
 
@@ -5830,8 +5934,7 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None):
             # so bind the same timing proof to the exact delivery bytes.  For
             # a FIXABLE row apply the proven map now, rather than briefly
             # showing the uncorrected alternative and asking a nested worker to
-            # rediscover it.  Cancel that nested pending marker; its queue file
-            # is harmless and will fail its ownership check when drained.
+            # rediscover it (_subsync_proven: process() leaves the row alone).
             try:
                 with open(path, 'r', encoding='utf-8', errors='replace') as f:
                     delivery_text = f.read()
@@ -5897,9 +6000,15 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None):
                     under_ms=held.get('held_ms'))
             _log('autosub tournament: applied verified human candidate %r'
                  % rel)
+            if (other_episode is not None and reference is None
+                    and not _from_beside(payload)
+                    and _from_beside(_decode_link(old_link) or {})):
+                # It was another file of this name that held another episode.
+                other_episode.remember(info, playing, cut_signature, {}, 1)
             try:
                 kodi_utils.notify(
-                    'נבחרה אוטומטית כתובית שתזמונה אומת', time_ms=4500)
+                    notice or 'נבחרה אוטומטית כתובית שתזמונה אומת',
+                    time_ms=7000 if notice else 4500)
             except Exception:
                 pass
             return True
@@ -6264,8 +6373,10 @@ def _run_file_only_job(job, info, playing, path, job_selection):
                           selection=job_selection)
             return
     if (verdict and verdict.get('status') == sync_align.STATUS_UNKNOWN
-            and job.get('fallback_links')
-            and _apply_verified_human_fallback(job)):
+            and ((job.get('fallback_links')
+                  and _apply_verified_human_fallback(job))
+                 or (not job.get('_kept_by_alternate')
+                     and _apply_other_episode(job)))):
         # The file could not confirm the release-trusted row; another
         # already-discovered Hebrew row was PROVEN against this exact file.
         _log('trusted row unproven by the file; proven alternate selected')
@@ -6366,6 +6477,9 @@ def run_deep_job(job):
                 else:
                     if _apply_verified_human_fallback(job):
                         return
+                    if (not job.get('_kept_by_alternate')
+                            and _apply_other_episode(job)):
+                        return
                     if job.get('_kept_by_alternate'):
                         _publish_selection_status(
                             'confirmed', 'local', selection=job_selection)
@@ -6430,6 +6544,8 @@ def run_deep_job(job):
             if (verdict.get('status') in (
                     sync_align.STATUS_UNKNOWN, _STATUS_NO_ORACLE)
                     and (_apply_verified_human_fallback(job)
+                         or (not job.get('_kept_by_alternate')
+                             and _apply_other_episode(job))
                          or (not job.get('_kept_by_alternate')
                              and _apply_proven_pool_fallback(job)))):
                     return
