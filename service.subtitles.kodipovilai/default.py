@@ -1097,6 +1097,14 @@ def _owns_translation_job(token):
     return xbmcgui.Window(10000).getProperty('ai_subs.live_translate_job') == token
 
 
+def _job_superseded(token):
+    """Another translation began after this one. The same subtitle picked again
+    keeps its selection, so the selection alone does not tell: both ran to the
+    end side by side, and each asked Gemini for everything (0.3.136)."""
+    current = xbmcgui.Window(10000).getProperty('ai_subs.live_translate_job')
+    return bool(current) and current != token
+
+
 def _clear_translation_job(token):
     if _owns_translation_job(token):
         win = xbmcgui.Window(10000)
@@ -1482,7 +1490,8 @@ def _handle_bg_translate_picker(params):
         _resolved = translate.resolve(
             link, info, progressive_cb=on_phase,
             extract_progress_cb=_extract_progress,
-            selection=_timing_selection)
+            selection=_timing_selection,
+            superseded=lambda: _job_superseded(_job_token))
         # Cache and community early returns do not emit progressive phases.
         # Deliver their validated result through the same final-swap path,
         # before clearing this job's ownership. Never replace a newer pick or
@@ -1554,7 +1563,10 @@ def _handle_bg_translate_picker(params):
                         _partial = _raw
             except Exception:
                 _partial = ''
-            if not _partial:
+            # Nor one whose place was taken: by another pick of the same
+            # subtitle, or by another subtitle or film.
+            if (not _partial and _selection_is_current()
+                    and not _job_superseded(_job_token)):
                 _pl = translate._decode_link(link) or {}
                 _msg = ('AI: לא ניתן היה לחלץ תרגום מובנה — נסו כתובית אחרת'
                         if _pl.get('type') == 'embedded_ai'
@@ -3078,7 +3090,8 @@ def _handle_translate_file(params):
             translated_path = translate.resolve(
                 link, info, progress_cb=report,
                 progressive_cb=on_phase,
-                selection=_timing_selection)
+                selection=_timing_selection,
+                superseded=lambda: _job_superseded(_job_token))
         except Exception as e:
             _safe_log(
                 'translate_file fast: resolve crashed: {0}'.format(e),

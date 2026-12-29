@@ -29,6 +29,7 @@ import threading
 import time
 import urllib.parse
 
+from . import ai_parts
 from . import cache
 from . import gemini
 from . import gender_guard
@@ -2096,6 +2097,20 @@ def _google_fill_missing(missing, source_lang):
                        'for {1} entr(ies)'.format(e, len(missing or ())),
                        level='WARNING')
         return []
+
+
+def _google_stand_in(blocks, source_lang):
+    """Google's Hebrew for lines the viewer is about to reach and the AI has
+    not translated yet (ai_parts.LateLines): blocks on the start times asked
+    for; None when Google did not answer. For the screen only."""
+    from . import google_translate
+    plain = srt.parse_blocks(srt.strip_leaked_speaker_prefix(
+        '\n\n'.join(blocks)))
+    got = _google_fill_missing(
+        plain if len(plain) == len(blocks) else blocks, source_lang)
+    if not got and google_translate.last_failure():
+        return None
+    return got
 
 
 class _IntegrityRejected(gemini.FilteredResponse):
@@ -6494,7 +6509,7 @@ def _pool_pick_source(info, pool_hash, release):
 
 def resolve(link, info, progress_cb=None, progressive_cb=None,
             extract_progress_cb=None, selection=None, fallback_link='',
-            fallback_links=None):
+            fallback_links=None, superseded=None):
     """Return a filesystem path to the SRT for the chosen link.
 
     For passthrough, hand back the existing file path. For ai
@@ -6517,7 +6532,11 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     one step that runs only with it: the gender proofread by a stronger
     model (gender_proofread), which takes minutes a caller waiting for
     the return value should not wait. A callback exception NEVER aborts
-    the translation."""
+    the translation.
+
+    superseded, if provided, answers True once another job took this one's
+    place: the same subtitle picked again, which leaves the selection as it
+    was. This one stops, and the new one goes on from the parts it finished."""
     # Bind every later timing result to the selection that STARTED this
     # resolve. Downloads and AI translation can take minutes; taking this
     # snapshot only inside SubSync would let an older result label, queue or
@@ -6544,6 +6563,8 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
 
     def _translation_cancelled():
         """Stop an obsolete job without affecting callers without a selection."""
+        if superseded is not None and superseded():
+            return True
         return (all(_timing_selection.get(k) for k in (
                     'token', 'link_hash', 'stream_hash'))
                 and not _selection_current())
@@ -7768,13 +7789,24 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     # for display -- src_text itself keeps those prefixes (Gemini uses them
     # for per-line gender), but the onscreen English placeholder must not
     # show raw "MABEL:" tags. A buggy callback must not abort us.
-    if _steps_he:
-        # The views' Hebrew stands in for lines the full job has not reached
-        # (the chunk merge below), keyed by a start the source names once.
+    # What an earlier run of this very translation finished before it was left
+    # (ai_parts.Kept): on the screen at once, and not asked for again below.
+    _finished = ai_parts.Kept(content_id)
+    _kept_he = {}
+    if (progressive_cb is not None and (kodi_utils.get_setting(
+            'translation_mode', 'ai') or 'ai') == 'ai'):
+        _kept_he = _finished.hebrew()
+    _source_blocks = srt.parse_blocks(src_text)
+    if _steps_he or _kept_he:
+        # That Hebrew, and the views' (_EmbeddedSteps), stand in for lines the
+        # full job has not reached (_live below), keyed by a start the
+        # source names once.
+        _he_before = dict(_steps_he)
+        _he_before.update(_kept_he)
         _steps_he = dict(
-            (s, _steps_he[s])
-            for s in _unique_starts(srt.parse_blocks(src_text))
-            if s in _steps_he)
+            (s, _he_before[s])
+            for s in _unique_starts(_source_blocks)
+            if s in _he_before)
     if progressive_cb is not None:
         try:
             progressive_cb('first_ready', {
@@ -7787,7 +7819,8 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
             kodi_utils.log(
                 'progressive_cb first_ready raised: ' + str(e),
                 level='WARNING')
-    if _google_prev and progressive_cb is not None:
+    _shown_at = time.monotonic()
+    if _google_prev and not _kept_he and progressive_cb is not None:
         # The picker shows its own English placeholder and ignores
         # first_ready; a chunk_ready puts the Hebrew the viewer already had
         # on screen now, before the reference download and the first AI chunk.
@@ -7801,6 +7834,71 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
         except Exception as e:
             kodi_utils.log('progressive_cb chunk_ready (cached Google) raised: '
                            + str(e), level='WARNING')
+
+    # What the viewer sees while the job runs (ai_parts.Screen): the AI's part
+    # where it is ready, else the Hebrew there already was, else Google's for
+    # the lines the viewer is about to reach, else the source.
+    out_blocks_by_index = {}
+    _progress = {'completed': 0, 'total': 0}
+
+    def _put_on_screen(_merged_blocks):
+        try:
+            # Bound the cues here too: this text is written to a file and
+            # handed to the player LIVE, so an unrepaired runaway cue would
+            # sit frozen on screen for the rest of the job -- the exact
+            # symptom, during the feature built to show progress early.
+            # arabic-strip: our-own-output -- every Hebrew line here is the
+            # model's reply to OUR prompt or Google's (a pending line is still
+            # untranslated source, which carries no leak), so provenance is
+            # not in question. This is a transient progress preview; it is
+            # never the cached file.
+            # echo-strip, glyph-fold, the Hebrew-tag strip and the niqqud
+            # strip for the same reason -- a defect the final file will not
+            # have should not show up in the preview either -- and safe
+            # against the pending half: a cue with no Hebrew in it is exempt
+            # by construction. The fold sits inside fix_rtl_punctuation's
+            # argument because it strips the RLE/PDF that call adds.
+            _merged_text = _preview_clean(_merged_blocks, src_text)
+            progressive_cb('chunk_ready', {
+                'completed': _progress['completed'],
+                'total': _progress['total'],
+                'merged_text': _merged_text,
+                'source_id': _progressive_source_id,
+                'release': _src_release,
+            })
+        except Exception as e:
+            kodi_utils.log('progressive_cb chunk_ready raised: ' + str(e),
+                           level='WARNING')
+
+    _live = _late = None
+    if progressive_cb is not None:
+        _had = {}
+        if _google_prev:
+            # Hebrew the viewer already had, not English
+            _google_blocks = srt.parse_blocks(_google_prev)
+            if len(_google_blocks) == len(_source_blocks):
+                _had.update(enumerate(_google_blocks))
+        for _place, _start in enumerate(_unique_starts(_source_blocks)):
+            if _start in _steps_he:
+                _had[_place] = _block_with_text(
+                    _source_blocks[_place], _steps_he[_start])
+        _live = ai_parts.Screen(_source_blocks, out_blocks_by_index,
+                                  _put_on_screen, _had)
+        if _kept_he:
+            _live.show()
+
+    def _viewer_place():
+        """Where the viewer is, in this subtitle's own time (ms); None with no
+        video. An episode of a file of several is shown at its part's place
+        (_double_file_progressive)."""
+        at = _current_playback_ms()
+        if at is None:
+            return None
+        target = _double_target(info, _src_release or '')
+        if target:
+            d, episode_of_file = target
+            at -= int(d['parts'][episode_of_file - d['first']][0] * 1000)
+        return at
 
     kodi_utils.log(
         'No cache hit. Starting translation. imdb={0} content_id={1} '
@@ -7962,12 +8060,36 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     kodi_utils.log('translate step: {0} blocks parsed, gender_ref={1} -- '
                    'setting up chunks'.format(len(blocks), _ar_on), level='INFO')
 
+    def _ask_google(late):
+        got = _google_stand_in(late, source_lang)
+        if got:
+            _finished.save_stand_in(got)
+        return got
+
+    if _live is not None:
+        # From here on the viewer may wait: up to a minute for the reference,
+        # then for a busy model (ai_parts.LateLines).
+        _late = ai_parts.LateLines(
+            _live, _viewer_place, _ask_google,
+            _translation_cancelled,
+            tell=lambda: kodi_utils.notify(
+                'ה-AI מתעכב · בינתיים מוצג תרגום של Google', time_ms=4000),
+            since=_shown_at)
+        if _kept_he:
+            _late.hurry()
+        _late_held = _late.start()      # noqa: F841 -- see start()
+
     # Gender reference (opt-in). Only here -- after every cache/pool miss,
     # so we never pay the fetch on a hit. Fetches + time-aligns a human sub in
     # the reference-language priority chain (Hebrew, Arabic, then other
     # gender-marking languages -- see arabic_gender._REF_CHAIN); returns a
     # per-entry map or None. Fully guarded; None => normal translation.
-    if _ar_on:
+    if _ar_on and _finished.no_reference():
+        kodi_utils.log('gender-ref: an earlier run of this translation found '
+                       'no usable reference -- not searched again', level='INFO')
+        _ar_map = None
+        _ar_diag = {'reason': 'no_align', 'diag': 'searched before'}
+    elif _ar_on:
         kodi_utils.log('gender-ref: ON -- translating "{0}" via the gender '
                        'reference path'.format(
                            (info.get('title') or imdb_id or '?')), level='INFO')
@@ -7994,6 +8116,8 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                             'hinted': len(_ar_map or {}), 'lang': _ref_lang}
             elif plan is not None:
                 # candidates existed but none aligned confidently
+                if not _translation_cancelled():
+                    _finished.note_no_reference()
                 _ar_map = None
                 _ar_diag = {'reason': 'no_align',
                             'cands': _diag0.get('cands', 0),
@@ -8050,11 +8174,15 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     import threading as _threading
     _chunk_lock = _threading.Lock()
     _chunk_stat = {'ar': 0, 'alt': 0, 'noar': 0, 'src': 0, 'blocks': 0}
+    _part_counts = _threading.local()     # ...and those of this thread's part
 
     def _count(kind, n=1):
         try:
             with _chunk_lock:
                 _chunk_stat[kind] = _chunk_stat.get(kind, 0) + n
+            mine = getattr(_part_counts, 'now', None)
+            if mine is not None:
+                mine[kind] = mine.get(kind, 0) + n
         except Exception:
             pass
 
@@ -8176,6 +8304,13 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     # last retry. The lines not translated yet stay in their source language
     # meanwhile, and the default model has hundreds of requests a day.
     OVERLOAD_BACKOFF = [5, 15, 30, 60, 120, 120, 120, 120]  # seconds
+    # A model that answers this job's other parts is not down (0.3.136): the
+    # part it turned away is asked for again with its next answer, or after
+    # this long, and such a wait is not one of the steps above. A viewer's
+    # log, 28 Dec 2026: a part slept 30, 60 and 120 s while all the others
+    # were answered, and the viewer had reached it.
+    _OVERLOAD_SOON = 15
+    _served = ai_parts.Answers()
     # Other transient (non-overload) Gemini errors get a shorter
     # schedule -- they're usually content / parse / safety issues,
     # not infrastructure.
@@ -8769,12 +8904,16 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     # seconds this thread's current request spent waiting on a busy model
     _busy_waits = threading.local()
 
-    def _cancel_aware_wait(seconds):
+    def _cancel_aware_wait(seconds, sooner=None):
+        """True when `sooner()` ended the wait."""
         deadline = time.monotonic() + max(0.0, float(seconds))
         while time.monotonic() < deadline:
             if _translation_cancelled() or _job_gave_up.is_set():
                 raise _AbortTranslation('cancelled', '')
+            if sooner is not None and sooner():
+                return True
             time.sleep(min(0.25, max(0.0, deadline - time.monotonic())))
+        return False
 
     # The repairs after the translation (gender, English residual, foreign
     # script) are one request each, and a transient overload used to drop
@@ -8864,6 +9003,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                        .replace('{last_num}', _nums[-1] if _nums else '?')
                        .replace('{chunk}', body))
         overload_attempts = 0
+        overload_step = 0          # how far down OVERLOAD_BACKOFF
         generic_attempts = 0
         filtered_attempts = 0
         ratelimit_attempts = 0
@@ -8888,6 +9028,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                         gemini.REQUEST_TIMEOUT if model == _models.fallback
                         else _CHOSEN_MODEL_TIMEOUT),
                 )
+                _served.came()
                 if _NUMBERED_REQUESTS:
                     response = srt_wire.from_wire(ch, response)
                 # A model can expose its private self-correction inside a cue:
@@ -8907,16 +9048,30 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                 untranslated = _is_untranslated_chunk_response(
                     ch, parsed_response)
                 if editorial or source_echo or negation_loss or untranslated:
+                    # A few lines of a good reply: they are left out of it,
+                    # and _top_up_missing asks for them alone (0.3.136). The
+                    # whole reply went for them before -- 47 good lines of 50
+                    # for 3, and asked for again the part met a busy model.
+                    _bad = (set(editorial) | set(source_echo)
+                            | set(negation_loss))
+                    _few = not untranslated and len(_bad) * 10 <= len(ch)
                     kodi_utils.log(
                         'Chunk {0}/{1}: generated-output integrity rejection '
                         '(self_edit={2}, source_echo={3}, negation_loss={4}, '
                         'untranslated={5}) '
-                        '-- retrying safely'
+                        '-- {6}'
                         .format(idx, total, len(editorial), len(source_echo),
-                                len(negation_loss), bool(untranslated)),
+                                len(negation_loss), bool(untranslated),
+                                'asking for these lines again' if _few
+                                else 'retrying safely'),
                         level='WARNING')
-                    raise _IntegrityRejected(
-                        'generated-output integrity violation')
+                    if not _few:
+                        raise _IntegrityRejected(
+                            'generated-output integrity violation')
+                    parsed_response = [
+                        b for _at, b in enumerate(parsed_response)
+                        if _at not in _bad]
+                    response = srt.stitch_blocks(parsed_response)
                 # Ref found is not enough. The prompt must have contained
                 # Arabic and Gemini must have returned a usable translation.
                 if (ar_block and ref_lang == 'ar' and ar_block in full_prompt
@@ -8990,27 +9145,36 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                 if ((_asked_model != model or not _paid_mode
                      or overload_attempts >= 1)
                         and _go_on_with_fallback(_asked_model, 'busy')):
-                    overload_attempts = 0
+                    overload_attempts = overload_step = 0
                     continue
-                if overload_attempts < len(OVERLOAD_BACKOFF):
-                    wait = OVERLOAD_BACKOFF[overload_attempts]
+                if overload_step < len(OVERLOAD_BACKOFF):
+                    _full = OVERLOAD_BACKOFF[overload_step]
+                    wait = (min(_full, _OVERLOAD_SOON) if _served.lately()
+                            else _full)
                     overload_attempts += 1
                     kodi_utils.log(
                         'Gemini overloaded chunk {0}/{1}, '
                         'retry {2}/{3} in {4}s'.format(
-                            idx, total, overload_attempts,
+                            idx, total, overload_step + 1,
                             len(OVERLOAD_BACKOFF), wait),
                         level='WARNING')
-                    if overload_attempts not in _busy_toasts:
-                        _busy_toasts.add(overload_attempts)
+                    if overload_step + 1 not in _busy_toasts:
+                        _busy_toasts.add(overload_step + 1)
                         kodi_utils.notify(
                             'עומס ב־Gemini · ניסיון חוזר אוטומטי {0} מתוך {1} בעוד {2} שניות'
-                            .format(overload_attempts,
+                            .format(overload_step + 1,
                                     len(OVERLOAD_BACKOFF), wait),
                             time_ms=min(wait * 1000, 8000))
+                    if _late is not None:
+                        _late.hurry()
+                    _heard, _from = _served.count, time.monotonic()
+                    _sooner = _cancel_aware_wait(
+                        wait, lambda: _served.count != _heard)
                     _busy_waits.seconds = getattr(
-                        _busy_waits, 'seconds', 0.0) + wait
-                    _cancel_aware_wait(wait)
+                        _busy_waits, 'seconds', 0.0) + min(
+                            wait, time.monotonic() - _from)
+                    if not _sooner and wait == _full:
+                        overload_step += 1
                     continue
                 raise _AbortTranslation('overload',
                     'העומס ב־Gemini נמשך אחרי {0} ניסיונות חוזרים. '
@@ -9056,7 +9220,6 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     else:
         parallel = max(1, min(8, kodi_utils.get_int(
             'parallel_chunks', 3)))
-    out_blocks_by_index = {}
     completed = 0
     abort_msg = None
     abort_reason = None
@@ -9074,13 +9237,96 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
             parallel, _paid_mode, model, len(src_text)),
         level='INFO')
 
+    _progress['total'] = total
+    if _live is not None:
+        _live.cut(chunks)
+    # How this job makes a part. A kept one (ai_parts.Kept) made otherwise --
+    # another model chosen, another reference, another prompt -- stands on the
+    # screen until this job's own is ready.
+    _sign = '|'.join((
+        str(_models.chosen), thinking_raw, _ref_lang if _used_ar else '',
+        _content_hash(prompt.build(
+            source_lang=source_lang, title='', year='', cast=[],
+            numbered=_NUMBERED_REQUESTS))))
+
+    def _one_part(idx):
+        """(reply, its counts) of one part: the run this job took the place of
+        may have finished it meanwhile, else from the model."""
+        _part_counts.now = {}
+        done_before = _finished.part(chunks[idx - 1], _sign)
+        if done_before is None:
+            return _translate_one(idx, chunks[idx - 1]), _part_counts.now
+        for _kind, _n in done_before['counts'].items():
+            _count(_kind, _n)
+        if done_before['ref']:
+            _gp_used_ar.set()
+        return srt.stitch_blocks(done_before['blocks']), _part_counts.now
+
+    def _take(idx, answer):
+        """A finished part: into the job's table, and on disk for the next
+        pick of this subtitle."""
+        response, counts = answer
+        # The model is handed each block INCLUDING its timecode line and
+        # asked to copy it verbatim. It almost always does -- but a single
+        # mistyped digit welds a line to the screen for the rest of the
+        # episode (field reports; 00:41:22 --> 01:41:24 is a 60-minute
+        # cue), and the only check on the reply is its ENTRY COUNT. Give
+        # every block its SOURCE timecode back so timing can never be a
+        # translation artefact. No-op when the model copied correctly.
+        # Final per-chunk structural gate, shared by every return rung
+        # above (primary, alternate reference, English-only, Google
+        # rescue and single-entry fallback). It drops untimed prefaces
+        # and unrequested timestamps, repairs safe timing typos, and
+        # fills any remaining source slot so a cue cannot disappear.
+        (_shaped, _missing, _integrity_rejected) = (
+            srt.generated_output_blocks(
+                chunks[idx - 1], response, fill_missing=True))
+        out_blocks_by_index[idx] = _shaped
+        if _missing or _integrity_rejected:
+            kodi_utils.log(
+                'Chunk {0}: output integrity gate kept {1} missing '
+                'source entr(ies); rejected={2}'.format(
+                    idx, len(_missing), _integrity_rejected),
+                level='WARNING')
+        _finished.save(chunks[idx - 1], _shaped, _sign, counts,
+                       _gp_used_ar.is_set())
+
+    for idx in range(1, total + 1):
+        _part = _finished.part(chunks[idx - 1], _sign)
+        if _part is None:
+            continue
+        out_blocks_by_index[idx] = _part['blocks']
+        completed += 1
+        for _kind, _n in _part['counts'].items():
+            _count(_kind, _n)
+        if _part['ref']:
+            _gp_used_ar.set()
+    if completed:
+        kodi_utils.log('kept parts: {0} of {1} were finished by an earlier run '
+                       'of this translation'.format(completed, total),
+                       level='INFO')
+        if completed == total:
+            # used once: a run that falls after its last part starts anew
+            _finished.drop()
+        _progress['completed'] = completed
+        if progress_cb:
+            try:
+                progress_cb(completed, total)
+            except Exception:
+                pass
+        if _live is not None:
+            _live.show()
+    ai_parts.Kept.sweep()
+
     try:
         from concurrent.futures import ThreadPoolExecutor, as_completed
         with ThreadPoolExecutor(max_workers=parallel) as executor:
-            dispatch_order = _chunk_dispatch_order(
-                chunks, _current_playback_ms())
+            dispatch_order = [
+                idx for idx in _chunk_dispatch_order(
+                    chunks, _current_playback_ms())
+                if idx not in out_blocks_by_index]
             future_to_idx = {
-                executor.submit(_translate_one, idx, chunks[idx - 1]): idx
+                executor.submit(_one_part, idx): idx
                 for idx in dispatch_order
             }
             for future in as_completed(future_to_idx):
@@ -9106,29 +9352,9 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                     for f in future_to_idx:
                         f.cancel()
                     break
-                # The model is handed each block INCLUDING its timecode line and
-                # asked to copy it verbatim. It almost always does -- but a single
-                # mistyped digit welds a line to the screen for the rest of the
-                # episode (field reports; 00:41:22 --> 01:41:24 is a 60-minute
-                # cue), and the only check on the reply is its ENTRY COUNT. Give
-                # every block its SOURCE timecode back so timing can never be a
-                # translation artefact. No-op when the model copied correctly.
-                # Final per-chunk structural gate, shared by every return rung
-                # above (primary, alternate reference, English-only, Google
-                # rescue and single-entry fallback). It drops untimed prefaces
-                # and unrequested timestamps, repairs safe timing typos, and
-                # fills any remaining source slot so a cue cannot disappear.
-                (_shaped, _missing, _integrity_rejected) = (
-                    srt.generated_output_blocks(
-                        chunks[idx - 1], response, fill_missing=True))
-                out_blocks_by_index[idx] = _shaped
-                if _missing or _integrity_rejected:
-                    kodi_utils.log(
-                        'Chunk {0}: output integrity gate kept {1} missing '
-                        'source entr(ies); rejected={2}'.format(
-                            idx, len(_missing), _integrity_rejected),
-                        level='WARNING')
+                _take(idx, response)
                 completed += 1
+                _progress['completed'] = completed
                 if completed == 1:
                     # First chunk back -> API path is alive. Its absence in a log
                     # means every worker stalled BEFORE any response (network
@@ -9143,67 +9369,32 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
                         progress_cb(completed, total)
                     except Exception:
                         pass
-                if progressive_cb is not None:
-                    try:
-                        # Merge: Hebrew where done, source English
-                        # where pending. Inline (not a srt.py helper)
-                        # because this view is meaningful only here.
-                        _merged_blocks = []
-                        for _i, _ch in enumerate(chunks):
-                            # chunks is 0-indexed; out_blocks_by_index
-                            # is 1-indexed (idx = i + 1 above).
-                            _key = _i + 1
-                            if _key in out_blocks_by_index:
-                                _merged_blocks.extend(
-                                    out_blocks_by_index[_key])
-                            elif _google_chunks:
-                                # Hebrew the viewer already had, not English
-                                _merged_blocks.extend(_google_chunks[_i])
-                            else:
-                                _merged_blocks.extend(
-                                    _with_steps_preview(_ch, _steps_he))
-                        # Bound the cues here too: this text is written to a
-                        # file and handed to the player LIVE, so an unrepaired
-                        # runaway cue would sit frozen on screen for the rest of
-                        # the job -- the exact symptom, during the feature built
-                        # to show progress early.
-                        # arabic-strip: our-own-output -- every Hebrew line here
-                        # is the model's reply to OUR prompt (pending chunks are
-                        # still untranslated source, which carries no leak), so
-                        # provenance is not in question. This is a transient
-                        # progress preview; it is never the cached file.
-                        # echo-strip + glyph-fold for the same reason, and safe
-                        # against the pending half: a not-yet-translated chunk is
-                        # a whole cue of source with no Hebrew in it, and a cue
-                        # with no Hebrew is exempt by construction. The fold sits
-                        # inside fix_rtl_punctuation's argument because it strips
-                        # the RLE/PDF that call adds.
-                        # The Hebrew-tag strip and the niqqud strip join the
-                        # chain here for the same reason as the rest of it: the
-                        # preview is what the viewer watches while the job runs,
-                        # so a defect the final file will not have should not
-                        # show up in it either. Both are safe over the half that
-                        # is still untranslated source -- one needs Hebrew on
-                        # the line, the other needs Hebrew points.
-                        _merged_text = _preview_clean(_merged_blocks, src_text)
-                        progressive_cb('chunk_ready', {
-                            'completed': completed,
-                            'total': total,
-                            'merged_text': _merged_text,
-                            'source_id': _progressive_source_id,
-                            'release': _src_release,
-                        })
-                    except Exception as e:
-                        kodi_utils.log(
-                            'progressive_cb chunk_ready raised: '
-                            + str(e),
-                            level='WARNING')
+                if _live is not None:
+                    # Hebrew where it is done, the best there is elsewhere
+                    _live.show()
+        if abort_reason:
+            # The parts that were on their way when the job stopped have come
+            # by now (leaving the pool waits for them): paid for, and of use
+            # to the next pick or to the Google fill below.
+            for future, idx in future_to_idx.items():
+                if idx in out_blocks_by_index or future.cancelled():
+                    continue
+                try:
+                    _take(idx, future.result(timeout=0))
+                except Exception:
+                    pass
     except ImportError:
         # Older Python without concurrent.futures -- shouldn't
         # happen on Kodi 21 but bail safely.
         kodi_utils.notify('AI: שגיאה פנימית, התקן Python 3.6+',
                           time_ms=5000)
         return None
+    finally:
+        # the job's own last events follow: no view after them
+        if _late is not None:
+            _late.end()
+        if _live is not None:
+            _live.close()
 
     def _keep_replaced_google(why):
         """The run set out to replace a cached Google Translate file and did
@@ -9983,6 +10174,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     # Hebrew before caching. If it isn't, do NOT cache the garbage; fall back to
     # Google Translate so the user still gets Hebrew (unless they chose 'none'),
     # otherwise fail visibly and let them retry.
+    _finished.drop()      # the whole file takes their place, or they were no good
     if not _is_mostly_hebrew(final):
         kodi_utils.log(
             'AI output is not Hebrew (empty or echoed source) -- not caching; '

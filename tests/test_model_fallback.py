@@ -221,8 +221,8 @@ class Wiring(unittest.TestCase):
         self.assertIn("                if ((_asked_model != model or not _paid_mode\n"
                       "                     or overload_attempts >= 1)\n"
                       "                        and _go_on_with_fallback(_asked_model, 'busy')):\n"
-                      "                    overload_attempts = 0\n                    continue\n", block)
-        self.assertLess(block.index('_go_on_with_fallback'), block.index('OVERLOAD_BACKOFF[overload_attempts]'))
+                      "                    overload_attempts = overload_step = 0\n                    continue\n", block)
+        self.assertLess(block.index('_go_on_with_fallback'), block.index('OVERLOAD_BACKOFF[overload_step]'))
 
     def test_a_busy_default_model_is_asked_again_for_ten_minutes_before_google(self):
         self.assertIn('    OVERLOAD_BACKOFF = [5, 15, 30, 60, 120, 120, 120, 120]  # seconds\n', TRANSLATE)
@@ -245,8 +245,10 @@ class Wiring(unittest.TestCase):
             self.assertTrue(clock.spent())           # its 120 s of fighting a block are up
         block = self.between('    def _gem(clock, *args, **kwargs):', '    def _english_only_safe(')
         self.assertIn("                clock.waited(getattr(_busy_waits, 'seconds', 0.0))\n", block)
+        # the time really waited: another part's answer ends a wait early (0.3.136, tests/test_ai_parts.py)
         self.assertIn("                    _busy_waits.seconds = getattr(\n"
-                      "                        _busy_waits, 'seconds', 0.0) + wait\n", TRANSLATE)
+                      "                        _busy_waits, 'seconds', 0.0) + min(\n"
+                      "                            wait, time.monotonic() - _from)\n", TRANSLATE)
 
     def test_one_chunk_giving_up_stops_the_others_from_waiting_on(self):
         self.assertIn("            if _translation_cancelled() or _job_gave_up.is_set():\n"
@@ -254,8 +256,8 @@ class Wiring(unittest.TestCase):
         self.assertEqual(TRANSLATE.count('                    _job_gave_up.set()\n'), 2)
 
     def test_one_toast_a_retry_number_not_one_a_chunk(self):
-        self.assertIn('                    if overload_attempts not in _busy_toasts:\n'
-                      '                        _busy_toasts.add(overload_attempts)\n', TRANSLATE)
+        self.assertIn('                    if overload_step + 1 not in _busy_toasts:\n'
+                      '                        _busy_toasts.add(overload_step + 1)\n', TRANSLATE)
 
     def test_a_chosen_model_gets_a_shorter_wait_than_the_default(self):
         self.assertIn("_CHOSEN_MODEL_TIMEOUT = 60\n", TRANSLATE)
