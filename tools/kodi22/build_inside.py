@@ -229,7 +229,10 @@ def build(args):
         print('::warning::take the lists of a new device again (tools/kodi22/first_lists.py) before this app goes out')
     with zipfile.ZipFile(pack_path) as pack:
         was = kodi_defaults(kodi, out, pack, where)
-        (out / 'system/advancedsettings.xml').write_bytes(pack.read('advancedsettings.xml'))
+        advanced = pack.read('advancedsettings.xml').decode('utf-8')
+        if where == 'android' and not (advanced := dress.door(advanced, dress.OWN_DOOR)):
+            raise SystemExit("Kodi's advanced settings in the config pack cannot be read")
+        (out / 'system/advancedsettings.xml').write_bytes(advanced.encode('utf-8'))
     (out / 'userdata').mkdir()
     shortcuts = place.settle((HERE / 'favourites.xml').read_text('utf-8'), carried=carried)
     (out / 'userdata/favourites.xml').write_bytes(shortcuts.encode('utf-8'))

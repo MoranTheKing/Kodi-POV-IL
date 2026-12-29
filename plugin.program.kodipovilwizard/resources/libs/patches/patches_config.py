@@ -30,6 +30,33 @@ PATCH_CONFIG = [
               "except Exception:\n"
               "    _povil_go = True\n"
               "if not _povil_go: sys.exit()\n")},
+    # POV writes the folder of its windows backwards ('vop.oediv.nigulp/snodda/emoh//:laiceps'[::-1]), so neither the app's builder nor any
+    # search for special://home/addons found it: in the app no window of POV's opened, and with them no film (the owner's phone, 29 Dec 2026)
+    {'id': 'pov_windows_place', 'name': "POV's windows are taken from where POV is (Kodi 22 app)",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'only_inside': True,
+     'target_file': 'resources/lib/modules/kodi_utils.py', 'marker': '# WIZARD_POV_WINDOWS_PLACE_v1',
+     'anchor': 'def skin_location():', 'action': 'append_after',
+     'hook': ("# (in the app, or in the viewer's folder after a live update)\n"
+              "\treturn Addon(id='plugin.video.pov').getAddonInfo('path')\n")},
+    # after a film, a mark or a removed place POV asks the rows of the home again, by a scan that darkens Onyx's whole stage (rows_again.py)
+    {'id': 'pov_rows_again', 'name': "POV asks the home's rows again without the stage going dark",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/modules/kodi_utils.py', 'marker': '# WIZARD_POV_ROWS_AGAIN_v1',
+     'anchor': 'def widget_refresh():', 'action': 'append_after',
+     'hook': ("# (by a word in their addresses, where the skin knows it)\n"
+              "\ttry:\n"
+              "\t\timport sys, xbmc, xbmcgui, xbmcvfs\n"
+              "\t\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "\t\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n"
+              "\t\timport rows_again\n"
+              "\t\treturn rows_again.ask(xbmc, xbmcgui.Window(10000))\n"
+              "\texcept Exception: pass\n")},
+    # "refresh widgets" in POV's menu: there the viewer asks by hand, and for every row, also those of other add-ons
+    {'id': 'pov_rows_by_hand', 'name': "POV's 'refresh widgets' reaches every row",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/modules/dialogs.py', 'marker': '# WIZARD_POV_ROWS_BY_HAND_v1',
+     'anchor': "if choice == 'reload_widgets': return ku.widget_refresh()", 'action': 'prepend_before',
+     'hook': "if choice == 'reload_widgets': return ku.execute_builtin('UpdateLibrary(video,special://skin/foo)')\n"},
     {'id': 'jumpback_home_first', 'name': "The pause helper's service begins after the home's rows (Kodi 22 app)",
      'addon_id': 'script.xbmc.unpausejumpback', 'enabled': True, 'optional': True, 'only_inside': True,
      'target_file': 'default.py', 'marker': '# WIZARD_JUMPBACK_HOME_FIRST_v1',

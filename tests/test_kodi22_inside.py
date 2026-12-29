@@ -156,6 +156,56 @@ class Hooks(Disk):
         self.assertEqual(left, [])
 
 
+class PovInTheApp(Hooks):
+    """What the Wizard writes into the POV of an app that is out already, at the app's next start."""
+    def hooked(self, ident, body, where=''):
+        import runpy
+        entry = {e['id']: e for e in runpy.run_path(str(LIBS / 'patches/patches_config.py'))['PATCH_CONFIG']}[ident]
+        name = re.match(r'def (\w+)', entry['anchor'])[1]
+        scope = {'Addon': lambda id: types.SimpleNamespace(getAddonInfo=lambda what: '/%s/%s/' % (id, what)), 'execute_builtin': self.builtins.append}
+        exec(entry['anchor'] + '\n' + ''.join('\t' * (n and 0) + line + '\n' for n, line in enumerate(entry['hook'].rstrip('\n').split('\n'))) + '\t' + body + '\n', scope)
+        return scope[name], entry
+
+    def setUp(self):
+        super().setUp()
+        self.builtins = []
+
+    def test_its_windows_are_where_it_is_itself(self):
+        found, entry = self.hooked('pov_windows_place', "return 'vop.oediv.nigulp/snodda/emoh//:laiceps'[::-1]")
+        self.assertEqual(found(), '/%s/path/' % POV)
+        self.assertTrue(entry['only_inside'], 'on Kodi 21 POV finds them by itself')
+        self.assertNotIn('optional', entry, 'a POV that says it otherwise has to be noticed')
+
+    def test_its_own_refresh_leaves_the_stage_alight(self):
+        refresh, _ = self.hooked('pov_rows_again', "return execute_builtin('UpdateLibrary(video,special://skin/foo)')")
+        asked = []
+        modules = {'xbmc': types.SimpleNamespace(), 'xbmcgui': types.SimpleNamespace(Window=lambda number: number), 'xbmcvfs': types.SimpleNamespace(translatePath=self.where),
+                   'rows_again': types.SimpleNamespace(ask=lambda xbmc, home: asked.append(home) or 'word')}
+        before = list(sys.path)
+        self.addCleanup(sys.path.__setitem__, slice(None), before)
+        with patch.dict(sys.modules, modules):
+            self.assertEqual(refresh(), 'word')
+        self.assertEqual((asked, self.builtins), ([10000], []))
+        with patch.dict(sys.modules, dict(modules, rows_again=None)):          # (a Wizard that is not there)
+            refresh()
+        self.assertEqual(self.builtins, ['UpdateLibrary(video,special://skin/foo)'])
+
+    def test_refresh_widgets_in_its_menu_reaches_every_row(self):
+        """There somebody asks by hand, and for the rows of other add-ons as well."""
+        import runpy
+        entry = {e['id']: e for e in runpy.run_path(str(LIBS / 'patches/patches_config.py'))['PATCH_CONFIG']}['pov_rows_by_hand']
+        scope = {'ku': types.SimpleNamespace(widget_refresh=lambda: self.fail('only the rows of POV'), execute_builtin=self.builtins.append)}
+        exec('def menu(choice):\n\t%s\t%s\n\treturn 1\n' % (entry['hook'], entry['anchor']), scope)
+        self.assertEqual((scope['menu']('another'), self.builtins), (1, []))
+        scope['menu']('reload_widgets')
+        self.assertEqual(self.builtins, ['UpdateLibrary(video,special://skin/foo)'])
+
+
+for _name in [n for n in dir(Hooks) if n.startswith('test_')]:                  # (its engine, not its tests)
+    setattr(PovInTheApp, _name, None)
+del _name
+
+
 class Dressing(Disk):
     def setUp(self):
         super().setUp()
@@ -173,6 +223,39 @@ class Dressing(Disk):
         self.assertEqual((skin / 'a.py').read_text('utf-8'), text, 'Python asks by itself')
         self.assertEqual(self.dress.addresses(str(skin), ONYX, self.place.settle, True), 1)             # the app's own copy
         self.assertEqual(re.findall('special://(home|xbmc)/', (skin / 'Home.xml').read_text('utf-8')), ['xbmc', 'xbmc', 'home'])
+
+    def test_somebody_elses_addon_finds_its_own_files(self):
+        """The owner's phone, 29 Dec 2026: POV writes the folder of its windows backwards. No window of it opened, and no film."""
+        folder = self.root / 'work' / POV
+        folder.mkdir(parents=True)
+        def back(address):
+            return "'%s'[::-1]" % address[::-1]
+        said = {'windows': back('special://home/addons/' + POV), 'icon': "'special://home/addons/%s/icon.png'" % POV, 'made': "'special://home/addons/%s/a' % ID",
+                'another': "'special://home/addons/%s.more/a'" % POV, 'another_back': back('special://home/addons/my.' + POV), 'more_back': back('special://home/addons/%s.more' % POV), 'wizard': "'special://home/addons/%s/a'" % WIZ,
+                'wizard_back': back('special://home/addons/' + WIZ), 'packages': "'special://home/addons/packages/'"}
+        (folder / 'a.py').write_text('ID = 1\n' + ''.join('%s = %s\n' % one for one in said.items()), encoding='utf-8')
+        self.assertEqual(self.dress.own_python(str(folder), POV), 1)
+        now = {}
+        exec((folder / 'a.py').read_text('utf-8'), now)
+        self.assertEqual({name for name in said if now[name].startswith('special://xbmc/')}, {'windows', 'icon', 'made'})
+        self.assertEqual(now['windows'], 'special://xbmc/addons/' + POV)
+        self.assertTrue(all(now[name].startswith('special://home/') for name in set(said) - {'windows', 'icon', 'made'}))
+        self.assertEqual(self.dress.own_python(str(folder), POV), 0)
+
+    def test_the_door_for_programs(self):
+        with zipfile.ZipFile(LIBS.parent / 'bootstrap/config.zip') as pack:
+            text = pack.read('advancedsettings.xml').decode('utf-8')
+        def told(words):
+            return [n.text for n in ET.fromstring(words).iter('tcpport')]
+        self.assertEqual(told(text), [])
+        own = self.dress.door(text, self.dress.OWN_DOOR)
+        self.assertEqual((told(own), ET.fromstring(own).findtext('jsonrpc/tcpport')), (['9022'], '9022'), 'CAdvancedSettings::ParseSettingsFile')
+        self.assertEqual([n.tag for n in ET.fromstring(own)], [n.tag for n in ET.fromstring(text)] + ['jsonrpc'])
+        self.assertEqual(self.dress.door(own, self.dress.OWN_DOOR), own)
+        self.assertEqual(told(self.dress.door(own, self.dress.KODIS_DOOR)), ['9090'])
+        mine = '<advancedsettings><jsonrpc><compactoutput>true</compactoutput></jsonrpc></advancedsettings>'
+        self.assertEqual(self.dress.door(mine, 9022), mine, 'somebody has settled that')
+        self.assertEqual([self.dress.door(words, 9022) for words in ('', '<advancedsettings>', '<other/>')], ['', '', ''])
 
     def test_the_builds_first_settings_are_the_addons_defaults(self):
         folder = self.root / 'work' / POV
@@ -375,6 +458,37 @@ class FirstStart(Disk):
             self.assertEqual(next_start.tidy(), [POV])
         self.assertEqual(sorted(p.name for p in (self.home / 'addons').iterdir() if p.name != 'temp'), sorted([WIZ, 'plugin.video.umbrella']))
         self.assertEqual(list((self.home / 'addons/temp').iterdir()), [])
+
+    def test_on_android_the_app_has_a_door_of_its_own(self):
+        """The build of Kodi 21 lives on behind it and has the usual one: "שרת תקשורת מרוחקת: הפעלה נכשלה" greeted the viewer."""
+        path = self.app / 'system/advancedsettings.xml'
+        with zipfile.ZipFile(LIBS.parent / 'bootstrap/config.zip') as pack:
+            path.write_bytes(pack.read('advancedsettings.xml'))
+        first, android = path.read_text('utf-8'), [False]
+        self.modules['xbmc'].getCondVisibility = lambda what: android[0] and what == 'System.Platform.Android'
+        self.has['services.esallinterfaces'] = False
+        with patch.dict(sys.modules, self.modules):
+            self.assertFalse(self.app_module.own_door())
+            self.assertEqual(path.read_text('utf-8'), first, 'on Windows there is one Kodi at a time')
+            android[0] = True
+            self.assertTrue(self.app_module.own_door())
+            self.assertIn('<tcpport>9022</tcpport>', path.read_text('utf-8'))
+            self.assertFalse(self.app_module.own_door())
+            self.has['services.esallinterfaces'] = True                         # a remote control on another device looks for the usual one
+            self.assertTrue(self.app_module.own_door())
+            self.assertIn('<tcpport>9090</tcpport>', path.read_text('utf-8'))
+            self.assertFalse(self.app_module.own_door())
+            path.write_text('half a fi', encoding='utf-8')
+            self.assertFalse(self.app_module.own_door())
+            self.assertEqual(path.read_text('utf-8'), 'half a fi')
+
+    def test_whatever_happens_to_the_door_the_old_copies_leave(self):
+        (self.user / 'kodipovil.provisioned').write_text('1')
+        an_addon(self.home / 'addons' / POV, '6.12.14')
+        self.modules['xbmc'].getCondVisibility = lambda what: True              # (Kodi says nothing about the setting, and there is no file)
+        with patch.dict(sys.modules, self.modules):
+            self.assertEqual(self.app_module.tidy(), [POV])
+        self.assertTrue([text for level, text in self.said if level == 2 and 'the door' in text])
 
     def test_shortcuts_that_are_still_on_their_way_point_into_the_app(self):
         """Android: they come before Kodi reads them (moving_talk.py), so no picture is missing at the first start and nothing has to wait."""

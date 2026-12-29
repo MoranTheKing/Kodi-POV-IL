@@ -198,7 +198,8 @@ class HomeFirstTests(unittest.TestCase):
             self.assertIn(turns[name], p['hook'])
         # these two ask Kodi questions as long as they live: on Kodi 21 they get the way of asking that holds nobody up (and wait for nothing)
         self.assertEqual({name for name, p in wait.items() if not p.get('only_inside')}, {'plugin.video.pov', 'plugin.video.youtube'})
-        self.assertFalse([p['id'] for p in config if p.get('only_inside') and p['id'] not in {q['id'] for q in wait.values()}])
+        # (and only the app put POV somewhere else than where it looks for its windows)
+        self.assertEqual([p['id'] for p in config if p.get('only_inside') and p['id'] not in {q['id'] for q in wait.values()}], ['pov_windows_place'])
 
 
 class SomebodyElseWantsToWatch(unittest.TestCase):

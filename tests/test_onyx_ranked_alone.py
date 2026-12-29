@@ -49,7 +49,8 @@ class RankedRows(unittest.TestCase):
         for args in rows:
             media, path = R.source(args)
             options = self.routes['POVIL_Path_%d' % R.ROWS[args['row']]]
-            originals = [v.text.replace('$INFO[Window(home).Property(povil.hub.id)]', '337') for v in options if v.text]
+            originals = [v.text.replace('$INFO[Window(home).Property(povil.hub.id)]', '337')
+                         .replace('&povil_t=$INFO[Window(home).Property(povil.rows.t)]', '') for v in options if v.text]
             self.assertIn(path + '&povil_rtl=1', originals)
             self.assertIn('mode=build_%s_list' % media, path)
             self.assertNotIn('povil_rtl', path)

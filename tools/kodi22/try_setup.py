@@ -27,6 +27,7 @@ APP = 'Kodi POV IL 22'
 KEY, LISTED = r'Software\KodiPOVIL22', r'Software\Microsoft\Windows\CurrentVersion\Uninstall\KodiPOVIL22'
 YES, NO, CLOSE, DETAILS = 6, 7, 1, 1027          # the numbers of the buttons (only the window with the progress has the last one)
 HOME, PICKER = 10000, 12999          # Kodi's windows
+POV, PAGE = 'plugin.video.pov', 'Window.IsActive(extras.xml)'          # (and POV's page of a film)
 READY = 'Window(home).Property(inf.seen)'
 FILM = 'הסרט ששמרתי'          # a shortcut of the made-up viewer in the old build
 SEEN = 'הסרט שראיתי'          # and a film they have seen
@@ -208,8 +209,32 @@ def open_it(folder):
         time.sleep(.3)
 
 
+def home_again():
+    """Back, until nothing lies over the home."""
+    for _ in range(8):
+        if where() == HOME:
+            return
+        rpc('Input.Back')
+        time.sleep(1)
+
+
+def a_window():
+    """Behind the windows of POV stand its list of sources and with it every film: apps 7 to 9 went out with a home full of films, and none of them
+    could be opened (29 Dec 2026)."""
+    for _ in range(3):          # (it asks TMDb about the film first)
+        home_again()
+        rpc('Addons.ExecuteAddon', addonid=POV, params={'mode': 'extras_menu_choice', 'mediatype': 'movie', 'tmdb_id': '603'})
+        until = time.time() + 40
+        while time.time() < until:
+            if (rpc('XBMC.GetInfoBooleans', booleans=[PAGE]) or {}).get(PAGE):          # (its own: a note of the build is a script's window too)
+                home_again()
+                return True
+            time.sleep(.3)
+    return False
+
+
 def kodi(folder, picker=False):
-    """The Kodi that the installer opens: its home, what it opens towards the network, and that it closes."""
+    """The Kodi that the installer opens: its home, a window of POV's, what it opens towards the network, and that it closes."""
     began = time.time()
     while not running('kodi.exe'):
         need(time.time() - began < 30, 'Kodi did not open')
@@ -230,6 +255,9 @@ def kodi(folder, picker=False):
             rpc('Input.Back')
         time.sleep(.3)
     say('%s after %.1f s, %d films in its first row, %s' % ('who is watching' if window == PICKER else 'the home', time.time() - began, films, told.get(version)))
+    if window != PICKER:
+        need(a_window(), 'No window of POV opens: no film can be watched')
+        say('a window of POV opens')
     until = time.time() + 45
     while time.time() < until:          # (its services come after the home)
         need(running('kodi.exe') == [number], 'Kodi fell')
@@ -247,6 +275,7 @@ def kodi(folder, picker=False):
     fell = re.findall(r"Error Type: <class '([\w.]+)'>", log)
     if fell:
         say('   %d scripts fell: %s, in %s' % (len(fell), sorted(set(fell)), sorted(set(re.findall(r'File "[^"\n]*[\\/]addons[\\/]([\w.-]+)[\\/]', log)))))
+    need('XML File for Window is missing' not in log, 'An add-on did not find a window of its own')
     need(not list((folder / 'portable_data').glob('*.dmp')), 'Kodi left the picture of a crash')
 
 

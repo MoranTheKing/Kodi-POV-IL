@@ -20,6 +20,14 @@ ROOT = Path(__file__).resolve().parents[1]
 MOD = ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs' / 'patches' / 'pov_list_snapshot.py'
 
 
+def beside(name):
+    """A module that lies in the same folder: POV's interpreter has that folder on its path."""
+    spec = importlib.util.spec_from_file_location(name, MOD.with_name(name + '.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def rec_load(path):
     import zlib
     data = Path(path).read_bytes()
@@ -146,7 +154,7 @@ class Env(object):
     def modules(self):
         return {'xbmc': self.xbmc, 'xbmcgui': self.xbmcgui, 'xbmcplugin': self.xbmcplugin,
                 'xbmcvfs': self.xbmcvfs, 'xbmcaddon': self.xbmcaddon,
-                'profile_age_guard': self.age_guard}
+                'profile_age_guard': self.age_guard, 'rows_again': beside('rows_again')}
 
     def route(self, sys_obj):
         """What a POV menu does."""

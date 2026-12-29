@@ -43,11 +43,9 @@ FIRST_TOP_S = 0                     # An empty chart should not wait for the fir
 FULL = 5                            # a list shows on the home from five titles (the owner's choice: soon rather than full)
 TOP_N = 10                          # ... and holds ten at most
 PROP = 'povil.community.%s'
-# POV's own widget refresh, as pov_list_snapshot asks it (a test keeps them equal): every home row asks again; no
-# dialog (the third word) -- Kodi's scan progress would stop a trailer over the home (Wizard 0.5.41)
-REFRESH_ROWS = 'UpdateLibrary(video,special://skin/foo,false)'
-# ... a few seconds after the file is written: a saved list proves "nothing changed" by its files' times only for a
-# file older than 2 s (pov_list_snapshot.FRESH_STAT_S), else every row asked would read the watch databases again
+# The home rows are asked again a few seconds after the file is written: a saved list proves "nothing changed" by its
+# files' times only for a file older than 2 s (pov_list_snapshot.FRESH_STAT_S), else every row asked would read the
+# watch databases again
 REFRESH_AFTER_S = 3
 ONYX = 'skin.povil.onyx'            # the one skin with the row (gen_home.py COMMUNITY)
 KINDS = {'movie': 'movie', 'episode': 'tv'}
@@ -431,7 +429,8 @@ def watch():
                     if monitor.waitForAbort(REFRESH_AFTER_S):
                         break
                     if xbmcvfs.translatePath(DATA) == folder:
-                        xbmc.executebuiltin(REFRESH_ROWS)
+                        from resources.libs.patches import rows_again
+                        rows_again.ask(xbmc, home)
                         log('the home rows asked again: a list changed')
         except Exception as exc:
             # (never the address: only the kind of failure)

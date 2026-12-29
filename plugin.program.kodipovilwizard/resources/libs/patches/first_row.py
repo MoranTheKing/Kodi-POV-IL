@@ -175,6 +175,12 @@ class _Row:
         return [title for name, args, _ in (self.send.kept if self.send else ()) for title in _titles(name, args)]
 
 
+def _same_list(asked, known):
+    """The words that only make Kodi ask once more do not count, as for the saved copies."""
+    from pov_list_snapshot import _asked
+    return asked[:1] == known[:1] and [_asked([None, None, x]) for x in asked[1:]] == [_asked([None, None, x]) for x in known[1:]]
+
+
 _over = []
 
 
@@ -239,14 +245,14 @@ def prepare(then=None, still=None):
         handle, base, query = (_get(folder, 'taken') or '\n\n').split('\n')
         said = 'no'
         try:
-            if row.send is not None and [base, query] == row.last and xbmcvfs.translatePath(where) == row.profile:        # (whose home asks?)
+            if row.send is not None and _same_list([base, query], row.last) and xbmcvfs.translatePath(where) == row.profile:        # (whose home asks?)
                 said = row.send(int(handle))
         finally:
             _put(folder, 'done', said)
         xbmc.log('[POV IL first row] %s made in %d ms, asked %d ms later' % (said, row.took * 1000, waited * 1000), xbmc.LOGINFO)
         if 'mode=build_' in query and os.path.isdir(row.store):
             import pov_list_snapshot
-            before = row.known[2] if row.known[:2] == [base, query] and len(row.known) > 2 else ''
+            before = row.known[2] if len(row.known) > 2 and _same_list([base, query], row.known[:2]) else ''
             now = [base, query, pov_list_snapshot.saved_under(row.profile, base, query, before)]
             if now != row.known:
                 _put(row.store, LAST, '\n'.join(now))

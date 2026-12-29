@@ -133,6 +133,8 @@ LISTS_TOKEN = '$INFO[Window(home).Property(povil.lists.t)]'
 # (Onyx 1.0.26: a row that changes after a film -- continue watching, the next episode -- carries the time the last
 # film or episode ended, gen_home.py PLAY_TOKEN; empty at start, like the lists' token)
 PLAY_TOKEN = '$INFO[Window(home).Property(povil.play.t)]'
+# (Onyx 5.0.9: every address of POV's carries the time the rows were asked again last; rows_again.TOKEN, a test keeps them equal)
+ROWS_TOKEN = '$INFO[Window(home).Property(povil.rows.t)]'
 AHEAD = 'povil_ahead'               # pov_watch_sync's keeper asks for a row before somebody opens it (in_advance)
 _LISTITEM_RECORDED = ('set', 'add', 'select')
 RATING_SOURCE = 'povil_avg_src'     # pov_rating.SOURCE (a test keeps them equal): what an item's average is worked out from
@@ -1301,15 +1303,17 @@ def _same(a, b):
 
 
 REFRESHED_PROPERTY = 'povil.rows.refreshed'
+SCANNED_PROPERTY = 'povil.rows.scanned'     # (the last time in Kodi's own way, which the rows of other add-ons hear too)
 EMPTY_PROPERTY = 'povil.next.empty'
 PLAY_ENDED = 'povil.play.t'         # in the address of every such row (the skin changes it when a film has ended)
 TOGETHER_S = 4.0
 
 
-def _refresh_widgets(xbmc, saved_at, store=None, wait=1.0):
+def _refresh_widgets(xbmc, saved_at, store=None, wait=1.0, word=True):
     """POV's widget_refresh(), once for every row that changed around the
     same time: each refresh asks every home row again. While other rows are
-    still being built anew (store: where they say so) it waits a moment more."""
+    still being built anew (store: where they say so) it waits a moment more.
+    word=False: a row without the word that asks again (rows_again.py)."""
     try:
         import xbmcgui
         win = xbmcgui.Window(10000)
@@ -1322,7 +1326,7 @@ def _refresh_widgets(xbmc, saved_at, store=None, wait=1.0):
             return 'abort'
         while True:
             try:
-                if float(win.getProperty(REFRESHED_PROPERTY) or 0) >= saved_at:
+                if float(win.getProperty(REFRESHED_PROPERTY if word else SCANNED_PROPERTY) or 0) >= saved_at:
                     return 'joined'      # another row's refresh already covers this one
             except ValueError:
                 pass
@@ -1331,10 +1335,10 @@ def _refresh_widgets(xbmc, saved_at, store=None, wait=1.0):
             if monitor.waitForAbort(.25):
                 return 'abort'
         win.setProperty(REFRESHED_PROPERTY, repr(time.time()))
-    # (the third word: no dialog. Kodi's scan progress showed over the home for a moment -- and stopped a trailer
-    # there, the skin's povil_trailer_stop: the reviewer, Wizard 0.5.41, where a list built again after the update
-    # refreshes the rows on every device)
-    xbmc.executebuiltin('UpdateLibrary(video,special://skin/foo,false)')
+        if not word:
+            win.setProperty(SCANNED_PROPERTY, repr(time.time()))
+    import rows_again
+    rows_again.ask(xbmc, win if word else None)
     if win is not None and win.getProperty(EMPTY_PROPERTY):
         win.clearProperty(EMPTY_PROPERTY)
         win.setProperty(PLAY_ENDED, repr(time.time()))
@@ -1459,8 +1463,8 @@ def _note_mark(xbmc, win, params, now=None):
     if 'pov' in xbmc.getInfoLabel('Container.PluginName'):
         xbmc.executebuiltin('Container.Refresh')
     else:
-        # (no scan dialog: it would stop a trailer over the home -- Wizard 0.5.41)
-        xbmc.executebuiltin('UpdateLibrary(video,special://skin/foo,false)')
+        import rows_again
+        rows_again.ask(xbmc, win)
     return True
 
 
@@ -1675,7 +1679,7 @@ def _brought(profile, query, context, now, xbmcvfs):
         with open(os.path.join(folder, BROUGHT_LISTS), 'rb') as source:
             index = _brought_index(source)
             here = source.tell()
-            at, size = index['lists'][query.split(RETRY)[0]]
+            at, size = index['lists'][_asked([None, None, query])]
             if now - index['made'] > BROUGHT_S:
                 return None
             source.seek(here + at)
@@ -2044,7 +2048,7 @@ def idanplus(argv):
             save(path, new)
             saved_at = time.time()          # the refresh must come after the file is in place
             if shown is not None and not done and not _same(new, shown):
-                how = _refresh_widgets(xbmc, saved_at)
+                how = _refresh_widgets(xbmc, saved_at, word=False)
                 xbmc.log('[POV IL snapshot] changed idanplus refresh=%s' % how, xbmc.LOGINFO)
         elif recorder.state['unsupported']:
             xbmc.log('[POV IL snapshot] idanplus not saved: %s' % recorder.state['unsupported'][:80],
@@ -2168,7 +2172,7 @@ def skin_targets(skin_dir):
                 continue
             # the rows of the viewer's own saved titles carry a refresh token
             # (Onyx): at start it is empty, and so is the address asked then
-            for argv2 in pattern.findall(text.replace(LISTS_TOKEN, '').replace(PLAY_TOKEN, '')):
+            for argv2 in pattern.findall(text.replace(LISTS_TOKEN, '').replace(PLAY_TOKEN, '').replace(ROWS_TOKEN, '')):
                 argv2 = argv2.replace('&amp;', '&')
                 if '$' not in argv2 and '[' not in argv2 and argv2 not in found:
                     found.append(argv2)
