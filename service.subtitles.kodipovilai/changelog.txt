@@ -2,6 +2,7 @@
 - A file that holds another episode than its name says (Blu-ray sets are sometimes numbered otherwise than television): when no Hebrew subtitle of the episode fits the file's own text track, a few of the next and of the previous episode are held against it too. One that fits comes by itself where the subtitle was picked automatically; whoever picked one by hand is told. It stands first in the list ("פרק 23 · מתאים לקובץ הזה") and is remembered for that file.
 - A subtitle whose timing the automatic check had put right once was moved a second time when the check chose it again in place of another one, and stood early or late by as much.
 - A search for a gender reference that ran out of time after a few subtitles is made again at the next pick.
+- A film that is started again while it still plays behind the menu gets its automatic subtitle again.
 
 0.3.136
 - AI translation, "back to English in the middle of the film": when Google's Gemini is overloaded, a part of the film can take minutes, and the viewer who reached it read English there. Until the AI's part comes, those lines stand in Google Translate's Hebrew now: at once when the model says it is overloaded, else after 25 seconds. The AI's text takes their place as it comes, and the finished translation is the AI's, as before.

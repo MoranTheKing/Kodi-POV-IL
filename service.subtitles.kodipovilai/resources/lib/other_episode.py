@@ -54,12 +54,19 @@ def _read():
 def _keys(info, playing, cut):
     """The file by its content, and by its name: the address of a debrid
     service is another one every evening, and the content is only known once
-    the film runs."""
+    the film runs. A name without the group that made the file ("Show S04E22
+    1080p BluRay") may be anybody's: it stands for nothing here."""
     show = str(info.get('imdb_id') or info.get('tmdb_id') or '').strip().lower()
     season, episode = _number(info.get('season')), _number(info.get('episode'))
     if not show or season < 1 or episode < 1:
         return []
-    name = re.sub(r'[^a-z0-9]+', '.', (playing or '').lower()).strip('.')
+    try:
+        from resources.lib import release_match
+        parts = release_match.parse(playing or '')
+        whole = parts['group'] and (parts['source'] or parts['resolution'])
+    except Exception:
+        whole = False
+    name = re.sub(r'[^a-z0-9]+', '.', playing.lower()).strip('.') if whole else ''
     return [hashlib.sha1('|'.join((show, str(season), str(episode), what))
                          .encode('utf-8', 'replace')).hexdigest()[:24]
             for what in (cut, name) if what]
@@ -68,12 +75,16 @@ def _keys(info, playing, cut):
 def known(info, playing='', cut=''):
     """What is known of the file: a row ({'episode', 'link', 'source',
     'release'}), one without a link when nothing beside it fitted lately, or
-    None when nobody has looked."""
+    None when nobody has looked. The content has the last word: two files can
+    bear one name."""
     rows = _read()
     for key in _keys(info, playing, cut) if rows else ():
         row = rows.get(key)
-        if isinstance(row, dict) and (row.get('link') or 0 < (
-                row.get('till') or 0) - time.time() <= AGAIN_S):
+        if not isinstance(row, dict) or (
+                cut and row.get('cut') and row['cut'] != cut):
+            continue
+        if row.get('link') or 0 < (
+                row.get('till') or 0) - time.time() <= AGAIN_S:
             return row
     return None
 
@@ -83,10 +94,20 @@ def open_question(info, playing='', cut=''):
 
 
 def remember(info, playing, cut, row, tried=0):
-    """`row`: the one that was proven, or {} after `tried` others."""
+    """`row`: the one that was proven, or {} after `tried` others (0 too when
+    a site did not answer). What cannot be written is found again next time."""
+    try:
+        _write(info, playing, cut, row, tried)
+    except Exception as e:
+        from resources.lib import kodi_utils
+        kodi_utils.log('other episode: not remembered: {0!r}'.format(e),
+                       level='WARNING')
+
+
+def _write(info, playing, cut, row, tried):
     kept = {name: row[name] for name in ('episode', 'link', 'source', 'release')
             if row.get(name)}
-    kept['at'] = int(time.time())
+    kept.update(at=int(time.time()), cut=cut or '')
     if not kept.get('link'):
         kept['till'] = kept['at'] + (AGAIN_S if tried else SOON_S)
     with _LOCK:
@@ -147,14 +168,16 @@ def own(payload, info):
 
 
 def rows(info, episode):
-    """Up to ROWS human Hebrew subtitles of that episode, of different
-    releases; last those of the sites that count downloads."""
+    """(up to ROWS human Hebrew subtitles of that episode, of different
+    releases, last those of the sites that count downloads; whether every
+    site answered)."""
     from resources.lib import subs_engine_bridge, subsync
     its = as_episode(info, episode)
     if subs_engine_bridge.providers_busy():
         subs_engine_bridge.wait_for_providers(12)
-    found = {row.get('link'): row for row in subs_engine_bridge.search(
-        its, modal_progress=False) or [] if row.get('_engine_kind') == 'human_he'}
+    found, whole = subs_engine_bridge.search_quietly(its)
+    found = {row.get('link'): row for row in found
+             if row.get('_engine_kind') == 'human_he'}
     order = sorted(found.values(), key=lambda row: _LAST.get(str(
         _payload(row.get('link')).get('source') or '').lower(), 0))
     out = []
@@ -164,7 +187,7 @@ def rows(info, episode):
             'episode': episode, 'release': payload.get('filename') or '',
             'source': (found[link].get('filename') or '').split(' · ')[0],
             'link': urllib.parse.quote(json.dumps(payload, ensure_ascii=False))})
-    return out
+    return out, whole
 
 
 def first_row(info):
@@ -172,8 +195,7 @@ def first_row(info):
     if not os.path.isfile(_path()):
         return None
     from resources.lib import subsync
-    playing = subsync.playing_release(info)
-    row = known(info, playing, '' if playing else subsync._known_cut_signature(info))
+    row = known(info, subsync.playing_release(info), subsync._known_cut_signature(info))
     if not row or not row.get('link'):
         return None
     return {

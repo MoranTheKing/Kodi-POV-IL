@@ -405,7 +405,9 @@ def _finish_timing_timeout(threads, all_sources, timeout_s=0.5):
         result += source.global_var
     return result
         
-def c_get_subtitles(video_data, all_lang_override=False, timing_only=False):
+def c_get_subtitles(video_data, all_lang_override=False, timing_only=False, quiet=False):
+    # quiet: beside a running film, for its sake (0.3.137) -- nothing is said on the screen, and one that finds
+    # nothing does not go round again in all languages
     global last_search_cut_short
         
     log.warning(f"DEBUG | c_get_subtitles | START | all_lang_override={all_lang_override} | timing_only={timing_only}")
@@ -483,6 +485,8 @@ def c_get_subtitles(video_data, all_lang_override=False, timing_only=False):
     if timing_only and _skipped:
         last_search_cut_short = True
         raise ProviderSearchBusy('provider down: ' + ', '.join(_skipped))
+    if quiet and _skipped:
+        last_search_cut_short = True
 
     for td in thread:
       xbmc.sleep(100)
@@ -530,7 +534,7 @@ def c_get_subtitles(video_data, all_lang_override=False, timing_only=False):
                  f_result=f_result+items.global_var
                  string_dp=string_dp+(' %s:[COLOR %s]%s[/COLOR] '%(format_website_source_name(scraper),tt[zz],len( items.global_var)))
                  zz=zz+1
-              if not timing_only and (Addon.getSetting("enable_autosub_notifications")=='true' or not xbmc.Player().isPlaying()):
+              if not (timing_only or quiet) and (Addon.getSetting("enable_autosub_notifications")=='true' or not xbmc.Player().isPlaying()):
                 # If searching subtitles from context menu - will show the message.
                 general.show_msg=' אנא המתן '+ time.strftime("%H:%M:%S", time.gmtime(elapsed_time))+'\n'+ string_dp
               
@@ -568,7 +572,7 @@ def c_get_subtitles(video_data, all_lang_override=False, timing_only=False):
     # 1. no subtitles found.
     # 2. retry_search_with_all_langs setting is true.
     # 3. all_lang is set to false.
-    if not f_result and Addon.getSetting('retry_search_with_all_langs')=='true' and Addon.getSetting('all_lang')=='false' and not all_lang_override:
+    if not f_result and not quiet and Addon.getSetting('retry_search_with_all_langs')=='true' and Addon.getSetting('all_lang')=='false' and not all_lang_override:
         if Addon.getSetting("enable_autosub_notifications")=='true':
             from resources.lib.subs_engine.general import notify
             notify("לא נמצאו כתוביות. מחפש שוב בכל השפות...")
@@ -576,7 +580,7 @@ def c_get_subtitles(video_data, all_lang_override=False, timing_only=False):
         f_result = c_get_subtitles(video_data, all_lang_override=True)
     #################################################### Retry all languages END ####################################################
     
-    if not timing_only and (Addon.getSetting("enable_autosub_notifications")=='true' or not xbmc.Player().isPlaying()):
+    if not (timing_only or quiet) and (Addon.getSetting("enable_autosub_notifications")=='true' or not xbmc.Player().isPlaying()):
         # If searching subtitles from context menu - will show the message.
         general.show_msg="מסדר כתוביות"
     

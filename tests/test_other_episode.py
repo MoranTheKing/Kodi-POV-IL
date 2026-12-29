@@ -112,13 +112,32 @@ class TheFile(Case):
         self.assertTrue(self.other.open_question(INFO, PLAYING, CUT))
         self.other.remember(INFO, PLAYING, CUT, {'episode': 23, 'link': 'L', 'source': 'Wizdom', 'release': 'R', 'more': 1}, 1)
         with patch.object(self.other.time, 'time', return_value=self.other.time.time() + 900 * 86400):
-            for playing, cut in ((PLAYING, CUT), (PLAYING, ''), ('', CUT), (PLAYING.replace('.', ' ').lower(), 'cut1:' + 'd' * 32)):
+            for playing, cut in ((PLAYING, CUT), (PLAYING, ''), ('', CUT), (PLAYING.replace('.', ' ').lower(), ''), ('another', CUT)):
                 got = self.other.known(INFO, playing, cut)
-                self.assertEqual({k: got[k] for k in got if k != 'at'}, {'episode': 23, 'link': 'L', 'source': 'Wizdom', 'release': 'R'})
+                self.assertEqual({k: got[k] for k in got if k != 'at'}, {'episode': 23, 'link': 'L', 'source': 'Wizdom', 'release': 'R', 'cut': CUT})
                 self.assertFalse(self.other.open_question(INFO, playing, cut))
         for change in ({'episode': '23'}, {'season': '5'}, {'imdb_id': 'tt1'}):
             self.assertIsNone(self.other.known(dict(INFO, **change), PLAYING, CUT))
         self.assertIsNone(self.other.known(INFO, 'another.release', 'cut1:' + 'd' * 32))
+
+    def test_two_files_of_one_name(self):
+        """The review of 0.3.137: the content has the last word, and a name that anybody may have given has none."""
+        self.other.remember(INFO, PLAYING, CUT, {'episode': 23, 'link': 'L'}, 1)
+        second = 'cut1:' + 'd' * 32
+        self.assertIsNone(self.other.known(INFO, PLAYING, second))
+        self.assertTrue(self.other.open_question(INFO, PLAYING, second))
+        self.other.remember(INFO, PLAYING, second, {}, 3)
+        self.assertEqual([bool((self.other.known(INFO, PLAYING, cut) or {}).get('link')) for cut in (CUT, second, '')], [True, False, False])
+        for name in ('How I Met Your Mother S04E22 1080p BluRay', 'HIMYM S04E22 WEB-DL', 'QA.S04E22.720p.mkv', '', None):
+            self.other.remember(INFO, name, CUT, {'episode': 23, 'link': 'L'}, 1)
+            self.assertIsNone(self.other.known(INFO, name, ''), name)
+            self.assertTrue(self.other.known(INFO, name, CUT), name)
+
+    def test_what_cannot_be_written_stops_nothing(self):
+        with patch.object(self.other.os, 'replace', side_effect=PermissionError('the list reads it')):
+            self.other.remember(INFO, PLAYING, CUT, {'episode': 23, 'link': 'L'}, 1)
+        self.assertTrue(self.other.open_question(INFO, PLAYING, CUT))
+        self.assertEqual(self.ku.log.call_args[1], {'level': 'WARNING'})
 
     def test_what_did_not_fit_is_asked_again_later(self):
         now = self.other.time.time()
@@ -151,30 +170,31 @@ class ItsRows(Case):
         super().setUp()
         self.bridge = types.ModuleType('resources.lib.subs_engine_bridge')
         self.bridge.providers_busy, self.bridge.wait_for_providers = Mock(return_value=False), Mock()
-        self.bridge.search = Mock()
+        self.bridge.search_quietly = Mock()
         patch.dict(sys.modules, {'resources.lib.subs_engine_bridge': self.bridge}).start()
 
     def test_up_to_three_human_ones_and_the_sites_that_count_last(self):
         names = [('Ktuvit', MOTHER % 23), ('OpenSubtitles', 'How.I.Met.Your.Mother.S04E23.HDTV.XviD-LOL'),
                  ('Wizdom', MOTHER % 23), ('Wizdom', 'How.I.Met.Your.Mother.S04E23.DVDRip.XviD-CLUE')]
-        self.bridge.search.return_value = [row(name, site) for site, name in names] + [
-            dict(row(name, 'Wizdom'), _engine_kind=kind) for kind, name in (('other', 'How.S04E23.WEB-DL.en'), ('mt_he', 'How.S04E23.WEBRip.mt'))]
-        got = self.other.rows(INFO, 23)
+        self.bridge.search_quietly.return_value = [row(name, site) for site, name in names] + [
+            dict(row(name, 'Wizdom'), _engine_kind=kind) for kind, name in (('other', 'How.S04E23.WEB-DL.en'), ('mt_he', 'How.S04E23.WEBRip.mt'))], True
+        got, whole = self.other.rows(INFO, 23)
+        self.assertTrue(whole)
         self.assertEqual([(r['source'], r['release'], r['episode']) for r in got],
                          [('Wizdom', MOTHER % 23, 23), ('Wizdom', names[3][1], 23), ('OpenSubtitles', names[1][1], 23)])
-        with patch.object(self.other, 'ROWS', 9): self.assertEqual([r['source'] for r in self.other.rows(INFO, 23)][-1:], ['Ktuvit'])
-        asked, how = self.bridge.search.call_args
-        self.assertEqual((asked[0]['episode'], asked[0]['picked_release'], how), ('23', PLAYING.replace('E22', 'E23'), {'modal_progress': False}))
+        with patch.object(self.other, 'ROWS', 9): self.assertEqual([r['source'] for r in self.other.rows(INFO, 23)[0]][-1:], ['Ktuvit'])
+        asked, how = self.bridge.search_quietly.call_args
+        self.assertEqual((asked[0]['episode'], asked[0]['picked_release'], how), ('23', PLAYING.replace('E22', 'E23'), {}))
         payload = self.sub._decode_link(got[0]['link'])
         self.assertEqual((payload['other'], payload['filename'], payload['download_data']), (23, MOTHER % 23, {'id': MOTHER % 23}))
         self.assertTrue(self.sub._from_beside(payload))
         self.assertFalse(self.sub._from_beside(self.sub._decode_link(link(MOTHER % 23))))
-        self.bridge.search.return_value = [row(names[0][1], 'Ktuvit')]
-        self.assertEqual([r['source'] for r in self.other.rows(INFO, 23)], ['Ktuvit'])
+        self.bridge.search_quietly.return_value = [row(names[0][1], 'Ktuvit')], False
+        self.assertEqual([[r['source'] for r in self.other.rows(INFO, 23)[0]], self.other.rows(INFO, 23)[1]], [['Ktuvit'], False])
 
     def test_a_search_that_still_runs_is_waited_for(self):
-        self.bridge.search.return_value = None
-        self.assertEqual(self.other.rows(INFO, 23), [])
+        self.bridge.search_quietly.return_value = [], True
+        self.assertEqual(self.other.rows(INFO, 23), ([], True))
         self.bridge.wait_for_providers.assert_not_called()
         self.bridge.providers_busy.return_value = True
         self.other.rows(INFO, 23)
@@ -207,9 +227,10 @@ class InTheCheck(Case):
         self.found = {23: [row(MOTHER % 23)], 21: [row(MOTHER % 21)]}
         self.bundle = {'cues': [1], 'track_cues': self.track, 'cut_signature': CUT}
         self.now, self.shown, self.verdicts = link(MOTHER % 22), [], {}
-        self.search = Mock(side_effect=lambda info, **how: list(self.found.get(int(info['episode']), [])))
+        self.whole = {}
+        self.search = Mock(side_effect=lambda info, **how: (list(self.found.get(int(info['episode']), [])), self.whole.get(int(info['episode']), True)))
         bridge = types.ModuleType('resources.lib.subs_engine_bridge')
-        bridge.search, bridge.providers_busy = self.search, lambda: False
+        bridge.search_quietly, bridge.providers_busy = self.search, lambda: False
         translate = types.ModuleType('resources.lib.translate')
         translate.resolve = self.resolve
         ku = self.ku
@@ -238,7 +259,7 @@ class InTheCheck(Case):
         return self.sub.process(info, str(path), '', selection=selection)[0]
 
     def job(self, auto=True, **more):
-        return self._bound_job(key='k', path=str(self.subtitle), playing=PLAYING, info=dict(INFO), auto=auto, fallback_links=[], **more)
+        return self._bound_job(**dict({'key': 'k', 'path': str(self.subtitle), 'playing': PLAYING, 'info': dict(INFO), 'auto': auto, 'fallback_links': []}, **more))
 
     def test_the_right_ones_come_by_themselves(self):
         self.assertTrue(self.sub._apply_other_episode(self.job()))
@@ -258,7 +279,7 @@ class InTheCheck(Case):
     def test_the_second_evening_they_are_not_moved_twice(self):
         """Before 0.3.137 process() gave the corrected copy of what it knew already, and the tournament moved that once more."""
         self.assertTrue(self.sub._apply_other_episode(self.job()))
-        self.now, self.search.side_effect = link(MOTHER % 22), AssertionError('known already')
+        self.now, self.search.side_effect = link(MOTHER % 22), KeyError('known already')
         self.assertTrue(self.sub._apply_other_episode(self.job()))
         self.assertEqual(self.shown[0], self.shown[1])
         self.assertNotEqual(begins(self.shown[0]), begins(self.texts[MOTHER % 23]))
@@ -303,11 +324,85 @@ class InTheCheck(Case):
         with patch.object(self.other.time, 'time', return_value=self.other.time.time() + 2 * 86400):
             self.assertTrue(self.other.open_question(INFO, PLAYING, CUT))
 
-    def test_the_viewer_has_gone_on_meanwhile(self):
-        self.search.side_effect = lambda info, **how: self.sub._job_stream_is_current.configure_mock(side_effect=lambda job: False) or [row(MOTHER % 23)]
+    def test_a_site_that_did_not_answer_is_asked_again_the_next_day(self):
+        """The one that fits may be the very one that was not shown."""
+        self.found[23], self.whole[23] = [], False
         self.assertFalse(self.sub._apply_other_episode(self.job()))
-        self.assertTrue(self.other.open_question(INFO, PLAYING, CUT))
+        self.assertEqual(self.search.call_count, 2)
+        self.assertFalse(self.other.open_question(INFO, PLAYING, CUT))
+        with patch.object(self.other.time, 'time', return_value=self.other.time.time() + 2 * 86400):
+            self.assertTrue(self.other.open_question(INFO, PLAYING, CUT))
+
+    def test_the_viewer_has_gone_on_meanwhile(self):
+        for name in ('_job_stream_is_current', '_job_matches_current'):
+            for found in ([], [row(MOTHER % 23)]):
+                def left(info, **how):
+                    getattr(self.sub, name).configure_mock(side_effect=lambda job: False)
+                    return found, True
+                self.search.reset_mock()
+                self.search.side_effect = left
+                self.assertFalse(self.sub._apply_other_episode(self.job()))
+                getattr(self.sub, name).configure_mock(side_effect=lambda job: True)
+                self.assertEqual(self.search.call_count, 1)                    # (nor is the other one looked for)
+                self.assertTrue(self.other.open_question(INFO, PLAYING, CUT))
+                self.assertEqual((self.shown, self.ku.notify.call_count), ([], 0))
+
+    def test_gone_while_a_subtitle_came(self):
+        self.sub._tournament_candidate_text.side_effect = lambda info, its, **how: (
+            self.sub._job_stream_is_current.configure_mock(side_effect=lambda job: False), self.text_of(info, its))[1]
+        for auto in (True, False):
+            self.assertFalse(self.sub._apply_other_episode(self.job(auto=auto)))
+            self.sub._job_stream_is_current.configure_mock(side_effect=lambda job: True)
+            self.assertTrue(self.other.open_question(INFO, PLAYING, CUT))
         self.assertEqual((self.shown, self.ku.notify.call_count), ([], 0))
+
+    def test_a_second_file_of_the_same_name(self):
+        """It holds what its name says; the first one held the next episode. Found by its name, that one's subtitle is on screen."""
+        first = self.sub._decode_link(link(MOTHER % 23))
+        proven = {'episode': 23, 'link': urllib.parse.quote(json.dumps(dict(first, other=23))), 'source': 'Wizdom', 'release': MOTHER % 23}
+        for auto in (True, False):
+            self.other.remember(INFO, PLAYING, 'cut1:' + 'd' * 32, proven, 1)
+            self.now, self.track[0]['cues'] = proven['link'], [{'start': a, 'end': b} for a, b in THIS]
+            self.assertFalse(self.sub._apply_other_episode(self.job(auto=auto)))
+            self.assertEqual((self.shown, self.ku.notify.call_count), ([], 0))            # "holds episode 23" would be untrue
+            self.assertFalse((self.other.known(INFO, PLAYING, CUT) or {}).get('link'))
+            self.assertIsNone(self.other.first_row(dict(INFO)))
+            os.remove(self.store)
+
+    def test_the_file_that_was_read_last_speaks_for_the_name(self):
+        """The next evening only the name is known at first: the subtitle of the one that played last comes at once."""
+        first, second = 'cut1:' + 'd' * 32, CUT
+        self.bundle['cut_signature'] = first
+        self.assertTrue(self.sub._apply_other_episode(self.job()))
+        self.assertEqual(self.other.known(INFO, PLAYING)['episode'], 23)
+        self.bundle['cut_signature'], self.track[0]['cues'] = second, [{'start': a, 'end': b} for a, b in THIS]
+        self.assertTrue(self.sub._apply_verified_human_fallback(self.job(fallback_links=[link(MOTHER % 22)])))
+        self.assertEqual(self.sub._decode_link(self.now)['filename'], MOTHER % 22)
+        self.assertEqual([(self.other.known(INFO, *what) or {}).get('link') is not None for what in ((PLAYING,), (PLAYING, second), (PLAYING, first))], [False, False, True])
+        lol = 'How.I.Met.Your.Mother.S04E22.HDTV.XviD-LOL'
+        self.texts[lol] = srt(THIS, 700)
+        with patch.object(self.other, '_write') as wrote:                 # (one of this episode for another: as with every film)
+            self.assertTrue(self.sub._apply_verified_human_fallback(self.job(fallback_links=[link(lol)])))
+            self.assertEqual((self.sub._decode_link(self.now)['filename'], wrote.call_count), (lol, 0))
+        self.bundle['cut_signature'], self.track[0]['cues'] = first, [{'start': a, 'end': b} for a, b in NEXT]
+        self.search.reset_mock()
+        self.assertTrue(self.sub._apply_other_episode(self.job()))
+        self.assertEqual((self.other.known(INFO, PLAYING)['episode'], self.search.call_count), (23, 0))
+        with patch.object(self.other, '_write', side_effect=KeyError('nothing new')) as wrote:
+            self.now = link(MOTHER % 22)
+            self.assertTrue(self.sub._apply_other_episode(self.job()))
+            self.assertTrue(self.sub._apply_verified_human_fallback(self.job(fallback_links=[self.other.known(INFO, PLAYING)['link']])))
+            self.assertEqual(wrote.call_count, 0)
+        # one that a site's reference chose says nothing about the file
+        self.assertTrue(self.sub._apply_verified_human_fallback(self.job(fallback_links=[link(MOTHER % 22)]), reference={
+            'text': self.texts[MOTHER % 22], 'tier': 'exact', 'release': PLAYING}))
+        self.assertEqual(self.other.known(INFO, PLAYING)['episode'], 23)
+
+    def test_one_that_was_known_by_name_gives_way_to_the_proven_one(self):
+        first = self.sub._decode_link(link(MOTHER % 23))
+        self.now, self.track[0]['cues'] = urllib.parse.quote(json.dumps(dict(first, other=23))), [{'start': a, 'end': b} for a, b in BEFORE]
+        self.assertTrue(self.sub._apply_other_episode(self.job()))
+        self.assertEqual(self.sub._decode_link(self.now)['other'], 21)
 
     def test_where_nothing_is_asked(self):
         def never(job=None, **bundle):
@@ -430,6 +525,15 @@ class InTheList(_subs.Case):
         harvested = [call[0][1]['filename'] for call in self.pool.enqueue_harvest.call_args_list]
         self.assertEqual(harvested, [MOTHER % 22])                       # (the archive would keep it as a subtitle of S04E22)
         self.assertEqual([len(call[0][1]) for call in self.badges.call_args_list], [1])       # (nor does it speak for the other sources)
+
+    def test_the_list_of_a_file_that_was_read_goes_by_what_it_holds(self):
+        """Seen before by its address: another file that happened to bear this name says nothing about it."""
+        other, asked = _subs.MODS['resources.lib.other_episode'], Mock(return_value=None)
+        for cut in ('', CUT):
+            with patch.object(other, '_path', return_value=__file__), patch.object(other, 'known', asked), \
+                    patch.object(_subs.subsync, 'playing_release', return_value=PLAYING), patch.object(_subs.subsync, '_known_cut_signature', return_value=cut):
+                self.listed()
+            self.assertEqual(asked.call_args[0][1:], (PLAYING, cut))
 
     def test_a_list_as_it_always_was(self):
         other = _subs.MODS['resources.lib.other_episode']

@@ -75,7 +75,7 @@ class RecentSearchTests(unittest.TestCase):
     def _search(self, result, finished=True, modal_progress=False, info=None):
         b = self.bridge
 
-        def inner(info, modal_progress=True):
+        def inner(info, modal_progress=True, quiet=False):
             self.calls.append(info)
             return list(result)
         with patch.dict(sys.modules, self.mods), \

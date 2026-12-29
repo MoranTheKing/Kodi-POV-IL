@@ -5739,28 +5739,35 @@ def _apply_other_episode(job):
     if row is None:
         if not other_episode.open_question(info, playing, cut_signature):
             return False                # a film, or a show without its number
-        row, tried = {}, 0
+        row, tried, all_answered = {}, 0, True
         for episode in other_episode.beside(info):
-            for one in other_episode.rows(info, episode):
-                if (not _job_matches_current(job)
-                        or not _job_stream_is_current(job)):
-                    return False
+            found, whole = other_episode.rows(info, episode)
+            all_answered = all_answered and whole
+            if (not _job_matches_current(job)
+                    or not _job_stream_is_current(job)):
+                return False
+            for one in found:
                 text, _payload = _tournament_candidate_text(info, one['link'])
                 if not text.strip():
                     continue
                 tried += 1
-                found = _stairs_file_verdict(profiles, text)
+                fits = _stairs_file_verdict(profiles, text)
                 _log('other episode: E%02d %r: %s' % (
                     episode, one['release'],
-                    found[0].get('diag') if found else 'does not fit'))
-                if found:
+                    fits[0].get('diag') if fits else 'does not fit'))
+                if (not _job_matches_current(job)
+                        or not _job_stream_is_current(job)):
+                    return False
+                if fits:
                     row = one
                     break
             if row:
                 break
-        other_episode.remember(info, playing, cut_signature, row, tried)
-    if not row.get('link') or _from_beside(
-            _decode_link(kodi_utils.get_current_subtitle() or '') or {}):
+        other_episode.remember(info, playing, cut_signature, row,
+                               tried if all_answered else 0)
+    elif row.get('link') and other_episode.known(info, playing) != row:
+        other_episode.remember(info, playing, cut_signature, row)
+    if not row.get('link') or kodi_utils.get_current_subtitle() == row['link']:
         return False
     said = 'נראה שבקובץ הזה נמצא פרק %d. ' % row['episode']
     if job.get('auto'):
@@ -5993,6 +6000,11 @@ def _apply_verified_human_fallback(job, cache_only=False, reference=None,
                     under_ms=held.get('held_ms'))
             _log('autosub tournament: applied verified human candidate %r'
                  % rel)
+            if (other_episode is not None and reference is None
+                    and not _from_beside(payload)
+                    and _from_beside(_decode_link(old_link) or {})):
+                # It was another file of this name that held another episode.
+                other_episode.remember(info, playing, cut_signature, {}, 1)
             try:
                 kodi_utils.notify(
                     notice or 'נבחרה אוטומטית כתובית שתזמונה אומת',

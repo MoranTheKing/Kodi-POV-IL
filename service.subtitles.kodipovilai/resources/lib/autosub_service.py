@@ -1186,9 +1186,17 @@ def playback_over():
             return False
     except Exception:
         return False
+    forget_file()
+    return True
+
+
+def forget_file():
+    """The next onAVStarted begins a new viewing, of whatever file it is, also
+    while the run of the viewing before is still at work (a check of the
+    timing, a long translation): that one finds another run_id and ends."""
     with _STATE_LOCK:
         STATE['last_file'] = None
-    return True
+        STATE['active_file'] = ''
 
 
 def _home_trailer(player):
@@ -1205,6 +1213,13 @@ def _home_trailer(player):
 
 if xbmc is not None:
     class AutoSubPlayer(xbmc.Player):
+        def onPlayBackStarted(self):
+            # Kodi says it once for each opening, before onAVStarted. A film
+            # that plays behind the menu and is started again from there comes
+            # without a stop: it got no automatic subtitle (Kodi 22 lab, 0.3.137).
+            if not _home_trailer(self):
+                forget_file()
+
         def onAVStarted(self):
             # The build's home plays a title's trailer behind its hero (the Wizard's trailers.py names
             # it in this property before it starts): not a film to snapshot or to find subtitles for --
