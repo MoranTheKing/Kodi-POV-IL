@@ -287,6 +287,26 @@ class UpstreamCheckTests(unittest.TestCase):
         upstream.upstream_versions(fetcher=lambda url: '<addons></addons>', gone=gone)       # (half published: nothing in it)
         self.assertEqual(gone, [])
 
+    def test_a_list_that_was_taken_away_is_an_answer(self):
+        # (Umbrella's old list names only his repository: he may delete it, and the check must not go blind over that)
+        import urllib.error
+        seen = []
+
+        def old_list_is_gone(url, code=404, only_once=False):
+            if 'umbrellaplug' in url and '/omega/' in url:
+                seen.append(url)
+                if not only_once or len(seen) == 1:
+                    raise urllib.error.HTTPError(url, code, 'gone', None, None)
+            return self.INDEX
+        for code, named in ((404, True), (410, True), (503, False), (429, False)):
+            with self.subTest(code=code):
+                gone = []
+                upstream.upstream_versions(fetcher=lambda url: old_list_is_gone(url, code), gone=gone)
+                self.assertEqual('plugin.video.umbrella' in gone, named)
+        gone, seen[:] = [], []
+        upstream.upstream_versions(fetcher=lambda url: old_list_is_gone(url, only_once=True), gone=gone)      # (a short hiccup)
+        self.assertEqual((len(seen), 'plugin.video.umbrella' in gone), (2, False))
+
     def test_the_marker_lists_every_watched_addon(self):
         marker = upstream.read_marker(
             (ROOT / 'UPSTREAM_VERSIONS.txt').read_text('utf-8'))

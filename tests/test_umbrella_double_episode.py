@@ -8,6 +8,7 @@ import json
 import runpy
 import sys
 import tempfile
+import threading
 import types
 import unittest
 from pathlib import Path
@@ -269,6 +270,20 @@ class Follow(unittest.TestCase):
                               player.segment_lookup_complete), (None, [], None, True))
             self.assertEqual(kodi.window()['episode'], 1)                          # the subtitles' property as it was
             self.assertEqual((player._scrob_heartbeat_at, player._punchplay_heartbeat_at), (0, 0))
+
+    def test_a_mark_still_on_its_way_is_of_the_part_left(self):
+        # Umbrella 6.8.05 closes MDBList's session first and reads the episode's number only then, in a thread
+        with Kodi():
+            player = self.start()
+            player.keep_alive_read(2295)
+            closed, marked = threading.Event(), []
+            player.watched_during_playback = True
+            player.watched_update_thread = threading.Thread(target=lambda: (closed.wait(5), marked.append(player.episode)))
+            player.watched_update_thread.start()
+            threading.Timer(0.3, closed.set).start()
+            player.keep_alive_read(2710)
+            player.watched_update_thread.join(5)
+        self.assertEqual((marked, player.episode), (['1'], '2'))
 
     def test_a_part_left_mid_way_ends_at_its_own_place(self):
         with Kodi():

@@ -355,6 +355,10 @@ def tick(player):
 
 def _switch(player, d, k, raw):
     old, new = d['first'] + d['at'], d['first'] + k
+    # (Umbrella 6.8.05 marks the part left from a thread that reads the episode's number only when its turn comes)
+    marking = getattr(player, 'watched_update_thread', None)
+    if marking is not None and marking.is_alive():
+        marking.join(6)
     seen = d.get('seen')
     if player.watched_during_playback and old not in d['marked']:
         d['marked'].append(old)

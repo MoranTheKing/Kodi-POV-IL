@@ -33,8 +33,9 @@ Prints one line: "current <ver>", "bumped <old> <new> <zip path>",
 "blocked <ver>: <reason>" (exit 2: our patches do not fit, or not a plain
 release version) or "unavailable <ver>: <reason>" (exit 3: the official zip
 could not be fetched or is not that POV -- usually transient).
-"python3 tools/auto_bump_pov_pin.py --check" only prints "newer <ver>" or
-"current <ver>" (no download).
+"python3 tools/auto_bump_pov_pin.py --check" only prints "newer <ver>",
+"current <ver>" or "lost <ver>: ..." (in none of its developer's lists; no
+download).
 "python3 tools/auto_bump_pov_pin.py --republish-check" compares the official
 zip of the pinned version with the pin and audits a republished one (see
 republish_check).

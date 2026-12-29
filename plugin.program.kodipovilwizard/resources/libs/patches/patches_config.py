@@ -1441,6 +1441,42 @@ PATCH_CONFIG = [
         )
     },
     {
+        "id": "pov_tb_new_item",
+        "name": "TorBox: the files of a source added a moment ago",
+        "description": "TorBox answers from a copy of the account that may not know yet what it has just taken; POV threw such a source out.",
+        "addon_id": "plugin.video.pov",
+        "enabled": True,
+        "target_file": "resources/lib/indexers/torbox_api.py",
+        "marker": "# WIZARD_POV_TB_NEW_ITEM_v1",
+        "anchor": "path = '/v1/api/usenet/mylist' if 'usenet' in path else '/v1/api/torrents/mylist'",
+        "action": "append_after",
+        "hook": (
+            "import sys, xbmcvfs\n"
+            "p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+            "sys.path.append(p) if p not in sys.path else None\n"
+            "import pov_tb_fresh\n"
+            "return pov_tb_fresh.info(self, path, request_id)\n"
+        )
+    },
+    {
+        "id": "pov_tb_new_folder",
+        "name": "TorBox: a folder of the cloud that is new",
+        "description": "The same for a folder that is opened in the TorBox cloud.",
+        "addon_id": "plugin.video.pov",
+        "enabled": True,
+        "target_file": "resources/lib/indexers/torbox_api.py",
+        "marker": "# WIZARD_POV_TB_NEW_FOLDER_v1",
+        "anchor": "path = '/v1/api/%s/mylist' % mediatype",
+        "action": "append_after",
+        "hook": (
+            "import sys, xbmcvfs\n"
+            "p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+            "sys.path.append(p) if p not in sys.path else None\n"
+            "import pov_tb_fresh\n"
+            "return pov_tb_fresh.info(self, path, request_id, longest=1.0)\n"
+        )
+    },
+    {
         "id": "pov_torbox_url_fix_indexers",
         "name": "POV TorBox Malformed URL Fix (Indexers)",
         "addon_id": "plugin.video.pov", "enabled": True,
