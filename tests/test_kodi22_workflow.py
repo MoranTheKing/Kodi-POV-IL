@@ -64,6 +64,12 @@ class Workflow(unittest.TestCase):
         self.assertIn('downloads/kodi22/', (ROOT / '22/index.html').read_text('utf-8'))
         self.assertIn('/downloads/kodi22/', TEXT)
 
+    def test_the_site_leads_to_the_page(self):
+        for name in ('downloads/index.html', 'install.html', 'index.html', 'README.md'):
+            text = (ROOT / name).read_text('utf-8')
+            self.assertIn('downloads/kodi22/' if name != 'downloads/index.html' else 'href="kodi22/"', text, name)
+            self.assertNotIn('releases/download/v22', text, name)
+
     def test_an_app_of_its_own(self):
         package = re.search(r"PACKAGE_ID: '([^']+)'", TEXT).group(1)
         self.assertEqual(len(package), len('org.xbmc.kodi'))

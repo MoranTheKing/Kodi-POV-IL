@@ -13,11 +13,13 @@
 
 <p align="center">
   <a href="https://github.com/MoranTheKing/Kodi-POV-IL/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/MoranTheKing/Kodi-POV-IL?style=for-the-badge&label=release&color=e3b341"></a>
-  <img alt="Kodi 21" src="https://img.shields.io/badge/Kodi-21%20Omega-17b2e7?style=for-the-badge&logo=kodi&logoColor=white">
+  <img alt="Kodi 21 and 22" src="https://img.shields.io/badge/Kodi-21%20Omega%20%C2%B7%2022%20Piers-17b2e7?style=for-the-badge&logo=kodi&logoColor=white">
   <img alt="Platforms" src="https://img.shields.io/badge/Android%20%C2%B7%20Android%20TV%20%C2%B7%20Windows%20%C2%B7%20LG%20webOS-1b2b38?style=for-the-badge">
 </p>
 
 <p align="center">
+  <a href="https://morantheking.github.io/Kodi-POV-IL/downloads/kodi22/"><b>🆕 האפליקציה החדשה, על קודי 22</b></a>
+  &nbsp;·&nbsp;
   <a href="https://morantheking.github.io/Kodi-POV-IL/install.html"><b>📖 מדריך התקנה</b></a>
   &nbsp;·&nbsp;
   <a href="https://morantheking.github.io/Kodi-POV-IL/downloads/android-phone/">📱 טלפון ו־Shield</a>
