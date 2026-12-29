@@ -93,13 +93,26 @@ def fetch(url, timeout=30):
     return data.decode('utf-8', 'replace')
 
 
+def _taken_away(exc):
+    return getattr(exc, 'code', None) in (404, 410)
+
+
+def _error(fetcher, url):
+    try:
+        fetcher(url)
+    except Exception as exc:
+        return exc
+    return None
+
+
 def upstream_versions(fetcher=fetch, warn=None, gone=None):
     """{add-on: its newest published version}.
 
-    `gone` (a list) gets the add-ons that none of their developers' lists names although every one of them could be read.
+    `gone` (a list) gets the add-ons that none of their developers' lists names although every one of them answered: could be
+    read, or is not there any more (404 / 410, asked twice; any other error leaves the add-on out of it: nothing is known).
     Umbrella's developer moved his packages to another folder on 28 Dec 2026 and left the old list standing, without
     Umbrella: this check read "nothing newer" out of it while 6.8.05 cured sources that did not play."""
-    cache, newest = {}, {}
+    cache, newest, taken = {}, {}, set()
     for aid, urls in WATCH:
         for url in urls:
             if url not in cache:
@@ -107,6 +120,8 @@ def upstream_versions(fetcher=fetch, warn=None, gone=None):
                     cache[url] = versions_in(fetcher(url))
                 except Exception as exc:
                     cache[url] = {}
+                    if gone is not None and _taken_away(exc) and _taken_away(_error(fetcher, url)):
+                        taken.add(url)
                     if warn:
                         warn('could not read {0}: {1}'.format(url, exc))
             ver = cache[url].get(aid)
@@ -114,7 +129,7 @@ def upstream_versions(fetcher=fetch, warn=None, gone=None):
                         or version_key(ver) > version_key(newest[aid])):
                 newest[aid] = ver
     if gone is not None:
-        gone += [aid for aid, urls in WATCH if aid not in newest and all(cache[url] for url in urls)]
+        gone += [aid for aid, urls in WATCH if aid not in newest and all(cache[url] or url in taken for url in urls)]
     return newest
 
 

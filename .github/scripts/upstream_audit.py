@@ -302,7 +302,9 @@ def main(argv):
         print(LOST.format(addon))
     if len(argv) > 2 and argv[1] == '--issues':
         assignee = argv[3] if len(argv) > 3 else ''
-        for line in sync_issues(results, argv[2], assignee=assignee) + sync_lost(gone, newest, argv[2], assignee=assignee):
+        for line in sync_issues(results, argv[2], assignee=assignee):
+            print(line, flush=True)
+        for line in sync_lost(gone, newest, argv[2], assignee=assignee):
             print(line)
     return 1 if any(row['status'] == 'error' for row in results) else 0
 
