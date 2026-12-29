@@ -26,7 +26,7 @@ def load(name):
 
 
 watch, strict = load('pov_watch_sync'), load('pov_mdblist_patch_logic')
-NOW = time.time()
+NOW = time.time()       # of each test anew (Case.setUp): the whole suite comes to these minutes after it has loaded them
 
 
 def ago(seconds):
@@ -273,6 +273,8 @@ def both(test):
 
 class Case(unittest.TestCase):
     def setUp(self):
+        global NOW
+        NOW = time.time()
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.folder = temp.name
