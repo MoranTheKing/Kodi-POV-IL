@@ -23,7 +23,8 @@ KODIS_WAY = 'UpdateLibrary(video,special://skin/foo,false)'
 
 
 def ask(xbmc, home):
-    """home: Kodi's window 10000, or None. Says which way it went."""
+    """home: Kodi's window 10000; or None for rows that carry no word, those of other add-ons (Idan Plus).
+    Says which way it went."""
     try:
         if home is not None and home.getProperty(KNOWS) and xbmc.getSkinDir() == SKIN:
             home.setProperty(WORD, repr(time.time()))

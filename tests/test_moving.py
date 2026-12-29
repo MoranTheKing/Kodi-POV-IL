@@ -171,6 +171,60 @@ class WhatMoves(Folders):
         self.assertTrue(moving.is_build(self.old))
 
 
+class Pictures(Folders):
+    """The owner's phone, 29 Dec 2026: ten shortcuts from the build's first days had no picture in the new app."""
+    OLD = 'media/build_icons/Order_Favorites/Order_Favorites.png'
+
+    def setUp(self):
+        super().setUp()
+        there = (self.OLD, 'media/build_icons/a & b.jpg', 'media/build_icons/nobody.png', 'media/povil_icons/ours.png', 'media/mine/wall.jpg', 'media/kid.png',
+                 'media/full.png', 'media/notes.txt')
+        for name in there:
+            write(self.old, name, name)
+        write(self.old, 'userdata/favourites.xml', '<favourites><favourite name="1" thumb="special://home/%s">a</favourite>'
+              '<favourite name="2" thumb="special://home/media/build_icons/a &amp; b.jpg">a</favourite>'
+              '<favourite name="3" thumb="special://home/media/povil_icons/ours.png">a</favourite>'
+              '<favourite name="4" thumb="special://home/media/build_icons/gone.png">a</favourite>'
+              '<favourite name="5" thumb="special://home/media/../userdata/passwords.png">a</favourite>'
+              '<favourite name="6" thumb="%s/media/full.png">a</favourite>'
+              '<favourite name="7" thumb="special://home/media/notes.txt">a</favourite></favourites>' % (self.OLD, self.old))
+        write(self.old, 'userdata/addon_data/skin.povil.onyx/settings.xml', '<settings><setting id="Wall">special://home/media/mine/wall.jpg</setting></settings>')
+        write(self.old, 'userdata/profiles/kid/favourites.xml', '<favourites><favourite name="k" thumb="special://home/media/kid.png">a</favourite></favourites>')
+        write(self.old, 'userdata/addon_data/plugin.video.mine/log.xml', '<a>special://home/media/build_icons/nobody.png</a>')
+        self.wanted = {self.OLD, 'media/build_icons/a & b.jpg', 'media/mine/wall.jpg', 'media/kid.png', 'media/full.png'}
+
+    def test_what_the_viewers_things_show_comes_along_and_nothing_else(self):
+        names, _ = self.names()
+        self.assertEqual({name for name in names if name.startswith('media')}, self.wanted)
+
+    def test_from_the_folder(self):
+        moving.copy(self.old, self.new, self.carried)
+        write(self.new, 'media/kid.png', 'the one that is here already')
+        moving.lay_in(self.new)
+        for name in self.wanted - {'media/kid.png'}:
+            self.assertEqual(read(self.new, name).decode(), name)
+        self.assertEqual(read(self.new, 'media/kid.png'), b'the one that is here already')
+        self.assertIn(self.new + '/media/full.png', read(self.new, 'userdata/favourites.xml').decode('utf-8'))
+
+    def test_through_the_shared_folder(self):
+        ident, mine = moving.ask(self.music, self.carried)
+        moving.pack(self.old, self.music, moving.notes(self.music)[0], os.path.join(self.root, 'temp'))
+        moving.unpack(self.new, self.music, ident, mine)
+        moving.lay_in(self.new)
+        for name in self.wanted:
+            self.assertEqual(read(self.new, name).decode(), name)
+
+    def test_an_app_before_this_one_gets_a_package_that_it_knows(self):
+        """It refuses the whole package when a name in it leads anywhere but userdata and addons (Wizard 0.5.119)."""
+        ident, mine = moving.ask(self.music, self.carried)
+        note = moving.notes(self.music)[0]
+        for said in (None, 'yes', 1):
+            note['pictures'] = said
+            moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'))
+            moving.unpack(self.new, self.music, ident, mine)
+            self.assertEqual(sorted(os.listdir(moving.staging(self.new))), ['addons', 'userdata'], said)
+
+
 class FromTheFolder(Folders):
     """Up to Android 10."""
     def test_a_whole_copy_whose_addresses_are_the_new_apps(self):

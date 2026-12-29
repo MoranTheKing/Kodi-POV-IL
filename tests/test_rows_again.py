@@ -2,6 +2,7 @@
 home let go of all its pictures whose names can change; a word in the addresses of the rows does not."""
 import re
 import sys
+import time
 import types
 import unittest
 import zipfile
@@ -181,6 +182,27 @@ class TheSavedLists(saved.SnapshotTests):
         self.assertTrue(kept['povil.rows.t'])
 
 
+class IdanPlus(saved.IdanPlusTests):
+    """Its rows carry no word: they hear only of Kodi's own way."""
+    def test_its_rows_are_asked_again_where_povs_know_the_word(self):
+        self.env.xbmc.getSkinDir = lambda: 'skin.povil.onyx'
+        self.env.xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=lambda seconds: False)
+        kept = {'povil.rows.word': '1'}
+        self.env.xbmcgui.Window = lambda n: types.SimpleNamespace(getProperty=lambda k: kept.get(k, ''), setProperty=kept.__setitem__,
+                                                                  clearProperty=lambda k: kept.pop(k, None))
+        self.call(self.VOD)
+        self.age(7 * 3600)
+        self.title = 'New'
+        kept['povil.rows.refreshed'] = repr(time.time() + 60)         # POV's rows were asked through their word just now
+        self.assertTrue(self.call(self.VOD))
+        self.assertEqual(self.env.builtins, [SCAN])
+        self.assertNotIn('povil.rows.t', kept)
+        self.assertGreater(float(kept['povil.rows.scanned']), 0)
+
+
+for _name in [n for n in dir(saved.IdanPlusTests) if n.startswith('test_')]:
+    if _name not in IdanPlus.__dict__:
+        setattr(IdanPlus, _name, None)
 for _name in [n for n in dir(saved.SnapshotTests) if n.startswith('test_')]:       # (its helpers, not its tests)
     if _name not in TheSavedLists.__dict__:
         setattr(TheSavedLists, _name, None)

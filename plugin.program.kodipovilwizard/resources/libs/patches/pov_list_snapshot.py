@@ -1303,15 +1303,17 @@ def _same(a, b):
 
 
 REFRESHED_PROPERTY = 'povil.rows.refreshed'
+SCANNED_PROPERTY = 'povil.rows.scanned'     # (the last time in Kodi's own way, which the rows of other add-ons hear too)
 EMPTY_PROPERTY = 'povil.next.empty'
 PLAY_ENDED = 'povil.play.t'         # in the address of every such row (the skin changes it when a film has ended)
 TOGETHER_S = 4.0
 
 
-def _refresh_widgets(xbmc, saved_at, store=None, wait=1.0):
+def _refresh_widgets(xbmc, saved_at, store=None, wait=1.0, word=True):
     """POV's widget_refresh(), once for every row that changed around the
     same time: each refresh asks every home row again. While other rows are
-    still being built anew (store: where they say so) it waits a moment more."""
+    still being built anew (store: where they say so) it waits a moment more.
+    word=False: a row without the word that asks again (rows_again.py)."""
     try:
         import xbmcgui
         win = xbmcgui.Window(10000)
@@ -1324,7 +1326,7 @@ def _refresh_widgets(xbmc, saved_at, store=None, wait=1.0):
             return 'abort'
         while True:
             try:
-                if float(win.getProperty(REFRESHED_PROPERTY) or 0) >= saved_at:
+                if float(win.getProperty(REFRESHED_PROPERTY if word else SCANNED_PROPERTY) or 0) >= saved_at:
                     return 'joined'      # another row's refresh already covers this one
             except ValueError:
                 pass
@@ -1333,8 +1335,10 @@ def _refresh_widgets(xbmc, saved_at, store=None, wait=1.0):
             if monitor.waitForAbort(.25):
                 return 'abort'
         win.setProperty(REFRESHED_PROPERTY, repr(time.time()))
+        if not word:
+            win.setProperty(SCANNED_PROPERTY, repr(time.time()))
     import rows_again
-    rows_again.ask(xbmc, win)
+    rows_again.ask(xbmc, win if word else None)
     if win is not None and win.getProperty(EMPTY_PROPERTY):
         win.clearProperty(EMPTY_PROPERTY)
         win.setProperty(PLAY_ENDED, repr(time.time()))
@@ -2044,7 +2048,7 @@ def idanplus(argv):
             save(path, new)
             saved_at = time.time()          # the refresh must come after the file is in place
             if shown is not None and not done and not _same(new, shown):
-                how = _refresh_widgets(xbmc, saved_at)
+                how = _refresh_widgets(xbmc, saved_at, word=False)
                 xbmc.log('[POV IL snapshot] changed idanplus refresh=%s' % how, xbmc.LOGINFO)
         elif recorder.state['unsupported']:
             xbmc.log('[POV IL snapshot] idanplus not saved: %s' % recorder.state['unsupported'][:80],

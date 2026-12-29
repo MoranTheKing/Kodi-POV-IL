@@ -413,6 +413,25 @@ def _repair_mdbl_personal(item, desired_by_name):
     item.text = desired.text
 
 
+# Kodi's folder of pictures, and in it where those of the build's first days lay. That one does not come along into the Kodi 22 app
+# (ten shortcuts without a picture on the owner's phone, 29 Dec 2026). Ours has nearly all of them, under the same names.
+PICTURES = 'special://home/media/'
+_OTHERWISE = {'genre_tv.png': 'genre_reality.png', 'genre_tvmovie.png': 'genre_reality.png', 'Logo_POV.png': 'Logo_POV_IL.png',
+              'twilight_icon.png': 'Logo_POV_IL.png', 'twilight_connect_services.jpg': 'Connect_Services.png',
+              'fast_update.png': 'fast_update_pov_il.png', 'wizard.png': 'wizard_pov_il.png'}
+
+
+def _repair_picture(item, base):
+    """A shortcut whose picture is not there any more shows the build's own of that name."""
+    thumb = item.get('thumb') or ''
+    if xbmcvfs is None or not base.startswith(PICTURES) or not thumb.startswith(PICTURES) or thumb.startswith(base):
+        return
+    name = thumb.rsplit('/', 1)[-1]
+    ours = base + _OTHERWISE.get(name, name)
+    if name and not os.path.isfile(xbmcvfs.translatePath(thumb)) and os.path.isfile(xbmcvfs.translatePath(ours)):
+        item.set('thumb', ours)
+
+
 def _insert_in_place(root, item, desired_root):
     """A tile that came with an account or an add-on goes to its own place, without sorting any existing user tiles."""
     order, places = list(desired_root), {}
@@ -487,7 +506,7 @@ def _lost(config, installed):
 
 
 def _merge_favourites(existing, previous, desired, deleted, repair_tail=False, identities=None,
-                      seen=None, known=None, come_and_go=()):
+                      seen=None, known=None, come_and_go=(), pictures=''):
     """Three-way merge: preserve user order, edits, additions and deletions.
 
     `previous` is the last generated *default*, even if the installed file
@@ -530,6 +549,7 @@ def _merge_favourites(existing, previous, desired, deleted, repair_tail=False, i
             user_root.insert(index, ET.fromstring(ET.tostring(replacement)))
     for item in user_root:
         _repair_mdbl_personal(item, desired_by_name)
+        _repair_picture(item, pictures)
     if repair_tail:
         # The previous generator appended newly connected MDBList tiles.
         # Repair only that untouched trailing block, once; leave edited tiles,
@@ -677,7 +697,7 @@ def _generate_favourites_xml(skin_id, merge=True, write=True, config_path=None, 
         come_and_go = _tiles_of(config)
         xml, deleted = _merge_favourites(
             existing, previous, desired, deleted, repair_tail=layout_version < 2,
-            identities=identities, seen=seen, known=known, come_and_go=come_and_go)
+            identities=identities, seen=seen, known=known, come_and_go=come_and_go, pictures=config.get('icon_base') or '')
         after, defaults = tiles_in(xml, 'merged'), tiles_in(desired, 'new default')
     except ValueError as exc:
         _log('leaving existing favourites untouched: {0}'.format(exc), error=True)

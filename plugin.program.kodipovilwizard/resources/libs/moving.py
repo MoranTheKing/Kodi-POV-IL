@@ -13,6 +13,7 @@ new app can make: Diffie-Hellman (RFC 3526, 2048 bit), SHAKE-256 for the stream,
 There is no Kodi in this module: the tests run every line of it."""
 import hashlib
 import hmac
+import html
 import json
 import os
 import re
@@ -49,6 +50,10 @@ _STAYS = re.compile(r'''(?ix)
   | \.(?:povil-tmp|pyc)$
 ''')
 _TEXTS = ('.xml', '.json', '.txt', '.m3u', '.xsp')
+# Kodi's folder of pictures: what the app has itself lies in povil_icons. Shortcuts from the build's first days show pictures out of
+# media/build_icons, and somebody may have a picture of their own there (the owner's phone, 29 Dec 2026: ten tiles without a picture).
+_PICTURE = re.compile(r'(?i)special://home/(media/(?!povil_icons/)[^"\'<>|*?\r\n]+?\.(?:png|jpe?g|gif|webp|bmp|tbn))')
+_NAMES_PICTURES = re.compile(r'(?i)/(?:favourites|guisettings|sources|mediasources)\.xml$|/addon_data/(?:skin\.|script\.skin(?:shortcuts|variables)/)')
 
 
 class Stopped(Exception):
@@ -131,7 +136,21 @@ def _walk(folder, name):
             yield (name + '/' if inner == '.' else '%s/%s/' % (name, inner)) + file, os.path.join(root, file)
 
 
-def collect(home, carried, parts=()):
+def _pictures(home, found):
+    """The pictures of Kodi's folder that the texts among these files name: [(name, file)]."""
+    named = set()
+    for name, path in found:
+        if _NAMES_PICTURES.search(name) and name.lower().endswith(_TEXTS):
+            try:
+                with open(path, encoding='utf-8', errors='replace') as source:
+                    named.update(_PICTURE.findall(html.unescape(source.read(4 * PIECE)).replace(home.rstrip('/') + '/', 'special://home/')))
+            except OSError:
+                pass
+    there = [(name, os.path.join(home, *name.split('/'))) for name in sorted(named) if _stays_inside(name)]
+    return [(name, path) for name, path in there if os.path.isfile(path)]
+
+
+def collect(home, carried, parts=(), pictures=True):
     """([(name, file, size)], [add-ons made for Kodi 21 alone]): everything that moves."""
     data, addons = os.path.join(home, 'userdata'), os.path.join(home, 'addons')
     found = []
@@ -143,6 +162,8 @@ def collect(home, carried, parts=()):
     for ident in moves:
         found += [(name, path) for name, path in _walk(os.path.join(addons, ident), 'addons/' + ident)
                   if '/__pycache__/' not in name and not name.endswith('.pyc')]
+    if pictures:
+        found += _pictures(home, found)
     sized = []
     for name, path in found:
         try:
@@ -294,7 +315,8 @@ def ask(music, carried):
     ident, (mine, told) = secrets.token_hex(8), new_key()
     os.makedirs(music, exist_ok=True)
     with open(note_path(music, ident), 'wb') as out:
-        out.write(json.dumps({'what': MAGIC, 'id': ident, 'to': NEW_APP, 'key': '%x' % told, 'has': sorted(carried)}).encode())
+        # (pictures: an app before Wizard 0.5.120 refuses a package with something else in it than userdata and add-ons)
+        out.write(json.dumps({'what': MAGIC, 'id': ident, 'to': NEW_APP, 'key': '%x' % told, 'has': sorted(carried), 'pictures': True}).encode())
     return ident, mine
 
 
@@ -348,7 +370,7 @@ def _snapshot(path, spare):
 def pack(home, music, note, temp, parts=(), step=lambda done, total: None):
     """The old build's answer. Returns the add-ons that stay because they were made for Kodi 21 alone."""
     shutil.rmtree(temp, ignore_errors=True)         # (of one that was cut: everything, and not closed)
-    files, made = collect(home, note['has'], parts)
+    files, made = collect(home, note['has'], parts, note.get('pictures') is True)
     total, done = sum(size for _, _, size in files) or 1, 0
     room_for(home, total)
     os.makedirs(temp, exist_ok=True)
@@ -405,13 +427,13 @@ def pack(home, music, note, temp, parts=(), step=lambda done, total: None):
 
 
 def _stays_inside(name):
-    """A name in the package: below userdata or addons, with no way out of there, and one that can be written down."""
+    """A name in the package: below userdata, addons or media, with no way out of there, and one that can be written down."""
     parts = name.split('/')
     try:
         name.encode('utf-8')
     except UnicodeError:
         return False
-    return parts[0] in ('userdata', 'addons') and len(parts) > 1 and not any(
+    return parts[0] in ('userdata', 'addons', 'media') and len(parts) > 1 and not any(
         part in ('', '.', '..') or '\\' in part or ':' in part for part in parts)
 
 
@@ -520,6 +542,11 @@ def lay_in(home):
             continue
         os.makedirs(os.path.dirname(place), exist_ok=True)
         os.replace(os.path.join(addons, ident), place)
+    for name, path in list(_walk(os.path.join(new, 'media'), 'media')):
+        place = os.path.join(home, *name.split('/'))
+        if not os.path.exists(place):
+            os.makedirs(os.path.dirname(place), exist_ok=True)
+            os.replace(path, place)
     before = None
     for again in range(20):
         if os.path.isdir(there):

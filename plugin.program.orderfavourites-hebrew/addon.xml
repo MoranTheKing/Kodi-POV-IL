@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.orderfavourites-hebrew" name="מועדפים ואייקונים" version="1.4.20" provider-name="doko">
+<addon id="plugin.program.orderfavourites-hebrew" name="מועדפים ואייקונים" version="1.4.21" provider-name="doko">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
   </requires>
@@ -15,6 +15,9 @@
     </assets>
     <news>
 [COLOR lavender][B]Order Favourites[/B][/COLOR]
+[B]1.4.21:[/B]
+- A shortcut from the build's first days whose picture is not there any more shows the build's own picture of that name.
+
 [B]1.4.20:[/B]
 - The shortcuts that depend on an account (the lists of TMDb, Trakt and MDBList, the debrid status, Umbrella)
 are back: in our Android app of Kodi 21, where it was installed before October 2026, they had been missing since 1.4.15.

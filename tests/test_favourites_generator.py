@@ -385,6 +385,33 @@ class FavouritesGeneratorTests(unittest.TestCase):
             self._refresh()
         self.assertEqual(kodi.asked, [])
 
+    def test_a_shortcut_whose_picture_has_gone_shows_the_builds_own_of_that_name(self):
+        """The owner's phone, 29 Dec 2026: the first builds had their pictures in media/build_icons, and that folder does not come into the new app."""
+        old, ours = 'special://home/media/build_icons/', 'special://home/media/povil_icons/'
+        for name in ('Order_Favorites.png', 'twilight_send_log.png', 'fast_update_pov_il.png', 'Connect_Services.png'):
+            path = Path(self.vfs.translatePath(ours + name)); path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(b'x')
+        still = Path(self.vfs.translatePath(old + 'here/Connect_Services.png')); still.parent.mkdir(parents=True); still.write_bytes(b'x')
+        shown = {'gone': (old + 'Order_Favorites/Order_Favorites.png', ours + 'Order_Favorites.png'), 'deeper': (old + 'Twilight/Send_Log/twilight_send_log.png', ours + 'twilight_send_log.png'),
+                 'another name': (old + 'fast_update.png', ours + 'fast_update_pov_il.png'), 'another kind': (old + 'x/twilight_connect_services.jpg', ours + 'Connect_Services.png'),
+                 'still there': (old + 'here/Connect_Services.png',) * 2, 'nobody has it': (old + 'mine.png',) * 2, 'an address': ('https://example.org/Order_Favorites.png',) * 2,
+                 'an add-on': ('special://home/addons/x/Order_Favorites.png',) * 2, 'ours that is on its way': (ours + 'later.png',) * 2, 'a folder': (old,) * 2, 'none': ('',) * 2}
+        self._refresh()
+        kodi = self._kodi()
+        for name, (picture, _) in shown.items():
+            kodi.add(name, 'RunAddon(plugin.%s)' % name.replace(' ', '.'), picture)
+        now = {item.get('name'): item for item in _items(self._refresh())}
+        self.assertEqual({name: now[name].get('thumb') or '' for name in shown}, {name: good for name, (_, good) in shown.items()})
+        self.assertEqual({name: now[name].text for name in shown}, {name: 'RunAddon(plugin.%s)' % name.replace(' ', '.') for name in shown})
+        self.assertEqual({item.get('name'): item.get('thumb') or '' for item in _items(self._installed().read_text('utf8')) if item.get('name') in shown},
+                         {name: good for name, (_, good) in shown.items()}, 'and it is written down: the home of Onyx reads the file')
+
+    def test_the_pictures_of_the_first_builds_are_known(self):
+        folder = ROOT / 'plugin.program.orderfavourites-hebrew/resources/media/povil_icons'
+        for name in generator._OTHERWISE.values():
+            self.assertTrue((folder / name).is_file(), name)
+        config = json.loads((ROOT / 'plugin.program.orderfavourites-hebrew/resources/favourites_config.json').read_text('utf8'))
+        self.assertEqual(config['icon_base'], 'special://home/media/povil_icons/')
+
     def test_every_tile_is_one_that_kodi_can_name(self):
         # Kodi leaves an action without a parameter out when it is asked what it holds: such a tile could never be removed.
         for key, tile in generator._load_config()['tiles'].items():

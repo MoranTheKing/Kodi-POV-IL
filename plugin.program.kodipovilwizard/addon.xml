@@ -16,7 +16,7 @@
         <summary lang="en">[COLOR blue]Kodi POV IL Wizard[/COLOR]</summary>
         <description lang="en">Installs and updates the modular Kodi POV IL build. The new Onyx design is included in fresh installations and updates.</description>
         <platform>all</platform>
-        <news>The big picture of the home no longer goes black for a moment when the rows are refreshed (with Onyx 5.0.9).</news>
+        <news>The Kodi 22 app: films and series open, and no error greets you on Android. The big picture of the home no longer goes black for a moment when the rows are refreshed (with Onyx 5.0.9).</news>
         <reuselanguageinvoker>false</reuselanguageinvoker>
         <source>https://www.github.com/a4k-openproject/plugin.program.openwizard/</source>
         <assets>

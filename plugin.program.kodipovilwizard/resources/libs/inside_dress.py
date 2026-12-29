@@ -9,6 +9,9 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 READ_BY_KODI = ('.xml', '.json')
+# Where programs talk to Kodi: everybody's number, and this app's own on Android. The build of Kodi 21 lives on behind the app there, and
+# whoever of the two came second greeted the viewer with "שרת תקשורת מרוחקת: הפעלה נכשלה" (the owner's phone, 29 Dec 2026).
+KODIS_DOOR, OWN_DOOR = 9090, 9022
 
 
 def _files(folder, endings):
@@ -49,10 +52,25 @@ def stand_before(folder, mark):
 
 
 def own_python(folder, ident):
-    """Somebody else's add-on that opens its own files by their full address, in the app's copy of it: written out, or
-    put together from its id ('special://home/addons/%s/...', '...addons/' + ADDON_ID)."""
+    """Somebody else's add-on that opens its own files by their full address, in the app's copy of it: written out,
+    put together from its id ('special://home/addons/%s/...', '...addons/' + ADDON_ID), or written backwards, as POV does
+    ('vop.oediv.nigulp/snodda/emoh//:laiceps'[::-1]): apps 7 to 9 went out without that, and no window of POV's opened."""
     own = re.compile(rb'special://home/addons/(?=%s(?![A-Za-z0-9_.\-])|%%s|\{|["\'])' % re.escape(ident.encode()))
-    return sum(_rewrite(path, lambda raw: own.sub(b'special://xbmc/addons/', raw)) for path in _files(folder, ('.py',)))
+    backwards = re.compile(rb'(?<![A-Za-z0-9_.\-])(%s/snodda/)emoh(//:laiceps)' % re.escape(ident[::-1].encode()))
+    return sum(_rewrite(path, lambda raw: backwards.sub(rb'\1cmbx\2', own.sub(b'special://xbmc/addons/', raw))) for path in _files(folder, ('.py',)))
+
+
+def door(text, number):
+    """Kodi's advanced settings with this number for the door at which programs talk to Kodi. '' when the text is none of them."""
+    try:
+        if ET.fromstring(text).tag != 'advancedsettings':
+            return ''
+    except ET.ParseError:
+        return ''
+    own = '<jsonrpc><tcpport>%d</tcpport></jsonrpc>' % number
+    if re.search(r'<jsonrpc>\s*<tcpport>\d+</tcpport>\s*</jsonrpc>', text):
+        return re.sub(r'<jsonrpc>\s*<tcpport>\d+</tcpport>\s*</jsonrpc>', own, text)
+    return text.replace('</advancedsettings>', '\t%s\n</advancedsettings>' % own) if '<jsonrpc' not in text else text
 
 
 def first_settings(folder, ident, pack):

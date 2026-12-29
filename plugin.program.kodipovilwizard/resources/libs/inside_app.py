@@ -201,9 +201,31 @@ def overtaken():
     return found
 
 
+def own_door():
+    """On Android: another number for the door than the build of Kodi 21 has (inside_dress.py), unless the viewer lets other devices in
+    (Kodi's settings, "remote control"): those look for the usual one. Kodi reads it when it starts. True when it changed."""
+    if not xbmc.getCondVisibility('System.Platform.Android'):
+        return False
+    from resources.libs import inside_dress
+    path = xbmcvfs.translatePath('special://xbmc/system/advancedsettings.xml')
+    text = _read(path)
+    others = json.loads(xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Settings.GetSettingValue',
+                                                        'params': {'setting': 'services.esallinterfaces'}})))['result']['value']
+    new = inside_dress.door(text, inside_dress.KODIS_DOOR if others else inside_dress.OWN_DOOR)
+    if not new or new == text:
+        return False
+    _write(path, new.encode('utf-8'))
+    say('the door for programs, from the next start on: %d' % (inside_dress.KODIS_DOOR if others else inside_dress.OWN_DOOR))
+    return True
+
+
 def tidy():
     """Those copies leave, once no shortcut that Kodi holds shows a picture out of them: that is at the start after the texts
     were settled, since Kodi reads its shortcuts only when it starts."""
+    try:
+        own_door()
+    except Exception as error:
+        say('the door: %s: %s' % (type(error).__name__, error), xbmc.LOGWARNING)
     if _settled or xbmc.Monitor().waitForAbort(60) or not overtaken():      # (the first minute belongs to the home)
         return []
     if settle_kept():

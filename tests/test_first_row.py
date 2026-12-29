@@ -196,6 +196,17 @@ class FirstRow(unittest.TestCase):
         self.renewed(said, told, 'New')
         self.assertEqual((self.store / 'first_row.txt').read_text('utf-8').split('\n')[2], '2.0 2.0')
 
+    def test_an_update_and_another_word_in_the_address(self):
+        """Onyx 5.0.9 asks with a word more (rows_again.py): the copy of before the update is still found until there is a new one."""
+        self.known()
+        self.start()
+        self.env.sent = []
+        self.env.xbmcaddon.Addon = lambda name: types.SimpleNamespace(getAddonInfo=lambda what: '2.0')
+        word = QUERY + '&povil_t='
+        said, told, _ = self.start(word)
+        self.assertEqual((said, told), (True, [False]))
+        self.assertEqual((self.store / 'first_row.txt').read_text('utf-8').split('\n'), [BASE, word, '1.0 1.0'])
+
     def test_whatever_has_changed_the_row_stands_there(self):
         def setting():
             (self.env.profile / 'settings.xml').write_text('<settings><setting id="a">1</setting></settings>')
