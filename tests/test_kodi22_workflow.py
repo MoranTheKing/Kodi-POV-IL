@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -197,6 +198,29 @@ class WindowsInstaller(unittest.TestCase):
         self.assertIn('python -X utf8 try_setup.py', use)
         self.assertNotRegex(use, 'env:|secrets|TOKEN')          # (the whole app runs in that step, with everybody's add-ons)
         self.assertNotRegex(fetch.split('steps:')[0], 'env:|TOKEN')
+
+    def test_only_a_window_of_povs_own_counts(self):
+        """Apps 7 to 9 went out with a home full of films, and none of them could be opened (29 Dec 2026)."""
+        tree = ast.parse((ROOT / 'tools/kodi22/try_setup.py').read_text('utf-8'))
+        names = lambda n: {n.name} if isinstance(n, ast.FunctionDef) else {x.id for t in getattr(n, 'targets', ()) for x in ast.walk(t) if isinstance(x, ast.Name)}
+        tree.body = [n for n in tree.body if names(n) & {'HOME', 'POV', 'home_again', 'a_window'}]
+        for opens in (True, False):
+            now, at, asked = [0.0], [13000], []          # (a note of the build lies over the home)
+
+            def rpc(method, **given):
+                asked.append(method)
+                if method == 'Input.Back':
+                    at[0] = 10000
+                elif method == 'Addons.ExecuteAddon':
+                    self.assertEqual(at, [10000], 'nothing lies over the home when it is asked')
+                    at[0] = 'extras' if opens else 13001          # (the other: the note comes back)
+                elif method == 'XBMC.GetInfoBooleans':
+                    return {given['booleans'][0]: at[0] == 'extras'}
+
+            scope = {'rpc': rpc, 'where': lambda: at[0], 'time': types.SimpleNamespace(time=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s))}
+            exec(compile(tree, 'try_setup.py', 'exec'), scope)
+            self.assertIs(scope['a_window'](), opens)
+            self.assertEqual((at[0], asked.count('Addons.ExecuteAddon')), (10000, 1) if opens else (13001, 3))
 
     def test_it_gets_what_it_asks_for(self):
         call = TEXT.split('makensis', 1)[1].split('windows.nsi')[0]

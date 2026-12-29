@@ -190,6 +190,16 @@ class PovInTheApp(Hooks):
             refresh()
         self.assertEqual(self.builtins, ['UpdateLibrary(video,special://skin/foo)'])
 
+    def test_refresh_widgets_in_its_menu_reaches_every_row(self):
+        """There somebody asks by hand, and for the rows of other add-ons as well."""
+        import runpy
+        entry = {e['id']: e for e in runpy.run_path(str(LIBS / 'patches/patches_config.py'))['PATCH_CONFIG']}['pov_rows_by_hand']
+        scope = {'ku': types.SimpleNamespace(widget_refresh=lambda: self.fail('only the rows of POV'), execute_builtin=self.builtins.append)}
+        exec('def menu(choice):\n\t%s\t%s\n\treturn 1\n' % (entry['hook'], entry['anchor']), scope)
+        self.assertEqual((scope['menu']('another'), self.builtins), (1, []))
+        scope['menu']('reload_widgets')
+        self.assertEqual(self.builtins, ['UpdateLibrary(video,special://skin/foo)'])
+
 
 for _name in [n for n in dir(Hooks) if n.startswith('test_')]:                  # (its engine, not its tests)
     setattr(PovInTheApp, _name, None)
@@ -221,7 +231,7 @@ class Dressing(Disk):
         def back(address):
             return "'%s'[::-1]" % address[::-1]
         said = {'windows': back('special://home/addons/' + POV), 'icon': "'special://home/addons/%s/icon.png'" % POV, 'made': "'special://home/addons/%s/a' % ID",
-                'another': "'special://home/addons/%s.more/a'" % POV, 'another_back': back('special://home/addons/my.' + POV), 'wizard': "'special://home/addons/%s/a'" % WIZ,
+                'another': "'special://home/addons/%s.more/a'" % POV, 'another_back': back('special://home/addons/my.' + POV), 'more_back': back('special://home/addons/%s.more' % POV), 'wizard': "'special://home/addons/%s/a'" % WIZ,
                 'wizard_back': back('special://home/addons/' + WIZ), 'packages': "'special://home/addons/packages/'"}
         (folder / 'a.py').write_text('ID = 1\n' + ''.join('%s = %s\n' % one for one in said.items()), encoding='utf-8')
         self.assertEqual(self.dress.own_python(str(folder), POV), 1)

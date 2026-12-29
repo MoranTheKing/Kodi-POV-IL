@@ -51,6 +51,12 @@ PATCH_CONFIG = [
               "\t\timport rows_again\n"
               "\t\treturn rows_again.ask(xbmc, xbmcgui.Window(10000))\n"
               "\texcept Exception: pass\n")},
+    # "refresh widgets" in POV's menu: there the viewer asks by hand, and for every row, also those of other add-ons
+    {'id': 'pov_rows_by_hand', 'name': "POV's 'refresh widgets' reaches every row",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/modules/dialogs.py', 'marker': '# WIZARD_POV_ROWS_BY_HAND_v1',
+     'anchor': "if choice == 'reload_widgets': return ku.widget_refresh()", 'action': 'prepend_before',
+     'hook': "if choice == 'reload_widgets': return ku.execute_builtin('UpdateLibrary(video,special://skin/foo)')\n"},
     {'id': 'jumpback_home_first', 'name': "The pause helper's service begins after the home's rows (Kodi 22 app)",
      'addon_id': 'script.xbmc.unpausejumpback', 'enabled': True, 'optional': True, 'only_inside': True,
      'target_file': 'default.py', 'marker': '# WIZARD_JUMPBACK_HOME_FIRST_v1',

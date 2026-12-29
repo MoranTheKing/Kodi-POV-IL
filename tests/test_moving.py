@@ -178,7 +178,7 @@ class Pictures(Folders):
     def setUp(self):
         super().setUp()
         there = (self.OLD, 'media/build_icons/a & b.jpg', 'media/build_icons/nobody.png', 'media/povil_icons/ours.png', 'media/mine/wall.jpg', 'media/kid.png',
-                 'media/full.png', 'media/notes.txt')
+                 'media/full.png', 'media/notes.txt', 'userdata/passwords.png')
         for name in there:
             write(self.old, name, name)
         write(self.old, 'userdata/favourites.xml', '<favourites><favourite name="1" thumb="special://home/%s">a</favourite>'
@@ -205,6 +205,13 @@ class Pictures(Folders):
             self.assertEqual(read(self.new, name).decode(), name)
         self.assertEqual(read(self.new, 'media/kid.png'), b'the one that is here already')
         self.assertIn(self.new + '/media/full.png', read(self.new, 'userdata/favourites.xml').decode('utf-8'))
+
+    def test_a_picture_that_has_no_place_holds_nobody_up(self):
+        moving.copy(self.old, self.new, self.carried)
+        write(self.new, 'media/build_icons', 'a file where the folder has to be')
+        moving.lay_in(self.new)
+        self.assertEqual(read(self.new, 'media/mine/wall.jpg'), b'media/mine/wall.jpg')
+        self.assertIn('build_icons', read(self.new, 'userdata/favourites.xml').decode('utf-8'), 'everything else is in its place')
 
     def test_through_the_shared_folder(self):
         ident, mine = moving.ask(self.music, self.carried)

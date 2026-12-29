@@ -544,9 +544,12 @@ def lay_in(home):
         os.replace(os.path.join(addons, ident), place)
     for name, path in list(_walk(os.path.join(new, 'media'), 'media')):
         place = os.path.join(home, *name.split('/'))
-        if not os.path.exists(place):
-            os.makedirs(os.path.dirname(place), exist_ok=True)
-            os.replace(path, place)
+        try:
+            if not os.path.exists(place):
+                os.makedirs(os.path.dirname(place), exist_ok=True)
+                os.replace(path, place)
+        except OSError:                             # (a picture holds nobody up)
+            pass
     before = None
     for again in range(20):
         if os.path.isdir(there):

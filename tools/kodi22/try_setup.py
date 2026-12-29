@@ -26,8 +26,8 @@ from pathlib import Path
 APP = 'Kodi POV IL 22'
 KEY, LISTED = r'Software\KodiPOVIL22', r'Software\Microsoft\Windows\CurrentVersion\Uninstall\KodiPOVIL22'
 YES, NO, CLOSE, DETAILS = 6, 7, 1, 1027          # the numbers of the buttons (only the window with the progress has the last one)
-HOME, PICKER, OF_A_SCRIPT = 10000, 12999, 13000          # Kodi's windows (the last: the first one that a script opens)
-POV = 'plugin.video.pov'
+HOME, PICKER = 10000, 12999          # Kodi's windows
+POV, PAGE = 'plugin.video.pov', 'Window.IsActive(extras.xml)'          # (and POV's page of a film)
 READY = 'Window(home).Property(inf.seen)'
 FILM = 'הסרט ששמרתי'          # a shortcut of the made-up viewer in the old build
 SEEN = 'הסרט שראיתי'          # and a film they have seen
@@ -209,18 +209,25 @@ def open_it(folder):
         time.sleep(.3)
 
 
+def home_again():
+    """Back, until nothing lies over the home."""
+    for _ in range(8):
+        if where() == HOME:
+            return
+        rpc('Input.Back')
+        time.sleep(1)
+
+
 def a_window():
     """Behind the windows of POV stand its list of sources and with it every film: apps 7 to 9 went out with a home full of films, and none of them
     could be opened (29 Dec 2026)."""
     for _ in range(3):          # (it asks TMDb about the film first)
+        home_again()
         rpc('Addons.ExecuteAddon', addonid=POV, params={'mode': 'extras_menu_choice', 'mediatype': 'movie', 'tmdb_id': '603'})
         until = time.time() + 40
         while time.time() < until:
-            if where() == OF_A_SCRIPT:
-                for _ in range(4):
-                    if where() != HOME:
-                        rpc('Input.Back')
-                        time.sleep(1)
+            if (rpc('XBMC.GetInfoBooleans', booleans=[PAGE]) or {}).get(PAGE):          # (its own: a note of the build is a script's window too)
+                home_again()
                 return True
             time.sleep(.3)
     return False
