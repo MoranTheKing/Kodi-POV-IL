@@ -7,6 +7,7 @@ import sys
 import tempfile
 import types
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -157,6 +158,68 @@ class KodisOwnDefaults(unittest.TestCase):
         self.assertEqual(windows, android)
         self.assertEqual(windows, {'general.addonupdates': '2', 'services.webserver': 'false', 'lookandfeel.skin': 'skin.povil.onyx', 'videoplayer.seeksteps': '-60,60'})
         self.assertEqual(was, {'general.addonupdates': '0', 'services.wsdiscovery': 'true', 'lookandfeel.skin': 'skin.estuary', 'videoplayer.seeksteps': '-600,-10,10,600'})
+
+
+class KodisAdvancedSettings(unittest.TestCase):
+    """Kodi reads them once, when it starts. What the build writes into them while it runs came one start late in a new app:
+    its first film ended with "הניגון נכשל", and a small device kept every picture at its full size."""
+
+    def test_nothing_of_the_build_waits_for_the_second_start(self):
+        build = load(TOOLS / 'build_inside.py', 'build_inside_for_advanced')
+        wizard, subtitles = ROOT / 'plugin.program.kodipovilwizard/resources', ROOT / 'service.subtitles.kodipovilai/resources/lib'
+        dress = load(wizard / 'libs/inside_dress.py', 'inside_dress_for_advanced')
+        for platform, door, size, art in (('windows', None, '9999', 'not_32bit'), ('android-aarch64', '9022', '9999', 'not_32bit'),
+                                          ('android-armv7', '9022', '720', 'already_optimized')):
+            with self.subTest(platform), tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(wizard / 'bootstrap/config.zip') as pack:
+                path = Path(folder, 'advancedsettings.xml')
+                build.advanced_settings(pack, path, ROOT, platform, dress)
+                root = build.ET.parse(path).getroot()
+                self.assertEqual([root.findtext(tag) for tag in ('jsonrpc/tcpport', 'imageres', 'playlisttimeout', 'network/curllowspeedtime')], [door, size, '0', '5'])
+                mine = build.ET.fromstring(pack.read('advancedsettings.xml'))
+                self.assertEqual({n.tag for n in mine} - {n.tag for n in root}, set(), "the build's own lines stay")
+                self.assertEqual(root.findtext('network/disableipv6'), mine.findtext('network/disableipv6'))
+                was = path.read_bytes()                                 # the build's writers, as they run in the app: nothing is left for them
+                timeout = load(subtitles / 'kodi_playlist_timeout_patcher.py', 'playlist_timeout_for_advanced')
+                self.assertEqual([load(wizard / 'libs/stream_reconnect.py', 'stream_reconnect_for_advanced').ensure(str(path)), timeout.ensure_patched(str(path), str(path)),
+                                  load(subtitles / 'kodi_32bit_artwork.py', 'artwork_for_advanced').ensure_optimized(str(path), platform == 'android-armv7')],
+                                 ['already_set', 'unchanged', art])
+                self.assertEqual(path.read_bytes(), was)
+
+    def test_a_pack_that_changed_is_noticed(self):
+        build = load(TOOLS / 'build_inside.py', 'build_inside_for_advanced')
+        dress = load(ROOT / 'plugin.program.kodipovilwizard/resources/libs/inside_dress.py', 'inside_dress_for_advanced')
+        for text in (b'<advancedsettings', b'<advancedsettings>\n\t<playlisttimeout>20</playlisttimeout>\n</advancedsettings>\n'):
+            with tempfile.TemporaryDirectory() as folder, self.assertRaises(SystemExit):
+                build.advanced_settings(types.SimpleNamespace(read=lambda name: text), Path(folder, 'a.xml'), ROOT, 'android-armv7', dress)
+
+
+class SubtitlesOnAMiBox(unittest.TestCase):
+    """Kodi 22 draws none on that chip until two of its files are changed, and it reads them when it starts: a new app comes with them."""
+    TEXT = b'void main()\n{\n  gl_Position = m_matrix * m_attrpos;\n  gl_Position.z = m_depth * gl_Position.w;\n}\n'
+
+    def given(self, texts):
+        build = load(TOOLS / 'build_inside.py', 'build_inside_for_mali')
+        libs = ROOT / 'plugin.program.kodipovilwizard/resources/libs'
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        kodi, out = Path(folder.name, 'kodi'), Path(folder.name, 'out')
+        (kodi / 'system/shaders/GLES/2.0').mkdir(parents=True)
+        for name, text in texts.items():
+            (kodi / 'system/shaders/GLES/2.0' / name).write_bytes(text)
+        build.subtitles_on_every_box(kodi, out, libs)
+        return {p.name: p.read_bytes() for p in (out / 'system/shaders/GLES/2.0').iterdir()}, load(libs / 'mali_subtitles.py', 'mali_for_the_app'), kodi, out
+
+    def test_the_app_comes_with_it(self):
+        there, mali, kodi, out = self.given({'gles_shader_simple.vert': self.TEXT, 'gles_shader_clip.vert': self.TEXT, 'gles_shader_other.vert': self.TEXT})
+        self.assertEqual(sorted(there), ['gles_shader_clip.vert', 'gles_shader_simple.vert'])
+        for text in there.values():
+            self.assertIn(b'gl_Position.z = 0.99 * m_depth * gl_Position.w;', text)
+        self.assertEqual(set(mali.fix(str(out)).values()), {'already'}, 'nothing changes in the first run, so nobody is asked to close Kodi')
+        self.assertEqual((kodi / 'system/shaders/GLES/2.0/gles_shader_simple.vert').read_bytes(), self.TEXT)
+
+    def test_a_kodi_that_draws_otherwise_is_looked_at(self):
+        with self.assertRaises(SystemExit):
+            self.given({'gles_shader_simple.vert': self.TEXT, 'gles_shader_clip.vert': self.TEXT.replace(b'm_depth', b'm_layer')})
 
 
 class OnlyInside(unittest.TestCase):

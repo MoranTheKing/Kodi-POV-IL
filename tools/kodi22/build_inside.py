@@ -180,6 +180,35 @@ def kodi_defaults(kodi, out, pack, where):
     return was
 
 
+def advanced_settings(pack, path, addons, platform, dress):
+    """Kodi's advanced settings: the build's, the app's own door on Android, and the lines that the build writes while it runs. Kodi reads
+    them only when it starts, so in a new app those came one start late, and its first film ended with "הניגון נכשל"."""
+    text = pack.read('advancedsettings.xml').decode('utf-8')
+    if platform != 'windows' and not (text := dress.door(text, dress.OWN_DOOR)):
+        raise SystemExit("Kodi's advanced settings in the config pack cannot be read")
+    path.write_bytes(text.encode('utf-8'))
+    theirs = addons / SUBTITLES / 'resources/lib'
+    said = [load(addons / WIZARD / 'resources/libs/stream_reconnect.py', 'povil_stream_reconnect').ensure(str(path)),
+            load(theirs / 'kodi_playlist_timeout_patcher.py', 'povil_playlist_timeout').ensure_patched(str(path), str(path))]
+    if platform == 'android-armv7':                 # (pictures of Kodi's usual size and not of their own)
+        said.append(load(theirs / 'kodi_32bit_artwork.py', 'povil_32bit_artwork').ensure_optimized(str(path), True))
+    if set(said) != {'patched'}:
+        raise SystemExit("the build's lines do not fit into Kodi's advanced settings: %s" % said)
+
+
+def subtitles_on_every_box(kodi, out, libs):
+    """Android: the cure for the streamers on which Kodi 22 draws no subtitles (the Wizard's mali_subtitles.py: a Mi Box S). Kodi reads these
+    two files only when it starts, so in a new app the cure came one start late and asked to close Kodi. On any other device it decides nothing."""
+    mali = load(libs / 'mali_subtitles.py', 'povil_mali')
+    folder = Path(*mali.FOLDER)
+    (out / folder).mkdir(parents=True, exist_ok=True)
+    for name in mali.FILES:
+        shutil.copy2(kodi / folder / name, out / folder / name)
+    said = mali.fix(str(out))
+    if set(said.values()) != {'patched'}:
+        raise SystemExit("Kodi draws its texts in another way now (mali_subtitles.py): %s" % said)
+
+
 def compiled(kodi, out, where, python, inside):
     """Every script that is imported goes in compiled, Kodi's own library of Python too: Kodi's package has only the scripts."""
     alone = [light.LIBRARY[where].rstrip('/')] + ['addons/' + p.name for p in sorted((kodi / 'addons').iterdir()) if LIBRARIES.match(p.name)]
@@ -229,10 +258,9 @@ def build(args):
         print('::warning::take the lists of a new device again (tools/kodi22/first_lists.py) before this app goes out')
     with zipfile.ZipFile(pack_path) as pack:
         was = kodi_defaults(kodi, out, pack, where)
-        advanced = pack.read('advancedsettings.xml').decode('utf-8')
-        if where == 'android' and not (advanced := dress.door(advanced, dress.OWN_DOOR)):
-            raise SystemExit("Kodi's advanced settings in the config pack cannot be read")
-        (out / 'system/advancedsettings.xml').write_bytes(advanced.encode('utf-8'))
+        advanced_settings(pack, out / 'system/advancedsettings.xml', addons, args.platform, dress)
+    if where == 'android':
+        subtitles_on_every_box(kodi, out, libs)
     (out / 'userdata').mkdir()
     shortcuts = place.settle((HERE / 'favourites.xml').read_text('utf-8'), carried=carried)
     (out / 'userdata/favourites.xml').write_bytes(shortcuts.encode('utf-8'))
