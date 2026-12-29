@@ -27,6 +27,7 @@ PINS = {POV: 'pov_host_migration', UMBRELLA: 'umbrella_pin'}      # somebody els
 SETTLED = 60                # Kodi's first minute belongs to whoever opened it
 REST, REST_SKIN = 5, 30     # nobody has pressed anything for so many seconds; a new skin draws the whole screen again
 AGAIN = 6 * 3600            # a streamer that is never switched off looks again
+BACK, AWAY = 1800, 600      # and so does whoever comes back to a Kodi that stayed open: at most twice an hour, after ten minutes away
 NOW = 'povil_update_now'    # NotifyAll of the "quick update" tile
 ARCTIC, ARCTIC_ASKED = 'skin.arctic.fuse.3', 'DefaultConfig.InitDone'
 ESTUARY, OURS = 'skin.estuary', '22.'       # Kodi 22 has a newer Estuary of its own: the build's stands before it by this
@@ -36,7 +37,7 @@ PARTS = {'skin.fentastic': (('script.fentastic.helper', 'skin.fentastic'), ()),
          'script.module.acctmgr': (('script.module.acctvwr', 'script.module.acctmgr'), ('script.module.qrcode',)),
          ARCTIC: (('repository.jurialmunkey',), (ARCTIC,)),
          'plugin.video.otaku': (('repository.otaku',), ('plugin.video.otaku',))}
-STARTED = time.time()
+STARTED = time.monotonic()  # (the clock on the wall may be set back meanwhile: a streamer has none of its own)
 
 
 def say(text, level=xbmc.LOGINFO):
@@ -149,22 +150,32 @@ def dress(folder, ident):
         raise ValueError('the hooks do not fit this %s: %s' % (ident, stats))
 
 
+def trailer():
+    """Is what plays the trailer behind the home (trailers.py)?"""
+    address = xbmcgui.Window(10000).getProperty('povil.tr.file')
+    try:
+        return bool(address) and xbmc.getCondVisibility('Window.IsActive(home)') and xbmc.Player().getPlayingFile() == address
+    except RuntimeError:                # (it has just ended)
+        return False
+
+
 def quiet(skin, asked=False):
-    """Would nobody notice now? Whoever asked for it only wants nothing of theirs closed."""
+    """Would nobody notice now? Whoever asked for it only wants nothing of theirs closed. The trailer behind the home is no
+    film: where trailers play the home hardly ever rests without one, and no update came in (the owner's phone, 29 Dec 2026)."""
     import live_swap
-    home, nothing_open = xbmcgui.Window(10000), '!' + live_swap.dialog()
-    if asked:
-        return (not home.getProperty('POVIL.ProfilesBusy') and
-                xbmc.getCondVisibility(nothing_open + ' + !Player.HasMedia + !Window.IsActive(busydialog)'))
-    return (time.time() - STARTED > SETTLED and
-            not any(home.getProperty(p) for p in ('living.hello', 'POVIL.ProfilesBusy', 'POVIL.RequestedSkin')) and
-            xbmc.getCondVisibility(nothing_open + ' + Window.IsActive(home) + !Player.HasMedia + '
-                                   '!Window.IsActive(busydialog) + System.IdleTime(%d)' % (REST_SKIN if skin else REST)))
+    home, plays = xbmcgui.Window(10000), xbmc.getCondVisibility('Player.HasMedia')
+    if home.getProperty('POVIL.ProfilesBusy') or xbmc.getCondVisibility(live_swap.dialog() + ' | Window.IsActive(busydialog)'):
+        return False
+    if not asked and (time.monotonic() - STARTED <= SETTLED or home.getProperty('living.hello') or home.getProperty('POVIL.RequestedSkin') or
+                      not xbmc.getCondVisibility('Window.IsActive(home) + System.IdleTime(%d)' % (REST_SKIN if skin or plays else REST))):
+        return False
+    return not plays or trailer()
 
 
 class Closing(xbmc.Monitor):
     """Says whether Kodi itself is closing: a profile that changes, or a Wizard that is switched off, stops us just the same."""
     closing = asked = False
+    told = 0                            # when it was last said on the screen that an update goes in
 
     def onNotification(self, sender, method, data):
         if method == 'System.OnQuit':
@@ -173,11 +184,19 @@ class Closing(xbmc.Monitor):
             self.asked = True
 
     def rest(self, seconds):
-        """Waits, until somebody asks for the updates now. Returns whether Kodi wants us to stop."""
-        end = time.time() + seconds
-        while time.time() < end and not self.asked:
-            if self.waitForAbort(min(2, max(.1, end - time.time()))):
+        """Waits, until somebody asks for the updates now, or comes back to a Kodi that was left open (a phone puts it to sleep
+        meanwhile: then the clock has jumped). Returns whether Kodi wants us to stop."""
+        began = before = time.time()
+        end, idle = began + seconds, 0
+        while before < end and not self.asked:
+            if self.waitForAbort(min(2, max(.1, end - before))):
                 return True
+            now, was, idle = time.time(), idle, xbmc.getGlobalIdleTime()
+            if now < before:            # (the clock was set back)
+                began, end = began + now - before, end + now - before
+            if now - began > BACK and (now - before > AWAY or idle < AWAY < was):
+                break
+            before = now
         return self.abortRequested()
 
     def really(self):
@@ -195,13 +214,27 @@ def the_moment(skin, monitor):
         while not quiet(skin, monitor.asked):
             if monitor.waitForAbort(1):
                 return False
-        if not skin:
+        if not skin and not xbmc.getCondVisibility('Player.HasMedia'):
             return True
-        tell('נכנס עדכון קטן. עוד רגע ממשיכים.')
+        if not 0 <= time.time() - monitor.told <= 60:
+            tell('נכנס עדכון קטן. עוד רגע ממשיכים.')
+            monitor.told = time.time()
         if monitor.waitForAbort(1.5):
             return False
-        if quiet(skin, monitor.asked):          # (nobody began anything meanwhile)
-            return True
+        if not quiet(skin, monitor.asked):      # (somebody began something meanwhile)
+            continue
+        if xbmc.getCondVisibility('Player.HasMedia'):
+            xbmc.executebuiltin('NotifyAll(povil.trailer,stop)')        # the trailers' own way: Kodi stands still when a player is stopped from here
+            for _ in range(20):
+                if monitor.waitForAbort(.25):
+                    return False
+                if not xbmc.getCondVisibility('Player.HasMedia'):
+                    break
+            else:
+                continue
+            if not quiet(skin, monitor.asked):
+                continue
+        return True
 
 
 def put_in(entries, monitor):
@@ -460,7 +493,8 @@ def _watch(monitor, current):
         if state and current:
             threading.Thread(target=current, name='POVILNews', daemon=True).start()
             current = None
-        # no answer (a network that is not up yet): soon again, then less and less often
-        pause = AGAIN if state is not None else min(pause * 4, AGAIN)
-        if monitor.rest(pause):
+        # no answer (a network that is not up yet: a phone that has just been woken up), or not all of it came: soon again, then
+        # less and less often
+        pause = 15 if state else min(pause * 4, AGAIN)
+        if monitor.rest(AGAIN if state else pause):
             return

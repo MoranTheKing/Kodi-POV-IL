@@ -106,6 +106,8 @@ def show_text_box(title, msg):
             self.setProperty('texture.color2', CONFIG.COLOR2)
             self.setProperty('message.title', title)
             self.setProperty('message.msg', msg)
+            words = re.sub(r'\[/?[A-Z]+[^\]]*\]', '', msg)         # (Kodi's own marks: [CR], [COLOR red])
+            self.setProperty('message.side', 'right' if len(re.findall('[א-ת]', words)) > len(re.findall('[A-Za-z]', words)) else 'left')
 
         def onClick(self, controlid):
             if controlid == self.closebutton:
@@ -115,7 +117,8 @@ def show_text_box(title, msg):
             if action.getId() in BACK_ACTIONS:
                 self.close()
 
-    tb = TextBox("text_box.xml", CONFIG.ADDON_PATH, 'Default', title=title, msg=msg)
+    # (nothing more: Kodi 22 refuses words of ours to a class that has no __init__, and the window did not open)
+    tb = TextBox("text_box.xml", CONFIG.ADDON_PATH, 'Default')
     tb.doModal()
     del tb
 

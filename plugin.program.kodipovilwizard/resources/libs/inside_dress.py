@@ -73,6 +73,12 @@ def door(text, number):
     return text.replace('</advancedsettings>', '\t%s\n</advancedsettings>' % own) if '<jsonrpc' not in text else text
 
 
+def pictures(text):
+    """Kodi's advanced settings with pictures of Kodi's usual size and not of their own, as MoranSubs settles it in the viewer's own file
+    (kodi_32bit_artwork.py). In the app the build's 9999 stands in Kodi's file, and there nobody had looked."""
+    return re.sub(r'(?s)<!--.*?-->|(<imageres>\s*)9999(?=\s*</imageres>)', lambda m: m.group(1) + '720' if m.group(1) else m.group(0), text)   # (the build's remark beside it has the same words)
+
+
 def first_settings(folder, ident, pack):
     """The build's first settings for an add-on (the config pack) as that add-on's own defaults: right from its first moment,
     with no file to be written before its service looks. Returns how many defaults changed."""

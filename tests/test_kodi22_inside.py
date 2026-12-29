@@ -463,24 +463,44 @@ class FirstStart(Disk):
         """The build of Kodi 21 lives on behind it and has the usual one: "שרת תקשורת מרוחקת: הפעלה נכשלה" greeted the viewer."""
         path = self.app / 'system/advancedsettings.xml'
         with zipfile.ZipFile(LIBS.parent / 'bootstrap/config.zip') as pack:
-            path.write_bytes(pack.read('advancedsettings.xml'))
-        first, android = path.read_text('utf-8'), [False]
+            first = pack.read('advancedsettings.xml').replace(b'<imageres>9999<', b'<imageres>720<')
+        path.write_bytes(first)
+        android = [False]
         self.modules['xbmc'].getCondVisibility = lambda what: android[0] and what == 'System.Platform.Android'
         self.has['services.esallinterfaces'] = False
         with patch.dict(sys.modules, self.modules):
-            self.assertFalse(self.app_module.own_door())
-            self.assertEqual(path.read_text('utf-8'), first, 'on Windows there is one Kodi at a time')
+            own_lines = self.app_module.own_lines
+            self.assertFalse(own_lines())
+            self.assertEqual(path.read_bytes(), first, 'on Windows there is one Kodi at a time')
             android[0] = True
-            self.assertTrue(self.app_module.own_door())
+            self.assertTrue(own_lines())
             self.assertIn('<tcpport>9022</tcpport>', path.read_text('utf-8'))
-            self.assertFalse(self.app_module.own_door())
+            self.assertFalse(own_lines())
             self.has['services.esallinterfaces'] = True                         # a remote control on another device looks for the usual one
-            self.assertTrue(self.app_module.own_door())
+            self.assertTrue(own_lines())
             self.assertIn('<tcpport>9090</tcpport>', path.read_text('utf-8'))
-            self.assertFalse(self.app_module.own_door())
+            self.assertFalse(own_lines())
             path.write_text('half a fi', encoding='utf-8')
-            self.assertFalse(self.app_module.own_door())
+            self.assertFalse(own_lines())
             self.assertEqual(path.read_text('utf-8'), 'half a fi')
+
+    def test_pictures_have_the_usual_size_from_the_next_start_on(self):
+        """The build's 9999 = every picture as big as it came. MoranSubs brings it down in the viewer's own file, on every device, and in the
+        app it stands in Kodi's: apps 7 to 10 went out with it. A size that somebody chose stays."""
+        path = self.app / 'system/advancedsettings.xml'
+        with zipfile.ZipFile(LIBS.parent / 'bootstrap/config.zip') as pack:
+            first = pack.read('advancedsettings.xml')
+        self.assertIn(b'<imageres>9999<', first)
+        android = [False]
+        self.modules['xbmc'].getCondVisibility = lambda what: android[0] and what == 'System.Platform.Android'
+        self.has['services.esallinterfaces'] = False
+        for android[0], size, then, door in ((True, b'9999', '720', '9022'), (True, b'1440', '1440', '9022'), (False, b'9999', '720', None), (False, b'1440', '1440', None)):
+            path.write_bytes(first.replace(b'<imageres>9999<', b'<imageres>' + size + b'<', 1))
+            with patch.dict(sys.modules, self.modules):
+                self.assertEqual(self.app_module.own_lines(), android[0] or size == b'9999')
+                self.assertFalse(self.app_module.own_lines())
+            now = ET.parse(path).getroot()
+            self.assertEqual((now.findtext('imageres'), now.findtext('jsonrpc/tcpport')), (then, door))
 
     def test_whatever_happens_to_the_door_the_old_copies_leave(self):
         (self.user / 'kodipovil.provisioned').write_text('1')
@@ -488,7 +508,7 @@ class FirstStart(Disk):
         self.modules['xbmc'].getCondVisibility = lambda what: True              # (Kodi says nothing about the setting, and there is no file)
         with patch.dict(sys.modules, self.modules):
             self.assertEqual(self.app_module.tidy(), [POV])
-        self.assertTrue([text for level, text in self.said if level == 2 and 'the door' in text])
+        self.assertTrue([text for level, text in self.said if level == 2 and "Kodi's advanced settings" in text])
 
     def test_shortcuts_that_are_still_on_their_way_point_into_the_app(self):
         """Android: they come before Kodi reads them (moving_talk.py), so no picture is missing at the first start and nothing has to wait."""
@@ -639,10 +659,10 @@ class Swap(unittest.TestCase):
         asked = []
         self.modules['xbmc'].getCondVisibility = lambda what: what != 'true' and asked.append(what)
         self.swap([POV])
-        self.assertEqual(asked[0], 'Player.HasMedia | [System.HasActiveModalDialog + !Control.HasFocus(6199)] | !System.IdleTime(1)')
+        self.assertEqual(asked[0], 'Player.HasMedia | [System.HasActiveModalDialog + !Control.HasFocus(6199)] | !System.IdleTime(3)')
         self.skin = 'skin.fentastic'
         self.swap([POV])
-        self.assertEqual(asked[-1], 'Player.HasMedia | System.HasActiveModalDialog | !System.IdleTime(1)')
+        self.assertEqual(asked[-1], 'Player.HasMedia | System.HasActiveModalDialog | !System.IdleTime(3)')
         self.swap([POV], asked=True)        # their own finger has just pressed the tile
         self.assertEqual(asked[-1], 'Player.HasMedia | System.HasActiveModalDialog')
         # the number is the clock's alone, and it is what the clock stands on
@@ -886,29 +906,253 @@ class Download(unittest.TestCase):
         self.assertEqual(self.reads, [], 'and Kodi is not sent there either')
 
 
-class Moment(unittest.TestCase):
-    """What Kodi is asked before an update goes in."""
-    def asked(self, skin, wanted=False, on=ONYX):
-        heard = []
-        window = types.SimpleNamespace(getProperty=lambda k: '')
-        kodi = types.SimpleNamespace(getCondVisibility=lambda what: heard.append(what) or True, getSkinDir=lambda: on)
-        swap = load(WIZARD / 'live_swap.py', 'live_swap_moment')
-        tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
-        scope = dict(xbmc=kodi, xbmcgui=types.SimpleNamespace(Window=lambda n: window), time=types.SimpleNamespace(time=lambda: 1000), STARTED=0, SETTLED=60, REST=5, REST_SKIN=30)
-        exec(compile(ast.Module([n for n in tree.body if getattr(n, 'name', '') == 'quiet'], []), 'live_update.py', 'exec'), scope)
-        with patch.dict(sys.modules, {'live_swap': swap, 'xbmc': kodi}):
-            self.assertTrue(scope['quiet'](skin, wanted))
-            scope['STARTED'] = 990
-            self.assertEqual(scope['quiet'](skin, wanted), wanted, 'the first minute belongs to the start, unless they ask')
-        return heard[0]
+class Screen:
+    """Kodi's screen in some state. It answers what it is asked as Kodi does ('+' goes before '|')."""
+    TRAILER, FILM = 'http://127.0.0.1:50152/trailer.mpd', 'http://127.0.0.1/film.mkv'
 
-    def test_the_questions_word_for_word(self):
-        clock, rest = '![System.HasActiveModalDialog + !Control.HasFocus(6199)]', ' + Window.IsActive(home) + !Player.HasMedia + !Window.IsActive(busydialog) + System.IdleTime(%d)'
-        self.assertEqual(self.asked(False), clock + rest % 5)
-        self.assertEqual(self.asked(True), clock + rest % 30)
-        self.assertEqual(self.asked(True, True), clock + ' + !Player.HasMedia + !Window.IsActive(busydialog)')
-        self.assertEqual(self.asked(True, on='skin.fentastic'), '!System.HasActiveModalDialog' + rest % 30)
-        self.assertEqual(self.asked(False, True, 'skin.fentastic'), '!System.HasActiveModalDialog + !Player.HasMedia + !Window.IsActive(busydialog)')
+    def __init__(self, **state):
+        self.now, self.ran, self.idle, self.home, self.dialog, self.clock, self.busy, self.playing, self.skin = 1000, 1000, 60, True, False, False, False, '', ONYX
+        self.props, self.said, self.sent, self.waits, self.closes, self.at = {}, [], [], 0, None, {}
+        self.__dict__.update(state)
+        tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
+        window = types.SimpleNamespace(getProperty=lambda k: self.props.get(k, ''))
+        test = self
+
+        class Monitor:
+            def waitForAbort(self, seconds):
+                test.waits += 1
+                test.now, test.ran, test.idle = test.now + seconds, test.ran + seconds, test.idle + seconds
+                for do in test.at.pop(test.waits, ()):
+                    do()
+                return test.closes is not None and test.waits >= test.closes
+
+            def abortRequested(self):
+                return test.closes is not None and test.waits >= test.closes
+        kodi = types.SimpleNamespace(getCondVisibility=self.asked, getSkinDir=lambda: self.skin, Monitor=Monitor, executebuiltin=self.sent.append,
+                                     getGlobalIdleTime=lambda: int(self.idle), Player=lambda: types.SimpleNamespace(getPlayingFile=self.file))
+        self.scope = dict(xbmc=kodi, xbmcgui=types.SimpleNamespace(Window=lambda n: window), tell=self.said.append, STARTED=0,
+                          time=types.SimpleNamespace(time=lambda: self.now, monotonic=lambda: self.ran))
+        names = ('SETTLED', 'REST, REST_SKIN', 'AGAIN', 'BACK, AWAY', 'NOW')
+        body = [n for n in tree.body if getattr(n, 'name', '') in ('trailer', 'quiet', 'the_moment', 'Closing', '_watch') or
+                isinstance(n, ast.Assign) and ast.unparse(n.targets[0]).strip('()') in names]
+        exec(compile(ast.Module(body, []), 'live_update.py', 'exec'), self.scope)
+        self.modules = {'live_swap': load(WIZARD / 'live_swap.py', 'live_swap_moment'), 'xbmc': kodi}
+
+    def file(self):
+        if not self.playing:
+            raise RuntimeError('Kodi is not playing any media file')
+        return self.playing
+
+    def asked(self, what):
+        def one(m):
+            return str(bool({'System.HasActiveModalDialog': self.dialog, 'Control.HasFocus': self.clock and m[2] == '6199', 'Player.HasMedia': self.playing,
+                             'Window.IsActive': {'home': self.home, 'busydialog': self.busy}.get(m[2]), 'System.IdleTime': self.idle >= int(m[2] or 0)
+                             if (m[2] or '').isdigit() else None}[m[1]]))
+        said = re.sub(r'([A-Z][A-Za-z]*\.[A-Za-z]+)(?:\((\w+)\))?', one, what)
+        for theirs, ours in (('!', ' not '), ('+', ' and '), ('|', ' or '), ('[', '('), (']', ')')):
+            said = said.replace(theirs, ours)
+        return eval(said)
+
+    def quiet(self, skin=False, asked=False):
+        with patch.dict(sys.modules, self.modules):
+            return bool(self.scope['quiet'](skin, asked))
+
+    def the_moment(self, skin=False, asked=False):
+        monitor = self.scope['Closing']()
+        monitor.asked = asked
+        with patch.dict(sys.modules, self.modules):
+            return self.scope['the_moment'](skin, monitor)
+
+    def behind_the_home(self):
+        self.playing = self.props['povil.tr.file'] = self.TRAILER
+        return self
+
+    def silent(self):
+        self.playing = ''
+        self.props.pop('povil.tr.file', None)
+
+
+class Moment(unittest.TestCase):
+    """When an update goes in: nobody notices, or they asked for it."""
+    def test_the_home_rests(self):
+        for skin, rest in ((False, 5), (True, 30)):
+            self.assertTrue(Screen(idle=rest).quiet(skin))
+            self.assertFalse(Screen(idle=rest - 1).quiet(skin), 'somebody has just pressed a key')
+        self.assertFalse(Screen(home=False).quiet())
+        self.assertFalse(Screen(ran=60).quiet(), 'the first minute belongs to the start')
+        self.assertTrue(Screen(now=-86400).quiet(), 'a streamer whose clock was set back a day')
+        self.assertFalse(Screen(busy=True).quiet())
+
+    def test_a_window_is_open(self):
+        self.assertFalse(Screen(dialog=True).quiet(True))
+        self.assertTrue(Screen(dialog=True, clock=True).quiet(True), "Onyx's big clock is nobody's window")
+        self.assertFalse(Screen(dialog=True, clock=True, skin='skin.fentastic').quiet(True))
+        for prop in ('living.hello', 'POVIL.ProfilesBusy', 'POVIL.RequestedSkin'):
+            self.assertFalse(Screen(props={prop: '1'}).quiet(), prop)
+
+    def test_the_trailer_behind_the_home_is_no_film(self):
+        """29 Dec 2026, the owner's phone: "it does not seem to update". A trailer played whenever the home rested."""
+        for skin in (False, True):
+            self.assertTrue(Screen(idle=30).behind_the_home().quiet(skin))
+            self.assertFalse(Screen(idle=29).behind_the_home().quiet(skin), 'they are still looking around')
+        self.assertFalse(Screen(home=False).behind_the_home().quiet(), 'another window stands over it')
+        self.assertFalse(Screen(home=False).behind_the_home().quiet(True, True), 'also when they asked: it is about to end')
+        self.assertFalse(Screen(idle=9999, playing=Screen.FILM).quiet())
+        self.assertFalse(Screen(idle=9999, playing=Screen.FILM, props={'povil.tr.file': Screen.TRAILER}).quiet(), 'a film, and the word of an earlier trailer')
+        gone = Screen(props={'povil.tr.file': Screen.TRAILER})
+        gone.asked = lambda what: True if what == 'Player.HasMedia' else Screen.asked(gone, what)
+        gone.scope['xbmc'].getCondVisibility = gone.asked
+        self.assertFalse(gone.quiet(), 'it ended while we asked')
+
+    def test_whoever_asks_has_it_at_once_but_never_in_a_film(self):
+        for state in (dict(idle=0), dict(ran=1), dict(home=False), dict(props={'living.hello': '1'})):
+            self.assertTrue(Screen(**state).quiet(True, True), state)
+        self.assertTrue(Screen(idle=0).behind_the_home().quiet(True, True))
+        for state in (dict(playing=Screen.FILM), dict(dialog=True), dict(busy=True), dict(props={'POVIL.ProfilesBusy': '1'})):
+            self.assertFalse(Screen(**state).quiet(True, True), state)
+
+    def test_the_trailer_is_stopped_first(self):
+        kodi = Screen().behind_the_home()
+        kodi.at = {3: [kodi.silent]}                    # (the trailers' desk needs a moment)
+        self.assertTrue(kodi.the_moment())
+        self.assertEqual((kodi.said, kodi.playing), (['נכנס עדכון קטן. עוד רגע ממשיכים.'], ''))
+
+    def test_it_is_asked_to_stop_in_the_trailers_own_words(self):
+        kodi, sent = Screen().behind_the_home(), []
+        kodi.scope['xbmc'].executebuiltin = lambda what: (sent.append(what), kodi.silent())
+        self.assertTrue(kodi.the_moment(True))
+        self.assertEqual(sent, ['NotifyAll(povil.trailer,stop)'])
+        source = (LIBS / 'trailers.py').read_text('utf-8')
+        self.assertIn("SENDER = 'povil.trailer'", source)
+        self.assertIn("FILE = 'povil.tr.file'", source)
+        self.assertRegex(source, r"elif what == 'stop':\s+desk\.stop\(\)")
+
+    def test_a_trailer_that_will_not_stop_is_not_talked_over(self):
+        kodi = Screen(closes=60).behind_the_home()
+        self.assertFalse(kodi.the_moment())
+        self.assertEqual(len(kodi.said), 1, 'told once in a minute')
+
+    def test_it_is_not_said_again_when_the_script_sends_it_back(self):
+        """live_swap.py asks once more, and an update that has to wait for the next quiet moment comes here a second time."""
+        kodi = Screen()
+        monitor = kodi.scope['Closing']()
+        with patch.dict(sys.modules, kodi.modules):
+            for _ in range(2):
+                self.assertTrue(kodi.scope['the_moment'](True, monitor))
+        self.assertEqual(len(kodi.said), 1)
+        kodi.now -= 86400                               # (the clock was set back)
+        with patch.dict(sys.modules, kodi.modules):
+            kodi.scope['the_moment'](True, monitor)
+        self.assertEqual(len(kodi.said), 2)
+
+    def test_nothing_plays(self):
+        self.assertTrue(Screen().the_moment())
+        kodi = Screen()
+        self.assertTrue(kodi.the_moment(True))
+        self.assertEqual((len(kodi.said), kodi.sent), (1, []), 'the whole screen is drawn again: that is said')
+
+    def test_somebody_begins_a_film_in_the_last_moment(self):
+        for when in (1, 2):                             # (while it is said, and while the trailer ends)
+            kodi = Screen(closes=9).behind_the_home()
+            def film():
+                kodi.silent()
+                kodi.playing, kodi.home, kodi.idle = Screen.FILM, False, 0
+            kodi.at = {when: [film]}
+            self.assertFalse(kodi.the_moment(), when)
+            self.assertEqual(len(kodi.sent), when - 1, 'nothing is said to the trailers once a film plays')
+
+    def test_somebody_presses_a_key_while_the_trailer_ends(self):
+        kodi = Screen().behind_the_home()
+        def key():
+            kodi.silent()
+            kodi.idle = 0
+        kodi.at = {2: [key]}
+        self.assertTrue(kodi.the_moment())
+        self.assertGreaterEqual(kodi.idle, 5, 'then the home has to rest again')
+
+    def test_kodi_closes_meanwhile(self):
+        for closes in (1, 2):
+            self.assertFalse(Screen(closes=closes).behind_the_home().the_moment(True))
+        self.assertFalse(Screen(closes=1, idle=0).the_moment())
+
+
+class LooksAgain(unittest.TestCase):
+    """A Kodi that stays open: six hours, or sooner when somebody comes back to it."""
+    def rest(self, kodi, seconds=6 * 3600):
+        self.assertFalse(kodi.scope['Closing']().rest(seconds))
+        return kodi.now - 1000
+
+    def test_nobody_comes(self):
+        self.assertEqual(self.rest(Screen()), 6 * 3600)
+        self.assertEqual(self.rest(Screen(), 15), 15)
+
+    def test_somebody_comes_back(self):
+        def key(kodi):
+            kodi.idle = 0
+        kodi = Screen()
+        kodi.at = {1500: [lambda: key(kodi)]}           # (after 50 minutes)
+        self.assertEqual(self.rest(kodi), 3000)
+        kodi = Screen()
+        kodi.at = {600: [lambda: key(kodi)]}            # (after 20 minutes: it has looked a moment ago)
+        self.assertEqual(self.rest(kodi), 6 * 3600)
+        kodi = Screen()
+        kodi.at = {n: [lambda: key(kodi)] for n in range(1, 10801, 200)}      # (somebody is there all the time)
+        self.assertEqual(self.rest(kodi), 6 * 3600)
+
+    def test_a_phone_that_put_kodi_to_sleep(self):
+        kodi = Screen(idle=0)
+        def sleeps():
+            kodi.now, kodi.idle = kodi.now + 7200, 0    # (and the finger that opened it came first)
+        kodi.at = {20: [sleeps]}
+        self.assertEqual(self.rest(kodi), 7240)
+
+    def test_a_clock_that_is_set_back(self):
+        kodi = Screen()
+        def set_back():
+            kodi.now -= 86400
+        kodi.at = {100: [set_back]}
+        self.rest(kodi)
+        self.assertAlmostEqual(kodi.ran - 1000, 6 * 3600, delta=5, msg='the pause does not grow by a day')
+
+    def looks(self, kodi, *answers):
+        """When the build's list is looked at, from Kodi's start on: _watch itself, with these answers of the list."""
+        answers, times = list(answers), []
+
+        def once(monitor):
+            times.append(kodi.now - 1000)
+            if len(times) > len(answers):
+                kodi.closes = 0
+                return True
+            if isinstance(answers[len(times) - 1], Exception):
+                raise answers[len(times) - 1]
+            return answers[len(times) - 1]
+        kodi.scope['xbmc'].LOGWARNING = 2
+        kodi.scope.update(once=once, heal=lambda: None, say=lambda *a, **k: None)
+        kodi.scope['_watch'](kodi.scope['Closing'](), None)
+        return times
+
+    def test_no_network_yet(self):
+        self.assertEqual(self.looks(Screen(), None, OSError('no network'), None), [8, 68, 308, 1268])
+
+    def test_a_phone_that_wakes_up_before_its_network(self):
+        """It looks at once, fails, and has to look again soon: it has waited six hours after such a look."""
+        kodi = Screen(idle=0)
+        def wakes():
+            kodi.now, kodi.idle = kodi.now + 7200, 0
+        kodi.at = {50: [wakes]}
+        times = self.looks(kodi, True, None, None, True)
+        self.assertGreater(times[1], 7200)
+        self.assertEqual([b - a for a, b in zip(times[1:], times[2:])], [60, 240, 6 * 3600])
+
+    def test_a_part_that_did_not_come(self):
+        self.assertEqual(self.looks(Screen(), True, False, True), [8, 8 + 21600, 68 + 21600, 68 + 2 * 21600])
+
+    def test_the_tile(self):
+        kodi = Screen()
+        monitor = kodi.scope['Closing']()
+        kodi.at = {3: [lambda: monitor.onNotification('x', 'Other.povil_update_now', '')]}
+        self.assertFalse(monitor.rest(6 * 3600))
+        self.assertEqual((kodi.waits, monitor.asked), (3, True))
 
 
 class Command(unittest.TestCase):

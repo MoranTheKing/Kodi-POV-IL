@@ -105,7 +105,7 @@ def swap(path, monitor, staged, loaded_skin, command):
     import xbmcvfs
     with open(path, encoding='utf-8') as source:
         plan = json.load(source)
-    if xbmc.getCondVisibility('Player.HasMedia | ' + dialog() + ('' if plan.get('asked') else ' | !System.IdleTime(1)')):
+    if xbmc.getCondVisibility('Player.HasMedia | ' + dialog() + ('' if plan.get('asked') else ' | !System.IdleTime(3)')):     # (they pressed OK while this began)
         os.remove(path)
         return {'done': [], 'refused': {'': 'somebody began something'}, 'later': True}
     began, folder, whose = time.time(), xbmcvfs.translatePath('special://home/addons/'), viewer()

@@ -6,10 +6,12 @@ keeps that port for itself), and every home trailer found the server asleep. Rep
 port held exclusively (the same 10013): the port moved, the add-on's server came up on the new one, and the next
 home trailer played on the screen.
 """
+import ast
 import http.server
 import importlib.util
 import socket
 import sys
+import tempfile
 import threading
 import types
 import unittest
@@ -28,6 +30,7 @@ def load(name, path):
 
 
 port_fix = load('youtube_port_under_test', LIBS / 'youtube_port.py')
+question = load('youtube_question_under_test', LIBS / 'youtube_question.py')
 trailers = load('trailers_port_under_test', LIBS / 'trailers.py')
 ADDRESS = 'plugin://plugin.video.youtube/play/?video_id=hoRHBV0m1hw'
 
@@ -135,6 +138,57 @@ class RunTests(unittest.TestCase):
             self.assertIsNone(port_fix.run(lambda text: None))
         choose.assert_called_once_with('127.0.0.1', 50152)
         addon.setSetting.assert_not_called()
+
+
+class NoQuestionBeforeTheFirstTrailer(unittest.TestCase):
+    ASKS, ASKED = 'kodion.setup_wizard', 'kodion.setup_wizard.forced_runs'
+
+    def after(self, code='        run_required = 1767970800\n', **settings):
+        """{setting: value} that the add-on is given"""
+        given = {}
+        addon = types.SimpleNamespace(getSetting=lambda key: settings.get(key.rsplit('.', 1)[-1], ''), setSetting=given.__setitem__)
+        with tempfile.TemporaryDirectory() as folder:
+            place = Path(folder, 'resources/lib/youtube_plugin/kodion/settings')
+            place.mkdir(parents=True)
+            (place / 'abstract_settings.py').write_text(code, 'utf-8')
+            self.assertIs(question.no_first_question(addon, folder), bool(given))
+        return given
+
+    def test_the_first_question_counts_as_asked(self):
+        counted = {self.ASKED: '1767970800', self.ASKS: 'false'}
+        self.assertEqual(self.after(forced_runs='0', setup_wizard='true'), counted)
+        self.assertEqual(self.after(), counted, 'nothing kept yet')
+
+    def test_whoever_was_asked_or_asked_for_it_is_left_alone(self):
+        self.assertEqual(self.after(forced_runs='1767970800', setup_wizard='false'), {})
+        self.assertEqual(self.after(forced_runs='1767970800', setup_wizard='true'), {}, "somebody's own wish")
+        self.assertEqual(self.after(forced_runs='1700000000', setup_wizard='false'), {}, "a later version asks everybody again: its own way")
+
+    def test_an_add_on_that_asks_in_another_way_is_not_touched(self):
+        self.assertEqual(self.after('', forced_runs='0'), {})
+        self.assertEqual(self.after('    run_required = 1\n    run_required = 2\n', forced_runs='0'), {})
+
+    def test_it_is_looked_at_again_after_kodis_updates_and_one_fault_stops_nothing(self):
+        source = (ROOT / 'plugin.program.kodipovilwizard/startup.py').read_text(encoding='utf-8')
+        function = next(f for f in ast.parse(source).body if isinstance(f, ast.FunctionDef) and f.name == '_youtube_port')
+        for closes in (0, 1, 2):                                   # (Kodi closes before the first look, before the second, after both)
+            did = []
+
+            def wait(seconds):
+                did.append(seconds)
+                return len([d for d in did if isinstance(d, int)]) > closes
+
+            def quiet(say):
+                did.append('quiet')
+                raise OSError('no such file')
+            libs = types.ModuleType('resources.libs')
+            libs.youtube_question = types.SimpleNamespace(run=quiet, __name__='question')
+            libs.youtube_port = types.SimpleNamespace(run=lambda say: did.append('port'), __name__='port')
+            scope = {'xbmc': types.SimpleNamespace(Monitor=lambda: types.SimpleNamespace(waitForAbort=wait), log=lambda *a: None, LOGINFO=1, LOGWARNING=2)}
+            with mock.patch.dict(sys.modules, {'resources': types.ModuleType('resources'), 'resources.libs': libs}):
+                exec(compile(ast.Module([function], []), 'startup.py', 'exec'), scope)
+                scope['_youtube_port']()
+            self.assertEqual(did, [15, 'quiet', 'port', 285, 'quiet'][:(1, 4, 5)[closes]])
 
 
 class DeskTests(unittest.TestCase):

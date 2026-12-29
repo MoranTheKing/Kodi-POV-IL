@@ -1191,14 +1191,20 @@ _start_watch('POVILTrailers', _trailers_watch)
 # KODI-POV-IL - the YouTube add-on's own server on a port this device lets it open (youtube_port.py): a
 # viewer's Windows kept the add-on's port for itself ([WinError 10013] at every start) and no home trailer
 # played. Looked at once its service has had its start; moved to a free port when it cannot be opened.
+# And no question of the add-on's before the first trailer: once more after five minutes, when Kodi has
+# brought the updates that it looks for at its start (an update of the add-on brings that question back).
 def _youtube_port():
-    try:
-        if xbmc.Monitor().waitForAbort(15):
+    def say(text):
+        xbmc.log('[POV IL YouTube] ' + text, xbmc.LOGINFO)
+    from resources.libs import youtube_port as _port, youtube_question as _question
+    for _wait, _looks in ((15, (_question, _port)), (285, (_question,))):
+        if xbmc.Monitor().waitForAbort(_wait):
             return
-        from resources.libs import youtube_port as _port
-        _port.run(lambda text: xbmc.log('[POV IL YouTube] ' + text, xbmc.LOGINFO))
-    except Exception as _exc:
-        xbmc.log('[POV IL YouTube] port check: %r' % (_exc,), xbmc.LOGWARNING)
+        for _look in _looks:
+            try:
+                _look.run(say)
+            except Exception as _exc:
+                xbmc.log('[POV IL YouTube] %s: %r' % (_look.__name__, _exc), xbmc.LOGWARNING)
 
 
 _start_watch('POVILYouTubePort', _youtube_port)
