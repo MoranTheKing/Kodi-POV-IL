@@ -87,7 +87,9 @@ STANDALONE_LIB_FILES = (
        # Kodi 21 can fall over a new question (0.3.130): default.py and service.py load it inside a try
        "safe_labels.py",
        # where an add-on is, home folder or app (0.3.132): default.py and service.py ask it
-       "addon_presence.py"}
+       "addon_presence.py",
+       # what the viewer sees while the AI's parts come, and the finished ones on disk (0.3.136): translate.py
+       "ai_parts.py"}
 )
 
 # default.py actions only the build has, and the helpers only they use.

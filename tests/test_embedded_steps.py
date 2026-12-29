@@ -1169,7 +1169,7 @@ class RealHandler(unittest.TestCase):
         final_text = '\n\n'.join(cue(i + 1, i * 3000, 'סופי %d.' % (i + 1)) for i in range(12)) + '\n'
         final_path = os.path.join(self.dir, 'translated_canonical.he.srt')
 
-        def resolve(link, info, progressive_cb=None, extract_progress_cb=None, selection=None):
+        def resolve(link, info, progressive_cb=None, extract_progress_cb=None, selection=None, superseded=None):
             screen = t._StepsScreen(link, self.RELEASE, progressive_cb, selection)
             steps = t._EmbeddedSteps(lambda: 0, Model(), screen.show)
             steps.feed(english(4))                               # the first window
@@ -1242,7 +1242,7 @@ class RealHandler(unittest.TestCase):
         t = self.t
         final_path = os.path.join(self.dir, 'translated_canonical.he.srt')
 
-        def resolve(link, info, progressive_cb=None, extract_progress_cb=None, selection=None):
+        def resolve(link, info, progressive_cb=None, extract_progress_cb=None, selection=None, superseded=None):
             screen = t._StepsScreen(link, '', progressive_cb, selection)
             steps = t._EmbeddedSteps(lambda: 0, Model(), screen.show)
             steps.feed(english(4))

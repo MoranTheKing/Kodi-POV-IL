@@ -215,7 +215,7 @@ class Clock(unittest.TestCase):
         self.assertIsNone(clock.until)
         self.assertEqual(c.stat.get('noar', 0) + c.stat.get('src', 0), 0, c.stat)
         self.assertNotIn('Line', out)
-        self.assertIn("raise _IntegrityRejected(\n                        'generated-output integrity violation')",
+        self.assertIn("raise _IntegrityRejected(\n                            'generated-output integrity violation')",
                       TRANSLATE.replace('\r\n', '\n'))
 
     def test_waiting_for_a_busy_model_is_not_the_chunk_being_slow(self):

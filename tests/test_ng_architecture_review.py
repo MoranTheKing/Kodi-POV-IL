@@ -440,7 +440,7 @@ class GoogleCacheUpgradeTests(unittest.TestCase):
         self.assertEqual(TRANSLATE.count('_replacing_google = translated'), 2)
         # while the AI works, the viewer keeps the Google Hebrew, not English
         self.assertIn("'fallback_text': (_google_prev\n", TRANSLATE)
-        self.assertIn('_merged_blocks.extend(_google_chunks[_i])', TRANSLATE)
+        self.assertIn('                _had.update(enumerate(_google_blocks))', TRANSLATE)
         self.assertIn('if len(_gblocks) == sum(len(_c) for _c in chunks):', TRANSLATE)
         # an AI file saved in another slot removes the Google file it replaces
         stale = TRANSLATE.index("if _replacing_google and os.path.isfile(_replacing_google + '.google'):")

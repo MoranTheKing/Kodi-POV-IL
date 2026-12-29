@@ -3,16 +3,16 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-28T20:11:47Z",
+  "generated": "2026-12-28T23:07:31Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
-    "version": "6.12.14",
-    "filename": "plugin.video.pov-6.12.14.zip",
-    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.12.14.zip",
-    "size": 799675,
-    "sha256": "818ec32fd4859263ac98594c5fc755b526e9af68f80fb22e0fc758ab35fa0cf2",
-    "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.12.14.zip"
+    "version": "6.12.16",
+    "filename": "plugin.video.pov-6.12.16.zip",
+    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.12.16.zip",
+    "size": 799528,
+    "sha256": "97cb0044778621d7247f915e5c9819ff6492d824c8a6a2edcf53a5a79896efea",
+    "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.12.16.zip"
   },
   "umbrella_pin": {
     "id": "plugin.video.umbrella",
@@ -47,24 +47,24 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.115",
+      "version": "0.5.116",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.115.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.115.zip",
-      "size": 2285530,
-      "sha256": "0a175d0f120b1865f28339b09d19464cf7640755073706314f794361d5d83261",
-      "updated": "2026-12-28T20:11:47Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.116.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.116.zip",
+      "size": 2288949,
+      "sha256": "4e9f1cc5f8bef8f893aa6c75a7a9deac2650e6dd62ccbc5e04f8cd05f5f9d872",
+      "updated": "2026-12-28T23:05:28Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
       "name": "מועדפים ואייקונים",
-      "version": "1.4.19",
+      "version": "1.4.20",
       "type": "plugin",
-      "filename": "plugin.program.orderfavourites-hebrew-1.4.19.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.orderfavourites-hebrew-1.4.19.zip",
-      "size": 7063600,
-      "sha256": "124c2357d8c70ac90cc1108dcb0a4a6041ab09392d21a0137478865d7c740b7f",
-      "updated": "2026-12-28T20:11:47Z"
+      "filename": "plugin.program.orderfavourites-hebrew-1.4.20.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.orderfavourites-hebrew-1.4.20.zip",
+      "size": 7066299,
+      "sha256": "da0ac3aa6687ef5f2db5e842e0a725a92c29e6b95f574c19d31a696eaa9b6678",
+      "updated": "2026-12-28T23:05:28Z"
     },
     "repository.709": {
       "id": "repository.709",

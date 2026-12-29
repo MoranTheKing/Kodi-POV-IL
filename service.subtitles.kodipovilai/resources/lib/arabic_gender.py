@@ -979,10 +979,17 @@ class ReferencePlan(object):
         self._active_elapsed = 0.0
         self._used = set()           # chain langs already returned (one map each)
         self._spent_said = False     # the providers' budget ran out: logged once
+        self._compared = self._failed = 0       # downloads, by how they went
         self._lock = threading.Lock()
         self.last_diag = ''          # diag of the candidate examined last: the
         #                              WINNER right after a successful next(), or
         #                              the last rejection once the chain is dry
+
+    def none_fits(self):
+        """What there is was compared, and next() found nothing: another
+        search today would find nothing either. Not so when most of it could
+        not be downloaded."""
+        return self._compared > 0 and self._failed * 4 <= self._compared
 
     def next(self, max_tries=None, max_seconds=None):
         """Return (lang, map) for the next chain language that aligns, or
@@ -1036,7 +1043,9 @@ class ReferencePlan(object):
                             self._downloads += 1
                             tries += 1
                         if not ref_text:
+                            self._failed += 1
                             continue
+                        self._compared += 1
                         try:
                             if self._timing_text:
                                 mapping, diag = align_one(
