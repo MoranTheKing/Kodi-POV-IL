@@ -831,6 +831,15 @@ class TheParts(Case):
                     mock.patch.object(gender, '_log', lambda *a, **k: None):
                 self.assertEqual(plan.next(), (None, None))
             self.assertEqual(plan.none_fits(), none_fits, downloads)
+        for compared, none_fits in ((1, False), (4, False), (5, True)):          # ...and then its minute was over
+            plan = gender.ReferencePlan(ENGLISH, self.blocks, [('he', {'text': n}) for n in range(9)], 9)
+            def slow(c, plan=plan, last=compared - 1):
+                plan._active_elapsed = 999 if c['text'] == last else 0
+                return 'text'
+            with mock.patch.object(gender, '_download_candidate', slow), mock.patch.object(gender, '_log', lambda *a, **k: None), \
+                    mock.patch.object(gender, 'align_one', lambda *a, **k: (None, 'another cut')):
+                self.assertEqual(plan.next(), (None, None))
+            self.assertEqual((plan._compared, plan.none_fits()), (compared, none_fits))
 
     def test_how_long_a_search_that_found_nothing_holds(self):
         kept = self.parts.Kept('h')
