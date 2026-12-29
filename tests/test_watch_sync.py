@@ -497,19 +497,34 @@ class WholeOrNotAtAll(Case):
 
     @both
     def test_a_sync_that_did_not_wait_for_this_one(self, kodi, there):
-        """The lock waits ten seconds. The other one has asked later, and noted its times first."""
-        there.watched[2, 2, 61] = ago(60); there.tell('episodes', at=ago(60))
-        line, newer = there.line, None
+        """The lock waits ten seconds. The other one has asked later, and is ready first."""
+        there.watched[2, 2, 61] = ago(60); there.places[1, 2, 8] = (20.0, ago(70), 5); there.tell('episodes', 'places', at=ago(60))
+        line, other, said = there.line, Kodi(self.folder, kodi.name, there), []
         def overtaken(path, params, *more):
             answer = line(path, params, *more)
-            if 'watched' in path:
-                there.watched[2, 2, 62] = ago(10); there.tell('episodes', at=ago(10))
-                with kodi.con() as con:
-                    con.execute('UPDATE %s SET data = ? WHERE id = ?' % watch.SERVICES[kodi.name].table, (json.dumps(there.activities()), watch.SERVICES[kodi.name].activity))
+            if 'playback' in path and not said:                                 # the last question of the first one
+                del there.watched[4, 1, 5]; there.watched[2, 2, 62] = ago(10); there.places[3, 2, 7] = (40.0, ago(10), 12)
+                there.tell('episodes', 'places', at=ago(10))
+                with patch.object(watch, '_one_at_a_time', lambda path: contextlib.nullcontext()):
+                    second = threading.Thread(target=lambda: said.append(watch._Sync(kodi.name, other.api.__dict__).run())); second.start(); second.join(10)
+                self.assertEqual((said, kodi.history(), set(kodi.places())), (['success'], there.watched, {(1, 2, 8), (3, 2, 7)}))
             return answer
         kodi.api.line = overtaken
         kodi.sync()
-        self.assertEqual(json.loads(kodi.times()), there.activities())          # the older times do not come over the newer ones
+        self.assertEqual(set(kodi.places()), {(1, 2, 8)})                       # the older answer came over the newer one...
+        self.assertEqual((kodi.sync(), set(kodi.places()), kodi.history()), ('success', set(there.places), there.watched))     # ...till the next question
+        self.assertEqual((kodi.sync(), json.loads(kodi.times())), ('not needed', there.activities()))
+
+    @both
+    def test_a_fault_of_this_device_is_no_answer(self, kodi, there):
+        cut = type('JSONDecodeError', (OSError, ValueError), {})                # (what `requests` says of half an answer)
+        for number, fault in enumerate((MemoryError(), RuntimeError("can't start new thread"), OSError('no more files'), cut('half'))):
+            there.watched[2, 2, 61 + number] = ago(60 - number); there.tell('episodes', at=ago(60 - number))
+            bulk = getattr(kodi.cache, watch.SERVICES[kodi.name].keeper).set_bulk_tvshow_watched
+            with patch.object(getattr(kodi.cache, watch.SERVICES[kodi.name].keeper), 'set_bulk_tvshow_watched', side_effect=fault):
+                times = kodi.times()
+                self.assertEqual((kodi.sync(), kodi.times()), ('failed', times))
+            self.assertEqual((kodi.sync(), kodi.history(), kodi.sync()), ('success', there.watched, 'not needed'))
 
     @both
     def test_nothing_is_read_to_its_end_while_kodi_closes(self, kodi, there):

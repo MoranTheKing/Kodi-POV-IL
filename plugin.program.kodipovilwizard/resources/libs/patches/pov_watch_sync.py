@@ -178,11 +178,12 @@ def _account(kept):
 
 
 def _not_whole(error):
-    """The service or the line failed: to be asked again. Anything else is an
-    answer POV cannot read, today or tomorrow; its new times stay then, or
-    the whole history would be read over and over."""
-    return isinstance(error, (Unavailable, sqlite3.Error)) or (
-        type(error).__name__ == 'MDBListUnavailable')
+    """The service, the line or this device failed (no memory, no thread): to
+    be asked again. An answer that POV cannot read is another matter. It stays
+    so today and tomorrow; its new times stay then, or the whole history would
+    be read over and over."""
+    return isinstance(error, OSError) or not isinstance(
+        error, (LookupError, TypeError, AttributeError, ValueError))
 
 
 def _short(error):
@@ -340,7 +341,13 @@ class _Sync(object):
             con = sqlite3.connect(self.path, timeout=5, isolation_level=None)
             try:
                 con.execute('BEGIN IMMEDIATE')
-                if self._data(con, self.what.activity) != self.began:
+                stand = self._data(con, self.what.activity)
+                if stand != self.began:
+                    if stand is not None:
+                        # What this one has read may be older, and it came
+                        # over theirs: the times go back, to be asked again.
+                        self._set_data(con, self.what.activity, self.began)
+                        con.execute('COMMIT')
                     return _log('%s: somebody else was here, once more at the '
                                 'next question' % self.name)
                 self._set_data(con, self.what.activity, json.dumps(times))
