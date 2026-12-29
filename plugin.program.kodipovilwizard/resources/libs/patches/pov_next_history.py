@@ -115,7 +115,7 @@ def _begun(cursor):
             percent, season, episode, when = float(percent), int(season), int(episode), _epoch(at)
         except (TypeError, ValueError):
             continue
-        if percent >= BEGUN and episode > 0 and when > found.get(show, (0,))[0]:
+        if percent >= BEGUN and season > 0 and episode > 0 and when > found.get(show, (0,))[0]:     # (a special is no place in a show)
             found[show] = when, season, episode, percent, at
     return found
 

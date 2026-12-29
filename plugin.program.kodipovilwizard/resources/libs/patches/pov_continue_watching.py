@@ -314,7 +314,8 @@ def remote_hidden(provider):
 
 
 def prefetch_once(indicator=None):
-    """Prepare the small verified exclusion list in POV's service interpreter."""
+    """Prepare the small verified exclusion list in POV's service interpreter.
+    True: it is another one now. None: it could not be read."""
     from modules import kodi_utils, settings
     indicator = settings.watched_indicators() if indicator is None else indicator
     if indicator not in (1, 2):
@@ -332,10 +333,11 @@ def prefetch_once(indicator=None):
                 raise HiddenUnavailable()
             return result
         state = _refresh(path, identity, reader)
-        return bool(state.get('complete') and (not before.get('complete') or
-                    state.get('items') != before.get('items')))
+        if not state.get('complete') or state.get('retry_at'):
+            return None
+        return not before.get('complete') or state.get('items') != before.get('items')
     except (HiddenUnavailable, OSError, sqlite3.Error):
-        return False
+        return None
 
 
 def service_prefetch(monitor):

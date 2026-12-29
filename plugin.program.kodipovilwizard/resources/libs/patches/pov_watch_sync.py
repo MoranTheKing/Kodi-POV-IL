@@ -11,9 +11,10 @@ another app".
 
 enter()  the first thing in POV's two sync functions. One sync at a time. What
          the service answers is taken whole or not at all: POV noted the new
-         times BEFORE it read the lists, so one failed page lost the change
-         until the next one, and a failed first question emptied the whole
-         Trakt history. The history is written in one piece and only where it
+         times BEFORE it read the lists, so one failed page, or the plug
+         pulled out in the middle, lost the change until the next one, and a
+         failed first question emptied the whole Trakt history. Here they are
+         noted last. The history is written in one piece and only where it
          differs: a row that is built meanwhile sees one state or the other
          (with 304 shows it was built from the first 27).
 Keeper   a thread of POV's service. One small question (last_activities) when
@@ -25,6 +26,7 @@ Keeper   a thread of POV's service. One small question (last_activities) when
 import calendar
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import hashlib
 import json
 import os
 import sqlite3
@@ -35,9 +37,10 @@ SAME_S = 300                 # the device's clock and the service's: one and the
 MINE_S = 180                 # written here a moment ago, the service may not have it yet
 UNSENT_S = 14 * 86400        # a place in a film that never reached the service
 LOCK_S = 10
-MANY = 1000                  # a history of more than one page: only what is new, a whole reading once a day
-WHOLE_S = 86400
+MANY = 1000                  # a history of more than one page: only what is new
+WHOLE_S = 86400              # ...and once a day everything, also when no time has moved
 WHOLE = 'povil_whole'        # when that was, beside the times POV compares
+WHOSE = 'povil_account'      # and whose history this is (pov_mdblist_patch_logic.cache_list lets it stand)
 
 _here = threading.local()    # .sync: the _Sync this thread is in
 
@@ -207,7 +210,7 @@ def enter(service, api, force_update=False, init_callback=None):
         _log('%s: POV syncs as it always did (%r)' % (service, error))
         return None
     status = sync.run(init_callback)
-    if init_callback is True and status == 'success' and sync.visible:
+    if init_callback is True and sync.visible:
         tell()            # POV's own round, every half hour; nobody else will
     return status
 
@@ -224,28 +227,28 @@ class _Sync(object):
         self.old = {}             # the times of before
         self.changed = 0          # rows a viewer can see the difference of
         self.later = set()        # times to go on from at the next question
-        self.part = set()         # 'episode': only what is new was read
-        self.visible = self.broken = False
+        self.again = ()           # 'episode': to be read though its time has not moved (stale)
+        self.part, self.whole = set(), set()    # 'episode': only what is new was read; all of it
+        self.visible = self.broken = self.compared = False
         _stand_in(self.what, api)
 
     def run(self, init_callback=None):
         with _one_at_a_time(self.path):
-            before, began = self.stored(), time.monotonic()
-            self.old = _times(before)
+            began = time.monotonic()
+            self.old = _times(self.stored())
             _here.sync = self
             try:
                 status = self.api[self.what.sync](init_callback=init_callback)
             except Exception as error:
                 status = 'failed'
                 _log('%s: not taken (%s)' % (self.name, _short(error)))
-                if _not_whole(error):
-                    self.put_back(before)
+                if not _not_whole(error):
+                    self.note()
             else:
-                if self.later:
-                    self.put_back(before, self.later)
+                self.note()
             finally:
                 _here.sync = None
-        if status == 'success':
+        if status == 'success' or status == 'not needed' and self.changed:
             lists = self.what.moved(self.latest or {}, self.old,
                                     self.what.lists)
             self.visible = bool(self.changed or lists)
@@ -304,25 +307,69 @@ class _Sync(object):
         finally:
             con.close()
 
-    def put_back(self, before, keys=None):
-        """What was not taken is asked for again: the times of before, all of
-        them or only `keys`."""
+    def note(self):
+        """The new times, last of all: whatever is cut off before that (a page
+        that does not come, Kodi's end, the plug) is asked for once more. So is
+        what has to wait: it keeps the time of before."""
+        if not self.compared:
+            return                          # POV came to no comparison: no account
+        times = json.loads(json.dumps(self.latest))
+        for key in (*self.later, self.what.proof) if self.later else ():
+            self.what.put(times, key, self.what.at(self.old, key))
         try:
             con = sqlite3.connect(self.path, timeout=5, isolation_level=None)
             try:
                 con.execute('BEGIN IMMEDIATE')
-                data = before if self.old else None      # (times nobody can read: from the beginning)
-                if keys is not None:
-                    times = _times(self._data(con, self.what.activity))
-                    for key in (*keys, self.what.proof):
-                        self.what.put(times, key, self.what.at(self.old, key))
-                    data = json.dumps(times)
-                self._set_data(con, self.what.activity, data)
+                self._set_data(con, self.what.activity, json.dumps(times))
+                if self.whole:
+                    whole = _times(self._data(con, WHOLE))
+                    whole.update(dict.fromkeys(self.whole, int(time.time())))
+                    self._set_data(con, WHOLE, json.dumps(whole))
                 con.execute('COMMIT')
             finally:
                 con.close()
         except sqlite3.Error as error:
             _log('%s: the times stay as they are, %r' % (self.name, error))
+
+    def another(self, clear=False):
+        """Was this history read from another account? POV's own login throws
+        away everything of the one before. Whoever is connected by the Account
+        Manager or from a phone came to the other one's history, and only what
+        is newer than that was read."""
+        from modules import kodi_utils
+        user = (kodi_utils.get_setting(self.name + '_user') or '').strip()
+        if not user:
+            return False                    # POV's sync finds out who it is, and comes here again (times)
+        user = hashlib.sha256(user.casefold().encode('utf8')).hexdigest()
+        con = sqlite3.connect(self.path, timeout=5, isolation_level=None)
+        try:
+            before = self._data(con, WHOSE)
+            if before == user or before and not clear:
+                return before != user
+            con.execute('BEGIN IMMEDIATE')
+            if before:
+                for table in 'watched_status', 'progress', self.what.table:
+                    self.changed += con.execute('DELETE FROM ' + table
+                                                ).rowcount
+                self.old = {}
+            self._set_data(con, WHOSE, user)
+            con.execute('COMMIT')
+        finally:
+            con.close()
+        return bool(before)
+
+    def stale(self):
+        """What has not been read to its end for a day. Something taken back
+        elsewhere in the same minutes as something was watched has no time of
+        its own."""
+        con = sqlite3.connect(self.path, timeout=5)
+        try:
+            whole = _times(self._data(con, WHOLE))
+        finally:
+            con.close()
+        return [kind for kind, key in self.what.watched.items()
+                if self.what.at(self.latest, key)
+                and not 0 <= time.time() - whole.get(kind, 0) < WHOLE_S]
 
     # what POV reads
 
@@ -336,7 +383,20 @@ class _Sync(object):
         if not isinstance(self.latest, dict) or (
                 self.what.proof not in self.latest):
             raise Unavailable('last_activities')
+        if self.another(clear=True):
+            _log('%s: another account, everything is read anew' % self.name)
         return self.latest
+
+    def compare(self, native, latest):
+        """The times of before, which POV compares the new ones with. Its own
+        function writes the new ones down at the same moment (note)."""
+        self.compared = True
+        times = _times(json.dumps(self.old)) or (
+            self.api[self.what.cache].default_activities())
+        for kind in self.again:
+            self.what.put(times, self.what.watched[kind], '')
+            self.what.put(times, self.what.proof, '')
+        return times
 
     def playback(self, native):
         answer = native()
@@ -419,7 +479,7 @@ class _Sync(object):
             con.close()
         old = not 0 <= time.time() - whole < WHOLE_S
         if not many or not whole or (old and not self.hurry):
-            return None
+            return None                      # (whoever has just come waits for the new episode only)
         return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(after - 60))
 
     def _explains(self, kind, news):
@@ -454,6 +514,8 @@ class _Sync(object):
 
     def write(self, native, cache, rows, table, kind):
         rows = list(rows)
+        if table == 'watched_status' and kind not in self.part:
+            self.whole.add(kind)
         if any(len(row) != (6 if table == 'watched_status' else 9)
                for row in rows):
             if kind in self.part:
@@ -492,9 +554,6 @@ class _Sync(object):
                     self.later.add(self.what.watched[kind])
                 else:
                     gone.append(key)
-            whole = _times(self._data(con, WHOLE))
-            whole[kind] = int(now)
-            self._set_data(con, WHOLE, json.dumps(whole))
         self._store(con, 'watched_status', kind, put, gone)
 
     def _places(self, con, kind, rows):
@@ -575,7 +634,9 @@ def _stand_in(what, api):
     names goes on as it is."""
     if api.get('_povil_watch') is _here:
         return
-    cache = getattr(api[what.cache], what.keeper)
+    caches = api[what.cache]
+    cache, compare = getattr(caches, what.keeper), caches.reset_activity
+    caches.default_activities                # (compare needs it)
     bulk = {'set_bulk_movie_watched': ('watched_status', 'movie'),
             'set_bulk_tvshow_watched': ('watched_status', 'episode'),
             'set_bulk_movie_progress': ('progress', 'movie'),
@@ -591,6 +652,7 @@ def _stand_in(what, api):
             native, cache, rows, table, kind)
     for name, (table, kind) in bulk.items():
         setattr(cache, name, _only_here(natives[name], writer(table, kind)))
+    caches.reset_activity = _only_here(compare, _Sync.compare)
     api.update(reads)
     api['_povil_watch'] = _here
 
@@ -633,11 +695,12 @@ class Keeper(object):
     TICK, FIRST = 2.0, 0.5   # (until the first answer: POV's settings stand a second or two after its start; and while
                              # nobody is there: whoever comes back looks at the row at once)
     EVERY = 300              # between two questions while Kodi is in use
-    RESTED = 1800            # nobody pressed anything for that long: no more
+    RESTED = 1800            # nobody pressed anything for that long: no more (nor when question after question fails)
     AWAY = 120               # ...and for that long: "back" at the next press
     ASLEEP = 60              # a tick that took so much longer: so did the device
     OLD = 60                 # back: ask, unless we asked just now
     ENDED = 30               # after a film POV itself tells the service
+    SETTLE = 1               # token, name and the rest of an account are written one after the other
     AGAIN = (5, 15, 30, 60, 300)     # after a question that failed
     UNREAD = (60, 300, 900, 1800)    # after a history that did not come whole
     DROPPED = 3600           # the hidden shows, also without a sign
@@ -718,7 +781,8 @@ class Keeper(object):
                 self.film_at is not None and now - self.film_at < self.ENDED):
             return False
         if self.back or self.asked is None:
-            return self.asked is None or now - self.asked >= self.OLD
+            return (self.asked is None or now - self.asked >= self.OLD) and (
+                idle < self.RESTED or self.failed < len(self.AGAIN))
         return idle < self.RESTED and (self.failed > 0 or (
             not self.saving and now - self.asked >= self.EVERY))
 
@@ -729,9 +793,10 @@ class Keeper(object):
             return
         self.settings, account = kept, _account(kept)
         if account not in (None, self.account):
+            self.wait_till = self.now + self.SETTLE if self.account else 0
             self.account = account
             self.asked = self.hidden_at = None
-            self.failed = self.unread = self.wait_till = 0
+            self.failed = self.unread = 0
 
     def _film(self):
         import xbmc
@@ -769,10 +834,13 @@ class Keeper(object):
         if not sync.ready():
             return
         sync.latest = self.ask(name, api, kodi_utils)
+        other = sync.another()
         moved = what.moved(sync.latest, _times(sync.stored()),
                            what.seen() + what.lists)
-        if moved:
-            _log('%s: moved: %s' % (name, ' '.join(moved)))
+        sync.again = () if sync.hurry or self.saving else sync.stale()
+        if moved or other or sync.again:
+            _log('%s: moved: %s%s' % (name, ' '.join(moved) or 'nothing',
+                 ', once a day everything' if sync.again else ''))
             if sync.run() == 'failed':
                 wait = self.UNREAD[min(self.unread, len(self.UNREAD) - 1)]
                 self.unread += 1
@@ -788,8 +856,9 @@ class Keeper(object):
         now = time.monotonic()
         if what.dropped in moved or self.hidden_at is None or (
                 now - self.hidden_at >= self.DROPPED):
-            self.hidden_at = now
-            if going_on.prefetch_once(what.number) and not told:
+            news = going_on.prefetch_once(what.number)
+            self.hidden_at = None if news is None else now      # (not read: with the next question)
+            if news and not told:
                 tell()
         else:
             going_on.still_true('trakt' if what.number == 1 else 'mdblist')

@@ -367,6 +367,9 @@ class PlaceTests(NextHistoryQueryTests):
         self.assertEqual(self.place(), (1, 6, self.at(-1)))         # seen to its credits
         self.begin(2, 1, '', -2); self.begin(2, 2, None, -2)
         self.assertEqual(self.place(), (1, 6, self.at(-1)))
+        self.begin(0, 4, 40, -3); self.begin(0, 4, 40, -3, show='10')
+        self.assertEqual(self.place(), (1, 6, self.at(-1)))         # a special: POV never notes that it was seen, it would stay for ever
+        self.assertEqual([row['id'] for row in next_history.next_episodes(self.native(), 1)], ['9'])
 
     def test_a_show_that_was_only_begun(self):
         self.watch((1, 1, 3))

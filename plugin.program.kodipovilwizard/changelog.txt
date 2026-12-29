@@ -5,6 +5,7 @@
 - Speed: what comes next in each show is remembered, titles that have not changed are taken over from the row that was there, and the row is made ready while nobody touches anything. From the end of an episode to the next one in the row 1.6 -> 0.8 s on a PC, 5.6 -> 3.1 s with 40 % of one core.
 - The saved copies of these rows were thrown away after every film, and those of all lists whenever Trakt or MDBList had given a new token: the next start built them from nothing. Both are over. On a new device, whose history has only just come, the row fills itself.
 - The shows that were taken out of the row are asked for when they have changed, not every five minutes all day long (up to 288 of the 1,000 requests a day that MDBList gives a free account).
+- Another MDBList or Trakt account, connected from the Account Manager or from a phone, came to the history of the one before: its shows stayed, and of the new one only what was newer came. The history now knows whose it is, and everything is read anew for somebody else. Once a day all of it is read again, so what was taken back elsewhere does not stay for good.
 
 0.5.116
 - The shortcuts that depend on an account (the lists of TMDb, Trakt and MDBList, the debrid status, Umbrella) were missing from the favourites since 27 Dec where our Android app of Kodi 21 was installed before October: such an app has a Wizard of those days inside, and the favourites asked that old copy, which knows of no accounts. The cure is in the favourites add-on (1.4.20); they come back by themselves, each to its place.

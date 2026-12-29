@@ -58,6 +58,7 @@ def reset_activity(latest):
         row = con.execute('SELECT data FROM DATA WHERE id = ?', (ACTIVITY,)).fetchone()
         con.execute('INSERT OR REPLACE INTO DATA (id, data) VALUES (?, ?)', (ACTIVITY, json.dumps(latest)))
     return json.loads(row[0]) if row else FIRST
+def default_activities(): return json.loads(json.dumps(FIRST))
 def clear_all():
     with contextlib.closing(sqlite3.connect(PATH, isolation_level=None)) as con:
         for table in ('watched_status', 'progress', 'DATA'): con.execute('DELETE FROM ' + table)
@@ -307,6 +308,16 @@ class WholeOrNotAtAll(Case):
         self.assertEqual(kodi.sync(), 'not needed')
 
     @both
+    def test_all_of_it_anew_though_no_time_has_moved(self, kodi, there):
+        del there.watched[3, 1, 30]
+        self.assertEqual((kodi.sync(), len(kodi.history())), ('not needed', len(there.watched) + 1))
+        with patch.dict(sys.modules, kodi.modules), patch.object(watch.time, 'sleep'):
+            sync, before = watch._Sync(kodi.name, kodi.api.__dict__), watch._times(kodi.times())
+            sync.again = ('episode',)
+            self.assertEqual((sync.run(), kodi.history(), sync.old), ('success', there.watched, before))
+        self.assertEqual(kodi.sync(), 'not needed')
+
+    @both
     def test_a_page_that_does_not_come_changes_nothing_and_is_asked_for_again(self, kodi, there):
         before, times = kodi.history(), kodi.times()
         there.watched[5, 2, 61] = ago(60)
@@ -336,6 +347,23 @@ class WholeOrNotAtAll(Case):
             there.watched[4, 2, 62] = ago(50); there.tell('episodes', at=ago(-2))
             self.assertEqual((hooked(), said), ('success', [None, None, 'success']))
         self.assertEqual(kodi.history(), there.watched)
+
+    @both
+    def test_cut_off_in_the_middle(self, kodi, there):
+        """Kodi ends a script that takes too long with SystemExit, and a streamer is switched off at the wall."""
+        there.watched[5, 2, 61] = ago(60); there.places[5, 2, 62] = (40.0, ago(30), 11)
+        there.tell('episodes', 'places')
+        times, line, seen = kodi.times(), there.line, []
+        for where in ('/sync/watched', 'playback'):
+            def cut(path, params, *more):
+                if where in path: seen.append(kodi.times()); raise SystemExit(where)
+                return line(path, params, *more)
+            kodi.api.line = cut
+            with self.assertRaises(SystemExit): kodi.sync()
+        kodi.api.line = line
+        self.assertEqual((seen, kodi.times()), ([times, times], times))      # (nothing says yet that it was taken)
+        self.assertEqual((kodi.sync(), kodi.history(), list(kodi.places())), ('success', there.watched, [(5, 2, 62)]))
+        self.assertEqual((json.loads(kodi.times()), kodi.sync()), (there.activities(), 'not needed'))
 
     def test_a_page_that_fails_once_is_asked_for_again_at_once(self):
         kodi = self.device('trakt')
@@ -384,8 +412,7 @@ class WholeOrNotAtAll(Case):
             kodi.account.hurt = []
             with kodi.con() as con:       # a file that was cut short: nobody can read these times
                 con.execute('INSERT INTO %s VALUES (?, ?)' % watch.SERVICES[name].table, (watch.SERVICES[name].activity, '[1'))
-            with patch.object(kodi.cache, 'reset_activity', side_effect=watch.Unavailable('here')): self.assertEqual(kodi.sync(), 'failed')
-            self.assertEqual((kodi.times(), kodi.sync(), kodi.history()), (None, 'success', kodi.account.watched))
+            self.assertEqual((kodi.sync(), kodi.history(), json.loads(kodi.times())), ('success', kodi.account.watched, kodi.account.activities()))
 
     @both
     def test_an_answer_pov_cannot_read_is_not_read_over_and_over(self, kodi, there):
@@ -442,6 +469,100 @@ class WholeOrNotAtAll(Case):
         keeper = getattr(kodi.cache, watch.SERVICES[kodi.name].keeper)()
         keeper.set_bulk_tvshow_watched([])
         self.assertEqual(kodi.history(), {})
+
+
+class SomebodyElse(Case):
+    """The Account Manager and a phone write another account into POV and throw nothing away."""
+
+    def next(self, kodi, name='somebody else', **watched_at):
+        other = Account(kodi.name)
+        other.watched = dict(watched_at.pop('watched', {}))
+        other.times = dict.fromkeys(other.times, '')
+        for what, at in watched_at.items(): other.times[what] = at
+        kodi.settings.update({kodi.name + '_user': name, kodi.name + '.token': 'token of ' + name})
+        kodi.account, kodi.api.line = other, other.line
+        return other
+
+    @both
+    def test_nothing_of_the_one_before_stays(self, kodi, there):
+        kodi.stop_at(3, 2, 61, 40.0, 900, ago(3000))              # never sent: it is the other one's too
+        with kodi.con() as con: con.execute('INSERT INTO %s VALUES ("a list of theirs", "[]")' % watch.SERVICES[kodi.name].table)
+        for hour, more in enumerate((60, 20 * DAY)):              # watched after the other one's last time, and long before it
+            with self.subTest(newest=more), patch.object(watch, 'MANY', 2):
+                other = self.next(kodi, 'viewer %d' % hour, watched={(9, 1, n): ago(more + n * 60) for n in range(1, 6)}, episodes=ago(more))
+                self.assertEqual((kodi.sync(hurry=True), kodi.history(), kodi.history('movie'), kodi.places()), ('success', other.watched, {}, {}))
+                self.assertFalse(any('since' in params for path, params in other.asked))
+                self.assertTrue(kodi.last.visible)
+                with kodi.con() as con: self.assertEqual(con.execute('SELECT count(*) FROM %s WHERE id LIKE "a list%%"' % watch.SERVICES[kodi.name].table).fetchone(), (0,))
+                self.assertEqual(kodi.sync(), 'not needed')
+
+    def test_an_account_that_has_watched_nothing(self):
+        kodi = self.device('mdblist')
+        other = self.next(kodi)
+        other.activities = lambda: dict.fromkeys(Account('mdblist').activities(), '')
+        self.assertEqual((kodi.sync(), kodi.history(), kodi.history('movie'), kodi.last.visible), ('not needed', {}, {}, True))
+        self.assertEqual((kodi.sync(), kodi.last.visible), ('not needed', False))
+
+    @both
+    def test_the_same_one_with_a_new_token(self, kodi, there):
+        kodi.stop_at(3, 2, 61, 40.0, 900, ago(3000))
+        kodi.settings.update({kodi.name + '.token': 'renewed', kodi.name + '_user': ' Viewer '})
+        self.assertEqual((kodi.sync(), kodi.history(), list(kodi.places())), ('not needed', there.watched, [(3, 2, 61)]))
+
+    @both
+    def test_a_question_alone_throws_nothing_away(self, kodi, there):
+        """The keeper asks beside POV's own round, and before the new history has come."""
+        self.next(kodi)
+        with patch.dict(sys.modules, kodi.modules):
+            for _ in range(2): self.assertTrue(watch._Sync(kodi.name, kodi.api.__dict__).another())
+        self.assertEqual(kodi.history(), there.watched)
+
+    @both
+    def test_while_nobody_is_connected_everything_stays(self, kodi, there):
+        times = kodi.times()
+        kodi.settings[kodi.name + '_user'] = ''
+        self.assertEqual((kodi.sync(), kodi.times(), kodi.history()), ('no account', times, there.watched))
+
+    @both
+    def test_when_the_reading_fails_it_is_read_from_the_beginning(self, kodi, there):
+        other = self.next(kodi, watched={(9, 1, 1): ago(20 * DAY)}, episodes=ago(20 * DAY))
+        other.hurt = [['/sync/watched', 9]]
+        self.assertEqual((kodi.sync(), kodi.history(), kodi.times()), ('failed', {}, None))
+        other.hurt = []
+        self.assertEqual((kodi.sync(), kodi.history()), ('success', other.watched))
+
+    @both
+    def test_a_history_nobody_has_signed_yet(self, kodi, there):
+        with kodi.con() as con: con.execute('DELETE FROM %s WHERE id = ?' % watch.SERVICES[kodi.name].table, (watch.WHOSE,))
+        self.assertEqual((kodi.sync(), kodi.history()), ('not needed', there.watched))
+        other = self.next(kodi, watched={(9, 1, 1): ago(20 * DAY)}, episodes=ago(20 * DAY))
+        self.assertEqual((kodi.sync(), kodi.history()), ('success', other.watched))
+
+    @both
+    def test_an_account_without_a_name_gets_it_inside_povs_sync(self, kodi, there):
+        """pov_mdblist_patch_logic.heal_mdblist_account_if_needed is the first thing in it."""
+        api = kodi.api.__dict__
+        native, setting = api[watch.SERVICES[kodi.name].sync], kodi.name + '_user'
+        for name, whose in (('viewer', there), ('somebody else', None)):
+            whose = whose or self.next(kodi, watched={(9, 1, 1): ago(20 * DAY)}, episodes=ago(20 * DAY))
+            kodi.settings[setting] = ''
+            with patch.dict(sys.modules, kodi.modules): self.assertFalse(watch._Sync(kodi.name, api).another(clear=True))
+            def healed(**more):
+                kodi.settings[setting] = name
+                return native(**more)
+            with patch.dict(api, {watch.SERVICES[kodi.name].sync: healed}): kodi.sync()
+            self.assertEqual(kodi.history(), whose.watched)
+
+    def test_the_lists_of_the_one_before_are_thrown_away_but_not_whose_history_it_is(self):
+        """pov_mdblist_patch_logic empties mdbl_data at a new token, when a list is opened: then nothing says whose history stands beside it."""
+        kodi = self.device('mdblist')
+        other = self.next(kodi, watched={(9, 1, 1): ago(20 * DAY)}, episodes=ago(20 * DAY))
+        cache = types.ModuleType('caches.mdbl_cache')
+        cache.MC_BASE_GET, cache.MC_BASE_SET = 'SELECT data FROM mdbl_data WHERE id = ?', 'INSERT OR REPLACE INTO mdbl_data (id, data) VALUES (?, ?)'
+        with kodi.con() as con, patch.dict(sys.modules, dict(kodi.modules, caches=types.SimpleNamespace(mdbl_cache=cache), **{'caches.mdbl_cache': cache})):
+            self.assertEqual(strict._cache_list_with_cursor(lambda url: {'items': []}, 'mdbl_my_lists', '', con.cursor()), {'items': []})
+        self.assertIsNone(kodi.times())
+        self.assertEqual((kodi.sync(), kodi.history(), kodi.history('movie')), ('success', other.watched, {}))
 
 
 class TwoClocks(Case):
@@ -616,6 +737,38 @@ class OnlyWhatIsNew(Case):
             self.assertEqual((self.reads(), gone in self.kodi.history()), (self.whole(), False))
         self.assertEqual(self.kodi.history(), self.there.watched)
 
+    def test_once_a_day_the_whole_also_when_no_time_has_moved(self):
+        gone = (3, 1, 60)
+        self.there.films[700] = ago(3 * DAY); self.there.tell('films', at=ago(DAY)); self.kodi.sync()
+        del self.there.watched[gone]                                # ...in the same second as something else was watched
+        keeper = watch.Keeper(types.SimpleNamespace(abortRequested=lambda: False))
+        keeper.ask = lambda name, api, utils: self.there.activities()
+        hidden = types.SimpleNamespace(prefetch_once=Mock(return_value=False), still_true=Mock())
+        def look(later, **more):
+            self.there.asked.clear()
+            keeper.__dict__.update(asked=1.0, back=False, saving=False); keeper.__dict__.update(more)
+            with patch.dict(sys.modules, dict(self.kodi.modules, pov_continue_watching=hidden)), patch.object(watch, 'tell') as tell, \
+                    patch.object(watch.time, 'time', return_value=NOW + later):
+                keeper.look()
+            return [params['mediatype'] for path, params in self.there.asked if 'watched' in path], tell.call_count
+        self.assertEqual(look(watch.WHOLE_S - 60), ([], 0))
+        for busy in ({'asked': None}, {'back': True}, {'saving': True}):          # just come, or few questions left for today
+            self.assertEqual(look(watch.WHOLE_S + 60, **busy), ([], 0))
+        self.assertIn(gone, self.kodi.history())
+        self.assertEqual(look(watch.WHOLE_S + 60), (['movie'] + ['episode'] * len(self.whole()), 1))
+        self.assertEqual(self.kodi.history(), self.there.watched)
+        self.assertEqual(look(watch.WHOLE_S + 400), ([], 0))
+        self.assertEqual(look(2 * watch.WHOLE_S + 70), (['movie'] + ['episode'] * len(self.whole()), 0))
+        with self.kodi.con() as con: con.execute('ALTER TABLE watched_status ADD COLUMN more text')
+        native = self.kodi.api._row
+        self.kodi.api._row = lambda item, *more: native(item, *more) + ('more',)
+        self.kodi.api.mdbl_indicators_movies = lambda: None         # (a POV that keeps more: read once a day all the same)
+        self.there.films.clear(); self.there.times['films'] = ''
+        self.assertEqual(look(4 * watch.WHOLE_S)[0], ['episode'] * len(self.whole()))
+        self.assertEqual(look(4 * watch.WHOLE_S + 400), ([], 0))
+        with patch.object(watch._Sync, 'run') as run: look(4 * watch.WHOLE_S + 800)
+        self.assertFalse(run.called)                                # (somebody who has never watched a film: nothing of that is missing)
+
     def test_a_history_of_one_page_is_read_whole(self):
         with patch.object(watch, 'MANY', 1000):
             self.there.watched[3, 2, 1] = ago(60)
@@ -731,13 +884,24 @@ class WhenItAsks(Case):
         self.go(400, press=50, answer=OSError()); self.evening.idle = 1800
         self.assertEqual(self.go(3600, answer=OSError()), [])              # nobody waits for it
 
+    def test_nobody_there_and_no_answer(self):
+        """The line is down, or the connection ran out: not three hundred questions a day."""
+        asked = self.go(86400, answer=OSError())
+        self.assertEqual((asked[:5], len(asked), asked[-1] <= 1800), ([2, 8, 24, 54, 114], 10, True))
+        self.evening.idle = 0
+        self.assertEqual(self.go(4), [2])                                  # whoever comes is answered at once
+        self.go(8 * 3600); self.evening.wall += 9 * 3600                   # the same after a night: it woke up, and there is no line
+        self.assertEqual(self.go(86400, answer=OSError()), [2, 8, 24, 54, 114])
+        self.evening.idle = 0
+        self.assertEqual(self.go(4), [2])
+
     def test_it_keeps_away_as_long_as_the_service_says(self):
         self.assertEqual(self.go(1000, press=50, answer=watch.Unavailable('HTTP 429', 600)), [2, 602])
 
     def test_an_account_that_has_just_been_connected_is_asked_at_once(self):
         self.go(20, press=5)
-        for change, asked in (({'mdblist_user': 'viewer', 'mdblist.token': 'one', 'watched_indicators': '2'}, [2]), ({'autoplay': 'true'}, []),
-                              ({'mdblist.token': 'two'}, [2]), ({'watched_indicators': '1'}, [2])):
+        for change, asked in (({'mdblist_user': 'viewer', 'mdblist.token': 'one', 'watched_indicators': '2'}, [4]), ({'autoplay': 'true'}, []),
+                              ({'mdblist.token': 'two'}, [4]), ({'watched_indicators': '1'}, [4])):
             with self.subTest(change=sorted(change)):
                 before, self.evening.settings = self.evening.settings, ''          # POV is putting them together anew
                 self.assertEqual(self.go(4, press=2), [])
@@ -748,7 +912,22 @@ class WhenItAsks(Case):
         self.go(4, answer=watch.Unavailable('HTTP 429', 3600))
         self.assertEqual(self.go(400, press=50), [])
         self.evening.settings = json.dumps({'watched_indicators': '1', 'trakt_user': 'viewer'})
-        self.assertEqual(self.go(100, press=50), [2])
+        self.assertEqual(self.go(100, press=50), [4])
+
+    def test_a_new_account_does_not_pay_for_what_failed_before_it(self):
+        failed = watch.Unavailable('no line')
+        self.assertEqual(self.go(1000, press=50, answer=failed)[-3:], [114, 414, 714])          # (every five minutes by now)
+        self.evening.settings = json.dumps({'watched_indicators': '1', 'trakt_user': 'viewer'})
+        self.assertEqual(self.go(60, press=50, answer=failed), [4, 10, 26, 56])
+
+    def test_not_in_the_middle_of_an_account(self):
+        """Its token, its name and the rest are written one after the other: no question with the one's token and the other's name."""
+        self.go(20, press=5)
+        asked = []
+        for change in ({'mdblist.token': 'two'}, {'mdblist_user': 'somebody else'}, {'watched_indicators': '2'}):
+            self.evening.settings = json.dumps(dict(json.loads(self.evening.settings), **change))
+            asked.append(self.go(2, press=1))
+        self.assertEqual((asked, self.go(2, press=1)), ([[], [], []], [2]))
 
     def test_settings_nobody_can_read_are_no_new_account(self):
         self.go(20, press=5)
@@ -757,7 +936,7 @@ class WhenItAsks(Case):
             self.evening.settings = text
             self.assertEqual(self.go(20, press=5), [])
         self.evening.settings = json.dumps({'watched_indicators': '1'})
-        self.assertEqual(self.go(20, press=5), [2])
+        self.assertEqual(self.go(20, press=5), [4])
 
     def test_few_questions_left_for_today(self):
         self.go(4, press=1)
@@ -842,6 +1021,36 @@ class WhatItDoes(Case):
         self.there.tell('dropped', at=ago(-5))
         self.keeper.look()
         self.assertEqual((self.hidden.prefetch_once.call_count, self.tell.call_count), (4, 3))      # (once is enough)
+
+    def test_hidden_shows_that_could_not_be_read_are_not_called_good(self):
+        self.keeper.look()
+        self.there.tell('dropped')
+        self.hidden.prefetch_once.return_value = None
+        self.keeper.look(); self.keeper.look()
+        self.assertEqual((self.hidden.prefetch_once.call_count, self.hidden.still_true.call_count), (3, 0))
+        self.hidden.prefetch_once.return_value = True
+        self.keeper.look(); told = self.tell.call_count; self.keeper.look()
+        self.assertEqual((self.hidden.prefetch_once.call_count, self.hidden.still_true.call_count, told, self.tell.call_count), (4, 1, 2, 2))
+
+    def test_another_account_is_read_though_none_of_its_times_is_newer(self):
+        self.keeper.look()
+        for name, watched in (('somebody else', {(9, 1, 1): ago(20 * DAY)}), ('nobody yet', {})):
+            other = Account('mdblist')
+            other.watched, other.times = watched, dict.fromkeys(other.times, '')
+            if watched: other.tell('episodes', at=ago(20 * DAY))
+            self.kodi.settings.update({'mdblist_user': name}); self.there = other; self.kodi.api.line = other.line
+            told = self.tell.call_count
+            self.keeper.look()
+            self.assertEqual((self.kodi.history(), self.kodi.history('movie'), self.tell.call_count), (watched, {}, told + 1))
+            self.keeper.look()
+            self.assertEqual(self.tell.call_count, told + 1)
+
+    def test_whose_history_it_is_stands_there_before_anything_moves(self):
+        """The first question after the update: without the name nobody would know, tomorrow, that it is another one's."""
+        with self.kodi.con() as con: con.execute('DELETE FROM mdbl_data WHERE id = ?', (watch.WHOSE,))
+        self.keeper.look()
+        with self.kodi.con() as con: self.assertEqual(con.execute('SELECT count(*) FROM mdbl_data WHERE id = ?', (watch.WHOSE,)).fetchone(), (1,))
+        self.assertEqual((self.kodi.history(), self.tell.call_count), (self.there.watched, 0))
 
     def test_the_thread_goes_on_after_a_fault_and_ends_with_kodi(self):
         self.keeper.monitor = Mock(waitForAbort=Mock(side_effect=[False, False, True]))

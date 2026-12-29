@@ -203,6 +203,22 @@ class ContinuationTests(unittest.TestCase):
             helper.still_true('trakt')                       # never read: nothing that could be true
             self.assertEqual(helper._load(helper._path('trakt'),helper._identity('trakt')),{})
 
+    def test_a_list_that_could_not_be_read_is_said_to_be_none(self):
+        """The keeper called the old list good for an hour after a reading that had failed (reviewer, 29 Dec 2026)."""
+        with patch.object(helper,'_read_remote',side_effect=helper.HiddenUnavailable()) as read, patch.object(helper.time,'time') as clock:
+            clock.return_value=1000
+            self.assertIsNone(helper.prefetch_once())        # there never was one
+            read.side_effect=None; read.return_value={1396}; clock.return_value=1100
+            self.assertIs(helper.prefetch_once(),True)
+            helper.invalidate('mdblist')
+            read.side_effect=helper.HiddenUnavailable(retry_after=60); clock.return_value=1200
+            self.assertIsNone(helper.prefetch_once())
+            self.assertIsNone(helper.prefetch_once())        # (it keeps away for a while)
+            self.assertEqual((helper.remote_hidden('mdblist'),read.call_count),({1396},3))
+            read.side_effect=None; read.return_value={1396,82728}; clock.return_value=1300
+            self.assertIs(helper.prefetch_once(),True)
+            self.assertIs(helper.prefetch_once(),False)
+
     def test_the_hidden_list_is_read_with_the_token_that_has_just_been_renewed(self):
         shown = dict(self.settings)
         self.utils.get_setting = lambda key, fallback=None: shown.get(key, fallback)

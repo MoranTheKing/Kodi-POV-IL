@@ -81,7 +81,7 @@ def _cache_list_with_cursor(function, string, url, cur):
         cur.execute(mdbl_cache.MC_BASE_GET, ('povil_mdbl_cache_epoch',))
         row = cur.fetchone()
         if not row or row[0] != value:
-            cur.execute('DELETE FROM mdbl_data')
+            cur.execute("DELETE FROM mdbl_data WHERE id <> 'povil_account'")     # (pov_watch_sync.WHOSE)
             cur.execute(mdbl_cache.MC_BASE_SET, ('povil_mdbl_cache_epoch', value))
         return value
     prepare(cur)
