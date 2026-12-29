@@ -57,6 +57,13 @@ class FakeListItem(object):
     def getProperty(self, k):
         return self.props.get(k, '')
 
+    def setProperties(self, d):
+        self.props.update(d)
+        self.log.append(('setProperties', d))
+
+    def getArt(self, k):
+        return ''
+
     def addContextMenuItems(self, items):
         self.log.append(('addContextMenuItems', items))
 
@@ -549,6 +556,106 @@ class SnapshotTests(unittest.TestCase):
             self.assertEqual(self.m._refresh_widgets(self.env.xbmc, saved), 'joined')
             self.assertEqual(self.m._refresh_widgets(self.env.xbmc, time.time() + 5), 'widgets')
         self.assertEqual(self.env.builtins, ['UpdateLibrary(video,special://skin/foo,false)'] * 2)
+
+    def test_a_refresh_that_waits_for_nobody(self):
+        waits = []
+        self.env.xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=waits.append)
+        win = types.SimpleNamespace(getProperty=lambda k: '', setProperty=lambda k, v: None)
+        with mock.patch.dict(sys.modules, {'xbmcgui': types.SimpleNamespace(Window=lambda wid: win)}):
+            self.assertEqual(self.m._refresh_widgets(self.env.xbmc, time.time(), wait=None), 'widgets')
+        self.assertEqual(waits, [])
+
+    def test_a_row_that_stands_empty_is_asked_under_another_address(self):
+        """Kodi tells a list with nothing in it no news of its library: on a new device the row was asked for before the first
+        history had come, and stayed empty until the next start (29 Dec 2026, Kodi 22; the same in 21)."""
+        said = {}
+        window = types.SimpleNamespace(getProperty=lambda k: said.get(k, ''), setProperty=said.__setitem__,
+                                       clearProperty=lambda k: said.pop(k, None))
+        self.env.xbmcgui.Window = lambda number: window
+        self.env.xbmc.Monitor = lambda: None
+        self.env.parent.update({'Container.PluginName': '', 'Container.FolderPath': ''})
+        self.env.opens_window = False
+        empty, token = self.m.EMPTY_PROPERTY, self.m.PLAY_ENDED
+        self.assertIn('(%s)' % token, self.m.PLAY_TOKEN, 'the one in the rows\' address')
+        row = '?mode=build_in_progress_episode&widget_limit=4'
+
+        def refreshed():
+            before = dict(said)
+            self.assertEqual(self.m._refresh_widgets(self.env.xbmc, time.time() + 1, wait=None), 'widgets')
+            self.assertNotIn(empty, said)
+            return said.get(token) != before.get(token)
+        self.open(row)
+        self.assertNotIn(empty, said)
+        self.assertFalse(refreshed(), 'a row with titles hears the news of the library')
+        self.env.count = 0
+        con = sqlite3.connect(str(self.env.profile / 'watched.db'))
+        con.execute("insert into watched_status values ('episode','4',1,2,'2026-12-29 20:00:00','x')")
+        con.commit(); con.close()
+        self.open(row)
+        self.assertEqual(said.get(empty), '1')
+        self.assertEqual((refreshed(), refreshed()), (True, False), 'once')
+        for query in ('?mode=build_movie_list&action=tmdb_movies_popular', '?mode=build_movie_list&action=favorites_movies'):
+            self.open(query)
+            self.assertNotIn(empty, said, query)
+        self.env.route = None                                    # POV fails: Kodi shows nothing either
+        routing = self.m.wrap(lambda sys_obj: 1 / 0, {'kodi_utils': self.env.ku})
+        with self.assertRaises(ZeroDivisionError):
+            routing(types.SimpleNamespace(argv=['plugin://plugin.video.pov/', '7', row]))
+        self.assertTrue(refreshed())
+        self.env.labels_gui = dict(self.env.parent)
+        self.assertTrue(self.m.serve_early(['plugin://plugin.video.pov/', '7', '?mode=build_in_progress_episode&name=x']))
+        self.assertTrue(refreshed())
+        self.env.parent.update({'Container.PluginName': 'plugin.video.pov', 'Container.FolderPath': 'plugin://plugin.video.pov/?mode=x'})
+        self.env.count = 0
+        self.routing = self.m.wrap(types.MethodType(Env.route, self.env), {'kodi_utils': self.env.ku})
+        self.open(row)
+        self.assertNotIn(empty, said, 'opened from the menu it is no row of the home')
+
+    def test_a_row_of_what_was_begun_when_nothing_was(self):
+        self.env.parent.update({'Container.PluginName': '', 'Container.FolderPath': ''})
+        films, episodes = '?mode=build_movie_list&action=in_progress_movies&name=x', '?mode=build_in_progress_episode&name=x'
+
+        def early(query, handle='7'):
+            self.env.sent = []
+            self.env.labels_gui = dict(self.env.parent)
+            done = self.m.serve_early(['plugin://plugin.video.pov/', handle, query])
+            return done, [(call[0], call[2]) for call in self.env.sent]
+        self.assertEqual(early(films), (True, [('setContent', ('movies',)), ('endOfDirectory', ())]))
+        self.assertEqual(early(episodes), (True, [('setContent', ('episodes',)), ('endOfDirectory', ())]))
+        self.assertFalse(early('?mode=build_movie_list&action=tmdb_movies_popular')[0])
+        self.assertFalse(early('?mode=build_next_episode')[0])
+        self.env.sent = []
+        self.assertFalse(self.m.serve_early(['plugin://plugin.video.pov/', '7', films], ahead=True), 'the first row of a start is POV\'s to say')
+        self.assertEqual(self.env.sent, [])
+        self.env.parent.update({'Container.PluginName': 'plugin.video.pov', 'Container.FolderPath': 'plugin://plugin.video.pov/?mode=x'})
+        self.assertFalse(early(films)[0], 'opened from the menu it is a list of its own')
+        self.env.parent.update({'Container.PluginName': '', 'Container.FolderPath': ''})
+        for number, name in enumerate(self.m.WATCH_DBS):
+            con = sqlite3.connect(str(self.env.profile / name))
+            con.execute("insert into progress (db_type, media_id, season, episode) values ('episode','4',1,2)")
+            con.commit()
+            for user, chosen, counts in (('trakt_user', number, True), ('mdblist_user', number, True), ('mdblist_user', (number + 1) % 3, False),
+                                         ('other', 0, number == 0), ('other', 2, number == 0)):
+                (self.env.profile / 'settings.xml').write_text(
+                    '<settings version="2">\n<setting id="%s">me</setting>\n<setting id="x_user" default="true" />\n'
+                    '<setting id="watched_indicators" default="true">%d</setting>\n</settings>' % (user, chosen))
+                self.assertEqual((early(films)[0], early(episodes)[0]), (True, not counts), (name, user, chosen))
+            con.execute("delete from progress")
+            con.commit(); con.close()
+        for text in ('<settings><setting id="mdblist_user">me</setting><setting id="watched_indicators">7</setting></settings>',
+                     '<settings><setting id="mdblist_user">me</setting><setting id="watched_indicators">x</setting></settings>'):
+            (self.env.profile / 'settings.xml').write_text(text)
+            self.assertFalse(early(films)[0], text)
+        (self.env.profile / 'settings.xml').write_text('<settings/>')
+        self.assertTrue(early(films)[0])
+        (self.env.profile / 'watched.db').unlink()
+        self.assertTrue(early(films)[0], 'a new device: POV has not made its files yet')
+        sqlite3.connect(str(self.env.profile / 'watched.db')).close()
+        self.assertTrue(early(films)[0], 'nor its tables')
+        (self.env.profile / 'watched.db').write_bytes(b'not a database, but something of its length')
+        self.assertFalse(early(films)[0])
+        (self.env.profile / 'settings.xml').unlink()
+        self.assertFalse(early(films)[0])
 
     def _old_row(self):
         """A home row whose copy is five hours old, and the two of them that ask for it."""
@@ -1217,6 +1324,424 @@ class SnapshotTests(unittest.TestCase):
         self.routing(types.SimpleNamespace(argv=argv))
         self.assertEqual(list((self.env.profile / 'povil_snapshots').glob('*.snap')), [])
         self.assertEqual(self.env.builtins, ['UpdateLibrary(video,special://skin/foo,false)'], 'the home rows are asked again')
+
+
+class NextRowTests(unittest.TestCase):
+    """The home's row of the next episodes: made of itself where it can be, by one script, and before it is asked for."""
+    QUERY = '?mode=build_next_episode&widget_limit=4&name=x&povil_rtl=1'
+    NEVER = '1970-01-01T00:00:00Z'
+
+    def setUp(self):
+        SnapshotTests.setUp(self)
+        self.env.parent = {'Container.PluginName': '', 'Container.FolderPath': ''}
+        self.env.opens_window = False
+        for name in ('pov_next_known', 'pov_next_history', 'pov_widget_budget'):
+            spec = importlib.util.spec_from_file_location(name, MOD.with_name(name + '.py'))
+            sys.modules[name] = importlib.util.module_from_spec(spec)       # (setUp's patch takes them away again)
+            spec.loader.exec_module(sys.modules[name])
+        spec = importlib.util.spec_from_file_location('pov_list_snapshot', MOD)
+        self.m = sys.modules['pov_list_snapshot'] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.m)
+        self.routing = self.m.wrap(self.menu, {'kodi_utils': self.env.ku})
+        sys.modules['caches'] = types.ModuleType('caches')
+        sys.modules['caches.watched_cache'] = types.SimpleNamespace(get_resumetime=self.place)
+        self.places, self.made, self.text, self.favourites = {}, [], 'a', []
+        for show in range(6):
+            self.watch(show, 1, 5 + show)
+        self.watch(9, 1, 15)                                    # there is nothing after it, and that is known
+        known = sys.modules['pov_next_known'].Known(str(self.env.profile))
+        known.learn('9', 1, 1, 'n')
+        known.save()
+        self.open()
+        self.assertEqual(self.made, ['5', '4', '3', '2'])
+        self.made.clear()
+
+    open = SnapshotTests.open
+
+    def write(self, *statement, name='mdblcache.db'):
+        con = sqlite3.connect(str(self.env.profile / name))
+        con.execute(*statement)
+        con.commit(); con.close()
+
+    def watch(self, show, episode, days):
+        """so many days after the first of December"""
+        self.write('insert into watched_status values (?,?,1,?,?,?)', ('episode', str(show), episode, '2026-12-%02dT20:00:00Z' % days, 'x'))
+
+    def place(self, bookmarks, show, season, episode):
+        return bookmarks.get((show, season, episode), ('0', '0'))
+
+    def menu(self, sys_obj):
+        """What POV does (menus/episodes.py), with our row in it."""
+        con = sqlite3.connect(str(self.env.profile / 'mdblcache.db'))
+        rows = [dict(id=show, season=1, episode=episode, last_played=at) for show, episode, at in con.execute(
+            "select media_id, max(episode), max(last_played) from watched_status where db_type='episode' group by media_id")]
+        con.close()
+        rows += [dict(id=show, season=1, episode=0, unwatched=True) for show in self.favourites]
+        menu = types.SimpleNamespace(is_widget=True, list_type='next_episode_pov', params={'widget_limit': '4'}, resinsert=self.NEVER,
+                                     list=rows, items=[], bookmarks=dict(self.places),
+                                     nextep_settings=dict(sort_key='pov_last_played', sort_direction=True))
+
+        def worker():
+            for row in menu.list:
+                self.made.append(row['id'])
+                if row['id'] == '9':
+                    continue
+                second, percent = self.place(menu.bookmarks, row['id'], 1, row['episode'] + 1)
+                tile = self.env.ku.make_listitem()
+                tile.addContextMenuItems([('mark', 'x')] + [('clear', 'x')] * (percent != '0'))
+                tile.setProperties(dict(pov_last_played=row.get('last_played', self.NEVER), pov_unaired='false',
+                                        pov_first_aired='2026-01-01', watchedprogress=percent))
+                tile.setLabel('%s:%d %s' % (row['id'], row['episode'] + 1, self.text))
+                if float(second) or float(percent):
+                    tile.getVideoInfoTag().setResumePoint(float(second) or float(percent) * 1200 / 100, 1200.0)
+                menu.append(('plugin://plugin.video.pov/?mode=play_media&mediatype=episode&tmdb_id=%s&season=1&episode=%d' % (
+                    row['id'], row['episode'] + 1), tile, False))
+            menu.items.sort(key=lambda row: row[1].getProperty('pov_last_played'), reverse=True)
+            return menu.items
+        self.env.built += 1
+        handle = int(sys_obj.argv[1])
+        rows = sys.modules['pov_widget_budget'].wrap_next_episode_worker(menu, worker)()
+        self.home = 'pov' not in self.env.ku.get_infolabel('Container.PluginName')
+        self.env.xbmcplugin.addDirectoryItems(handle, rows)
+        self.env.xbmcplugin.setContent(handle, 'episodes')
+        self.env.xbmcplugin.endOfDirectory(handle, cacheToDisc=None)
+
+    def shown(self, sent=None):
+        rows = [call for call in (self.env.sent if sent is None else sent) if call[0] == 'addDirectoryItems'][-1][2][0]
+        return [next(entry[1] for entry in reversed(tile.log) if entry[0] == 'setLabel') for _, tile, _ in rows]
+
+    def saved(self):
+        path, = (self.env.profile / 'povil_snapshots').glob('*.snap')
+        return path, rec_load(path)
+
+    def test_after_an_episode_only_its_own_title_is_built(self):
+        self.text = 'b'
+        self.watch(3, 2, 20)
+        self.open()
+        self.assertEqual(self.made, ['3'])
+        self.assertEqual(self.shown(), ['3:3 b', '5:2 a', '4:2 a', '2:2 a'])
+        self.assertEqual([tile.getProperty('pov_last_played')[:10] for _, tile, _ in self.env.sent[0][2][0]],
+                         ['2026-12-20', '2026-12-10', '2026-12-09', '2026-12-07'])
+        self.assertEqual([entry[:2] for _, tile, _ in self.env.sent[0][2][0] for entry in tile.log if entry[0] == 'addContextMenuItems'],
+                         [('addContextMenuItems', [('mark', 'x')])] * 4)
+        self.made.clear()
+        self.open()                                             # and the new row is shown from its copy
+        self.assertEqual((self.made, self.shown()), ([], ['3:3 b', '5:2 a', '4:2 a', '2:2 a']))
+        self.watch(2, 1, 25)                                    # an old one seen again: the same title, in another place
+        self.open()
+        self.assertEqual((self.made, self.shown()), ([], ['2:2 a', '3:3 b', '5:2 a', '4:2 a']))
+
+    def test_a_show_that_comes_into_the_row_is_built_and_the_copy_does_not_grow(self):
+        for number, show in enumerate((0, 1, 2, 3, 4, 5, 0, 1)):
+            self.watch(show, 2 + number // 6, 20 + number)
+            self.made.clear()
+            self.open()
+            self.assertEqual(self.made, [str(show)])
+            _, data = self.saved()
+            self.assertEqual({len(ops) for ops in data['items']}, {3})
+            self.assertEqual(len(data['items']), 4)
+        self.assertEqual([label[0] for label in self.shown()], ['1', '0', '5', '4'])
+
+    def test_a_title_that_pov_would_build_otherwise_now_is_built(self):
+        self.places['4', 1, 2] = ('300', '25')                  # stopped in its middle, on this device
+        self.write("insert into progress values ('episode','4',1,2,25,300,'2026-12-20',7)")
+        self.open()
+        self.assertEqual(self.made, ['4'])
+        said = self.saved()[1]['items']
+        self.assertEqual(sum(op[1] == 'setResumePoint' for ops in said for op in ops), 1)
+        for places, second in ((('300', '25'), []), (('360', '30'), ['4']), (('0', '30'), []), (('0', '40'), ['4']), (('0', '0'), ['4']), (('0', '0'), []),
+                               (('20', '0'), ['4']), (('300', '25'), ['4']), (('310', '25'), ['4']), (('310', '25'), [])):
+            with self.subTest(places):
+                self.made.clear()
+                self.places['4', 1, 2] = places
+                self.write('update progress set last_played = ?', (repr(time.time()),))
+                self.open()
+                self.assertEqual(self.made, second)
+
+    def test_a_favourite_nobody_began_is_another_title_than_a_show_in_its_middle(self):
+        self.favourites = ['7']
+        self.write("insert into favorites values ('tvshow','7','x')", name='watched.db')
+        for show in range(1, 6):
+            self.write('delete from watched_status where media_id = ?', (str(show),))
+        self.open()
+        self.assertEqual(self.shown(), ['0:2 a', '7:1 a'])
+        self.made.clear()
+        self.favourites = []
+        self.write("delete from favorites", name='watched.db')
+        self.watch(7, 0, 28)                                    # (a special: what comes next is the same episode)
+        self.open()
+        self.assertEqual(self.made, ['7'])
+
+    def test_nothing_is_taken_over_when_the_texts_may_be_others(self):
+        path, data = self.saved()
+        for change in (lambda: (self.env.profile / 'settings.xml').write_text('<settings><x/></settings>'),
+                       lambda: path.write_bytes(marshal.dumps(dict(data, day='2026-01-01')))):
+            change()
+            self.watch(3, len(self.made) + 2, 20)
+            self.made.clear()
+            self.open()
+            self.assertEqual(sorted(self.made), ['2', '3', '4', '5'])
+        path, data = self.saved()
+        data['items'][1] = [op for op in data['items'][1] if op[1] != 'setProperties']       # a title of which nobody can say when it was watched
+        path.write_bytes(marshal.dumps(data))
+        self.watch(0, 5, 28)
+        self.made.clear()
+        self.open()
+        self.assertEqual(len(self.made), 2)
+
+    def test_a_copy_is_as_old_as_its_oldest_title_and_grows_old_like_any_list(self):
+        path, data = self.saved()
+        path.write_bytes(marshal.dumps(dict(data, created=data['created'] - 2 * 3600)))
+        self.open()
+        self.assertEqual((self.made, self.env.built), ([], 1))  # nothing it is made of has changed
+        path.write_bytes(marshal.dumps(dict(data, created=data['created'] - 3000)))
+        self.watch(3, 2, 20)
+        self.open()
+        self.assertEqual(self.made, ['3'])
+        self.assertAlmostEqual(self.saved()[1]['created'], data['created'] - 3000, delta=5)
+        path.write_bytes(marshal.dumps(dict(self.saved()[1], created=data['created'] - 3 * 3600 - 60)))
+        self.made.clear()
+        self.text = 'c'
+        self.env.xbmcgui.Window = lambda number: types.SimpleNamespace(getProperty=lambda name: '', setProperty=lambda *args: None)
+        self.env.xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=lambda seconds: False)
+        self.env.xbmc.Player = lambda: types.SimpleNamespace(isPlayingVideo=lambda: False)
+        sent = self.open()
+        self.assertEqual(self.shown(sent)[0], '3:3 a')          # at once, and behind it anew
+        self.assertEqual(sorted(self.made), ['2', '3', '4', '5'])
+        self.assertEqual(self.shown(self.open())[0], '3:3 c')
+
+    def test_the_time_of_the_last_film_does_not_make_it_another_row(self):
+        for more in ('&povil_t=&povil_p=', '&povil_t=123.4&povil_p=99', '&povil_p=5&povil_retry=1'):
+            self.open(self.QUERY + more)
+            self.assertEqual((self.made, self.shown()), ([], ['5:2 a', '4:2 a', '3:2 a', '2:2 a']))
+        self.assertEqual(len(list((self.env.profile / 'povil_snapshots').glob('*.snap'))), 1)
+        self.open(self.QUERY.replace('=4', '=5'))
+        self.assertEqual(len(list((self.env.profile / 'povil_snapshots').glob('*.snap'))), 2)
+
+    def test_only_what_the_row_shows_has_it_built_anew(self):
+        self.write("insert into watched_status values ('movie','1',0,0,'2026-12-28T10:00:00Z','x')")
+        self.write("insert into progress values ('movie','1',0,0,50,3000,'2026-12-28T10:00:00Z',3)")
+        self.write("insert into favorites values ('movie','1','x')", name='watched.db')
+        self.open()
+        self.assertEqual(self.env.built, 1)
+        self.write("insert into progress values ('episode','4',1,2,25,300,'2026-12-20',0)")
+        self.open()
+        self.assertEqual(self.env.built, 2)
+        self.write("update progress set resume_id = 77")        # the number the service gives a place that was kept here
+        self.open()
+        self.assertEqual(self.env.built, 2)
+        self.write("update progress set curr_time = 301 where db_type = 'episode'")
+        self.open()
+        self.assertEqual(self.env.built, 3)
+
+    # --- before it is asked for
+
+    def ahead(self, query=None, handle=-1):
+        self.env.sent = []
+        self.env.labels_gui = {'Container.PluginName': 'plugin.video.pov', 'Container.FolderPath': 'plugin://plugin.video.pov/?mode=x'}
+        argv = ['plugin://plugin.video.pov/', str(handle), (query or self.QUERY) + '&povil_ahead=1']
+        self.assertFalse(self.m.serve_early(argv))
+        self.routing(types.SimpleNamespace(argv=argv))
+        return self.env.sent
+
+    def outdated(self):
+        return list(self.m.outdated(str(self.env.profile), self.m._versions(self.env.xbmcaddon)))
+
+    def test_a_row_whose_history_has_changed_is_built_before_somebody_asks(self):
+        said = []
+        self.env.xbmcgui.Window = lambda number: types.SimpleNamespace(getProperty=lambda name: '', setProperty=lambda name, value: said.append(name))
+        self.assertEqual(self.outdated(), [])
+        self.watch(3, 2, 20)
+        self.assertEqual(self.outdated(), [self.QUERY])
+        self.assertEqual(self.ahead(), [])                      # nothing is sent, whatever stands on the screen
+        self.assertEqual((self.made, self.env.built, self.home), (['3'], 2, True))
+        self.assertEqual(self.outdated(), [])
+        self.assertEqual(self.env.builtins, [])                 # (the rows on the screen have been told already)
+        self.assertEqual(said, [])                              # and no trailer is kept away, as for something the viewer does
+        self.open()
+        self.assertEqual((self.env.built, self.shown()[0]), (2, '3:3 a'))
+
+    def test_what_nobody_has_told_the_screen_is_told(self):
+        path, data = self.saved()
+        for change in (dict(data, day='2026-01-01'), dict(data, deps=dict(data['deps'], povil_next_front='another'))):
+            self.env.builtins.clear()
+            path.write_bytes(marshal.dumps(change))
+            self.assertEqual(self.outdated(), [self.QUERY])
+            self.ahead()
+            self.assertEqual(self.env.builtins, [])             # (the same titles)
+            path.write_bytes(marshal.dumps(change))
+            self.text += 'b'
+            if 'povil_next_front' in str(change['deps'].get('povil_next_front')) or change['day'] == data['day']:
+                self.watch(3, len(self.text), 20)
+            self.ahead()
+            self.assertEqual(self.env.builtins, ['UpdateLibrary(video,special://skin/foo,false)'])
+            path, data = self.saved()
+
+    def test_an_episode_that_came_out_meanwhile(self):
+        """Nothing was watched and no setting changed: only what stands in front says that there is something new."""
+        later = time.time() + 600                               # (a file of this very moment has no signature yet)
+        before = self.m._stat_sig(str(self.env.profile), later)
+        known = sys.modules['pov_next_known'].Known(str(self.env.profile))
+        known.learn('9', 1, 1, 'a', time.strftime('%Y-%m-%d'), following=(1, 2))
+        self.assertTrue(known.save())
+        self.assertNotIn(self.m._stat_sig(str(self.env.profile), later), (None, before))
+        for number, show in enumerate(('9', '0')):              # ...and then of another show
+            if number:
+                known.learn(show, 1, 5, 'a', time.strftime('%Y-%m-%d'), following=(1, 6))
+                self.assertTrue(known.save())
+            self.assertEqual(self.outdated(), [self.QUERY])
+            self.open()
+            self.assertEqual((self.env.built, self.outdated()), (2 + number, []))
+
+    def test_a_row_that_came_out_empty_ahead_keeps_its_copy_until_somebody_looks(self):
+        """Nobody sees it, and an empty answer may be a service that did not answer."""
+        path, _ = self.saved()
+        self.write("delete from watched_status")
+        self.ahead()
+        self.assertEqual((self.env.built, path.exists(), self.env.builtins), (2, True, []))
+        self.open()
+        self.assertFalse(path.exists())
+
+    def test_it_is_not_built_twice_nor_for_a_child(self):
+        path, _ = self.saved()
+        self.watch(3, 2, 20)
+        busy = path.with_name(path.name + self.m.BUSY)
+        busy.write_bytes(str(os.getpid()).encode() + self.m.AT_ONCE)
+        self.assertEqual((self.ahead(), self.env.built), ([], 1))
+        busy.unlink()
+        self.env.age_guard.active_policy = lambda: {'age': 7}
+        self.assertEqual((self.ahead(), self.env.built), ([], 1))
+        self.env.age_guard.active_policy = lambda: None
+        self.assertEqual((self.ahead(), self.env.built), ([], 2))
+        self.assertFalse(busy.exists())
+
+    def test_the_rows_somebody_uses(self):
+        store = self.env.profile / 'povil_snapshots'
+        going_on = store / self.m.GOING_ON
+        self.assertEqual(going_on.read_text('utf-8'), '%s %s' % (self.m._today(), self.QUERY))
+        self.open('?mode=build_movie_list&action=tmdb_movies_popular')
+        self.env.parent = {'Container.PluginName': 'plugin.video.pov', 'Container.FolderPath': 'plugin://plugin.video.pov/?mode=x'}
+        self.open('?mode=build_next_episode')                   # (the whole list, from POV's menu)
+        self.assertEqual(list(self.m._going_on(str(store))), [self.QUERY])
+        self.watch(3, 2, 20)
+        going_on.write_text('2026-01-01 ' + self.QUERY, 'utf-8')
+        self.assertEqual(self.outdated(), [])                   # nobody has looked at it for a long time
+        going_on.write_text('\n'.join('%s ?mode=build_next_episode&name=%d' % (time.strftime('%Y-%m-%d', time.localtime(time.time() - 86400 * (1 + n))), n)
+                                      for n in range(self.m.GOING_ON_ROWS)), 'utf-8')
+        self.m._note_row(str(store), self.QUERY)                # the one not used for longest goes
+        self.assertEqual(list(self.m._going_on(str(store))), [self.QUERY] + ['?mode=build_next_episode&name=%d' % n for n in range(self.m.GOING_ON_ROWS - 1)])
+        going_on.write_bytes(b'\xff\xfe\n\n2026')
+        self.assertEqual(self.outdated(), [])
+        self.env.parent = {'Container.PluginName': '', 'Container.FolderPath': ''}
+        for number in range(12):
+            self.open(self.QUERY + str(number))
+        self.assertEqual(len(self.m._going_on(str(store))), self.m.GOING_ON_ROWS)
+        self.open()                                             # shown from its copy: used today too
+        self.assertIn(self.QUERY, self.m._going_on(str(store)))
+        early = types.SimpleNamespace(**vars(self.env.ku))
+        with mock.patch.dict(sys.modules, {'modules': types.SimpleNamespace(kodi_utils=early)}):
+            going_on.unlink()
+            self.assertTrue(self.m.serve_early(['plugin://plugin.video.pov/', '8', self.QUERY]))
+            self.assertEqual(list(self.m._going_on(str(store))), [self.QUERY])
+
+    # --- one script
+
+    def two(self, wait):
+        """Kodi asks a second time while the first script builds."""
+        spec = importlib.util.spec_from_file_location('snap_test_3', MOD)
+        other = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(other)
+        self.env.xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=wait)
+        argv = ['plugin://plugin.video.pov/', '8', self.QUERY]
+        with mock.patch.dict(sys.modules, {'modules': types.SimpleNamespace(kodi_utils=self.env.ku)}):
+            return other, other.serve_early(argv)
+
+    def test_the_second_request_waits_for_the_first_and_shows_its_row(self):
+        self.watch(3, 2, 20)
+        waits = []
+
+        def wait(seconds):
+            waits.append(seconds)
+            if len(waits) == 3:
+                self.routing(types.SimpleNamespace(argv=['plugin://plugin.video.pov/', '7', self.QUERY]))
+                self.assertEqual(self.shown()[0], '3:3 a')
+                self.env.sent.clear()
+            return False
+        self.assertFalse(self.m.serve_early(['plugin://plugin.video.pov/', '7', self.QUERY]))       # goes on to POV
+        other, answered = self.two(wait)
+        self.assertTrue(answered)
+        self.assertEqual((waits, self.made, other.HELD), ([.1] * 3, ['3'], []))
+        self.assertEqual((self.shown()[0], self.env.sent[-1][1]), ('3:3 a', 8))
+
+    def test_it_does_not_wait_for_ever_nor_for_one_that_will_build_later(self):
+        self.watch(3, 2, 20)
+        path, _ = self.saved()
+        busy = path.with_name(path.name + self.m.BUSY)
+        clock, waits = [time.time()], []
+
+        def wait(seconds):
+            waits.append(seconds)
+            clock[0] += seconds
+            return False
+        with mock.patch.object(time, 'time', lambda: clock[0]):
+            for said, longest in ((str(os.getpid()).encode() + self.m.AT_ONCE, self.m.WAIT_S), (str(os.getpid()).encode(), 0)):
+                busy.write_bytes(said)
+                os.utime(busy, (clock[0], clock[0]))
+                waits.clear()
+                other, answered = self.two(wait)
+                self.assertFalse(answered)
+                self.assertAlmostEqual(sum(waits), longest, delta=.2)
+        busy.write_bytes(str(os.getpid()).encode() + self.m.AT_ONCE)
+        waits.clear()
+        self.assertFalse(self.two(lambda seconds: waits.append(seconds) or True)[1])        # Kodi closes
+        self.assertEqual(waits, [.1])
+        busy.unlink()
+
+    def test_povs_own_route_waits_too(self):
+        path, _ = self.saved()
+        path.unlink()
+        busy = path.with_name(path.name + self.m.BUSY)
+        busy.write_bytes(str(os.getpid()).encode() + self.m.AT_ONCE)
+        waits = []
+
+        def wait(seconds):
+            waits.append(seconds)
+            busy.unlink()
+            self.env.xbmc.Monitor = None
+            self.ahead()
+            return False
+        self.env.xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=wait)
+        self.open()
+        self.assertEqual((waits, self.env.built, self.shown()), ([.1], 2, ['5:2 a', '4:2 a', '3:2 a', '2:2 a']))
+
+
+class SettingsTests(unittest.TestCase):
+    def setUp(self):
+        SnapshotTests.setUp(self)
+
+    def crc(self, **settings):
+        lines = ['<settings version="2">'] + ['    <setting id="%s">%s</setting>' % row if row[1] else '    <setting id="%s" default="true" />' % row[0]
+                                              for row in (dict({'trakt.token': 'a', 'mdblist.token': '', 'rd.token': 'b', 'rd.expires': '20'}, **settings)).items()]
+        return self.m._settings_crc('\r\n'.join(lines + ['</settings>']).encode())
+
+    def test_a_key_that_was_renewed_is_the_same_account(self):
+        same = self.crc()
+        for more in ({'trakt.token': 'c'}, {'rd.token': 'longer than before'}, {'trakt.refresh': ''}):
+            now = self.crc(**more)
+            (self.assertNotEqual if 'trakt.refresh' in more else self.assertEqual)(now, same, more)
+        for more in ({'trakt.token': ''}, {'mdblist.token': 'x'}, {'rd.expires': '19'}, {'other': '1'}):
+            self.assertNotEqual(self.crc(**more), same, more)
+
+    def test_saved_lists_survive_it(self):
+        path = self.env.profile / 'settings.xml'
+        path.write_text('<settings>\n<setting id="mdblist.token">one</setting>\n<setting id="x">1</setting>\n</settings>')
+        SnapshotTests.open(self, SnapshotTests.QUERY)
+        path.write_text('<settings>\n<setting id="mdblist.token">two!</setting>\n<setting id="x">1</setting>\n</settings>')
+        SnapshotTests.open(self, SnapshotTests.QUERY)
+        self.assertEqual(self.env.built, 1)
+        path.write_text('<settings>\n<setting id="mdblist.token"></setting>\n<setting id="x">1</setting>\n</settings>')
+        SnapshotTests.open(self, SnapshotTests.QUERY)
+        self.assertEqual(self.env.built, 2)
 
 
 class IdanPlusTests(unittest.TestCase):

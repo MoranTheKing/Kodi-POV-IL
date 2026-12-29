@@ -225,5 +225,21 @@ class NamesInTheHostsOwnFiles(unittest.TestCase):
         self.verified(self.ENTRY % ('Timer', 'Timer') + '\ndef theirs(): return never_there\n', own)     # the host's own fault
 
 
+class OurOwnNames(unittest.TestCase):
+    def test_no_module_of_ours_gives_a_name_twice(self):
+        """The second would silently take the place of the first (29 Dec 2026: the token in the rows' address, by the name of a
+        property, and no row was built ahead at a start any more)."""
+        import ast
+        import collections
+        for path in sorted((ROOT / 'plugin.program.kodipovilwizard/resources/libs/patches').rglob('*.py')):
+            names = collections.Counter()
+            for node in ast.parse(path.read_text('utf-8-sig')).body:
+                if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                    names[node.name] += 1
+                elif isinstance(node, ast.Assign):
+                    names.update(n.id for target in node.targets for n in ast.walk(target) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store))
+            self.assertEqual([name for name, times in names.items() if times > 1], [], path.name)
+
+
 if __name__ == '__main__':
     unittest.main()

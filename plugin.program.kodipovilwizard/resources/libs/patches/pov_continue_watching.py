@@ -15,7 +15,7 @@ import tempfile
 import threading
 import time
 
-TTL = 300
+TTL = 900      # the keeper of POV's service renews it every five minutes while somebody uses Kodi (pov_watch_sync)
 READ_BUDGET = 5
 _pending = set()
 _pending_lock = threading.Lock()
@@ -339,36 +339,28 @@ def prefetch_once(indicator=None):
 
 
 def service_prefetch(monitor):
-    """No directory work, history reads, metadata fetches or GUI busy dialog.
-
-    Owned and joined by the existing native service, never a detached Kodi
-    interpreter. A profile change or normal exit stops the worker.
-    """
-    from modules import kodi_utils
-    profile = kodi_utils.translate_path('special://profile/')
-    while not monitor.abortRequested():
-        if kodi_utils.translate_path('special://profile/') != profile:
-            return
-        try:
-            changed = prefetch_once()
-            if changed and kodi_utils.translate_path('special://profile/') == profile:
-                kodi_utils.widget_refresh()
-        except Exception as error:
-            kodi_utils.logger('continue watching prefetch', type(error).__name__)
-        if monitor.waitForAbort(30):
-            return
+    """What the hook of before Wizard 0.5.117 starts: POV's service begins
+    before the Wizard has written the new hook into it."""
+    import pov_watch_sync
+    pov_watch_sync.keeper(monitor).run()
 
 
-def invalidate(provider):
+def invalidate(provider, checked=0):
     try:
         path, identity = _path(provider), _identity(provider)
         with _lock(path):
             state = _load(path, identity)
             if state:
-                state['checked'] = 0
+                state['checked'] = checked
                 _save(path, state)
     except (OSError, sqlite3.Error, HiddenUnavailable):
         pass
+
+
+def still_true(provider):
+    """The service says that no show was hidden or brought back since: the
+    list that stands here is as good as a new one (pov_watch_sync)."""
+    invalidate(provider, time.time())
 
 
 def dropped_info(native, indicator):

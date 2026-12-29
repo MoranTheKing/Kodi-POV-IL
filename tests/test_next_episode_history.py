@@ -6,8 +6,10 @@ import random
 import sqlite3
 import tempfile
 import threading
-from types import MappingProxyType
+import time
+from types import MappingProxyType, SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 PATCHES = ROOT / 'plugin.program.kodipovilwizard/resources/libs/patches'
@@ -77,7 +79,7 @@ class NextHistoryQueryTests(unittest.TestCase):
         for c in self.connections:
             with self.assertRaises(sqlite3.ProgrammingError): c.execute('SELECT 1')
 
-    def test_latest_play_time_does_not_replace_highest_native_episode(self):
+    def test_times_that_cannot_be_read_do_not_replace_highest_native_episode(self):
         self.insert([('episode','9',2,3,'2000','Show'), ('episode','9',1,10,'2099','Show'),
                      ('episode','9',2,2,'2100','Show')])
         self.assertEqual(next_history.next_episodes(self.native(), 0), self.expected())
@@ -151,9 +153,13 @@ class NextHistoryQueryTests(unittest.TestCase):
             self.assertEqual(c.execute('SELECT * FROM watched_status').fetchall(), rows)
 
     def test_native_error_is_propagated_and_connection_is_closed(self):
-        self.insert([('episode','not-a-number',1,1,'a','Show')])
-        with self.assertRaises(ValueError): next_history.next_episodes(self.native(), 0)
+        with closing(sqlite3.connect(self.path)) as c: c.executescript('DROP TABLE watched_status; CREATE TABLE watched_status (other)')
+        with self.assertRaises(sqlite3.OperationalError): next_history.next_episodes(self.native(), 0)
         with self.assertRaises(sqlite3.ProgrammingError): self.connections[-1].execute('SELECT 1')
+
+    def test_one_row_without_a_show_does_not_empty_the_whole_list(self):
+        self.insert([('episode','not-a-number',1,1,'a','Show'), ('episode','9',1,1,'a','Show')])
+        self.assertEqual([row['id'] for row in next_history.next_episodes(self.native(), 0)], ['9'])
 
     def test_existing_index_is_used_for_per_show_lookup(self):
         with closing(sqlite3.connect(self.path)) as c:
@@ -229,6 +235,163 @@ class ConstructorHistoryScopeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): self.construct(reader=broken)
         self.assertIsNone(history._next_history.get())
         self.assertIn('9', self.reader(0))
+
+
+class PlaceTests(NextHistoryQueryTests):
+    """After the episode watched last, not after the highest one (a viewer, 28 Dec 2026)."""
+    # (the tests of the class above run once more with POV's table of places beside the history)
+
+    DAY = 86400
+
+    def make_schema(self, *args, **more):
+        super().make_schema(*args, **more)
+        with closing(sqlite3.connect(self.path)) as c:
+            c.execute('CREATE TABLE IF NOT EXISTS progress (db_type text, media_id text, season integer, episode integer, resume_point text, '
+                      'curr_time text, last_played text, resume_id integer, title text, unique(db_type, media_id, season, episode))')
+
+    def at(self, days, local=False):
+        stamp = 1_798_000_000 - days * self.DAY
+        return (time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(stamp)) if local else
+                time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime(stamp)))
+
+    def watch(self, *what, show='9', local=False):
+        """(season, episode or episodes, days ago; of several the last one, a day each) ..."""
+        rows = []
+        for season, episodes, days in what:
+            episodes = [episodes] if isinstance(episodes, int) else list(episodes)
+            rows += [('episode', show, season, e, self.at(days + episodes[-1] - e, local), 'Show') for e in episodes]
+        self.insert(rows)
+
+    def begin(self, season, episode, percent, days, show='9'):
+        with closing(sqlite3.connect(self.path)) as c:
+            c.execute('INSERT OR REPLACE INTO progress VALUES ("episode", ?, ?, ?, ?, "0", ?, 0, "")', (show, season, episode, percent, self.at(days)))
+            c.commit()
+
+    def place(self, show='9', seasons=None):
+        native = self.native()
+        if seasons:
+            native.update(settings=SimpleNamespace(metadata_user_info=dict), get_datetime=lambda: None, metadata=SimpleNamespace(
+                tvshow_meta=lambda item, *more: {'season_data': [{'season_number': n, 'episode_count': c} for n, c in seasons.items()]}))
+        row = next(r for r in next_history.next_episodes(native, 1) if r['id'] == show)
+        return row['season'], row['episode'], row['last_played']
+
+    def test_the_usual_way_is_povs_own(self):
+        self.watch((1, range(1, 11), 40), (2, range(1, 5), 1))
+        self.assertEqual(self.place(), (2, 4, self.at(1)))
+        self.assertEqual(next_history.next_episodes(self.native(), 1), self.expected())
+
+    def test_one_far_ahead_marked_by_mistake_does_not_hold_the_show(self):
+        self.watch((3, 10, 5), (1, range(1, 6), 0))
+        self.assertEqual(self.place(), (1, 5, self.at(0)))
+        self.watch((3, 10, 5), show='10')
+        self.insert([('episode', '10', 1, e, self.at(0 + e / 86400), '') for e in range(1, 6)])
+        self.assertEqual(self.place('10')[:2], (1, 5))              # (a season in one go: the highest of them)
+
+    def test_somebody_looked_again_at_an_old_one(self):
+        self.watch((1, range(1, 11), 300), (2, range(1, 8), 4))
+        self.watch((1, 3, 0))
+        self.assertEqual(self.place(), (2, 7, self.at(0)))          # the place stays; the show was watched today
+        self.watch((1, 8, .1))
+        self.assertEqual(self.place()[:2], (2, 7))
+
+    def test_out_of_order_on_one_evening(self):
+        self.watch((1, range(1, 11), 1))
+        self.insert([('episode', '9', 1, 12, self.at(.3), ''), ('episode', '9', 1, 11, self.at(.2), '')])
+        self.assertEqual(self.place()[:2], (1, 12))
+
+    def test_a_show_watched_again_from_its_beginning(self):
+        self.watch((1, range(1, 11), 300), (2, range(1, 9), 280))
+        self.watch((1, 1, 1))
+        self.assertEqual(self.place()[:2], (2, 8))                  # one alone may be a look
+        self.watch((1, 2, 0))
+        self.assertEqual(self.place()[:2], (1, 2))
+        self.watch((1, range(3, 11), -8))
+        self.assertEqual(self.place(seasons={1: 10, 2: 8})[:2], (1, 10))        # and on into the second season
+        self.watch((2, 1, -9))
+        self.assertEqual(self.place(seasons={1: 10, 2: 8})[:2], (2, 1))
+
+    def test_two_looked_at_again_soon_after_are_no_new_beginning(self):
+        self.insert([('episode', '9', 1, e, self.at(2 - e / 48), '') for e in range(1, 11)])       # ten on one day
+        self.insert([('episode', '9', 1, e, self.at(.5 - e / 48), '') for e in (1, 2)])
+        self.assertEqual(self.place()[:2], (1, 10))
+
+    def test_a_season_marked_in_one_go_is_no_watching_again(self):
+        self.watch((1, range(1, 11), 300), (2, range(1, 9), 20))
+        self.insert([('episode', '9', 1, e, self.at(0 + e / 86400), '') for e in range(1, 11)])
+        self.assertEqual(self.place(seasons={1: 10, 2: 8})[:2], (2, 8))
+
+    def test_an_import_in_any_order(self):
+        rows = [('episode', '9', s, e, self.at(random.Random(s * 100 + e).random() * 300 / 86400), '') for s in (1, 2, 3) for e in range(1, 9) if (s, e) != (2, 5)]
+        self.insert(rows)
+        self.assertEqual(self.place()[:2], (3, 8))
+
+    def test_the_end_of_a_season_and_a_gap(self):
+        self.watch((2, range(1, 7), 300), (1, range(1, 6), 0))
+        self.assertEqual(self.place(seasons={1: 10, 2: 6})[:2], (1, 5))         # five of ten: the sixth
+        self.assertEqual(self.place(seasons={1: 5, 2: 6})[:2], (1, 5))          # five of five, two in a row: watched again
+        self.watch((1, 5, 0), (1, range(1, 5), 400))
+        self.assertEqual(self.place(seasons={1: 5, 2: 6})[:2], (2, 6))          # five of five, only that one again
+        self.assertEqual(self.place()[:2], (2, 6))                              # nobody knows how many
+        self.watch((2, range(1, 7), 2), (1, range(1, 6), 0), show='10')
+        self.assertEqual(self.place('10', {1: 10, 2: 6})[:2], (1, 5))           # the sixth was never watched, though the season after it was
+        self.watch((1, 8, 2), show='10')
+        self.assertEqual(self.place('10')[:2], (1, 5))                          # ...nor when nobody knows how many: there is an eighth
+        for show, more in (('11', ()), ('12', ((1, 8, 400),))):                 # the same, and the four before it were long ago
+            self.watch((1, range(1, 5), 400), *more, (2, range(1, 7), 300), (1, 5, 0), show=show)
+            self.assertEqual(self.place(show, None if more else {1: 10, 2: 6})[:2], (1, 5))
+
+    def test_one_without_a_time_is_watched_all_the_same(self):
+        self.watch((1, range(1, 5), 0))
+        self.insert([('episode', '9', 1, 5, '', ''), ('episode', '9', 1, 6, None, '')])
+        self.assertEqual(self.place(), (1, 6, self.at(0)))
+
+    def test_specials_and_the_time_of_the_device(self):
+        self.watch((0, range(1, 4), 0))
+        self.assertEqual(self.place()[:2], (0, 3))
+        self.watch((1, range(1, 4), 5))
+        self.assertEqual(self.place()[:2], (1, 3))
+        self.watch((4, 1, 8), (2, range(1, 4), 0), show='10', local=True)
+        self.assertEqual(self.place('10'), (2, 3, self.at(0, True)))
+        self.assertEqual(next_history._epoch(self.at(0, True)), next_history._epoch(self.at(0)))
+        self.assertEqual(next_history._epoch('2026-12-29T02:35:07Z'), next_history._epoch('2026-12-29T02:35:07.000Z'))
+
+    def test_an_episode_begun_last_is_the_place(self):
+        self.watch((1, range(1, 5), 3))
+        self.begin(1, 7, 40, 1)
+        self.assertEqual(self.place(), (1, 6, self.at(1)))          # POV adds one: the seventh, where it was left
+        self.watch((1, 5, 0))
+        self.assertEqual(self.place(), (1, 5, self.at(0)))          # watched another one since
+        self.begin(1, 6, 1.2, -1)
+        self.assertEqual(self.place(), (1, 5, self.at(0)))          # opened for half a minute
+        self.begin(1, 6, 96, -1)
+        self.assertEqual(self.place(), (1, 6, self.at(-1)))         # seen to its credits
+        self.begin(2, 1, '', -2); self.begin(2, 2, None, -2)
+        self.assertEqual(self.place(), (1, 6, self.at(-1)))
+
+    def test_a_show_that_was_only_begun(self):
+        self.watch((1, 1, 3))
+        self.begin(1, 1, 30, 1, show='10'); self.begin(1, 2, 30, 2, show='10')
+        self.begin(1, 1, 95, 1, show='11'); self.begin(1, 1, 30, 1, show='12'); self.begin(1, 1, 30, 1, show='None'); self.begin(1, 0, 30, 1, show='13')
+        self.dropped = {12}
+        rows = next_history.next_episodes(self.native(), 1)
+        self.assertEqual([(r['id'], r['season'], r['episode'], r['media_ids']) for r in rows],
+                         [('9', 1, 1, {'tmdb': '9'}), ('10', 1, 0, {'tmdb': '10'}), ('11', 1, 1, {'tmdb': '11'})])
+
+    def test_a_history_without_the_table_of_places(self):
+        self.watch((3, 10, 5), (1, range(1, 6), 0))
+        with closing(sqlite3.connect(self.path)) as c: c.execute('DROP TABLE progress')
+        self.assertEqual(self.place()[:2], (1, 5))
+
+    def test_a_fault_of_ours_leaves_povs_rows(self):
+        self.watch((3, 10, 5), (1, range(1, 6), 0))
+        for name in ('_place', '_places'):
+            with patch.object(next_history, name, side_effect=KeyError('a fault')):
+                self.assertEqual(next_history.next_episodes(self.native(), 1), self.expected())
+
+    def test_a_new_device_whose_tables_are_not_there_yet(self):
+        """The home asks for its row before POV's service has made the tables: an empty row, no error."""
+        native = dict(self.native(), _database_connect=lambda indicators: sqlite3.connect(':memory:'))
+        self.assertEqual(next_history.next_episodes(native, 2), [])
 
 
 if __name__ == '__main__': unittest.main()
