@@ -1,11 +1,11 @@
-name: Build the Kodi 22 app (volunteers)
+name: Build the Kodi 22 app
 
 # Kodi POV IL 22: Kodi's own package with the whole build inside (tools/kodi22), for Android (32 and 64 bit) and for Windows.
-# It is an application of its own
-# beside the Kodi 21 one, for whoever volunteers to try it. Nothing here touches the Kodi 21 installers, their release or
-# the downloads page: the result is a DRAFT that only the owner sees. The Windows installer is then tried on a computer that
-# has nothing of ours, and only after that, and only when asked for in the form, the draft becomes a pre-release, never the
-# "latest" one.
+# It is an application of its own beside the Kodi 21 one, offered to everybody (the owner, 29 Dec 2026). Nothing here touches
+# the Kodi 21 installers or their release: the result is a DRAFT that only the owner sees. The Windows installer is then tried
+# on a computer that has nothing of ours, and only after that, and only when asked for in the form, the draft becomes a
+# pre-release, never the "latest" one (that name belongs to the Kodi 21 app: its page and older Wizards ask for it), and its
+# three files take their places in the release "kodi22", whose addresses never change (downloads/kodi22 leads there).
 # Uses only system tools and `gh`, no `actions/*` imports, like build-apk.yml.
 
 on:
@@ -16,7 +16,7 @@ on:
         required: true
         default: '1'
       publish:
-        description: 'draft: only the owner sees it. prerelease: for the volunteers'
+        description: 'draft: only the owner sees it. prerelease: for everybody, at the addresses of downloads/kodi22'
         required: true
         default: 'draft'
         type: choice
@@ -161,8 +161,8 @@ jobs:
             echo "::error::$TAG is there already. Choose a higher number."
             exit 1
           fi
-          gh release create "$TAG" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Kodi POV IL ${VERSION} (Kodi 22, ניסיון)" \
-            --notes "אפליקציה נפרדת, לצד Kodi POV IL הרגיל, למי שרוצה לנסות את הבילד על קודי 22. האפליקציה הקיימת לא משתנה." \
+          gh release create "$TAG" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Kodi POV IL 22 (${VERSION})" \
+            --notes "האפליקציה החדשה של הבילד, על קודי 22. הבילד כולו כבר בפנים: מתקינים, פותחים, ומסך הבית עולה. היא מותקנת ליד הבילד הקיים ולא במקומו. הורדה והוראות: https://morantheking.github.io/Kodi-POV-IL/downloads/kodi22/" \
             "../out/Kodi-POV-IL-${VERSION}-32bit.apk" "../out/Kodi-POV-IL-${VERSION}-64bit.apk" \
             "../out/Kodi-POV-IL-${VERSION}-Setup.exe"
 
@@ -177,7 +177,24 @@ jobs:
     if: github.event.inputs.publish == 'prerelease'
     runs-on: ubuntu-24.04
     steps:
-      - name: Show it to the volunteers
+      - name: Show it to everybody
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "v22.0-povil.${{ github.event.inputs.number }}" --repo "${{ github.repository }}" --draft=false --prerelease --latest=false
+          REPO: ${{ github.repository }}
+          VERSION: 22.0-povil.${{ github.event.inputs.number }}
+        run: |
+          set -euo pipefail
+          gh release edit "v${VERSION}" --repo "$REPO" --draft=false --prerelease --latest=false
+          # The same three addresses for every app to come: the page, and the short codes people type into a television
+          mkdir same
+          cd same
+          gh release download "v${VERSION}" --repo "$REPO"
+          for one in 32bit.apk 64bit.apk Setup.exe; do
+            mv "Kodi-POV-IL-${VERSION}-${one}" "Kodi-POV-IL-22-${one}"
+            test -s "Kodi-POV-IL-22-${one}"
+          done
+          if ! gh release view kodi22 --repo "$REPO" >/dev/null 2>&1; then
+            gh release create kodi22 --repo "$REPO" --prerelease --latest=false --target "$GITHUB_SHA" --title "Kodi POV IL 22: תמיד הגרסה האחרונה" \
+              --notes "האפליקציה החדשה של הבילד, על קודי 22. הקבצים כאן מתחלפים בכל גרסה חדשה, והכתובות שלהם נשארות. הורדה והוראות: https://morantheking.github.io/Kodi-POV-IL/downloads/kodi22/"
+          fi
+          gh release upload kodi22 --repo "$REPO" --clobber Kodi-POV-IL-22-32bit.apk Kodi-POV-IL-22-64bit.apk Kodi-POV-IL-22-Setup.exe

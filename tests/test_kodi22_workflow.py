@@ -16,18 +16,21 @@ class Workflow(unittest.TestCase):
     def test_nobody_gets_it_by_mistake(self):
         self.assertIn('workflow_dispatch', TEXT)
         self.assertNotRegex(TEXT, r'(?m)^  (push|schedule|release|pull_request):')
-        self.assertEqual(TEXT.count('gh release create'), 1)
+        self.assertEqual(re.findall(r'gh release create (\S+)', TEXT), ['"$TAG"', 'kodi22'])
         self.assertIn('gh release create "$TAG" --draft --prerelease --latest=false', TEXT)       # .../releases/latest stays the Kodi 21 one
         self.assertIn("default: 'draft'", TEXT)
-        self.assertNotRegex(TEXT + TRY, r'gh release (delete|upload)|deploy-pages|latest_\w+_version')
+        self.assertNotRegex(TEXT + TRY, r'gh release delete|deploy-pages|latest_\w+_version')
+        self.assertEqual(re.findall(r'gh release upload (\S+)', TEXT + TRY), ['kodi22'])          # (never into the release of the Kodi 21 app)
+        self.assertEqual(len(re.findall(r'gh release create .*--prerelease --latest=false', TEXT)), 2)
         self.assertEqual(re.findall(r'uses: (.*)', TEXT + TRY), ['./.github/workflows/try-kodi22-windows.yml'])
         self.assertNotRegex(TRY, r'(?m)^  (push|schedule|release|pull_request):')
         self.assertNotRegex(TRY, r'gh release (create|edit)')
 
-    def test_the_volunteers_get_it_only_after_it_was_tried(self):
+    def test_everybody_gets_it_only_after_it_was_tried(self):
         build, rest = TEXT.split('\n  try:\n')
         trial, publish = rest.split('\n  publish:\n')
         self.assertNotIn('--draft=false', build)
+        self.assertNotRegex(build + trial, r'gh release upload|release create kodi22')
         self.assertIn('needs: build', trial)
         self.assertIn('needs: [build, try]', publish)
         self.assertIn("if: github.event.inputs.publish == 'prerelease'", publish)
