@@ -1,4 +1,5 @@
 """The Kodi 22 package: the texts Android shows before Kodi itself is there, and the scripts that go in compiled."""
+import ast
 import importlib.util
 import os
 import struct
@@ -7,6 +8,7 @@ import sys
 import tempfile
 import types
 import unittest
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
@@ -162,27 +164,25 @@ class KodisOwnDefaults(unittest.TestCase):
 
 class KodisAdvancedSettings(unittest.TestCase):
     """Kodi reads them once, when it starts. What the build writes into them while it runs came one start late in a new app:
-    its first film ended with "הניגון נכשל", and a small device kept every picture at its full size."""
+    its first film ended with "הניגון נכשל", and every picture was kept at its full size."""
 
     def test_nothing_of_the_build_waits_for_the_second_start(self):
         build = load(TOOLS / 'build_inside.py', 'build_inside_for_advanced')
         wizard, subtitles = ROOT / 'plugin.program.kodipovilwizard/resources', ROOT / 'service.subtitles.kodipovilai/resources/lib'
         dress = load(wizard / 'libs/inside_dress.py', 'inside_dress_for_advanced')
-        for platform, door, size, art in (('windows', None, '9999', 'not_32bit'), ('android-aarch64', '9022', '9999', 'not_32bit'),
-                                          ('android-armv7', '9022', '720', 'already_optimized')):
+        for platform, door in (('windows', None), ('android-aarch64', '9022'), ('android-armv7', '9022')):
             with self.subTest(platform), tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(wizard / 'bootstrap/config.zip') as pack:
                 path = Path(folder, 'advancedsettings.xml')
                 build.advanced_settings(pack, path, ROOT, platform, dress)
                 root = build.ET.parse(path).getroot()
-                self.assertEqual([root.findtext(tag) for tag in ('jsonrpc/tcpport', 'imageres', 'playlisttimeout', 'network/curllowspeedtime')], [door, size, '0', '5'])
+                self.assertEqual([root.findtext(tag) for tag in ('jsonrpc/tcpport', 'imageres', 'playlisttimeout', 'network/curllowspeedtime')], [door, '720', '0', '5'])
                 mine = build.ET.fromstring(pack.read('advancedsettings.xml'))
                 self.assertEqual({n.tag for n in mine} - {n.tag for n in root}, set(), "the build's own lines stay")
                 self.assertEqual(root.findtext('network/disableipv6'), mine.findtext('network/disableipv6'))
                 was = path.read_bytes()                                 # the build's writers, as they run in the app: nothing is left for them
                 timeout = load(subtitles / 'kodi_playlist_timeout_patcher.py', 'playlist_timeout_for_advanced')
                 self.assertEqual([load(wizard / 'libs/stream_reconnect.py', 'stream_reconnect_for_advanced').ensure(str(path)), timeout.ensure_patched(str(path), str(path)),
-                                  load(subtitles / 'kodi_32bit_artwork.py', 'artwork_for_advanced').ensure_optimized(str(path), platform == 'android-armv7')],
-                                 ['already_set', 'unchanged', art])
+                                  load(subtitles / 'kodi_32bit_artwork.py', 'artwork_for_advanced').ensure_build_default(str(path))], ['already_set', 'unchanged', 'already_optimized'])
                 self.assertEqual(path.read_bytes(), was)
 
     def test_a_pack_that_changed_is_noticed(self):
@@ -191,6 +191,35 @@ class KodisAdvancedSettings(unittest.TestCase):
         for text in (b'<advancedsettings', b'<advancedsettings>\n\t<playlisttimeout>20</playlisttimeout>\n</advancedsettings>\n'):
             with tempfile.TemporaryDirectory() as folder, self.assertRaises(SystemExit):
                 build.advanced_settings(types.SimpleNamespace(read=lambda name: text), Path(folder, 'a.xml'), ROOT, 'android-armv7', dress)
+
+
+class NoQuestionFirst(unittest.TestCase):
+    """YouTube asks "Setup Wizard?", in English, at its first use: in a new app that was the first trailer opened from a film's window."""
+    CODE = "    def setup_wizard_enabled(self, value=None):\n        run_required = %s\n\n        last_run = self.get_int(SETTINGS.SETUP_WIZARD_RUNS, 0)\n"
+    SETTINGS = ('<settings version="1"><section id="plugin.video.youtube"><category id="a"><group id="b">'
+                '<setting id="kodion.setup_wizard" type="boolean" label="30025" help=""><level>0</level><default>true</default><control type="toggle"/></setting>'
+                '<setting id="%s" type="integer" help=""><level>4</level><default>0</default></setting>'
+                '<setting id="kodion.other" type="integer" help=""><level>4</level><default>0</default></setting></group></category></section></settings>')
+
+    def asked(self, code=None, runs='kodion.setup_wizard.forced_runs'):
+        build = load(TOOLS / 'build_inside.py', 'build_inside_for_youtube')
+        dress = load(ROOT / 'plugin.program.kodipovilwizard/resources/libs/inside_dress.py', 'inside_dress_for_youtube')
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        home = Path(folder.name, 'plugin.video.youtube/resources')
+        (home / 'lib/youtube_plugin/kodion/settings').mkdir(parents=True)
+        (home / 'lib/youtube_plugin/kodion/settings/abstract_settings.py').write_text(self.CODE % '1767970800' if code is None else code, encoding='utf-8')
+        (home / 'settings.xml').write_text(self.SETTINGS % runs, encoding='utf-8')
+        build.no_question_first(Path(folder.name), dress)
+        return {n.get('id'): n.findtext('default') for n in ET.parse(home / 'settings.xml').iter('setting')}
+
+    def test_it_counts_as_asked(self):
+        self.assertEqual(self.asked(), {'kodion.setup_wizard': 'false', 'kodion.setup_wizard.forced_runs': '1767970800', 'kodion.other': '0'})
+
+    def test_another_youtube_is_looked_at(self):
+        for given in (dict(code='    run_needed = 1\n'), dict(runs='kodion.setup_wizard.asked')):
+            with self.subTest(given), self.assertRaises(SystemExit):
+                self.asked(**given)
 
 
 class SubtitlesOnAMiBox(unittest.TestCase):
@@ -220,6 +249,17 @@ class SubtitlesOnAMiBox(unittest.TestCase):
     def test_a_kodi_that_draws_otherwise_is_looked_at(self):
         with self.assertRaises(SystemExit):
             self.given({'gles_shader_simple.vert': self.TEXT, 'gles_shader_clip.vert': self.TEXT.replace(b'm_depth', b'm_layer')})
+
+
+class EveryStepIsTaken(unittest.TestCase):
+    """A step of the builder that is written and tested, and that nobody calls, would be missed only by the viewers."""
+
+    def test_no_function_stands_there_unused(self):
+        tree = ast.parse((TOOLS / 'build_inside.py').read_text('utf-8'))
+        made = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+        called = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        self.assertGreater(len(made), 10)
+        self.assertEqual(made - called, set())
 
 
 class OnlyInside(unittest.TestCase):

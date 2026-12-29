@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import importlib
 import importlib.util
+import io
 import json
 import re
 import runpy
@@ -38,12 +39,12 @@ import first_lists  # noqa: E402  (what a new device's home shows in its first m
 import light  # noqa: E402  (what of all this nobody needs)
 
 WIZARD, SUBTITLES, SKIN = 'plugin.program.kodipovilwizard', 'service.subtitles.kodipovilai', 'skin.povil.onyx'
-MEDIA, POV = 'plugin.program.orderfavourites-hebrew', 'plugin.video.pov'
+MEDIA, POV, YOUTUBE = 'plugin.program.orderfavourites-hebrew', 'plugin.video.pov', 'plugin.video.youtube'
 OURS = (WIZARD, SUBTITLES, SKIN, MEDIA, 'plugin.program.autocompletion', 'script.module.autocompletion', 'repository.Fishenzon')
 # Not in Kodi's list of system add-ons: an add-on of that list is updated from Kodi's own repository only, and this one has
 # its maker's. The first start switches it on (inside_app.py).
 FROM_ITS_MAKER = ('plugin.video.idanplus',)
-CHANGED = (WIZARD, SUBTITLES, SKIN, MEDIA, POV, 'plugin.video.idanplus', 'plugin.video.youtube')
+CHANGED = (WIZARD, SUBTITLES, SKIN, MEDIA, POV, 'plugin.video.idanplus', YOUTUBE)
 LEFT_OUT = ('genres.psd',)          # 6 MB of a drawing's source, nothing opens it
 # Nothing of the build is ever hooked into these, and an update brings a whole new folder: they go in compiled, without the scripts
 LIBRARIES = re.compile(r'(?:script\.module|metadata)\.')
@@ -180,6 +181,21 @@ def kodi_defaults(kodi, out, pack, where):
     return was
 
 
+def no_question_first(addons, dress):
+    """YouTube asks "Setup Wizard?" once, at its first use: here that is the first trailer somebody opens from a film's window. Its own settings are
+    what a viewer who says no is left with, so in a new app the question counts as asked. (The number is YouTube's: a newer one may ask again.)"""
+    folder, asked = addons / YOUTUBE, io.BytesIO()
+    code = (folder / 'resources/lib/youtube_plugin/kodion/settings/abstract_settings.py').read_text('utf-8')
+    since = re.findall(r'^        run_required = (\d+)$', code, re.M)
+    if len(since) != 1:
+        raise SystemExit("YouTube's first question is asked in another way now")
+    with zipfile.ZipFile(asked, 'w') as pack:
+        pack.writestr('addon_data/%s/settings.xml' % YOUTUBE, '<settings version="2"><setting id="kodion.setup_wizard">false</setting>'
+                      '<setting id="kodion.setup_wizard.forced_runs">%s</setting></settings>' % since[0])
+    if dress.first_settings(str(folder), YOUTUBE, asked) != 2:
+        raise SystemExit("YouTube's first question has other settings now")
+
+
 def advanced_settings(pack, path, addons, platform, dress):
     """Kodi's advanced settings: the build's, the app's own door on Android, and the lines that the build writes while it runs. Kodi reads
     them only when it starts, so in a new app those came one start late, and its first film ended with "הניגון נכשל"."""
@@ -189,16 +205,16 @@ def advanced_settings(pack, path, addons, platform, dress):
     path.write_bytes(text.encode('utf-8'))
     theirs = addons / SUBTITLES / 'resources/lib'
     said = [load(addons / WIZARD / 'resources/libs/stream_reconnect.py', 'povil_stream_reconnect').ensure(str(path)),
-            load(theirs / 'kodi_playlist_timeout_patcher.py', 'povil_playlist_timeout').ensure_patched(str(path), str(path))]
-    if platform == 'android-armv7':                 # (pictures of Kodi's usual size and not of their own)
-        said.append(load(theirs / 'kodi_32bit_artwork.py', 'povil_32bit_artwork').ensure_optimized(str(path), True))
+            load(theirs / 'kodi_playlist_timeout_patcher.py', 'povil_playlist_timeout').ensure_patched(str(path), str(path)),
+            load(theirs / 'kodi_32bit_artwork.py', 'povil_artwork').ensure_build_default(str(path))]      # (pictures of Kodi's usual size, on every device)
     if set(said) != {'patched'}:
         raise SystemExit("the build's lines do not fit into Kodi's advanced settings: %s" % said)
 
 
 def subtitles_on_every_box(kodi, out, libs):
     """Android: the cure for the streamers on which Kodi 22 draws no subtitles (the Wizard's mali_subtitles.py: a Mi Box S). Kodi reads these
-    two files only when it starts, so in a new app the cure came one start late and asked to close Kodi. On any other device it decides nothing."""
+    two files only when it starts, so in a new app the cure came one start late and asked to close Kodi. On any other device it decides nothing
+    (but where somebody switched fronttobackrendering on in Kodi's advanced settings, and there it is one part in a hundred of the depth)."""
     mali = load(libs / 'mali_subtitles.py', 'povil_mali')
     folder = Path(*mali.FOLDER)
     (out / folder).mkdir(parents=True, exist_ok=True)
@@ -249,6 +265,8 @@ def build(args):
         first[ident] = dress.first_settings(folder, ident, pack_path)
         if dress.ready_databases(folder, ident):
             first_databases(addons / ident, pack_path)
+        if ident == YOUTUBE:
+            no_question_first(addons, dress)
         if ident in CHANGED:
             versioned(addons / ident)
     lists, gone, days = first_lists.lay(addons / POV / 'resources/first', addons / SKIN)
