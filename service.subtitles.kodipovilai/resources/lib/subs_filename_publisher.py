@@ -47,6 +47,13 @@ _RELEASE_TOKENS = ('1080p', '720p', '2160p', '480p', 'bluray',
                    'atvp', 'hmax')
 
 
+# The name made up here for the playback before. It used to stay as "the picked
+# source" for as long as Kodi ran, so the next film of an add-on that names no
+# release (POV and Umbrella do, at every play) was matched by it. A Window
+# property, as an update starts the service anew.
+_MADE_UP = 'moransubs.made_up_name'
+
+
 def _looks_like_hash(name):
     """Same heuristic as the DarkSubs patcher's helper: True iff
     `name` has no recognisable release-name tokens. Used to detect
@@ -108,15 +115,17 @@ def _synthesise_from_info_labels():
 def _pick_best_name(window):
     """Choose the best available release name in priority order.
     Returns '' if nothing usable is available yet."""
+    made_up = window.getProperty(_MADE_UP) or ''
     # 1) POV's pov_source_name_patcher writes this with the exact
     #    release name from the source-select dialog. Best signal.
     name = window.getProperty('pov_picked_source_name') or ''
-    if name:
+    if name and name != made_up:
         return name
     # 2) Some other addon may have already written subs.player_filename
     #    -- preserve it if it looks meaningful.
     existing = window.getProperty('subs.player_filename') or ''
-    if existing and not _looks_like_hash(existing):
+    if (existing and existing != made_up
+            and not _looks_like_hash(existing)):
         return existing
     # 3) Last resort: synthesise from info-labels.
     return _synthesise_from_info_labels()
@@ -154,6 +163,15 @@ class SubsFilenamePublisher(xbmc.Player if xbmc else object):
             return
         w = xbmcgui.Window(10000)
         name = _pick_best_name(w)
+        made_up = w.getProperty(_MADE_UP) or ''
+        if made_up and name != made_up:
+            # the name of the film before, whether this one has one yet or not
+            if w.getProperty('pov_picked_source_name') == made_up:
+                w.clearProperty('pov_picked_source_name')
+                w.clearProperty('pov_picked_source_url')
+            if w.getProperty('subs.player_filename') == made_up:
+                w.clearProperty('subs.player_filename')
+            w.clearProperty(_MADE_UP)
         if not name:
             return
         # Mirror to both properties so:
@@ -162,8 +180,11 @@ class SubsFilenamePublisher(xbmc.Player if xbmc else object):
         #  - pov_picked_source_name → still consumed by our
         #    darksubs_filename_fallback_patcher's URL guard. Only
         #    set if not already set (avoid clobbering POV's value).
+        existing = w.getProperty('subs.player_filename') or ''
         w.setProperty('subs.player_filename', name)
         if not w.getProperty('pov_picked_source_name'):
+            if name != existing:
+                w.setProperty(_MADE_UP, name)
             w.setProperty('pov_picked_source_name', name)
             try:
                 cu = xbmc.Player().getPlayingFile() or ''
