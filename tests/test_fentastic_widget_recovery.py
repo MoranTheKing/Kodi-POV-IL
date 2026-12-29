@@ -7,6 +7,7 @@ import sqlite3
 import tempfile
 import types
 import unittest
+import unittest.mock
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
@@ -327,3 +328,73 @@ class BuildIdentityTests(unittest.TestCase):
         for options in ({'pending':True},{'config_pending':True},{'version':'0.4.13'}):
             result,settings=self.run_case(**options)
             self.assertFalse(result);self.assertEqual(settings['buildversion'],'0.1.40')
+
+
+class OneReloadTests(unittest.TestCase):
+    """A new name for the profile, or a new version of the skin: the helper writes ten files anew and the home comes up once."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name); self.orders = []; self.props = {}; self.saved = {}; self.threads = []
+        test = self
+
+        class Window:
+            def __init__(self, number=0): pass
+            def getProperty(self, name): return test.props.get(name, '')
+            def setProperty(self, name, value): test.props[name] = value
+
+        class File:
+            def __init__(self, path, mode): self.path = path
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+            def write(self, text):
+                if test.broken and test.broken in self.path: raise OSError('full')
+                test.saved[self.path.rsplit('/', 1)[-1]] = text
+
+        class Thread:
+            def __init__(self, target): self.target = target
+            def start(self): test.threads.append(self.target); self.target()
+        self.broken = ''
+        xbmc = types.SimpleNamespace(executebuiltin=self.orders.append, sleep=lambda ms: None, getLocalizedString=str,
+                                     executeJSONRPC=lambda ask: '{}')
+        gui = types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(ok=lambda *a: self.orders.append('ok')), Window=Window,
+                                    ListItem=object, getCurrentWindowId=lambda: 10000)
+        vfs = types.SimpleNamespace(File=File, translatePath=lambda path: str(self.root / path.rsplit('/', 1)[-1]) or '.',
+                                    exists=lambda path: True, mkdir=lambda path: True)
+        lib = ROOT / 'script.fentastic.helper/resources/lib/modules'
+        def load(name, file):
+            spec = importlib.util.spec_from_file_location(name, lib / file)
+            module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+            return module
+        modules = types.ModuleType('modules'); modules.xmls = load('helper_xmls', 'xmls.py')
+        with unittest.mock.patch.dict('sys.modules', {'xbmc': xbmc, 'xbmcgui': gui, 'xbmcvfs': vfs, 'modules': modules}):
+            self.maker = load('helper_cpath_maker', 'cpath_maker.py')
+        self.maker.Thread, held = Thread, []       # (the helper leaves its connections to Python: closed here before the folder goes)
+        self.maker.database = types.SimpleNamespace(connect=lambda *a, **k: held.append(sqlite3.connect(*a, **k)) or held[-1])
+        self.addCleanup(lambda: [one.close() for one in held])
+
+    def reloads(self):
+        return self.orders.count('ReloadSkin()')
+
+    def test_all_ten_files_and_one_reload(self):
+        self.maker.remake_all_cpaths(silent=True)
+        self.assertEqual((len(self.saved), self.reloads(), len(self.threads)), (10, 1, 1))
+        self.assertNotIn('ok', self.orders)
+
+    def test_so_with_rows_and_menus_of_the_viewer_too(self):
+        for name in ('movie.widget', 'tvshow.widget'):
+            self.maker.CPaths(name).add_cpath_to_database(name + '.1', 'plugin://a/?b=1', 'Mine', 'WidgetListPoster', 'Mine | Poster')
+        self.maker.CPaths('movie.main_menu').add_cpath_to_database('movie.main_menu', 'plugin://c/', 'Films', '', '')
+        self.maker.remake_all_cpaths()
+        self.assertEqual((len(self.saved), self.reloads()), (10, 1))
+        self.assertIn('plugin://a/?b=1', self.saved['script-fentastic-widget_movies.xml'])
+        self.assertIn('plugin://c/', self.saved['script-fentastic-main_menu_movies.xml'])
+        self.assertIn('ok', self.orders)
+
+    def test_what_was_written_is_shown_when_a_file_cannot_be_and_the_next_change_reloads_again(self):
+        self.broken = 'widget_custom2'
+        with self.assertRaises(OSError):
+            self.maker.remake_all_cpaths(silent=True)
+        self.assertEqual((len(self.saved), self.reloads()), (3, 1))
+        self.maker.CPaths('movie.widget').make_default_xml()        # one row changed by the viewer: at once, as ever
+        self.assertEqual(self.reloads(), 2)

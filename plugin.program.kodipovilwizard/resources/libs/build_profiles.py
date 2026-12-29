@@ -347,37 +347,136 @@ def _native_settings(monitor=None):
     return False
 
 
-def repair_single_login(monitor=None):
-    """Enable login once for this rollout; retain later manual OFF choices."""
-    receipt = 'kodipovil.login_default_v2'
-    master = _master_path()
-    if os.path.isfile(os.path.join(master, receipt)):
-        return False
-    if (not is_master() or xbmc.getCondVisibility('Player.Playing') or
-            not xbmc.getCondVisibility('Window.IsActive(home)') or
-            xbmcgui.getCurrentWindowDialogId() not in (0, 9999, 10000)):
-        return False
-    if xbmc.getCondVisibility('System.HasLoginScreen'):
-        profile_store.write_missing(master, receipt, b'1')
-        return True
-    # Onyx draws only its background in that window meanwhile: half a second of a settings screen looked like a fault
-    xbmc.executebuiltin('SetProperty(povil.quiet,1,home)')
+LOGIN_ONCE = 'kodipovil.login_default_v2'       # until Wizard 0.5.117 the picker was switched on once, for everybody
+LOGIN_FITS = 'kodipovil.login_fits'             # what the build itself made of the picker last: on / off
+NO_DIALOG = (0, 9999, 10000)
+
+
+def _login_plan(profiles, shown, last, once, here=False):
+    """The picker "who is watching" belongs to a device with two profiles or more. Somebody alone gets the home at once.
+
+    Returns (whether Kodi's switch has to be turned, what to remember). What somebody has set by hand against that stays:
+    then the switch does not stand where the build left it. Where the first profile has a lock nothing is touched: its code
+    is asked for in the picker, and before the window with the switch opens (`here`: it is open)."""
+    if profiles[0]['lockmode'] and not here:
+        return False, None
+    want = 'on' if len(profiles) > 1 else 'off'
+    if shown == (want == 'on'):
+        return False, want
+    if last == want:
+        return False, None
+    if want == 'on' and once and not last and not here:
+        return False, want          # (two profiles, and the picker was switched off after the build had switched it on)
+    return True, want
+
+
+def _login_state(master):
+    """The profiles, whether Kodi shows the picker, and what the build made of it last."""
     try:
-        if not _native_settings(monitor):
-            return False
-        # Native control 4 updates both ProfileManager memory and profiles.xml.
-        if (is_master() and xbmc.getCondVisibility('Window.IsActive(10034)') and
-                xbmcgui.getCurrentWindowDialogId() in (0, 9999, 10000) and
-                not xbmc.getCondVisibility('System.HasLoginScreen')):
-            kodi_command.finish('SendClick(10034,4)')
-        ready = xbmc.getCondVisibility('System.HasLoginScreen')
-        if ready:
-            profile_store.write_missing(master, receipt, b'1')
+        profiles = profile_store.registered_profiles(master)
+    except FileNotFoundError:                   # Kodi writes it when there is something to write
+        profiles = [{'id': 0, 'lockmode': 0}]
+    except (OSError, ValueError, ET.ParseError):
+        profiles = []
+    try:
+        with open(os.path.join(master, LOGIN_FITS), encoding='utf-8') as note:
+            last = note.read(8).strip()
+    except (OSError, ValueError):
+        last = ''
+    return (profiles, bool(xbmc.getCondVisibility('System.HasLoginScreen')), last,
+            os.path.isfile(os.path.join(master, LOGIN_ONCE)))
+
+
+def _turn_login(monitor, on):
+    """Kodi's own switch, control 4 of its profile settings: it changes Kodi's memory and profiles.xml in one go."""
+    if (_native_settings(monitor) and is_master() and xbmc.getCondVisibility('Window.IsActive(10034)') and
+            xbmcgui.getCurrentWindowDialogId() in NO_DIALOG and
+            bool(xbmc.getCondVisibility('System.HasLoginScreen')) != on):
+        kodi_command.finish('SendClick(10034,4)')
+    return bool(xbmc.getCondVisibility('System.HasLoginScreen')) == on
+
+
+def _back_home(monitor):
+    """Nobody is left standing in that window. On a slow box it may still be on its way; a dialog over it holds it for as long
+    as it stands there; and a skin that is loaded anew in that moment brings it back."""
+    came, end = False, time.monotonic() + 5
+    while True:
+        if xbmc.getCondVisibility('Window.IsActive(10034)'):
+            came, end = True, time.monotonic() + 5
+            if xbmcgui.getCurrentWindowDialogId() in NO_DIALOG:
+                kodi_command.finish('ActivateWindow(home)', 5)
+        elif came and xbmc.getCondVisibility('Window.IsActive(home)') or time.monotonic() >= end:
+            return
+        if monitor.waitForAbort(0.1):
+            # Only this service stops (an update of the Wizard in the Kodi 22 app): Kodi does its orders one after the other,
+            # so this one comes after the one that opens the window
+            xbmc.executebuiltin('ActivateWindow(home)')
+            return
+
+
+def fit_login(monitor=None, here=False):
+    """The picker follows the number of profiles (_login_plan). True when it was changed just now, None when that has to be
+    tried again. `here`: Kodi's profile settings are open already, and stay open."""
+    monitor = monitor or xbmc.Monitor()
+    if not is_master():
+        return False
+    master = _master_path()
+    profiles, shown, last, once = _login_state(master)
+    if not profiles:
+        return None                 # (profiles.xml cannot be read just now: looked at again)
+    change, keep = _login_plan(profiles, shown, last, once, here)
+    if change:
+        # Onyx draws only its background in that window meanwhile: half a second of a settings screen looked like a fault
+        if not here:
+            xbmc.executebuiltin('SetProperty(povil.quiet,1,home)')
+        try:
+            if not _turn_login(monitor, keep == 'on'):
+                return None
+        finally:
+            if not here:
+                _back_home(monitor)
+                xbmc.executebuiltin('ClearProperty(povil.quiet,home)')
+        if keep == 'on':
             profile_store.forget_first_picture(master)
-        xbmc.executebuiltin('ActivateWindow(home)')
-        return ready
-    finally:
-        xbmc.executebuiltin('ClearProperty(povil.quiet,home)')
+        xbmc.log('[Profiles] "who is watching" is %s now: %d profile(s)' % (keep, len(profiles)), xbmc.LOGINFO)
+    if keep and keep != last:
+        profile_store.put(master, LOGIN_FITS, keep.encode('ascii'))
+    return change
+
+
+def watch_login():
+    """In a thread of the Wizard's service, in the first profile. A second profile brings the picker, however it was made, and
+    takes it along when it leaves. Who is alone loses it at the first moment the home rests, before a trailer begins there:
+    that is why the first minutes are looked at closely."""
+    if not is_master():
+        return                      # (every profile starts the services anew)
+    monitor, since, answered, tries, again = xbmc.Monitor(), time.monotonic(), None, 3, 0
+    young = True
+    while tries and not monitor.waitForAbort(0.5 if young else 5):
+        now = time.monotonic()
+        young = now - since < 180
+        if now < again:
+            continue
+        several = bool(xbmc.getCondVisibility('Integer.IsGreater(System.ProfileCount,1)'))
+        shown = bool(xbmc.getCondVisibility('System.HasLoginScreen'))
+        if (several, shown) == answered:
+            continue
+        # (a key pressed while that window is open would be meant for the home. After the first minute one second has to do:
+        # in Onyx the next trailer begins right after it)
+        idle = 2 if now - since < 60 else 1 if young else 3
+        if several != shown and (
+                not xbmc.getCondVisibility('Window.IsActive(home) + !Player.HasMedia + System.IdleTime(%d)' % idle) or
+                xbmcgui.getCurrentWindowDialogId() not in NO_DIALOG):
+            continue
+        try:
+            changed = fit_login(monitor)
+        except Exception as error:
+            xbmc.log('[Profiles] the picker: %s' % type(error).__name__, xbmc.LOGWARNING)
+            changed = None
+        if changed is None:         # (what stood in the way may stand there for a while)
+            tries, again = tries - 1, time.monotonic() + 30
+        else:                       # it stays as it is: somebody's own choice, or a lock (and what was changed is looked at again)
+            answered = (several, shown)
 
 
 def resume_single_login():
@@ -487,18 +586,23 @@ def add_profile():
                 if not new or not is_master():
                     return
                 try:
+                    if kind == 1:
+                        # An unfinished child setup must never become an unrestricted profile, because the parent cancels
+                        # or because Kodi closes in the middle: this comes first.
+                        profile_store.write_missing(profile_store.profile_path(master, new[0]),
+                                                    profile_age_guard.CHILD_MARKER, b'1')
                     _seed(new[0])
                     profile_connections.copy_selected(master, new[0], connections)
                 except (OSError, ValueError, ET.ParseError, zipfile.BadZipFile):
                     xbmcgui.Dialog().ok('פרופילים', 'לא ניתן להשלים את הפרופיל. חזור למשתמש הראשי ונסה שוב.')
                     return
+                try:
+                    fit_login(monitor, here=True)       # from the second one on Kodi asks at its start who is watching
+                except Exception as error:                      # (the service looks again)
+                    xbmc.log('[Profiles] "who is watching" waits: ' + type(error).__name__, xbmc.LOGWARNING)
                 xbmc.executebuiltin('ActivateWindow(home)')
                 if kind == 1:
                     from resources.libs import parental_profiles
-                    # An unfinished child setup must never become an
-                    # unrestricted profile merely because the parent cancels.
-                    profile_store.write_missing(profile_store.profile_path(master, new[0]),
-                                                profile_age_guard.CHILD_MARKER, b'1')
                     parental_profiles.setup(new[0])
                     policy = profile_age_guard.policy_for(master, profile_store.profile_path(master, new[0]))
                     if not policy or policy.get('blocked'):

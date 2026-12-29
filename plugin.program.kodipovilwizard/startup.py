@@ -822,7 +822,7 @@ if not wait_for_gui_ready():
 
 try:
     _stop_if_closing()
-    build_profiles.repair_single_login(_MONITOR)
+    _start_watch('POVILPicker', build_profiles.watch_login)
     _stop_if_closing()
     build_profiles.prepare_inactive()
     profile_defaults = os.path.join(CONFIG.USERDATA, 'kodipovil.profile_gui_defaults.xml')

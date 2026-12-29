@@ -970,7 +970,7 @@ class ClosedWhileItStarts(unittest.TestCase):
     def test_the_monitor_is_made_before_the_first_wait_and_asked_before_each_long_step(self):
         s = self.SOURCE
         self.assertLess(s.index('_MONITOR = xbmc.Monitor()'), s.index('\ncheck_for_video()\n'))
-        for step in ('    build_profiles.repair_single_login(_MONITOR)', '    build_profiles.prepare_inactive()'):
+        for step in ("    _start_watch('POVILPicker', build_profiles.watch_login)", '    build_profiles.prepare_inactive()'):
             self.assertIn('    _stop_if_closing()\n' + step + '\n', s)
         self.assertLess(s.index('_stop_if_closing()\nif _inside:'), s.index("_start_watch('POVILLiveUpdate'"))
 

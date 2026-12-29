@@ -92,6 +92,8 @@ default_path = "addons://sources/video"
 
 
 class CPaths:
+    reload_waits = False  # while remake_all_cpaths() writes all its files: one reload for them all
+
     def __init__(self, cpath_setting):
         self.connect_database()
         self.cpath_setting = cpath_setting
@@ -323,7 +325,7 @@ class CPaths:
     def write_xml(self, xml_file, final_format):
         with xbmcvfs.File(xml_file, "w") as f:
             f.write(final_format)
-        Thread(target=self.reload_skin).start()
+        self.ask_reload()
 
     def handle_path_browser_results(self, cpath_setting, context):
         result = self.path_browser()
@@ -630,6 +632,10 @@ class CPaths:
                 cpath_setting, cpath_path, cpath_header, cpath_type, cpath_label
             )
 
+    def ask_reload(self):
+        if not CPaths.reload_waits:
+            Thread(target=self.reload_skin).start()
+
     def reload_skin(self):
         if window.getProperty("fentastic.clear_path_refresh") == "true":
             return
@@ -667,7 +673,7 @@ class CPaths:
         with xbmcvfs.File(xml_file, "w") as f:
             f.write(final_format)
         self.update_skin_strings()
-        Thread(target=self.reload_skin).start()
+        self.ask_reload()
 
 
 def files_get_directory(directory, properties=["title", "file", "thumbnail"]):
@@ -695,22 +701,32 @@ def get_jsonrpc(request):
 
 
 def remake_all_cpaths(silent=False):
-    for item in (
-        "movie.widget",
-        "tvshow.widget",
-        "custom1.widget",
-        "custom2.widget",
-        "custom3.widget",
-    ):
-        CPaths(item).remake_widgets()
-    for item in (
-        "movie.main_menu",
-        "tvshow.main_menu",
-        "custom1.main_menu",
-        "custom2.main_menu",
-        "custom3.main_menu",
-    ):
-        CPaths(item).remake_main_menus()
+    """Ten files and one reload. Each file used to ask for its own: after a new name for the
+    profile the home came up ten to twenty times in a row, about three seconds of flicker."""
+    CPaths.reload_waits, cpaths = True, None
+    try:
+        for item in (
+            "movie.widget",
+            "tvshow.widget",
+            "custom1.widget",
+            "custom2.widget",
+            "custom3.widget",
+        ):
+            cpaths = CPaths(item)
+            cpaths.remake_widgets()
+        for item in (
+            "movie.main_menu",
+            "tvshow.main_menu",
+            "custom1.main_menu",
+            "custom2.main_menu",
+            "custom3.main_menu",
+        ):
+            cpaths = CPaths(item)
+            cpaths.remake_main_menus()
+    finally:
+        CPaths.reload_waits = False
+        if cpaths:
+            cpaths.ask_reload()
     if not silent:
         xbmcgui.Dialog().ok("FENtastic", "Menus and widgets remade")
 
