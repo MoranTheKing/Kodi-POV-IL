@@ -249,6 +249,21 @@ def write_missing(root, relative, content):
         os.unlink(tmp)
 
 
+def put(root, relative, content):
+    """A small note of the build, written anew: whole, or as it was."""
+    path = _inside(root, relative)
+    fd, tmp = tempfile.mkstemp(prefix='.profile-', dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, 'wb') as fh:
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
 def forget_first_picture(master):
     """In the Kodi 22 app Kodi begins with the home as it stood last time (Onyx
     hangs it up: wake12.py). Nobody sees one before they have said who they are."""
