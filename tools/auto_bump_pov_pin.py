@@ -71,7 +71,7 @@ TARGETS = {
     'plugin.video.umbrella': (
         'umbrella-pin.json',
         'https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io'
-        '/master/omega/zips/plugin.video.umbrella/%s'),
+        '/master/zips/plugin.video.umbrella/%s'),
 }
 
 
@@ -105,10 +105,10 @@ def _get(url, limit=MAX_BYTES):
     return data
 
 
-def newest_pov(fetcher=None):
+def newest_pov(fetcher=None, gone=None):
     checker = _load('check_upstream_addons', ROOT / 'tools' / 'check_upstream_addons.py')
     kwargs = {'fetcher': fetcher} if fetcher else {}
-    return checker.upstream_versions(**kwargs).get(ADDON), checker.version_key
+    return checker.upstream_versions(gone=gone, **kwargs).get(ADDON), checker.version_key
 
 
 def official_zip(version, getter=_get):
@@ -286,13 +286,22 @@ def review_gate(old_pin, data, version, getter=_get):
                ' ...' if len(changed) > 15 else '', version))
 
 
-def pending(fetcher=None):
+def pending(fetcher=None, gone=None):
     """(pin version, newer upstream POV or None) -- no download."""
     pin = json.loads(PIN.read_text('utf-8'))
-    latest, version_key = newest_pov(fetcher)
+    latest, version_key = newest_pov(fetcher, gone)
     if not latest or version_key(latest) <= version_key(pin['version']):
         return pin['version'], None
     return pin['version'], latest
+
+
+def standing(fetcher=None):
+    """(newer version or None, the line that says so): "newer", "current", or "lost" (upstream_audit.py opens the issue)."""
+    gone = []
+    current, latest = pending(fetcher, gone)
+    if latest:
+        return latest, 'newer %s' % latest
+    return None, ('lost %s: in none of its developer\'s lists' if ADDON in gone else 'current %s') % current
 
 
 def run(outdir, fetcher=None, getter=_get, verifier=None):
@@ -388,8 +397,7 @@ if __name__ == '__main__':
         print(line)
         sys.exit(code)
     if sys.argv[1:] == ['--check']:
-        current, latest = pending()
-        print('newer %s' % latest if latest else 'current %s' % current)
+        print(standing()[1])
         sys.exit(0)
     code, line = run(sys.argv[1] if len(sys.argv) > 1 else 'pov-pin-out')
     print(line)

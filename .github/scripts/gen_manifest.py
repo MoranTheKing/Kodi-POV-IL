@@ -139,14 +139,15 @@ def _umbrella_pin() -> dict:
     addon_id = 'plugin.video.umbrella'
     expected = ('id', 'version', 'filename', 'zip', 'size', 'sha256', 'upstream_zip')
     filename = '{}-{}.zip'.format(addon_id, entry.get('version'))
-    upstream = ('https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io'
-                '/master/omega/zips/{}/'.format(addon_id) + filename)
+    # (28 Dec 2026, 6.8.05: his packages left the folder of Kodi 21 for one of every Kodi)
+    upstream = tuple('https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io'
+                     '/master/{}/{}/'.format(folder, addon_id) + filename for folder in ('zips', 'omega/zips'))
     mirror = ('https://github.com/' + REPO + '/releases/download/addons-latest/official-'
               + filename)
     if (set(entry) != set(expected) or entry['id'] != addon_id or
             not re.fullmatch(r'[0-9]+(?:\.[0-9]+)+', str(entry['version'])) or
             entry['filename'] != filename or entry['zip'] != mirror or
-            entry['upstream_zip'] != upstream or
+            entry['upstream_zip'] not in upstream or
             not isinstance(entry['size'], int) or not 0 < entry['size'] <= 25 * 1024 * 1024 or
             not re.fullmatch(r'[0-9a-f]{64}', str(entry['sha256']))):
         raise ValueError('invalid pinned official Umbrella package')

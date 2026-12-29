@@ -22,7 +22,10 @@ issue is already open and a newer version is still broken); the issue is
 closed here once a published version -- or a fixed patcher -- fits again.
 
 POV and Umbrella are not here: their pins move through auto_bump_pov_pin.py,
-on the same kind of proof.
+on the same kind of proof. What is said here of every watched add-on, theirs
+too: that none of its developer's lists names it any more (28 Dec 2026:
+Umbrella's packages moved to another folder, and the check went on reading
+"nothing newer" out of the old list).
 """
 import ast
 import importlib.util
@@ -62,6 +65,7 @@ AUDITED = {
         'https://mirrors.kodi.tv/addons/omega/',),
 }
 TITLE = 'Upstream {0}: our patches need attention'
+LOST = 'Upstream {0}: in none of its developer\'s lists'
 
 
 def _load(name, path):
@@ -263,13 +267,42 @@ def sync_issues(results, repo, gh=_gh, assignee=''):
     return done
 
 
+def sync_lost(gone, newest, repo, gh=_gh, assignee=''):
+    """One issue per add-on that its developer's lists name no more, open until one of them names it again."""
+    done, start = [], LOST.format('').strip()[len('Upstream'):].strip(' :')
+    found = {issue.get('title'): issue for issue in json.loads(gh([
+        'issue', 'list', '--repo', repo, '--state', 'open', '--search', 'in:title "{0}"'.format(start),
+        '--json', 'number,title']) or '[]')}
+    for addon in gone:
+        if LOST.format(addon) not in found:
+            gh(['issue', 'create', '--repo', repo, '--title', LOST.format(addon), '--body',
+                'Every list this check reads for **{0}** answered, and none of them names it. Its developer probably moved his '
+                'packages: a newer version is not seen here, and a pinned one never moves. Find the new address (his repository '
+                'add-on names it) and put it into WATCH in tools/check_upstream_addons.py; for POV and Umbrella also into '
+                'TARGETS / HOSTS in tools/auto_bump_pov_pin.py and into .github/scripts/gen_manifest.py. This issue is closed '
+                'automatically once a list names the add-on again.'.format(addon)] + (['--assignee', assignee] if assignee else []))
+            done.append('opened: ' + LOST.format(addon))
+    for addon in newest:
+        if LOST.format(addon) in found:
+            gh(['issue', 'close', str(found[LOST.format(addon)]['number']), '--repo', repo, '--comment',
+                'Its developer\'s lists name {0} {1} (checked automatically); closing.'.format(addon, newest[addon])])
+            done.append('closed: ' + LOST.format(addon))
+    return done
+
+
 def main(argv):
     warnings.simplefilter('ignore', SyntaxWarning)      # upstream sources, not ours
-    results = audit()
+    gone = []
+    newest = _load('check_upstream_addons', ROOT / 'tools' / 'check_upstream_addons.py').upstream_versions(
+        warn=lambda text: sys.stderr.write(text + '\n'), gone=gone)
+    results = audit(newest)
     for row in results:
         print(json.dumps(row, ensure_ascii=False))
+    for addon in gone:
+        print(LOST.format(addon))
     if len(argv) > 2 and argv[1] == '--issues':
-        for line in sync_issues(results, argv[2], assignee=argv[3] if len(argv) > 3 else ''):
+        assignee = argv[3] if len(argv) > 3 else ''
+        for line in sync_issues(results, argv[2], assignee=assignee) + sync_lost(gone, newest, argv[2], assignee=assignee):
             print(line)
     return 1 if any(row['status'] == 'error' for row in results) else 0
 

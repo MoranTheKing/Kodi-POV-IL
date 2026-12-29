@@ -186,6 +186,20 @@ class Pin(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         gen._umbrella_pin()
 
+    def test_both_folders_of_his_are_known_and_no_other(self):
+        pin = gen._umbrella_pin()
+        start = 'https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/'
+        with tempfile.TemporaryDirectory() as raw:
+            path = Path(raw) / 'pin.json'
+            with mock.patch.object(gen, 'UMBRELLA_PIN', str(path)):
+                for folder, good in (('zips', True), ('omega/zips', True), ('nexus/zips', False), ('other', False)):
+                    path.write_text(json.dumps(dict(pin, upstream_zip=start + folder + '/' + UMBRELLA + '/' + pin['filename'])))
+                    if good:
+                        self.assertEqual(gen._umbrella_pin()['version'], pin['version'])
+                    else:
+                        with self.assertRaises(ValueError):
+                            gen._umbrella_pin()
+
     def test_wizard_gate_accepts_the_emitted_pin(self):
         self.assertIsNotNone(gate.pinned_entry({'umbrella_pin': gen._umbrella_pin()}, UMBRELLA))
 
@@ -213,7 +227,7 @@ class Bump(unittest.TestCase):
         code, line = self.run_bump('6.7.94', umbrella_zip('6.7.94'), seen)
         self.assertEqual(code, 0, line)
         self.assertEqual(seen, ['https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io'
-                                '/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.7.94.zip'])
+                                '/master/zips/plugin.video.umbrella/plugin.video.umbrella-6.7.94.zip'])
         pin = json.loads(self.bump.PIN.read_text())
         self.assertEqual((pin['id'], pin['version']), (UMBRELLA, '6.7.94'))
         self.assertTrue(pin['zip'].endswith('/addons-latest/official-plugin.video.umbrella-6.7.94.zip'))
@@ -221,6 +235,24 @@ class Bump(unittest.TestCase):
                          'plugin.video.pov: 6.10.18\nplugin.video.umbrella: 6.7.94\n')
         with mock.patch.object(gen, 'UMBRELLA_PIN', str(self.bump.PIN)):
             self.assertEqual(gen._umbrella_pin()['version'], '6.7.94')
+
+    def test_the_folder_his_packages_moved_to_is_the_one_that_is_asked(self):
+        # (28 Dec 2026: the old list stayed, naming only his repository, and 6.8.05 was not seen)
+        old = '<addons><addon id="repository.umbrella" version="2.2.7"/></addons>'
+        new = old.replace('</addons>', '<addon id="%s" version="6.8.05"/></addons>' % UMBRELLA)
+        lists = lambda url: new if '/master/zips/' in url else old
+        self.assertEqual(self.bump.pending(lists), ('6.7.93', '6.8.05'))
+        self.assertEqual(self.bump.standing(lists), ('6.8.05', 'newer 6.8.05'))
+
+    def test_an_umbrella_in_none_of_its_lists_is_not_called_current(self):
+        old = '<addons><addon id="repository.umbrella" version="2.2.7"/></addons>'
+        self.assertEqual(self.bump.standing(lambda url: old), (None, "lost 6.7.93: in none of its developer's lists"))
+        same = '<addons><addon id="%s" version="6.7.93"/></addons>' % UMBRELLA
+        self.assertEqual(self.bump.standing(lambda url: same), (None, 'current 6.7.93'))
+
+        def down(url):
+            raise IOError('no network')
+        self.assertEqual(self.bump.standing(down), (None, 'current 6.7.93'))
 
     def test_a_package_the_wizard_cannot_install_is_never_pinned(self):
         buf = io.BytesIO()
