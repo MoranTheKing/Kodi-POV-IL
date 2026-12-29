@@ -42,15 +42,8 @@ class PlaybackSwitchTests(unittest.TestCase):
         module.set_current_subtitle('same-candidate', renew=True)
         self.assertNotEqual(module.get_subtitle_selection_token(), first)
 
-    def test_new_film_runs_while_previous_translation_is_waiting(self):
-        current = {'file': 'film-a.mkv', 'link': '', 'token': 0}
-        first_resolve_started = threading.Event()
-        release_first = threading.Event()
-        second_resolve_started = threading.Event()
-        release_second = threading.Event()
-        applied = []
-        second_resolve_kwargs = []
-
+    def modules(self, current, applied, resolve, streams=lambda: ['fre'], known=lambda: True):
+        """The small Kodi around one or two automatic runs; `known()` = the film's name is there already."""
         class Player:
             def getPlayingFile(self):
                 return current['file']
@@ -62,7 +55,7 @@ class PlaybackSwitchTests(unittest.TestCase):
                 return 90.0
 
             def getAvailableSubtitleStreams(self):
-                return ['fre']
+                return streams()
 
         xbmc = types.ModuleType('xbmc')
         xbmc.Player = Player
@@ -77,12 +70,13 @@ class PlaybackSwitchTests(unittest.TestCase):
         kodi.get_setting = lambda name, default='': default
         kodi.current_video_info = lambda: {
             'filepath': current['file'], 'imdb_id': current['file'],
-            'title': current['file']}
+            'title': current['file']} if known() else {}
         kodi.get_subtitle_selection_token = lambda: str(current['token'])
 
         def set_current(link):
+            if link != current['link']:             # (the same one again keeps its token, as the real one does)
+                current['token'] += 1
             current['link'] = link
-            current['token'] += 1
 
         kodi.set_current_subtitle = set_current
         kodi.current_subtitle_selection = lambda expected_link=None: {
@@ -109,17 +103,6 @@ class PlaybackSwitchTests(unittest.TestCase):
         translate.list_candidates = candidates
         translate._decode_link = lambda link: {'type': 'pool', 'source': link}
         translate.set_quiet = lambda quiet: None
-
-        def resolve(link, info, selection=None, **kwargs):
-            if link == 'film-a.mkv':
-                first_resolve_started.set()
-                self.assertTrue(release_first.wait(3))
-            if link == 'film-b.mkv':
-                second_resolve_kwargs.append(kwargs)
-                second_resolve_started.set()
-                self.assertTrue(release_second.wait(3))
-            return link + '.srt'
-
         translate.resolve = resolve
         bridge = types.ModuleType('resources.lib.subs_engine_bridge')
         bridge.ensure_engine_settings = lambda: None
@@ -143,7 +126,7 @@ class PlaybackSwitchTests(unittest.TestCase):
         engine = types.ModuleType('resources.lib.subs_engine')
         engine.general = general
 
-        modules = {
+        return {
             'xbmc': xbmc, 'xbmcgui': xbmcgui, 'resources': resources,
             'resources.lib': lib, 'resources.lib.kodi_utils': kodi,
             'resources.lib.translate': translate,
@@ -152,10 +135,37 @@ class PlaybackSwitchTests(unittest.TestCase):
             'resources.lib.subs_engine.general': general,
             'resources.lib.subsync': subsync,
         }
+
+    @staticmethod
+    def service():
+        spec = importlib.util.spec_from_file_location('autosub_switch_test', MODULE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_new_film_runs_while_previous_translation_is_waiting(self):
+        current = {'file': 'film-a.mkv', 'link': '', 'token': 0}
+        first_resolve_started = threading.Event()
+        release_first = threading.Event()
+        second_resolve_started = threading.Event()
+        release_second = threading.Event()
+        applied = []
+        second_resolve_kwargs = []
+
+        def resolve(link, info, selection=None, superseded=None, **kwargs):
+            if link == 'film-a.mkv':
+                first_resolve_started.set()
+                self.assertTrue(release_first.wait(3))
+            if link == 'film-b.mkv':
+                second_resolve_kwargs.append(kwargs)
+                second_resolve_started.set()
+                self.assertTrue(release_second.wait(3))
+            return link + '.srt'
+
+        modules = self.modules(current, applied, resolve)
+        general = modules['resources.lib.subs_engine.general']
         with patch.dict(sys.modules, modules):
-            spec = importlib.util.spec_from_file_location('autosub_switch_test', MODULE)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
+            module = self.service()
             old = threading.Thread(target=module.autosub_on_play)
             old.start()
             self.assertTrue(first_resolve_started.wait(3))
@@ -179,6 +189,76 @@ class PlaybackSwitchTests(unittest.TestCase):
             self.assertEqual(second_resolve_kwargs, [{
                 'fallback_links': ['human-b']}])
             self.assertFalse(module.STATE['busy'])
+
+    def test_opened_again_while_the_first_run_waits_for_the_films_name(self):
+        """Kodi opens a film over itself without a stop. The run of the first opening wrote the film down as seen after that,
+        the new run found it there and ended, and the old one was no longer the owner: no subtitle at all (the review of
+        0.3.137, 3 of 3)."""
+        current = {'file': 'film-a.mkv', 'link': '', 'token': 0}
+        asked, name, behind, go_on, applied = threading.Event(), threading.Event(), threading.Event(), threading.Event(), []
+
+        def known():
+            asked.set()
+            return name.is_set()
+
+        def streams():
+            if threading.current_thread() is old:           # past the place where it takes the film for itself
+                behind.set()
+                self.assertTrue(go_on.wait(3))
+            return ['fre']
+
+        with patch.dict(sys.modules, self.modules(current, applied, lambda link, info, **k: link + '.srt', streams, known)):
+            module = self.service()
+            old, new = (threading.Thread(target=module.autosub_on_play) for _ in range(2))
+            try:
+                old.start()
+                self.assertTrue(asked.wait(3))
+                module.forget_file()                        # what onPlayBackStarted does
+                name.set()
+                end = time.monotonic() + 3
+                while old.is_alive() and not behind.is_set() and time.monotonic() < end:
+                    time.sleep(.001)
+                new.start()
+                new.join(3)
+            finally:
+                go_on.set()
+                old.join(3)
+            self.assertFalse(old.is_alive() or new.is_alive())
+            self.assertEqual(applied, [('film-a.mkv', 'film-a.mkv.srt')])
+            self.assertFalse(module.STATE['busy'])
+
+    def test_a_translation_hears_that_its_film_was_opened_again(self):
+        """The same film and the same subtitle keep the selection as it was, so the selection does not tell: the old
+        translation went on asking Gemini beside the new one."""
+        current = {'file': 'film-a.mkv', 'link': '', 'token': 0}
+        began, go_on, asked, applied = [threading.Event(), threading.Event()], threading.Event(), [], []
+
+        def resolve(link, info, selection=None, superseded=None, **kwargs):
+            asked.append(superseded)
+            began[len(asked) - 1].set()
+            self.assertTrue(go_on.wait(3))
+            return link + '.srt'
+
+        with patch.dict(sys.modules, self.modules(current, applied, resolve)):
+            module = self.service()
+            old, new = (threading.Thread(target=module.autosub_on_play) for _ in range(2))
+            try:
+                old.start()
+                self.assertTrue(began[0].wait(3))
+                self.assertFalse(asked[0]())
+                token = current['token']
+                module.forget_file()
+                new.start()
+                self.assertTrue(began[1].wait(3))
+                self.assertEqual(current['token'], token)
+                self.assertEqual([overtaken() for overtaken in asked], [True, False])
+            finally:
+                go_on.set()
+                old.join(3)
+                new.join(3)
+            self.assertEqual(applied, [('film-a.mkv', 'film-a.mkv.srt')])
+        source = MODULE.read_text(encoding='utf-8')         # each of them: the pick, the AI translation, the file's own track
+        self.assertEqual((source.count('translate.resolve('), source.count('superseded=_overtaken')), (3, 3))
 
 
 if __name__ == '__main__':

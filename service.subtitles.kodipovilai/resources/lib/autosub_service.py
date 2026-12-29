@@ -386,6 +386,12 @@ def autosub_on_play():
             _initial_selection_token = ''
         _run_owner = {'selection': None}
 
+        def _overtaken():
+            # The film opened again keeps the subtitle's selection: a
+            # translation has to be told, or it goes on asking Gemini beside
+            # the one of the new run, which takes over its finished parts.
+            return STATE['run_id'] != _run_id
+
         def _autosub_owns_player():
             with _STATE_LOCK:
                 if STATE['run_id'] != _run_id:
@@ -545,8 +551,9 @@ def autosub_on_play():
         # onAVStarted can fire more than once for the same file. Claim only a
         # usable metadata snapshot, atomically with the playback generation.
         with _STATE_LOCK:
-            if STATE['run_id'] != _run_id:
-                return
+            if (STATE['run_id'] != _run_id
+                    or STATE['active_file'] != _playback_file):
+                return                  # the film was opened again (forget_file)
             if f and f == STATE['last_file']:
                 return
             STATE['last_file'] = f
@@ -760,7 +767,7 @@ def autosub_on_play():
                 if not selection:
                     return
                 path = translate.resolve(
-                    link2, info, selection=selection,
+                    link2, info, selection=selection, superseded=_overtaken,
                     fallback_links=[link for link in _human_fallbacks
                                     if link != link2])
             except Exception:
@@ -861,7 +868,8 @@ def autosub_on_play():
                         if not selection:
                             return
                         path = translate.resolve(
-                            ai_link, info, selection=selection)
+                            ai_link, info, selection=selection,
+                            superseded=_overtaken)
                     except Exception:
                         path = None
                     if not _autosub_owns_player():
@@ -911,7 +919,8 @@ def autosub_on_play():
                         return
                     try:
                         path = translate.resolve(_emb_tried, info,
-                                                 selection=selection)
+                                                 selection=selection,
+                                                 superseded=_overtaken)
                     except Exception:
                         path = None
                     if not _autosub_owns_player():
