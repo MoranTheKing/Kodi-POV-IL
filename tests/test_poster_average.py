@@ -472,9 +472,7 @@ class RefreshTests(unittest.TestCase):
         self.assertFalse(desk.settle())
         self.assertFalse(desk.owed(), 'nothing polls for it any more')
 
-    def test_the_refresh_shows_no_dialog_and_keeps_away_from_what_plays(self):
-        """The reviewer: Kodi's scan dialog stops a home trailer (the skin's povil_trailer_stop)."""
-        self.assertEqual(ratings.REFRESH_BUILTIN, 'UpdateLibrary(video,special://skin/foo,false)')
+    def test_the_refresh_keeps_away_from_what_plays(self):
         for when in (ratings.REFRESH_WHEN, ratings.REFRESH_NOW):
             for part in ('Window.IsActive(home)', '!System.HasActiveModalDialog', '!Library.IsScanningVideo',
                          'String.IsEmpty(Window(home).Property(povil.tr.opening))'):
@@ -490,7 +488,7 @@ class RefreshTests(unittest.TestCase):
                       'never for a skin that shows no averages')
         self.assertIn('if not xbmc.getCondVisibility(REFRESH_NOW if soon else REFRESH_WHEN):', watch)
         self.assertIn('xbmc.executebuiltin(VIEW_BUILTIN)', watch)
-        self.assertIn('xbmc.executebuiltin(REFRESH_BUILTIN)', watch)
+        self.assertIn('rows_again.ask(xbmc, home)', watch)
         self.assertIn('home.getProperty(PLAY_STARTED)', watch, 'never while a title looks for its sources')
         timers = (XML / 'Timers.xml').read_text('utf-8')
         self.assertIn('<onstart>SetProperty(%s,1,home)</onstart>' % ratings.SKIN_SHOWS, timers)

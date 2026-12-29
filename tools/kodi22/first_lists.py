@@ -93,8 +93,8 @@ def read():
 
 
 def asked(skin):
-    """The lists that the home of this skin asks for, word for word."""
-    return set(saved.skin_targets(str(skin)))
+    """The lists that the home of this skin asks for, under the names they are saved by."""
+    return {saved._asked([None, None, query]) for query in saved.skin_targets(str(skin))}
 
 
 def lay(folder, skin):

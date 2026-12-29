@@ -104,8 +104,6 @@ REFRESH_VIEW = ('Window.IsActive(videos) + !System.HasActiveModalDialog + !Playe
                 'String.IsEmpty(Window(home).Property(povil.tr.opening)) + System.IdleTime(1)')
 VIEW_BUILTIN = 'Container.Refresh'
 STALE_S = 20             # a refresh wanted for the picture on screen that found no moment for this long is dropped
-# (the third word: no dialog -- Kodi's scan progress over the home stops a trailer there)
-REFRESH_BUILTIN = 'UpdateLibrary(video,special://skin/foo,false)'
 ROWS_REFRESHED = 'povil.rows.refreshed'    # pov_list_snapshot.REFRESHED_PROPERTY: one refresh covers every row
 PLAY_STARTED = 'povil.play.started'        # pov_play_guard.PROPERTY: a title was picked and looks for its sources
 PLAY_WINDOW_S = 60
@@ -742,9 +740,10 @@ def watch():
                 return False
         except ValueError:
             pass
-        # (POV's own widget refresh, as pov_list_snapshot asks it: every row is asked again, each from its saved copy)
+        # (as pov_list_snapshot asks: every row again, each from its saved copy)
         home.setProperty(ROWS_REFRESHED, repr(time.time()))
-        xbmc.executebuiltin(REFRESH_BUILTIN)
+        from resources.libs.patches import rows_again
+        rows_again.ask(xbmc, home)
         return True
 
     desk = Desk(home, Store(xbmcvfs.translatePath(STORE), trakt_fetch), xbmc.getInfoLabel,

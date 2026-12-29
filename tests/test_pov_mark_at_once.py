@@ -73,6 +73,9 @@ def module():
 class NotingTests(unittest.TestCase):
     def setUp(self):
         self.m = module()
+        near = mock.patch.dict(sys.modules, {'rows_again': base.beside('rows_again')})
+        near.start()
+        self.addCleanup(near.stop)
         self.builtins = []
         self.screen = {'Container.PluginName': 'plugin.video.pov'}
         self.xbmc = types.SimpleNamespace(getInfoLabel=lambda key: self.screen.get(key, ''),
@@ -103,6 +106,10 @@ class NotingTests(unittest.TestCase):
         self.screen['Container.PluginName'] = ''
         self.m._note_mark(self.xbmc, self.win, dict(params, tmdb_id='5'), now=1002.0)
         self.assertEqual(self.builtins[-1], 'UpdateLibrary(video,special://skin/foo,false)', 'the home rows')
+        self.win.setProperty('povil.rows.word', '1')                   # (Onyx: another word in the addresses, no scan)
+        self.xbmc.getSkinDir = lambda: 'skin.povil.onyx'
+        self.m._note_mark(self.xbmc, self.win, dict(params, tmdb_id='6'), now=1003.0)
+        self.assertTrue(self.win.getProperty('povil.rows.t'))
         self.assertFalse(self.m._note_mark(self.xbmc, self.win, {'mode': 'build_movie_list'}))
         self.assertEqual(len(self.builtins), 2)
 

@@ -140,7 +140,8 @@ class HubTests(unittest.TestCase):
         new = [v.text for v in self.variables['POVIL_Path_5092'].findall('value') if 'movie)' in v.get('condition')][-1]
         # (to the month, not the day: the address names the saved list, and a day in it is a new copy a day)
         self.assertIn('primary_release_date.lte%3D$INFO[System.Date(yyyy-mm)]-28', new)
-        self.assertEqual(unquote(new).count('$INFO['), 2)
+        self.assertEqual(re.findall(r'\$INFO\[([^\]]*)\]', unquote(new)),
+                         ['Window(home).Property(povil.hub.id)', 'System.Date(yyyy-mm)', 'Window(home).Property(povil.rows.t)'])
 
     def test_the_first_row_ranks_its_titles_with_a_numeral_beside_each_poster(self):
         row = ET.parse(classic('Home.xml')).getroot().find(".//control[@id='5091']")

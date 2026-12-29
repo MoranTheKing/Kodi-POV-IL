@@ -581,9 +581,9 @@ class PlayTokenTests(unittest.TestCase):
         for needle in ('action=tmdb_movies_popular', 'action=trakt_tv_trending'):
             values = [v for v in re.findall(r'>(plugin://plugin\.video\.pov/[^<]*)</value>', includes) if needle in v]
             self.assertTrue(values and not any(token in v for v in values), needle)
-        # the continue tab is not a slot screen: its rows follow every playback as before, no token
-        block = variable('POVIL_Path_5102')
-        self.assertNotIn('povil_p=', block)
+        # the films somebody began carry it as well (Onyx 5.0.9, rows14.py): Kodi asks them again the moment a film stops, and POV
+        # saves the place in it only after that
+        self.assertEqual(variable('POVIL_Path_5102').count(token), 1)
         # a POV row of the viewer's own carries it too
         self.assertIn('String.StartsWith(Skin.String(POVILRow_movies_1_path),plugin://plugin.video.pov/)', variable('POVIL_Path_5014'))
 

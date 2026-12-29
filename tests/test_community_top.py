@@ -315,14 +315,14 @@ class Wiring(unittest.TestCase):
         self.assertFalse(ct.changed_on_home({'movie': [1, 2]}, {'movie': six}))         # turns on: a new address
         self.assertFalse(ct.changed_on_home({'movie': six}, {'movie': [1, 2]}))         # turns off: Trakt's again
         self.assertFalse(ct.changed_on_home({}, {'movie': six}))
-        # the same refresh the saved lists use, and only after the file is old enough to be proven by its time
+        # as the saved lists ask, and only after the file is old enough to be proven by its time
         snap = (ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs' / 'patches' / 'pov_list_snapshot.py').read_text(encoding='utf-8')
-        self.assertIn("xbmc.executebuiltin('%s')" % ct.REFRESH_ROWS, snap)
+        self.assertIn('rows_again.ask(xbmc, win)', snap)
         self.assertIn('FRESH_STAT_S = 2.0', snap)
         self.assertGreater(ct.REFRESH_AFTER_S, 2)
         src = (ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs' / 'community_top.py').read_text(encoding='utf-8')
         body = src[src.index('def watch():'):]
-        self.assertLess(body.index('write_top(top_path'), body.index('xbmc.executebuiltin(REFRESH_ROWS)'))
+        self.assertLess(body.index('write_top(top_path'), body.index('rows_again.ask(xbmc, home)'))
         self.assertIn("changed_on_home(before, last) and xbmc.getSkinDir() in (ONYX, 'skin.povil.onyx2')", body)
 
     def test_asked_for_soon_and_over_a_home_trailer(self):
