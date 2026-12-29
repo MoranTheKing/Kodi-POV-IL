@@ -101,7 +101,7 @@ COMMUNITY_ACTIONS = {'povil_community_movies': 'movie', 'povil_community_tvshows
 COMMUNITY = 'community'
 # Sizes and times of every file above (and POV's list cache): unchanged files
 # mean unchanged dependencies, without opening a database.
-STAT_FILES = HASHED_FILES + (ACCTMGR_SETTINGS, COMMUNITY_FILE) + tuple(
+STAT_FILES = HASHED_FILES + (ACCTMGR_SETTINGS, COMMUNITY_FILE, 'povil_next_front') + tuple(
     name + suffix for name in WATCH_DBS + ('maincache.db', NAVIGATOR_DB, META_DB)
     for suffix in ('', '-wal'))
 # profile_age_guard's files (a test keeps these equal to its constants).
@@ -127,11 +127,13 @@ TRAKT_PUBLIC_PREFIXES = ('trakt_movies_', 'trakt_tv_', 'trakt_moviesanime_', 'tr
 OWN_FAVOURITES_PREFIX = 'favorites_'
 OWN_FAVOURITES = 'favorites'
 NEXT_FAVOURITES = 'next_favorites'
+NEXT_FRONT = 'povil_next_front'     # pov_next_known.FRONT (a test keeps them equal): whose next episode came out lately
 RETRY = '&povil_retry='             # Onyx asks a row that came back empty once more, under another address: for POV it is the same list
 LISTS_TOKEN = '$INFO[Window(home).Property(povil.lists.t)]'
 # (Onyx 1.0.26: a row that changes after a film -- continue watching, the next episode -- carries the time the last
 # film or episode ended, gen_home.py PLAY_TOKEN; empty at start, like the lists' token)
 PLAY_TOKEN = '$INFO[Window(home).Property(povil.play.t)]'
+AHEAD = 'povil_ahead'               # pov_watch_sync's keeper asks for a row before somebody opens it (in_advance)
 _LISTITEM_RECORDED = ('set', 'add', 'select')
 RATING_SOURCE = 'povil_avg_src'     # pov_rating.SOURCE (a test keeps them equal): what an item's average is worked out from
 RATING_AVERAGE = 'povil_avg'        # pov_rating.PROPERTY: the average itself
@@ -321,14 +323,29 @@ def _json_items(raw):
     return json.dumps(json.loads(text).get('items')).encode('utf-8')
 
 
-def _rows_crc(path, table):
-    """Every row of a small table (POV's menus), as one checksum."""
+# What POV's services renew by themselves, every few hours or days: each time all saved lists were thrown away.
+RENEWED = (b'.token', b'.refresh', b'trakt.expires', b'mdblist.expires', b'database.maintenance.due')
+
+
+def _settings_crc(raw):
+    """POV's settings. Of a key to a service it only counts whether there is one."""
+    lines = raw.split(b'\n')
+    for number, line in enumerate(lines):
+        name = line.partition(b' id="')[2].partition(b'"')[0]
+        if name.endswith(RENEWED):
+            lines[number] = name + (b' set' if line.partition(b'>')[2].partition(b'<')[0].strip() else b'')
+    return _crc(b'\n'.join(lines))
+
+
+def _rows_crc(path, table, kind=None):
+    """Every row of a small table (POV's menus; kind: of its favourites only these), as one checksum."""
     sqlite3 = _db_module()
     if not os.path.isfile(path):
         return None
     con = sqlite3.connect(path, timeout=0.08 if table == 'navigator' else DB_TIMEOUT)
     try:
-        return _crc(repr(con.execute('SELECT * FROM "%s" ORDER BY 1, 2' % table).fetchall()).encode('utf-8'))
+        only, what = (' WHERE db_type = ?', (kind,)) if kind else ('', ())
+        return _crc(repr(con.execute('SELECT * FROM "%s"%s ORDER BY 1, 2' % (table, only), what).fetchall()).encode('utf-8'))
     except sqlite3.Error:
         return 'error'
     finally:
@@ -361,25 +378,29 @@ def _show_meta(path, params):
         con.close()
 
 
-def _table_marks(con, table):
+def _table_marks(con, table, episodes=False):
     cols = [r[1] for r in con.execute('PRAGMA table_info("%s")' % table)]
     if not cols:
         return None
     extra = ', max(last_played)' if 'last_played' in cols else ''
-    return list(con.execute('SELECT count(*), max(rowid)%s FROM "%s"' % (extra, table)).fetchone())
+    only = " WHERE db_type = 'episode'" if episodes and extra and 'db_type' in cols else ''
+    return list(con.execute('SELECT count(*), max(rowid)%s FROM "%s"%s' % (extra, table, only)).fetchone())
 
 
-def _db_marks(path, tables, hidden=False, episode_rows=False):
+def _db_marks(path, tables, hidden=False, episode_rows=False, episodes=False):
+    """episodes: a film that was watched, or stopped in its middle, changes nothing in the list."""
     sqlite3 = _db_module()
     if not os.path.isfile(path):
         return None
     con = sqlite3.connect(path, timeout=DB_TIMEOUT)
     try:
-        out = {t: _table_marks(con, t) for t in tables}
+        out = {t: _table_marks(con, t, episodes) for t in tables if not (episodes and t == 'favorites')}
         if episode_rows and out.get('progress'):
             # A same-count replacement can preserve both max(rowid) and
-            # last_played. Reuse the connection and only read episode rows.
-            rows = con.execute("SELECT * FROM progress WHERE db_type='episode' ORDER BY rowid")
+            # last_played. Reuse the connection and only read episode rows
+            # (without the number the service gives a place: no list shows it).
+            rows = con.execute("SELECT media_id, season, episode, resume_point, curr_time, last_played FROM progress "
+                               "WHERE db_type='episode' ORDER BY 1, 2, 3")
             out['resume'] = _crc(repr(rows.fetchall()).encode('utf-8'))
         if hidden:
             # Trakt shows hidden from progress steer "Continue watching".
@@ -477,7 +498,13 @@ def _deps(profile, params, keep=None, fresh=None):
     shows = action == 'in_progress_tvshows'
     if mode == 'build_next_episode' or shows:
         out[NEXT_FAVOURITES] = keep[NEXT_FAVOURITES] if reuse(NEXT_FAVOURITES) else _rows_crc(
-            os.path.join(profile, WATCH_DBS[0]), 'favorites')
+            os.path.join(profile, WATCH_DBS[0]), 'favorites', 'tvshow')
+    if mode == 'build_next_episode':
+        try:
+            with open(os.path.join(profile, NEXT_FRONT), 'rb') as fh:
+                out[NEXT_FRONT] = _crc(fh.read())
+        except OSError:
+            out[NEXT_FRONT] = None
     continuation = mode in EPISODE_ROUTES or shows
     if continuation:
         out['continuation'] = True
@@ -517,10 +544,11 @@ def _deps(profile, params, keep=None, fresh=None):
                 raw = _json_items(raw)
             except (ValueError, AttributeError, UnicodeDecodeError):
                 pass
-        out[name] = _crc(raw)
+        out[name] = _settings_crc(raw) if name == 'settings.xml' else _crc(raw)
     for name in WATCH_DBS:
         out[name] = keep[name] if reuse(name) else _db_marks(
-            os.path.join(profile, name), WATCH_TABLES, hidden=(name == 'traktcache.db'), episode_rows=continuation)
+            os.path.join(profile, name), WATCH_TABLES, hidden=(name == 'traktcache.db'), episode_rows=continuation,
+            episodes=mode in EPISODE_ROUTES)
     if (params.get('mode') or '').startswith('navigator.'):
         out[NAVIGATOR_DB] = keep[NAVIGATOR_DB] if reuse(NAVIGATOR_DB) else _rows_crc(
             os.path.join(profile, NAVIGATOR_DB), 'navigator')
@@ -616,10 +644,18 @@ def _fnv64(text):
     return '%016x' % h
 
 
+def _asked(argv):
+    """The list a request asks for, without what only makes Kodi ask once more: a second try, the time of the last film or
+    of the last change of the viewer's lists. With them a row was saved under another name after every film, and the next
+    start found the copy from before the evening (Dec 2026)."""
+    query = (argv[2] if len(argv) > 2 else '').split(RETRY)[0]
+    return '&'.join(part for part in query.split('&') if not part.startswith(('povil_t=', 'povil_p=', AHEAD + '=')))
+
+
 def _key(argv, versions, context):
     """(file name, full key). The name is a short hash; the full key is kept
     in the file and compared on load, so a hash collision is just a miss."""
-    raw = repr([FORMAT, argv[0], (argv[2] if len(argv) > 2 else '').split(RETRY)[0], versions, context])
+    raw = repr([FORMAT, argv[0], _asked(argv), versions, context])
     return _fnv64(raw), raw
 
 
@@ -1127,22 +1163,26 @@ EARLY = {}
 BUSY = '.busy.tmp'                  # (a file somebody left behind goes with save()'s old .tmp files)
 BUSY_S = 90.0                       # after that somebody else may try
 HELD = []                           # what this script has said
+AT_ONCE = b'!'                      # ...and that it is at it now, not when the home has come to rest: worth waiting for
+WAIT_S = 25.0                       # but not longer than this after it began
 
 
-def _claim(path):
+def _claim(path, at_once=b''):
     """True: this script builds the list anew. False: another one is at it."""
     name, mine = path + BUSY, str(os.getpid()).encode()
+    if name in HELD:
+        return True
     for _ in range(2):
         try:
             with open(name, 'xb') as out:
-                out.write(mine)
+                out.write(mine + at_once)
             HELD.append(name)
             return True
         except FileExistsError:
             try:
                 with open(name, 'rb') as source:
                     whose = source.read()
-                if whose in (mine, b'') and abs(time.time() - os.path.getmtime(name)) < BUSY_S:
+                if whose.rstrip(AT_ONCE) in (mine, b'') and abs(time.time() - os.path.getmtime(name)) < BUSY_S:
                     return False
                 os.remove(name)     # (of a Kodi that is gone, or of a script that was cut off)
             except OSError:
@@ -1150,6 +1190,61 @@ def _claim(path):
         except OSError:
             break
     return True
+
+
+def _built_by_another(path, xbmc):
+    """Kodi asks for a row twice when its tab opens while a trailer ends, and both built the same list side by side. True:
+    another script was building it and is done. False: nobody is, or it takes too long; this one builds."""
+    if _claim(path, AT_ONCE):
+        return False
+    name, monitor = path + BUSY, xbmc.Monitor()
+    try:
+        with open(name, 'rb') as source:
+            if not source.read().endswith(AT_ONCE):
+                return False
+        while abs(time.time() - os.path.getmtime(name)) < WAIT_S:
+            if monitor.waitForAbort(.1):
+                return False
+    except OSError:
+        return True                 # it is gone
+    return False
+
+
+def _nothing_begun(profile, params):
+    """A row of what was stopped in its middle, and nothing was. An empty list is never saved, for it may be a fault: all of
+    POV was started at every visit of the home to say it once more, beside the row that has something to show."""
+    kind = {'build_in_progress_episode': 'episode', 'in_progress_movies': 'movie'}.get(params.get('action') or params.get('mode'))
+    if kind is None:
+        return False
+    import re
+    sqlite3 = _db_module()
+    try:
+        with open(os.path.join(profile, 'settings.xml'), 'rb') as source:
+            said = dict(re.findall(rb'<setting id="(trakt_user|mdblist_user|watched_indicators)"[^>/]*>([^<]*)<', source.read()))
+        # (which service counts, as POV's settings.watched_indicators() has it)
+        name = WATCH_DBS[int(said.get(b'watched_indicators') or 0) if said.get(b'trakt_user') or said.get(b'mdblist_user') else 0]
+        path = os.path.join(profile, name)
+        if not os.path.isfile(path):
+            return True                 # a new device: POV has not made its files yet
+        con = sqlite3.connect(path, timeout=DB_TIMEOUT)
+        try:
+            return con.execute('SELECT 1 FROM progress WHERE db_type = ? LIMIT 1', (kind,)).fetchone() is None
+        finally:
+            con.close()
+    except (OSError, ValueError, IndexError):
+        return False
+    except sqlite3.Error as error:
+        return 'no such table' in str(error)
+
+
+def _stands_empty(xbmcgui):
+    """A row of what is being watched stands on the home with nothing in it. Kodi passes the news of its library on only to
+    lists that hold something of that kind (CDirectoryProvider), so nothing would ever fill this one: _refresh_widgets asks
+    it under another address."""
+    try:
+        xbmcgui.Window(10000).setProperty(EMPTY_PROPERTY, '1')
+    except Exception:
+        pass
 
 
 def _let_go():
@@ -1187,6 +1282,8 @@ def _ended_empty(recorder):
 
 
 def _stale(snap, age, personal):
+    if personal and (snap.get('deps') or {}).get('continuation'):
+        personal = False            # nothing it is made of changes unseen: only POV's texts and pictures grow old
     return age >= (PERSONAL_TTL_S if personal else GENERAL_TTL_S) or snap.get('day') != _today()
 
 
@@ -1204,10 +1301,12 @@ def _same(a, b):
 
 
 REFRESHED_PROPERTY = 'povil.rows.refreshed'
+EMPTY_PROPERTY = 'povil.next.empty'
+PLAY_ENDED = 'povil.play.t'         # in the address of every such row (the skin changes it when a film has ended)
 TOGETHER_S = 4.0
 
 
-def _refresh_widgets(xbmc, saved_at, store=None):
+def _refresh_widgets(xbmc, saved_at, store=None, wait=1.0):
     """POV's widget_refresh(), once for every row that changed around the
     same time: each refresh asks every home row again. While other rows are
     still being built anew (store: where they say so) it waits a moment more."""
@@ -1219,7 +1318,7 @@ def _refresh_widgets(xbmc, saved_at, store=None):
         win = monitor = None
     if win is not None:
         end = time.time() + TOGETHER_S
-        if monitor.waitForAbort(1.0):
+        if wait and monitor.waitForAbort(wait):
             return 'abort'
         while True:
             try:
@@ -1236,6 +1335,9 @@ def _refresh_widgets(xbmc, saved_at, store=None):
     # there, the skin's povil_trailer_stop: the reviewer, Wizard 0.5.41, where a list built again after the update
     # refreshes the rows on every device)
     xbmc.executebuiltin('UpdateLibrary(video,special://skin/foo,false)')
+    if win is not None and win.getProperty(EMPTY_PROPERTY):
+        win.clearProperty(EMPTY_PROPERTY)
+        win.setProperty(PLAY_ENDED, repr(time.time()))
     return 'widgets'
 
 
@@ -1629,6 +1731,8 @@ def serve_early(argv, ahead=False):
         argv = list(argv)
         params = _query(argv)
         handle = int(argv[1]) if len(argv) > 1 else -1
+        if handle < 0 and params is not None and AHEAD in params:
+            return False
         if handle < 0:
             # POV was asked to DO something (a menu's action, a title pressed): the home's trailers stay
             # away for a moment (trailers.py) -- an action that asks a question, or a film about to start,
@@ -1657,6 +1761,14 @@ def serve_early(argv, ahead=False):
         personal = _personal(params)
         labels = {name: '' for name in PINNED_LABELS} if ahead else _labels(xbmc, argv)
         context = _context(labels, params)
+        if context[0] and not first and _nothing_begun(profile, params):
+            xbmcplugin.setContent(handle, 'movies' if params.get('action') else 'episodes')
+            xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
+            stamp(xbmcgui)
+            _stands_empty(xbmcgui)
+            xbmc.log('[POV IL snapshot] nothing begun mode=%s action=%s check_ms=%d' % (
+                params.get('mode'), params.get('action'), round((time.perf_counter() - begun) * 1000)), xbmc.LOGINFO)
+            return True
         path, raw = _path(profile, argv, _versions(xbmcaddon), context)
         now = time.time()
         if already:                 # it stands on the home: whatever turns out below, POV only builds it anew
@@ -1691,6 +1803,8 @@ def serve_early(argv, ahead=False):
                 watch_changed = True  # shown now, rebuilt and refreshed right after
             elif first and not personal:
                 changed = True        # (the same, at a start)
+            elif not ahead and _built_by_another(path, xbmc):
+                return serve_early(argv)
             else:
                 return False          # changed: the normal route builds it
         stale = watch_changed or changed or older or _stale(snap, age, personal)
@@ -1731,6 +1845,8 @@ def serve_early(argv, ahead=False):
 
     def on_screen():
         stamp(xbmcgui)
+        if context[0] and snap.get('deps') and snap['deps'].get('continuation'):
+            _note_row(_store_dir(profile), _asked(argv))
         xbmc.log('[POV IL snapshot] hit early mode=%s items=%d age_s=%d ms=%d check_ms=%d%s%s%s%s' % (
             params.get('mode'), count, age, took, round((started - begun) * 1000),
             ' (from the app)' if came else ' (of before)' if changed or older else ' (files)' if checked is None else ' (content)',
@@ -2230,6 +2346,99 @@ def _json_string(text):
     return json.dumps(text)
 
 
+# ---------------------------------------- the row of the next episodes --
+class Titles(object):
+    """The titles of the row's last copy that POV would build the same way now (pov_widget_budget takes them over and has
+    POV build the others). After an episode, or a sync that brought one, a single title is new; building all 40 took 2-20 s
+    on viewers' streamers, seven times as long as showing them (Dec 2026)."""
+
+    def __init__(self, recorder, snap, deps):
+        self.recorder, self.rows, self.taken, self.created = recorder, {}, 0, 0
+        try:
+            if snap['day'] == _today() and all(snap['deps'][name] == deps[name] for name in HASHED_FILES
+                                               if not name.startswith('povil_dropped')):
+                from pov_next_known import _offers
+                self.created = snap['created']
+                self.rows = {_offers(url): (url, snap['items'][index], folder) for name, args, _ in snap['calls']
+                             if name == 'addDirectoryItems' for url, index, folder in args[0]}
+        except (KeyError, IndexError, TypeError, ValueError):
+            pass
+
+    def take(self, offer, played, never, second, percent):
+        """(address, title, folder) of this (show, season, episode), as watched last at `played` and stopped at this second
+        and percent (watched_cache.get_resumetime); None: POV builds it."""
+        import xbmc, xbmcgui
+        from pov_next_known import PLAYED
+        url, ops, folder = self.rows.get(offer, ('', (), False))
+        same, now, begun = False, [], bool(float(second) or float(percent))
+        for op in ops:
+            kind, name, args = op[:3]
+            if name == 'setResumePoint':
+                if args[0] != (float(second) or float(percent) * args[1] / 100):      # (as set_resumetime has it)
+                    return None
+                begun = False
+            if name == 'setProperty' and args[:1] == [PLAYED]:
+                continue                # where the last row put it
+            if name == 'setProperties' and PLAYED in args[0]:
+                # (a show that was never watched is written in another colour)
+                if args[0].get('watchedprogress') != percent or (args[0][PLAYED] == never) != (played == never):
+                    return None
+                same, op = True, [kind, name, [dict(args[0], **{PLAYED: played})], op[3]]
+            now.append(op)
+        if begun or not same:
+            return None
+        tile = _RecItem(_build(now, xbmc, xbmcgui), self.recorder.state)
+        tile._ops = now
+        self.taken += 1
+        return url, tile, folder
+
+
+TITLES = []             # those of the row this script builds
+
+
+# The rows of what is being watched, as the skin asks for them, with the day they were asked for last. When what they are
+# made of has changed and nobody has them on the screen, the keeper of POV's service has them built (pov_watch_sync): the
+# tab "continue" opened on an empty row for as long as POV needed, whenever something had been watched since.
+GOING_ON = '_going_on.txt'
+GOING_ON_DAYS, GOING_ON_ROWS = 14, 8
+
+
+def _going_on(folder):
+    """{query: day}"""
+    try:
+        with open(os.path.join(folder, GOING_ON), encoding='utf-8') as source:
+            return {line[11:]: line[:10] for line in source.read().split('\n') if line[10:11] == ' '}
+    except (OSError, ValueError):
+        return {}
+
+
+def _note_row(folder, query):
+    rows = _going_on(folder)
+    if rows.get(query) == _today():
+        return
+    rows.pop(query, None)
+    newest = sorted([(query, _today())] + list(rows.items()), key=lambda row: row[1], reverse=True)[:GOING_ON_ROWS]
+    try:
+        with open(os.path.join(folder, GOING_ON), 'w', encoding='utf-8') as out:
+            out.write('\n'.join('%s %s' % (day, row) for row, day in newest))
+    except OSError:
+        pass
+
+
+def outdated(profile, versions):
+    """{query: what it would be made of} for the home's rows of what is being watched whose copy is not what the history
+    says now."""
+    out, oldest = {}, time.strftime('%Y-%m-%d', time.localtime(time.time() - GOING_ON_DAYS * 86400))
+    for query, day in _going_on(_store_dir(profile)).items():
+        if day < oldest:
+            continue
+        path, raw = _path(profile, ['plugin://plugin.video.pov/', '', query], versions, [True, ''])
+        snap, deps = read(path, raw), _deps(profile, _query(['', '', query]) or {})
+        if _trusted(deps) and (snap is None or snap.get('deps') != deps or snap.get('day') != _today()):
+            out[query] = _today() + _crc(repr(sorted(deps.items())).encode('utf-8'))
+    return out
+
+
 def wrap(original, native):
     """routing(sys_obj) that serves saved lists; install() order: before the
     latency wrapper, so timing lines also measure replays."""
@@ -2241,6 +2450,7 @@ def wrap(original, native):
             return answer(sys_obj)
         finally:
             _let_go()
+            del TITLES[:]
 
     def answer(sys_obj):
         try:
@@ -2251,9 +2461,17 @@ def wrap(original, native):
             handle = int(argv[1]) if len(argv) > 1 else -1
         except Exception:
             return original(sys_obj)
-        if (handle < 0 or not eligible(params) or os.path.exists(xbmcvfs.translatePath(KILL_SWITCH))
+        ahead = handle < 0 and AHEAD in params       # nobody waits for it: it is built, and only saved
+        if (handle < 0 and not ahead or not eligible(params) or os.path.exists(xbmcvfs.translatePath(KILL_SWITCH))
                 or not _adult_profile()):
-            return original(sys_obj)
+            return None if ahead else original(sys_obj)
+        if ahead and params[AHEAD] == 'look':
+            try:
+                import pov_next_known
+                pov_next_known.look(xbmc)
+            except Exception as exc:
+                xbmc.log('[POV IL next] nothing looked at: %s: %s' % (type(exc).__name__, exc), xbmc.LOGWARNING)
+            return None
         early = EARLY.pop(handle, None)
         # the copy on screen is being rebuilt because the viewer's own state
         # changed just now (not because it is old)
@@ -2263,22 +2481,29 @@ def wrap(original, native):
             personal = _personal(params)
             # After serve_early() the copy is on screen and the labels show
             # it, so the rebuild uses what was read before it was shown.
-            labels = early[1] if early else _labels(xbmc, argv, consume=True)
+            labels = early[1] if early else dict(HOME_LABELS) if ahead else _labels(xbmc, argv, consume=True)
             context = _context(labels, params)
             deps = _deps(profile, params)
             path, raw = _path(profile, argv, _versions(xbmcaddon), context)
-            snap, age = (None, None) if early else load(path, raw, deps)
-            if snap is None and not early and _trusted(deps):
+            if ahead and not _claim(path, AT_ONCE):
+                return None
+            snap, age = (None, None) if early or ahead else load(path, raw, deps)
+            old = read(path, raw) if snap is None and not early else None
+            if snap is None and not early and not ahead and _trusted(deps):
                 # Only the watch state changed (an episode was just watched and
                 # Kodi returns to this list): show the saved copy at once and
                 # rebuild it right after -- it refreshes in place.
-                old = read(path, raw)
                 old_age = _age(old, time.time()) if old is not None else None
                 if old_age is not None and _watch_only_change(old.get('deps'), deps):
                     snap, age, watch_stale = old, old_age, True
+                elif _built_by_another(path, xbmc):
+                    deps = _deps(profile, params)
+                    snap, age = load(path, raw, deps)
         except Exception:
-            snap, age, path, context, labels = None, None, None, None, None
-        shadow = False
+            snap, age, path, context, labels, old = None, None, None, None, None, None
+            if ahead:
+                return None
+        shadow = ahead
         shown = None
         if early is not None:
             if not path:
@@ -2321,13 +2546,20 @@ def wrap(original, native):
                 shadow = True      # shown already; rebuild today's list
                 shown = snap
         recorder = Recorder(ku, xbmcplugin, xbmcgui, handle, shadow=shadow, labels=labels)
+        awaited = bool(path and context[0] and deps.get('continuation') and not shadow)
+        if path and shown is None and params.get('mode') == 'build_next_episode':
+            TITLES[:] = [Titles(recorder, old, deps)]
         with recorder:
             try:
                 result = original(sys_obj)
             except Exception:
+                if awaited:
+                    _stands_empty(xbmcgui)
                 if not shadow:
                     raise
                 result = None
+        if awaited and _ended_empty(recorder):
+            _stands_empty(xbmcgui)
         if not shadow:
             stamp(xbmcgui)
         if params.get('mode') == 'navigator.main' and getattr(sys.modules.get('pov_nav_read_fix'), 'temporary', False):
@@ -2341,6 +2573,8 @@ def wrap(original, native):
                 if new is not None:
                     new.update(key=raw, sig=sig, expires=_expiry(deps),
                                menu=(params.get('mode') or '').startswith('navigator.'))
+                    if TITLES and TITLES[0].taken:
+                        new['created'] = TITLES[0].created      # as old as the oldest title in it
             if new is not None:
                 prev = read(path, raw)
                 # Another request may have rebuilt (and refreshed) this list
@@ -2350,12 +2584,22 @@ def wrap(original, native):
                 save(path, new)
                 saved_at = time.time()      # the refresh must come after the file is in place
                 _let_go()
-                if shown is not None and not done and not _same(new, shown):
+                if context[0] and not ahead and deps.get('continuation'):
+                    _note_row(_store_dir(profile), _asked(argv))
+                if ahead:
+                    # What the viewer's own doing changed has asked the rows on the screen again already; a new day, or an
+                    # episode that came out, has not.
+                    news = old is not None and (old.get('day') != new['day'] or
+                                                old.get('deps', {}).get(NEXT_FRONT) != deps.get(NEXT_FRONT))
+                    how = _refresh_widgets(xbmc, saved_at) if news and not _same(new, old) else 'none'
+                    xbmc.log('[POV IL snapshot] ahead mode=%s items=%d taken=%d refresh=%s' % (
+                        params.get('mode'), len(new['items']), TITLES[0].taken if TITLES else 0, how), xbmc.LOGINFO)
+                elif shown is not None and not done and not _same(new, shown):
                     how = _refresh_shown(xbmc, argv, context, saved_at, _store_dir(profile))
                     xbmc.log('[POV IL snapshot] changed mode=%s refresh=%s' % (params.get('mode'), how), xbmc.LOGINFO)
             elif recorder.state['unsupported']:
                 xbmc.log('[POV IL snapshot] not saved: %s' % recorder.state['unsupported'][:80], xbmc.LOGINFO)
-            elif path and _ended_empty(recorder) and (shown is None or watch_stale):
+            elif path and _ended_empty(recorder) and (shown is None or watch_stale) and not ahead:
                 # The list is empty now, and an empty list is never saved: the
                 # copy saved before would stay, and come back -- at once when
                 # it was shown first and rebuilt behind (a watch-state change:

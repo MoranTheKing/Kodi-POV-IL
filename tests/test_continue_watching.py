@@ -182,16 +182,42 @@ class ContinuationTests(unittest.TestCase):
             self.assertEqual(result,[{1396}])
             self.assertEqual(reader.call_count,1)
 
-    def test_service_prefetch_stops_with_monitor_and_skips_local_provider(self):
-        monitor=types.SimpleNamespace(abortRequested=lambda:False,waitForAbort=Mock(return_value=True))
-        with patch.object(helper,'prefetch_once',return_value=True) as prefetch:
-            helper.service_prefetch(monitor)
-            prefetch.assert_called_once_with()
-            monitor.waitForAbort.assert_called_once_with(30)
-        self.utils.widget_refresh.assert_called_once_with()
+    def test_the_local_provider_has_nothing_to_prepare(self):
         with patch.object(helper,'_read_remote') as read:
             self.assertFalse(helper.prefetch_once(0))
             read.assert_not_called()
+
+    def test_a_list_that_did_not_change_is_not_read_again(self):
+        """The keeper of POV's service hears from the service's times whether a show was hidden or brought back."""
+        with patch.object(helper,'_read_remote',return_value={1396}) as read, patch.object(helper.time,'time') as clock:
+            clock.return_value=1000
+            self.assertTrue(helper.prefetch_once())
+            for clock.return_value in range(1300,5000,300):
+                helper.still_true('mdblist')
+                self.assertEqual(helper.remote_hidden('mdblist'),{1396})
+            self.assertEqual(read.call_count,1)
+            helper.invalidate('mdblist')
+            self.assertFalse(helper.prefetch_once())
+            self.assertEqual(read.call_count,2)
+        with patch.object(helper,'_read_remote',side_effect=helper.HiddenUnavailable()):
+            helper.still_true('trakt')                       # never read: nothing that could be true
+            self.assertEqual(helper._load(helper._path('trakt'),helper._identity('trakt')),{})
+
+    def test_a_list_that_could_not_be_read_is_said_to_be_none(self):
+        """The keeper called the old list good for an hour after a reading that had failed (reviewer, 29 Dec 2026)."""
+        with patch.object(helper,'_read_remote',side_effect=helper.HiddenUnavailable()) as read, patch.object(helper.time,'time') as clock:
+            clock.return_value=1000
+            self.assertIsNone(helper.prefetch_once())        # there never was one
+            read.side_effect=None; read.return_value={1396}; clock.return_value=1100
+            self.assertIs(helper.prefetch_once(),True)
+            helper.invalidate('mdblist')
+            read.side_effect=helper.HiddenUnavailable(retry_after=60); clock.return_value=1200
+            self.assertIsNone(helper.prefetch_once())
+            self.assertIsNone(helper.prefetch_once())        # (it keeps away for a while)
+            self.assertEqual((helper.remote_hidden('mdblist'),read.call_count),({1396},3))
+            read.side_effect=None; read.return_value={1396,82728}; clock.return_value=1300
+            self.assertIs(helper.prefetch_once(),True)
+            self.assertIs(helper.prefetch_once(),False)
 
     def test_the_hidden_list_is_read_with_the_token_that_has_just_been_renewed(self):
         shown = dict(self.settings)
@@ -217,16 +243,18 @@ class ContinuationTests(unittest.TestCase):
         hook = ''.join('\t\t' + line + '\n' for line in entry['hook'].splitlines())
         for theirs in ('from threading import Thread\nmade = lambda f: Thread(target=f)', 'from threading import Timer\nmade = lambda f: Timer(0, f)'):
             for prefetch in (Mock(), None):             # None: the Wizard is just being exchanged, its folder is not there
+                if prefetch: prefetch.return_value = types.SimpleNamespace(start=Mock(), join=Mock())
                 ran, logger = Mock(), Mock()
                 scope = {'ran': ran, 'logger': logger}
                 exec(theirs + '\nclass Monitor:\n\tdef __call__(self):\n\t\ttry: threads = (made(ran),)\n\t\texcept: threads = ()\n'
                      + hook + entry['anchor'] + '\n\t\tfor i in threads: i.join()\n', scope)
-                ours = types.SimpleNamespace(service_prefetch=prefetch) if prefetch else None
-                with patch.dict(sys.modules, {'xbmcvfs': types.SimpleNamespace(translatePath=lambda p: p), 'pov_continue_watching': ours}):
+                ours = types.SimpleNamespace(keeper=prefetch) if prefetch else None
+                with patch.dict(sys.modules, {'xbmcvfs': types.SimpleNamespace(translatePath=lambda p: p), 'pov_watch_sync': ours}):
                     monitor = scope['Monitor'](); monitor()
                 ran.assert_called_once_with()
                 if prefetch:
                     prefetch.assert_called_once_with(monitor); logger.assert_not_called()
+                    prefetch.return_value.start.assert_called_once_with(); prefetch.return_value.join.assert_called_once_with()
                 else:
                     logger.assert_called_once()
 
@@ -258,11 +286,14 @@ class ContinuationTests(unittest.TestCase):
         path=str(self.root/'snapshot.json')
         self.assertEqual(helper.snapshot(path,'A',lambda:{1396},False,1000),{1396})
         reader=Mock(side_effect=helper.HiddenUnavailable(429,120))
-        self.assertEqual(helper.snapshot(path,'A',reader,False,1400),{1396})
-        self.assertEqual(helper.snapshot(path,'A',reader,False,1401),{1396})
+        later=1000+helper.TTL
+        self.assertEqual(helper.snapshot(path,'A',reader,False,later-1),{1396})
+        self.assertEqual(reader.call_count,0)
+        self.assertEqual(helper.snapshot(path,'A',reader,False,later),{1396})
+        self.assertEqual(helper.snapshot(path,'A',reader,False,later+1),{1396})
         self.assertEqual(reader.call_count,1)
-        self.assertEqual(helper._load(path,'A')['retry_at'],1520)
-        self.assertEqual(helper.snapshot(path,'A',lambda:{456},False,1521),{456})
+        self.assertEqual(helper._load(path,'A')['retry_at'],later+120)
+        self.assertEqual(helper.snapshot(path,'A',lambda:{456},False,later+121),{456})
 
     def test_no_initial_snapshot_failure_is_not_cached_as_empty_success(self):
         path=str(self.root/'snapshot.json');reader=Mock(side_effect=helper.HiddenUnavailable())

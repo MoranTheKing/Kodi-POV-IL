@@ -128,27 +128,26 @@ def _preview_art(instance, rows):
 
 
 def wrap_next_episode_worker(instance, original_worker):
-    """Bound the default recent-history preview without changing native order.
+    """The "next episode" list in the viewer's order; and a home row builds only the shows that belong in it.
 
-    Last-played timestamps exist before metadata is fetched. Other sorts,
-    airing-today promotion require the full native worker. Unaired entries are
-    backfilled until enough aired episodes exist, preserving native priority.
-    Child filtering also needs the full candidate set to avoid short safe rows.
-    Opening the normal next-episode directory has no widget limit and is intact.
+    POV builds every show of the history, however old, to see which of them have a next episode, and sorts what it got.
+    Here the rows are put in order first, by what is remembered of them (pov_next_known), and built a few at a time
+    until the row is full: those out already first, those still to come behind them, as POV has it. A title that has not
+    changed since the row was saved last is taken from there (pov_list_snapshot.Titles).
+    Other sorts and airing-today promotion keep POV's own worker, and so does a child's profile: its filter needs all.
     """
     opts = getattr(instance, 'nextep_settings', {})
     source = getattr(instance, 'list', [])
-    if (not getattr(instance, 'is_widget', False) or
-            not getattr(instance, 'list_type', '').startswith('next_episode') or
+    if (not getattr(instance, 'list_type', '').startswith('next_episode') or
             opts.get('sort_key') != 'pov_last_played' or
             opts.get('sort_airing_today_to_top') or
             not source):
         return original_worker
     try:
-        limit = int(instance.params.get('widget_limit', 0))
-        fallback = instance.resinsert
-        if limit <= 0 or not isinstance(fallback, str) or any(
-                not isinstance(row, dict) or not isinstance(row.get('last_played', fallback), str)
+        never, newest_first = instance.resinsert, opts.get('sort_direction', True)
+        limit = int(instance.params.get('widget_limit', 0)) if getattr(instance, 'is_widget', False) else 0
+        if not isinstance(never, str) or any(
+                not isinstance(row, dict) or not isinstance(row.get('last_played', never), str)
                 for row in source):
             return original_worker
         import profile_age_guard
@@ -156,26 +155,64 @@ def wrap_next_episode_worker(instance, original_worker):
                   if hasattr(profile_age_guard, 'work_policy') else profile_age_guard.active_policy())
         if policy is not None:
             return original_worker
+        import pov_next_known
     except (ValueError, TypeError, AttributeError, ImportError):
         return original_worker
-    ordered = sorted(source, key=lambda row: row.get('last_played', fallback),
-                     reverse=opts.get('sort_direction', True))
-    target = min(limit, 50, len(source))
+    target = min(limit, 50, len(source)) if limit > 0 else len(source)
 
-    def budgeted():
-        count = target
+    def build(rows):
+        instance.list = rows
+        instance.items = []
+        instance.append = instance.items.append
+        return original_worker()
+
+    def aired(tiles):
+        return sum(tile.getProperty('pov_unaired') != 'true' for _, tile, _ in tiles)
+
+    def unchanged(known):
+        """row -> its title as it was saved last, None when POV has to build it."""
+        import sys
+        titles = getattr(sys.modules.get('pov_list_snapshot'), 'TITLES', None)
+        if not titles or not titles[0].rows:
+            return lambda row: None
+        from caches.watched_cache import get_resumetime
+
+        def title(row):
+            offer = (str(row.get('id')),) + known.of(row.get('id'), row.get('season'), row.get('episode'))[2:]
+            return titles[0].take(offer, row.get('last_played', never), never, *get_resumetime(instance.bookmarks, *offer))
+        return title
+
+    def ordered():
+        import time
+        import xbmc
+        begun, built = time.perf_counter(), 0
+        known = pov_next_known.Known(pov_next_known.folder())
+        tiles, title = [], unchanged(known)
+        for rows, count in zip(pov_next_known.plan(known, source, never, newest_first), (aired, len)):
+            several = target - count(tiles)
+            while rows and several > 0:
+                again = [title(row) for row in rows[:several]]
+                tiles += [tile for tile in again if tile]
+                changed = [row for row, tile in zip(rows, again) if not tile]
+                if changed:
+                    built += len(changed)
+                    tiles += build(changed)
+                rows = rows[several:]
+                several = pov_next_known.more(known, rows, target - count(tiles))
+        pov_next_known.learn_from(known, source, tiles)
+        known.save()
+        tiles = _preview_art(instance, pov_next_known.in_order(tiles, source, never, newest_first)[:target])
+        xbmc.log('[POV IL next] %d titles of %d shows, %d shows built, %d ms' % (
+            len(tiles), len(source), built, (time.perf_counter() - begun) * 1000), xbmc.LOGINFO)
+        return tiles
+
+    def worker():
         try:
-            while True:
-                instance.list = ordered[:count]
-                instance.items = []
-                instance.append = instance.items.append
-                result = original_worker()
-                eligible = (sum(row[1].getProperty('pov_unaired') != 'true' for row in result)
-                            if opts.get('include_unaired') else len(result))
-                if eligible >= target or count >= len(source):
-                    return _preview_art(instance, result[:target])
-                # Completed/unavailable shows can produce no next episode.
-                count = min(len(source), max(count * 2, count + target - eligible))
+            return ordered()
+        except Exception as error:
+            import xbmc
+            xbmc.log('[POV IL next] built as POV does: %s: %s' % (type(error).__name__, error), xbmc.LOGWARNING)
+            return build(source)[:target]
         finally:
             instance.list = source
-    return budgeted
+    return worker

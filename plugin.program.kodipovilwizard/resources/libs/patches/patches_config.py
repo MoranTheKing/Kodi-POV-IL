@@ -2335,6 +2335,24 @@ _continue_import = ("import sys, xbmcvfs\n"
                     "p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
                     "sys.path.append(p) if p not in sys.path else None\n"
                     "import pov_continue_watching\n")
+# POV's two syncs: one at a time, the service's answer whole or not at all, and the history written in one piece.
+_watch_sync = ("# Preserve the native function body below.\n"
+               "\ttry:\n\t\timport sys, xbmcvfs\n"
+               "\t\tp = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+               "\t\tsys.path.append(p) if p not in sys.path else None\n"
+               "\t\timport pov_watch_sync\n"
+               "\t\t_povil_synced = pov_watch_sync.enter('%s', globals(), force_update, init_callback)\n"
+               "\texcept Exception: _povil_synced = None\n"
+               "\tif _povil_synced is not None: return _povil_synced\n")
+for _provider, _function, _file in (('mdblist', 'mdbl_sync_activities', 'mdblist_api'),
+                                    ('trakt', 'trakt_sync_activities', 'trakt_api')):
+    PATCH_CONFIG.append(
+        {'id': 'pov_watch_sync_' + _provider, 'name': 'Take what was watched elsewhere whole or not at all (%s)' % _provider,
+         'addon_id': 'plugin.video.pov', 'enabled': True,
+         'target_file': 'resources/lib/indexers/%s.py' % _file,
+         'marker': '# WIZARD_POV_WATCH_SYNC_%s_v1' % _provider.upper(),
+         'anchor': 'def %s(force_update=False, init_callback=None):' % _function, 'action': 'append_after',
+         'hook': _watch_sync % _provider})
 PATCH_CONFIG.extend([
     {'id': 'pov_persistent_continue_exclusions', 'name': 'Honor local removals with every watched provider',
      'addon_id': 'plugin.video.pov', 'enabled': True,
@@ -2345,7 +2363,7 @@ PATCH_CONFIG.extend([
     {'id': 'pov_continuation_service_prefetch', 'name': 'Prepare exclusion snapshots before opening continuation',
      'addon_id': 'plugin.video.pov', 'enabled': True,
      'target_file': 'resources/lib/entry.py',
-     'marker': '# WIZARD_POV_CONTINUE_PREFETCH_v2',
+     'marker': '# WIZARD_POV_CONTINUE_PREFETCH_v3',
      'target_alternatives': ['resources/lib/modules/entry.py'],
      'anchor': '\t\tfor i in threads: i.start()', 'action': 'prepend_before',
      # (Its own import: the hook took POV's Thread, 6.12.16 has none any more, and with the error went POV's whole service --
@@ -2353,9 +2371,23 @@ PATCH_CONFIG.extend([
      'hook': ("try:\n\timport sys, threading, xbmcvfs\n"
               "\tp = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
               "\tsys.path.append(p) if p not in sys.path else None\n"
-              "\timport pov_continue_watching\n"
-              "\tthreads = (*threads, threading.Thread(target=pov_continue_watching.service_prefetch, args=(self,)))\n"
+              "\timport pov_watch_sync\n"
+              "\tthreads = (*threads, pov_watch_sync.keeper(self))\n"
               "except Exception as exc: logger('POV IL', 'continue watching is not prepared ahead: %r' % exc)\n")},
+    # What was watched on another device is asked for at once (pov_watch_sync): POV's own first question came after its
+    # service's first steps, 5 to 40 seconds on viewers' devices, and the next one half an hour later.
+    {'id': 'pov_watch_keeper', 'name': 'Ask what was watched elsewhere as soon as the service starts',
+     'addon_id': 'plugin.video.pov', 'enabled': True,
+     'target_file': 'resources/lib/entry.py',
+     'marker': '# WIZARD_POV_WATCH_KEEPER_v1',
+     'target_alternatives': ['resources/lib/modules/entry.py'],
+     'anchor': "\t\tlogger('POV', 'Settings Monitor Service Starting (%s)' % ver)", 'action': 'append_after',
+     'hook': ("try:\n\timport sys, xbmcvfs\n"
+              "\tp = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "\tsys.path.append(p) if p not in sys.path else None\n"
+              "\timport pov_watch_sync\n"
+              "\tpov_watch_sync.keeper(self).start()\n"
+              "except Exception as exc: logger('POV IL', 'what was watched elsewhere waits for the next round: %r' % exc)\n")},
     {'id': 'pov_continuation_extra_sources', 'name': 'Apply exclusions to bookmarks and optional watchlists',
      'addon_id': 'plugin.video.pov', 'enabled': True,
      'target_file': 'resources/lib/menus/episodes.py',
