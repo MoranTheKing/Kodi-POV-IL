@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.120" provider-name="MoranTheKing">
+<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.121" provider-name="MoranTheKing">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
         <import addon="script.module.requests" />
@@ -16,7 +16,7 @@
         <summary lang="en">[COLOR blue]Kodi POV IL Wizard[/COLOR]</summary>
         <description lang="en">Installs and updates the modular Kodi POV IL build. The new Onyx design is included in fresh installations and updates.</description>
         <platform>all</platform>
-        <news>The Kodi 22 app: films and series open, and no error greets you on Android. The big picture of the home no longer goes black for a moment when the rows are refreshed (with Onyx 5.0.9).</news>
+        <news>The Kodi 22 app: updates come in by themselves also where trailers play. "The last 10 updates" opens again.</news>
         <reuselanguageinvoker>false</reuselanguageinvoker>
         <source>https://www.github.com/a4k-openproject/plugin.program.openwizard/</source>
         <assets>

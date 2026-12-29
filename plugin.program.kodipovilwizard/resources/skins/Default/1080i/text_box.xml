@@ -35,7 +35,8 @@
             
             <!-- Side Buttons -->
             <control type="grouplist" id="104">
-                <onright>103</onright>
+                <onright condition="!String.IsEqual(Window.Property(message.side),right)">103</onright>
+                <onright condition="String.IsEqual(Window.Property(message.side),right)">106</onright>
                 <top>96</top>
                 <left>16</left>
                 <width>240</width>
@@ -50,12 +51,13 @@
                     <focusedcolor>$INFO[Window().Property(texture.color2)]</focusedcolor>
                     <texturefocus colordiffuse="$INFO[Window().Property(texture.color1)]">Background/white.png</texturefocus>
                     <texturenofocus colordiffuse="FF282828">Background/white.png</texturenofocus>
-                    <label>Close</label>
+                    <label>&#1505;&#1490;&#1497;&#1512;&#1492;</label>
                 </control>
             </control>
             
-            <!-- Text Box -->
+            <!-- Text Box: English begins on the left. Hebrew has the second one, which begins on the right -->
             <control type="textbox" id="102">
+                <visible>!String.IsEqual(Window.Property(message.side),right)</visible>
                 <left>272</left>
                 <top>96</top>
                 <width>1600</width>
@@ -65,8 +67,21 @@
                 <label>[COLOR white]$INFO[Window().Property(message.msg)][/COLOR]</label>
             </control>
             
+            <control type="textbox" id="105">
+                <visible>String.IsEqual(Window.Property(message.side),right)</visible>
+                <left>272</left>
+                <top>96</top>
+                <width>1568</width>
+                <height>952</height>
+                <align>right</align>
+                <pagecontrol>106</pagecontrol>
+                <autoscroll delay="3000" time="1000" repeat="10000">!Control.HasFocus(106)</autoscroll>
+                <label>[COLOR white]$INFO[Window().Property(message.msg)][/COLOR]</label>
+            </control>
+            
             <!-- Scrollbar -->
             <control type="scrollbar" id="103">
+                <visible>!String.IsEqual(Window.Property(message.side),right)</visible>
                 <left>1872</left>
                 <top>96</top>
                 <width>32</width>
@@ -74,6 +89,20 @@
                 <onleft>104</onleft>
                 <onup>102</onup>
                 <ondown>102</ondown>
+                <texturesliderbackground colordiffuse="$INFO[Window().Property(texture.color2)]">Button/scrollbar-V-background.png</texturesliderbackground>
+                <texturesliderbar colordiffuse="$INFO[Window().Property(texture.color2)]">Button/scrollbar-V.png</texturesliderbar>
+                <texturesliderbarfocus colordiffuse="$INFO[Window().Property(texture.color1)]">Button/scrollbar-V-focus.png</texturesliderbarfocus>
+                <subtype>text</subtype>
+            </control>
+            <control type="scrollbar" id="106">
+                <visible>String.IsEqual(Window.Property(message.side),right)</visible>
+                <left>1872</left>
+                <top>96</top>
+                <width>32</width>
+                <height>952</height>
+                <onleft>104</onleft>
+                <onup>105</onup>
+                <ondown>105</ondown>
                 <texturesliderbackground colordiffuse="$INFO[Window().Property(texture.color2)]">Button/scrollbar-V-background.png</texturesliderbackground>
                 <texturesliderbar colordiffuse="$INFO[Window().Property(texture.color2)]">Button/scrollbar-V.png</texturesliderbar>
                 <texturesliderbarfocus colordiffuse="$INFO[Window().Property(texture.color1)]">Button/scrollbar-V-focus.png</texturesliderbarfocus>

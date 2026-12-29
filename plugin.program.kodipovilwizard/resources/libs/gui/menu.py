@@ -152,12 +152,24 @@ def get_external_ip_info():
     return info
 
 
-def view_ip():
+def _asked(label):
+    """What Kodi says for this label. For some it has to look first, and until then it says "Busy", in its own language (503)."""
     from resources.libs.common import tools
 
+    busy = ('Busy', xbmc.getLocalizedString(503))
+    said = tools.get_info_label(label)
+    for _ in range(10):
+        if said not in busy:
+            break
+        xbmc.sleep(200)
+        said = tools.get_info_label(label)
+    return said
+
+
+def view_ip():
     # 1. Get Local IP and MAC using Kodi Built-ins
-    inter_ip = tools.get_info_label('Network.IPAddress') or 'Unknown'
-    mac = tools.get_info_label('Network.MacAddress') or 'Unknown'
+    inter_ip = _asked('Network.IPAddress') or 'Unknown'
+    mac = _asked('Network.MacAddress') or 'Unknown'
 
     # 2. Get External IP and Geo-location
     geo = get_external_ip_info()
@@ -174,31 +186,20 @@ def view_ip():
 
 def system_info():
     import os, glob, re
-    from resources.libs.common import logging
     from resources.libs.common import tools
 
     infoLabel = ['System.FriendlyName', 'System.BuildVersion', 'System.CpuUsage', 'System.ScreenMode',
                  'Network.IPAddress', 'Network.MacAddress', 'System.Uptime', 'System.TotalUptime', 'System.FreeSpace',
                  'System.UsedSpace', 'System.TotalSpace', 'System.Memory(free)', 'System.Memory(used)',
                  'System.Memory(total)']
-    data = []
-    x = 0
-    for info in infoLabel:
-        temp = tools.get_info_label(info)
-        y = 0
-        while temp == "Busy" and y < 10:
-            temp = tools.get_info_label(info)
-            y += 1
-            logging.log("{0} sleep {1}".format(info, str(y)))
-            xbmc.sleep(200)
-        data.append(temp)
-        x += 1
-    storage_free = data[8] if 'Una' in data[8] else tools.convert_size(int(float(data[8][:-8])) * 1024 * 1024)
-    storage_used = data[9] if 'Una' in data[9] else tools.convert_size(int(float(data[9][:-8])) * 1024 * 1024)
-    storage_total = data[10] if 'Una' in data[10] else tools.convert_size(int(float(data[10][:-8])) * 1024 * 1024)
-    ram_free = tools.convert_size(int(float(data[11][:-2])) * 1024 * 1024)
-    ram_used = tools.convert_size(int(float(data[12][:-2])) * 1024 * 1024)
-    ram_total = tools.convert_size(int(float(data[13][:-2])) * 1024 * 1024)
+    data = [_asked(info) for info in infoLabel]
+
+    def size(label):
+        """'421709 MB בשימוש', '16240MB': the word behind the number is another one in every language"""
+        number = re.search(r'\d+', label)
+        return tools.convert_size(int(number.group()) * 1024 * 1024) if number else label
+
+    storage_free, storage_used, storage_total, ram_free, ram_used, ram_total = [size(label) for label in data[8:14]]
 
     picture = []
     music = []
@@ -248,8 +249,8 @@ def system_info():
     directory.add_file('[COLOR {0}]Total Storage:[/COLOR] [COLOR {1}]{2}[/COLOR]'.format(CONFIG.COLOR1, CONFIG.COLOR2, storage_total), icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME2)
 
     directory.add_file('[B]Ram Usage:[/B]', icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME2)
-    directory.add_file('[COLOR {0}]Used Memory:[/COLOR] [COLOR {1}]{2}[/COLOR]'.format(CONFIG.COLOR1, CONFIG.COLOR2, ram_free), icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME2)
-    directory.add_file('[COLOR {0}]Free Memory:[/COLOR] [COLOR {1}]{2}[/COLOR]'.format(CONFIG.COLOR1, CONFIG.COLOR2, ram_used), icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME2)
+    directory.add_file('[COLOR {0}]Used Memory:[/COLOR] [COLOR {1}]{2}[/COLOR]'.format(CONFIG.COLOR1, CONFIG.COLOR2, ram_used), icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME2)
+    directory.add_file('[COLOR {0}]Free Memory:[/COLOR] [COLOR {1}]{2}[/COLOR]'.format(CONFIG.COLOR1, CONFIG.COLOR2, ram_free), icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME2)
     directory.add_file('[COLOR {0}]Total Memory:[/COLOR] [COLOR {1}]{2}[/COLOR]'.format(CONFIG.COLOR1, CONFIG.COLOR2, ram_total), icon=CONFIG.ICONMAINT, themeit=CONFIG.THEME2)
 
     # --- REPLACED SPEEDTEST.PY LOGIC WITH LIGHTWEIGHT WEB CALL ---
