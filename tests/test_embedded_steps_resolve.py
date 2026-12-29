@@ -376,9 +376,12 @@ class EmbeddedPick(unittest.TestCase):
         self.assertEqual(views[0][1], RELEASE + '.a.he.srt')
 
     def test_the_full_jobs_chunks_reach_the_player_with_the_views_hebrew_for_the_rest(self):
-        mixed = [v for v in self.events('view') if 'שורה בעברית מספר 1.' in v[2] and 'תצוגה 55' in v[2]]
+        # two parts are translated side by side, and on a busy computer the second one may be the first to come
+        mixed = [v[2] for v in self.events('view') if 'שורה בעברית מספר' in v[2] and 'תצוגה' in v[2]]
         self.assertTrue(mixed, [v[2][:80] for v in self.events('view')])
-        self.assertNotIn('Where are you going', mixed[0][2].split('\n\n')[55])
+        for view in mixed:
+            english = {n for n, cue in enumerate(view.strip().split('\n\n'), 1) if any(line in cue for line in LINES)}
+            self.assertLessEqual(english, {LEFT_IN_ENGLISH})
 
     def test_the_finished_translation_reaches_the_player_and_is_the_one_saved(self):
         finals = self.events('final')
