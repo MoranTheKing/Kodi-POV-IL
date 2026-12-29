@@ -16,11 +16,11 @@ class Workflow(unittest.TestCase):
     def test_nobody_gets_it_by_mistake(self):
         self.assertIn('workflow_dispatch', TEXT)
         self.assertNotRegex(TEXT, r'(?m)^  (push|schedule|release|pull_request):')
-        self.assertEqual(re.findall(r'gh release create (\S+)', TEXT), ['"$TAG"', 'kodi22'])
+        self.assertEqual(re.findall(r'gh release create (\S+)', TEXT), ['"$TAG"', 'app22'])
         self.assertIn('gh release create "$TAG" --draft --prerelease --latest=false', TEXT)       # .../releases/latest stays the Kodi 21 one
         self.assertIn("default: 'draft'", TEXT)
         self.assertNotRegex(TEXT + TRY, r'gh release delete|deploy-pages|latest_\w+_version')
-        self.assertEqual(re.findall(r'gh release upload (\S+)', TEXT + TRY), ['kodi22'])          # (never into the release of the Kodi 21 app)
+        self.assertEqual(re.findall(r'gh release upload (\S+)', TEXT + TRY), ['app22'])          # (never into the release of the Kodi 21 app)
         self.assertEqual(len(re.findall(r'gh release create .*--prerelease --latest=false', TEXT)), 2)
         self.assertEqual(re.findall(r'uses: (.*)', TEXT + TRY), ['./.github/workflows/try-kodi22-windows.yml'])
         self.assertNotRegex(TRY, r'(?m)^  (push|schedule|release|pull_request):')
@@ -30,11 +30,39 @@ class Workflow(unittest.TestCase):
         build, rest = TEXT.split('\n  try:\n')
         trial, publish = rest.split('\n  publish:\n')
         self.assertNotIn('--draft=false', build)
-        self.assertNotRegex(build + trial, r'gh release upload|release create kodi22')
+        self.assertNotRegex(build + trial, r'gh release upload|release create app22')
         self.assertIn('needs: build', trial)
         self.assertIn('needs: [build, try]', publish)
         self.assertIn("if: github.event.inputs.publish == 'prerelease'", publish)
         self.assertEqual(re.findall(r'gh release edit .*?(--draft.*)', TEXT), ['--draft=false --prerelease --latest=false'])
+        # first the question whether a newer app is out, then the three files, and only then does anybody see anything
+        steps = [publish.index(one) for one in ('if [ "${newest:-0}" -gt "$NUMBER" ]', 'gh release download', 'test -s ',
+                                                'gh release edit', 'gh release create', 'gh release upload')]
+        self.assertEqual(steps, sorted(steps))
+        self.assertRegex(publish, r'(?m)^    concurrency: ')
+
+    def test_which_app_is_the_newest(self):
+        """The very lines of the workflow, given the names that GitHub would give."""
+        shell = shutil.which('bash')
+        if not shell or 'system32' in shell.lower():
+            self.skipTest('no bash here')
+        lines = re.search(r'(?s)( +newest="\$\(gh api .*?\n +fi\n)', TEXT)[1]
+        for tags, number, stops in (('v21.3-povil.57 addons-latest', 7, False), ('v22.0-povil.6 v22.0-povil.7 app22', 7, False),
+                                    ('v22.0-povil.10 v22.0-povil.9 v21.3-povil.57', 9, True), ('', 1, False),
+                                    ('v22.0-povil.8 v22.0-povil.80-old xv22.0-povil.99', 8, False)):
+            script = 'set -euo pipefail\ngh() { printf "%s\\n" ' + (tags or '""') + '; }\nREPO=a/b\nNUMBER=' + str(number) + '\n' + lines
+            ran = subprocess.run([shell, '-c', script], capture_output=True, text=True, errors='replace')
+            self.assertEqual((ran.returncode, 'is newer' in ran.stdout), (1, True) if stops else (0, False), (tags, ran.stderr))
+
+    def test_the_page_leads_to_the_files_that_are_put_there(self):
+        put = re.search(r'gh release upload app22 .*--clobber (.*)', TEXT)[1].split()
+        self.assertEqual(put, ['Kodi-POV-IL-22-' + one for one in re.search(r'for one in (.*); do', TEXT)[1].split()])
+        page = (ROOT / 'downloads/kodi22/index.html').read_text('utf-8')
+        there = 'github.com/MoranTheKing/Kodi-POV-IL/releases/download/app22/'
+        self.assertEqual(sorted(re.findall(r'href="https://' + re.escape(there) + r'([^"]+)"', page)), sorted(put))
+        self.assertEqual(re.findall(r'<code>' + re.escape(there) + r'([^<]+)</code>', page), [put[0]])         # what is typed by hand on a television
+        self.assertIn('downloads/kodi22/', (ROOT / '22/index.html').read_text('utf-8'))
+        self.assertIn('/downloads/kodi22/', TEXT)
 
     def test_an_app_of_its_own(self):
         package = re.search(r"PACKAGE_ID: '([^']+)'", TEXT).group(1)

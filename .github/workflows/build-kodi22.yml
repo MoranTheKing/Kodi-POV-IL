@@ -5,7 +5,7 @@ name: Build the Kodi 22 app
 # the Kodi 21 installers or their release: the result is a DRAFT that only the owner sees. The Windows installer is then tried
 # on a computer that has nothing of ours, and only after that, and only when asked for in the form, the draft becomes a
 # pre-release, never the "latest" one (that name belongs to the Kodi 21 app: its page and older Wizards ask for it), and its
-# three files take their places in the release "kodi22", whose addresses never change (downloads/kodi22 leads there).
+# three files take their places in the release "app22", whose addresses never change (downloads/kodi22 leads there).
 # Uses only system tools and `gh`, no `actions/*` imports, like build-apk.yml.
 
 on:
@@ -176,15 +176,23 @@ jobs:
     needs: [build, try]
     if: github.event.inputs.publish == 'prerelease'
     runs-on: ubuntu-24.04
+    concurrency: publish-kodi22         # (two at once could leave files of both at the fixed addresses)
     steps:
       - name: Show it to everybody
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.inputs.number }}
           VERSION: 22.0-povil.${{ github.event.inputs.number }}
         run: |
           set -euo pipefail
-          gh release edit "v${VERSION}" --repo "$REPO" --draft=false --prerelease --latest=false
+          # An old run that is started again must not put its app over a newer one
+          newest="$(gh api "repos/$REPO/releases" --paginate --jq '.[] | select(.draft | not) | .tag_name' \
+            | sed -n 's/^v22\.0-povil\.\([0-9]\{1,4\}\)$/\1/p' | sort -n | tail -1)"
+          if [ "${newest:-0}" -gt "$NUMBER" ]; then
+            echo "::error::22.0-povil.${newest} is out already, and it is newer."
+            exit 1
+          fi
           # The same three addresses for every app to come: the page, and the short codes people type into a television
           mkdir same
           cd same
@@ -193,8 +201,10 @@ jobs:
             mv "Kodi-POV-IL-${VERSION}-${one}" "Kodi-POV-IL-22-${one}"
             test -s "Kodi-POV-IL-22-${one}"
           done
-          if ! gh release view kodi22 --repo "$REPO" >/dev/null 2>&1; then
-            gh release create kodi22 --repo "$REPO" --prerelease --latest=false --target "$GITHUB_SHA" --title "Kodi POV IL 22: תמיד הגרסה האחרונה" \
+          # Nothing is shown to anybody before all three files are here
+          gh release edit "v${VERSION}" --repo "$REPO" --draft=false --prerelease --latest=false
+          if ! gh release view app22 --repo "$REPO" >/dev/null 2>&1; then
+            gh release create app22 --repo "$REPO" --prerelease --latest=false --target "$GITHUB_SHA" --title "Kodi POV IL 22: תמיד הגרסה האחרונה" \
               --notes "האפליקציה החדשה של הבילד, על קודי 22. הקבצים כאן מתחלפים בכל גרסה חדשה, והכתובות שלהם נשארות. הורדה והוראות: https://morantheking.github.io/Kodi-POV-IL/downloads/kodi22/"
           fi
-          gh release upload kodi22 --repo "$REPO" --clobber Kodi-POV-IL-22-32bit.apk Kodi-POV-IL-22-64bit.apk Kodi-POV-IL-22-Setup.exe
+          gh release upload app22 --repo "$REPO" --clobber Kodi-POV-IL-22-32bit.apk Kodi-POV-IL-22-64bit.apk Kodi-POV-IL-22-Setup.exe
