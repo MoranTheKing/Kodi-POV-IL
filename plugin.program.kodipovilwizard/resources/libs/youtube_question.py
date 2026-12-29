@@ -17,8 +17,8 @@ def no_first_question(addon, folder):
         since = re.findall(r'^ +run_required = (\d+)\s*$', f.read(), re.M)
     if len(since) != 1:                         # (it asks in another way now)
         return False
-    addon.setSetting(ASKED, since[0])
     addon.setSetting(ASKS, 'false')
+    addon.setSetting(ASKED, since[0])           # (last: it says that this is done)
     return True
 
 

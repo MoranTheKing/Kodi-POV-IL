@@ -37,7 +37,7 @@ PARTS = {'skin.fentastic': (('script.fentastic.helper', 'skin.fentastic'), ()),
          'script.module.acctmgr': (('script.module.acctvwr', 'script.module.acctmgr'), ('script.module.qrcode',)),
          ARCTIC: (('repository.jurialmunkey',), (ARCTIC,)),
          'plugin.video.otaku': (('repository.otaku',), ('plugin.video.otaku',))}
-STARTED = time.time()
+STARTED = time.monotonic()  # (the clock on the wall may be set back meanwhile: a streamer has none of its own)
 
 
 def say(text, level=xbmc.LOGINFO):
@@ -166,7 +166,7 @@ def quiet(skin, asked=False):
     home, plays = xbmcgui.Window(10000), xbmc.getCondVisibility('Player.HasMedia')
     if home.getProperty('POVIL.ProfilesBusy') or xbmc.getCondVisibility(live_swap.dialog() + ' | Window.IsActive(busydialog)'):
         return False
-    if not asked and (time.time() - STARTED <= SETTLED or home.getProperty('living.hello') or home.getProperty('POVIL.RequestedSkin') or
+    if not asked and (time.monotonic() - STARTED <= SETTLED or home.getProperty('living.hello') or home.getProperty('POVIL.RequestedSkin') or
                       not xbmc.getCondVisibility('Window.IsActive(home) + System.IdleTime(%d)' % (REST_SKIN if skin or plays else REST))):
         return False
     return not plays or trailer()
@@ -175,6 +175,7 @@ def quiet(skin, asked=False):
 class Closing(xbmc.Monitor):
     """Says whether Kodi itself is closing: a profile that changes, or a Wizard that is switched off, stops us just the same."""
     closing = asked = False
+    told = 0                            # when it was last said on the screen that an update goes in
 
     def onNotification(self, sender, method, data):
         if method == 'System.OnQuit':
@@ -191,6 +192,8 @@ class Closing(xbmc.Monitor):
             if self.waitForAbort(min(2, max(.1, end - before))):
                 return True
             now, was, idle = time.time(), idle, xbmc.getGlobalIdleTime()
+            if now < before:            # (the clock was set back)
+                began, end = began + now - before, end + now - before
             if now - began > BACK and (now - before > AWAY or idle < AWAY < was):
                 break
             before = now
@@ -207,16 +210,15 @@ class Closing(xbmc.Monitor):
 
 def the_moment(skin, monitor):
     """Waits until it bothers nobody. False: Kodi wants us to stop."""
-    told = 0
     while True:
         while not quiet(skin, monitor.asked):
             if monitor.waitForAbort(1):
                 return False
         if not skin and not xbmc.getCondVisibility('Player.HasMedia'):
             return True
-        if time.time() - told > 60:
+        if not 0 <= time.time() - monitor.told <= 60:
             tell('נכנס עדכון קטן. עוד רגע ממשיכים.')
-            told = time.time()
+            monitor.told = time.time()
         if monitor.waitForAbort(1.5):
             return False
         if not quiet(skin, monitor.asked):      # (somebody began something meanwhile)
@@ -491,7 +493,8 @@ def _watch(monitor, current):
         if state and current:
             threading.Thread(target=current, name='POVILNews', daemon=True).start()
             current = None
-        # no answer (a network that is not up yet): soon again, then less and less often
-        pause = AGAIN if state is not None else min(pause * 4, AGAIN)
-        if monitor.rest(pause):
+        # no answer (a network that is not up yet: a phone that has just been woken up), or not all of it came: soon again, then
+        # less and less often
+        pause = 15 if state else min(pause * 4, AGAIN)
+        if monitor.rest(AGAIN if state else pause):
             return

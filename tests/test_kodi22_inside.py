@@ -659,10 +659,10 @@ class Swap(unittest.TestCase):
         asked = []
         self.modules['xbmc'].getCondVisibility = lambda what: what != 'true' and asked.append(what)
         self.swap([POV])
-        self.assertEqual(asked[0], 'Player.HasMedia | [System.HasActiveModalDialog + !Control.HasFocus(6199)] | !System.IdleTime(1)')
+        self.assertEqual(asked[0], 'Player.HasMedia | [System.HasActiveModalDialog + !Control.HasFocus(6199)] | !System.IdleTime(3)')
         self.skin = 'skin.fentastic'
         self.swap([POV])
-        self.assertEqual(asked[-1], 'Player.HasMedia | System.HasActiveModalDialog | !System.IdleTime(1)')
+        self.assertEqual(asked[-1], 'Player.HasMedia | System.HasActiveModalDialog | !System.IdleTime(3)')
         self.swap([POV], asked=True)        # their own finger has just pressed the tile
         self.assertEqual(asked[-1], 'Player.HasMedia | System.HasActiveModalDialog')
         # the number is the clock's alone, and it is what the clock stands on
@@ -911,7 +911,7 @@ class Screen:
     TRAILER, FILM = 'http://127.0.0.1:50152/trailer.mpd', 'http://127.0.0.1/film.mkv'
 
     def __init__(self, **state):
-        self.now, self.idle, self.home, self.dialog, self.clock, self.busy, self.playing, self.skin = 1000, 60, True, False, False, False, '', ONYX
+        self.now, self.ran, self.idle, self.home, self.dialog, self.clock, self.busy, self.playing, self.skin = 1000, 1000, 60, True, False, False, False, '', ONYX
         self.props, self.said, self.sent, self.waits, self.closes, self.at = {}, [], [], 0, None, {}
         self.__dict__.update(state)
         tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
@@ -921,7 +921,7 @@ class Screen:
         class Monitor:
             def waitForAbort(self, seconds):
                 test.waits += 1
-                test.now, test.idle = test.now + seconds, test.idle + seconds
+                test.now, test.ran, test.idle = test.now + seconds, test.ran + seconds, test.idle + seconds
                 for do in test.at.pop(test.waits, ()):
                     do()
                 return test.closes is not None and test.waits >= test.closes
@@ -930,9 +930,10 @@ class Screen:
                 return test.closes is not None and test.waits >= test.closes
         kodi = types.SimpleNamespace(getCondVisibility=self.asked, getSkinDir=lambda: self.skin, Monitor=Monitor, executebuiltin=self.sent.append,
                                      getGlobalIdleTime=lambda: int(self.idle), Player=lambda: types.SimpleNamespace(getPlayingFile=self.file))
-        self.scope = dict(xbmc=kodi, xbmcgui=types.SimpleNamespace(Window=lambda n: window), time=types.SimpleNamespace(time=lambda: self.now), tell=self.said.append, STARTED=0)
-        names = ('SETTLED', 'REST, REST_SKIN', 'BACK, AWAY', 'NOW')
-        body = [n for n in tree.body if getattr(n, 'name', '') in ('trailer', 'quiet', 'the_moment', 'Closing') or
+        self.scope = dict(xbmc=kodi, xbmcgui=types.SimpleNamespace(Window=lambda n: window), tell=self.said.append, STARTED=0,
+                          time=types.SimpleNamespace(time=lambda: self.now, monotonic=lambda: self.ran))
+        names = ('SETTLED', 'REST, REST_SKIN', 'AGAIN', 'BACK, AWAY', 'NOW')
+        body = [n for n in tree.body if getattr(n, 'name', '') in ('trailer', 'quiet', 'the_moment', 'Closing', '_watch') or
                 isinstance(n, ast.Assign) and ast.unparse(n.targets[0]).strip('()') in names]
         exec(compile(ast.Module(body, []), 'live_update.py', 'exec'), self.scope)
         self.modules = {'live_swap': load(WIZARD / 'live_swap.py', 'live_swap_moment'), 'xbmc': kodi}
@@ -978,7 +979,8 @@ class Moment(unittest.TestCase):
             self.assertTrue(Screen(idle=rest).quiet(skin))
             self.assertFalse(Screen(idle=rest - 1).quiet(skin), 'somebody has just pressed a key')
         self.assertFalse(Screen(home=False).quiet())
-        self.assertFalse(Screen(now=60).quiet(), 'the first minute belongs to the start')
+        self.assertFalse(Screen(ran=60).quiet(), 'the first minute belongs to the start')
+        self.assertTrue(Screen(now=-86400).quiet(), 'a streamer whose clock was set back a day')
         self.assertFalse(Screen(busy=True).quiet())
 
     def test_a_window_is_open(self):
@@ -1003,7 +1005,7 @@ class Moment(unittest.TestCase):
         self.assertFalse(gone.quiet(), 'it ended while we asked')
 
     def test_whoever_asks_has_it_at_once_but_never_in_a_film(self):
-        for state in (dict(idle=0), dict(now=1), dict(home=False), dict(props={'living.hello': '1'})):
+        for state in (dict(idle=0), dict(ran=1), dict(home=False), dict(props={'living.hello': '1'})):
             self.assertTrue(Screen(**state).quiet(True, True), state)
         self.assertTrue(Screen(idle=0).behind_the_home().quiet(True, True))
         for state in (dict(playing=Screen.FILM), dict(dialog=True), dict(busy=True), dict(props={'POVIL.ProfilesBusy': '1'})):
@@ -1029,6 +1031,19 @@ class Moment(unittest.TestCase):
         kodi = Screen(closes=60).behind_the_home()
         self.assertFalse(kodi.the_moment())
         self.assertEqual(len(kodi.said), 1, 'told once in a minute')
+
+    def test_it_is_not_said_again_when_the_script_sends_it_back(self):
+        """live_swap.py asks once more, and an update that has to wait for the next quiet moment comes here a second time."""
+        kodi = Screen()
+        monitor = kodi.scope['Closing']()
+        with patch.dict(sys.modules, kodi.modules):
+            for _ in range(2):
+                self.assertTrue(kodi.scope['the_moment'](True, monitor))
+        self.assertEqual(len(kodi.said), 1)
+        kodi.now -= 86400                               # (the clock was set back)
+        with patch.dict(sys.modules, kodi.modules):
+            kodi.scope['the_moment'](True, monitor)
+        self.assertEqual(len(kodi.said), 2)
 
     def test_nothing_plays(self):
         self.assertTrue(Screen().the_moment())
@@ -1090,6 +1105,47 @@ class LooksAgain(unittest.TestCase):
             kodi.now, kodi.idle = kodi.now + 7200, 0    # (and the finger that opened it came first)
         kodi.at = {20: [sleeps]}
         self.assertEqual(self.rest(kodi), 7240)
+
+    def test_a_clock_that_is_set_back(self):
+        kodi = Screen()
+        def set_back():
+            kodi.now -= 86400
+        kodi.at = {100: [set_back]}
+        self.rest(kodi)
+        self.assertAlmostEqual(kodi.ran - 1000, 6 * 3600, delta=5, msg='the pause does not grow by a day')
+
+    def looks(self, kodi, *answers):
+        """When the build's list is looked at, from Kodi's start on: _watch itself, with these answers of the list."""
+        answers, times = list(answers), []
+
+        def once(monitor):
+            times.append(kodi.now - 1000)
+            if len(times) > len(answers):
+                kodi.closes = 0
+                return True
+            if isinstance(answers[len(times) - 1], Exception):
+                raise answers[len(times) - 1]
+            return answers[len(times) - 1]
+        kodi.scope['xbmc'].LOGWARNING = 2
+        kodi.scope.update(once=once, heal=lambda: None, say=lambda *a, **k: None)
+        kodi.scope['_watch'](kodi.scope['Closing'](), None)
+        return times
+
+    def test_no_network_yet(self):
+        self.assertEqual(self.looks(Screen(), None, OSError('no network'), None), [8, 68, 308, 1268])
+
+    def test_a_phone_that_wakes_up_before_its_network(self):
+        """It looks at once, fails, and has to look again soon: it has waited six hours after such a look."""
+        kodi = Screen(idle=0)
+        def wakes():
+            kodi.now, kodi.idle = kodi.now + 7200, 0
+        kodi.at = {50: [wakes]}
+        times = self.looks(kodi, True, None, None, True)
+        self.assertGreater(times[1], 7200)
+        self.assertEqual([b - a for a, b in zip(times[1:], times[2:])], [60, 240, 6 * 3600])
+
+    def test_a_part_that_did_not_come(self):
+        self.assertEqual(self.looks(Screen(), True, False, True), [8, 8 + 21600, 68 + 21600, 68 + 2 * 21600])
 
     def test_the_tile(self):
         kodi = Screen()
