@@ -52,6 +52,29 @@ def _the_row_goes_first():
 
 if not _the_row_goes_first():
     raise SystemExit
+
+
+def _somebody_waits():
+    """Android: the new app has just opened this build and waits for its answer (moving_talk.py). A word at once, for the question itself comes
+    after all that is loaded below, and on a small device that takes a good while."""
+    import os
+    import re
+    import time
+    import xbmcvfs
+    if not xbmc.getCondVisibility('System.Platform.Android') or any(
+            xbmcvfs.exists(path) for path in ('special://xbmc/system/povil-inside.json', 'special://profile/povil.child-profile')):
+        return
+    music = os.path.join(xbmcvfs.translatePath('special://home/').split('/Android/data/')[0], 'Music')
+    notes = [name for name in os.listdir(music) if re.match(r'kodi-povil-[0-9a-f]{16}-ask\.mp3$', name)]
+    if not [name for name in notes if abs(time.time() - os.path.getmtime(os.path.join(music, name))) < 600]:
+        return
+    xbmcgui.Dialog().notification('Kodi POV IL', 'עוד רגע תופיע כאן שאלה מהאפליקציה החדשה', xbmcgui.NOTIFICATION_INFO, 12000, False)
+
+
+try:
+    _somebody_waits()
+except Exception:       # (no such folder, or no right to look into it)
+    pass
 from resources.libs.common import safe_labels       # before anything is read: Kodi 21 can fall over a new question
 from resources.libs.common import known_labels
 known_labels.name_all()                             # and what the other add-ons ask, before they do
@@ -722,6 +745,19 @@ def _community_watch():
     _community.watch()
 
 
+# Android: the viewer's things move from the build of Kodi 21 to the Kodi 22 app beside it (moving_talk.py). The old build answers
+# from its first quiet moment on: the steps below can take a minute after an update, and somebody waits. The app says at once
+# whether it has a question (Onyx's welcome waits for that word), and asks after its own first start below.
+_settled_in = []
+
+
+def _moving_watch():
+    if xbmc.getCondVisibility('System.Platform.Android'):
+        from resources.libs import moving_talk
+        moving_talk.watch(lambda: bool(_settled_in))
+
+
+_start_watch('POVILMoving', _moving_watch)
 check_for_video()
 # The Kodi 22 app that carries the build inside: its first start, before anything asks whether there is a build here.
 _inside = False
@@ -740,6 +776,7 @@ try:
         logging.log('[Profiles] add-on registration incomplete; retrying next startup', level=xbmc.LOGWARNING)
 except Exception as profile_err:
     logging.log('[Profiles] active repair failed: {}'.format(type(profile_err).__name__), level=xbmc.LOGERROR)
+_settled_in.append(True)
 # Resolve the active profile before touching its weekly chart. Do not wait
 # for home rows or update checks, as the first row needs this worker.
 _start_watch('POVILCommunity', _community_watch)

@@ -4,6 +4,14 @@
 		<focusedcolor>$VAR[FocusColor]</focusedcolor>
 		<selectedcolor>$VAR[FocusColor]</selectedcolor>
 	</include>
+	<variable name="SubsStars">
+		<value condition="String.IsEqual(ListItem.ActualIcon,5)">badges/rating10.png</value>
+		<value condition="String.IsEqual(ListItem.ActualIcon,4)">badges/rating8.png</value>
+		<value condition="String.IsEqual(ListItem.ActualIcon,3)">badges/rating6.png</value>
+		<value condition="String.IsEqual(ListItem.ActualIcon,2)">badges/rating4.png</value>
+		<value condition="String.IsEqual(ListItem.ActualIcon,1)">badges/rating2.png</value>
+		<value condition="String.IsEqual(ListItem.ActualIcon,0)">badges/rating0.png</value>
+	</variable>
 	<variable name="POVILWho">
 		<value condition="String.IsEqual(Container(52).ListItem.Label,Master user)">הפרופיל הראשי</value>
 		<value>$INFO[Container(52).ListItem.Label]</value>

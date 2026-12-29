@@ -1,0 +1,1355 @@
+# -*- coding: utf-8 -*-
+"""Android: a viewer's things move from the build of Kodi 21 into the Kodi 22 app beside it (moving.py, moving_talk.py)."""
+import ast
+import importlib.util
+import io
+import json
+import os
+import shutil
+import sqlite3
+import sys
+import tempfile
+import time
+import types
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+LIBS = ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs'
+WIZARD = 'plugin.program.kodipovilwizard'
+
+
+def load(name, modules=None):
+    spec = importlib.util.spec_from_file_location('under_test_' + name, LIBS / (name + '.py'))
+    module = importlib.util.module_from_spec(spec)
+    with mock.patch.dict(sys.modules, modules or {}):
+        spec.loader.exec_module(module)
+    return module
+
+
+moving = load('moving')
+PARTS = (('script.fentastic.helper', 'skin.fentastic'), ('plugin.video.otaku', 'repository.otaku'), ('skin.arctic',))
+
+
+def write(root, name, data=b'x'):
+    path = os.path.join(root, *name.split('/'))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as out:
+        out.write(data if isinstance(data, bytes) else data.encode('utf-8'))
+    return path
+
+
+def read(root, name):
+    with open(os.path.join(root, *name.split('/')), 'rb') as source:
+        return source.read()
+
+
+def addon(root, ident, point='xbmc.python.pluginsource', needs=(), more='', own=None):
+    write(root, 'addons/%s/addon.xml' % ident, '<addon id="%s" version="1.0.0"><requires>%s</requires><extension point="%s" %s/>'
+          '<extension point="xbmc.addon.metadata"/></addon>' % (own or ident, ''.join('<import addon="%s"/>' % n for n in needs), point, more))
+    write(root, 'addons/%s/default.py' % ident, ident)
+
+
+def database(path, rows, wal=False):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    base = sqlite3.connect(path)
+    if wal:
+        base.execute('PRAGMA journal_mode=WAL')
+        base.execute('PRAGMA wal_autocheckpoint=0')
+    base.execute('CREATE TABLE seen (name TEXT)')
+    base.executemany('INSERT INTO seen VALUES (?)', [(row,) for row in rows])
+    base.commit()
+    return base
+
+
+def rows(path):
+    base = sqlite3.connect(path)
+    try:
+        return [row[0] for row in base.execute('SELECT name FROM seen ORDER BY name')]
+    finally:
+        base.close()
+
+
+def guisettings(skin='skin.povil.onyx'):
+    return '<settings version="2"><setting id="lookandfeel.skin">%s</setting></settings>' % skin
+
+
+class Folders(unittest.TestCase):
+    """An old build and a new app, each in a folder of its own, and the shared one between them."""
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.old = os.path.join(self.root, 'org.xbmc.povi', '.kodi')
+        self.new = os.path.join(self.root, 'org.xbmc.povb', '.kodi')
+        self.music = os.path.join(self.root, 'Music')
+        os.makedirs(self.music)
+        write(self.old, 'userdata/guisettings.xml', guisettings())
+        write(self.old, 'userdata/kodipovil.provisioned', b'1')
+        write(self.old, 'userdata/favourites.xml', '<favourites><favourite name="a" thumb="%s/addons/x/a.png">RunAddon(plugin.video.otaku)'
+              '</favourite></favourites>' % self.old)
+        write(self.old, 'userdata/addon_data/plugin.video.pov/settings.xml', '<settings/>')
+        database(os.path.join(self.old, 'userdata', 'addon_data', 'plugin.video.pov', 'watched.db'), ['film']).close()
+        addon(self.old, 'plugin.video.mine', needs=('script.module.mine', 'script.module.requests'))
+        addon(self.old, 'script.module.mine', 'xbmc.python.module')
+        addon(self.old, 'plugin.video.otaku', needs=('script.module.anime',))
+        addon(self.old, 'script.module.anime', 'xbmc.python.module')
+        self.carried = {'plugin.video.pov', 'script.module.requests', 'skin.povil.onyx'}
+        write(self.new, 'userdata/guisettings.xml', guisettings('fresh'))
+        write(self.new, 'userdata/addon_data/fresh/settings.xml', 'fresh')
+        os.makedirs(os.path.join(self.new, 'addons'))
+
+    def names(self, **more):
+        files, made = moving.collect(self.old, self.carried, **more)
+        return {name for name, _, _ in files}, made
+
+    def staged(self, name):
+        return os.path.join(moving.staging(self.new), *name.split('/'))
+
+
+class WhatMoves(Folders):
+    def test_the_viewers_things_move_and_pictures_and_caches_stay(self):
+        stay = ('Thumbnails/a/a.jpg', 'Database/Textures13.db', 'kodipovil.inside', 'addon_data/plugin.video.pov/metacache.db',
+                'addon_data/plugin.video.pov/metacache.db-wal', 'addon_data/plugin.video.pov/povil_snapshots/a.snap',
+                'addon_data/plugin.video.umbrella/cache.db', 'addon_data/service.subtitles.kodipovilai/engine_cache/a',
+                'addon_data/service.subtitles.kodipovilai/telethon/lib/a.py', 'addon_data/plugin.video.youtube/1100/requests_cache.sqlite',
+                'addon_data/plugin.program.kodipovilwizard/ota-packages/a.zip', 'addon_data/plugin.program.kodipovilwizard/wizard.log',
+                'addon_data/anything/cache/a', 'addon_data/anything/temp/a')
+        move = ('Database/MyVideos131.db', 'Database/Addons33.db', 'profiles.xml', 'keymaps/mine.xml', 'playlists/video/a.xsp',
+                'addon_data/plugin.video.umbrella/favourites.db', 'addon_data/service.subtitles.kodipovilai/settings.xml',
+                'addon_data/service.subtitles.kodipovilai/trans_subs/film.srt', 'addon_data/plugin.video.youtube/1100/history.sqlite',
+                'addon_data/plugin.program.kodipovilwizard/kodi21_settings.json', 'addon_data/pvr.iptvsimple/settings.xml',
+                'addon_data/script.module.acctmgr/settings.xml')
+        for where in ('', 'profiles/Kids/'):
+            for name in stay + move:
+                write(self.old, 'userdata/' + where + name)
+        names, _ = self.names()
+        for where in ('', 'profiles/Kids/'):
+            for name in stay:
+                self.assertNotIn('userdata/' + where + name, names)
+            for name in move:
+                self.assertIn('userdata/' + where + name, names)
+
+    def test_addons_that_the_app_does_not_carry(self):
+        addon(self.old, 'plugin.video.pov')
+        addon(self.old, 'pvr.iptvsimple', 'kodi.pvrclient', more='library_android="libpvr.so"')
+        addon(self.old, 'service.xbmc.versioncheck', 'xbmc.service')
+        addon(self.old, 'script.module.nobody', 'xbmc.python.module')
+        addon(self.old, 'resource.images.nobody', 'kodi.resource.images')
+        addon(self.old, 'skin.theirs', 'xbmc.gui.skin', needs=('resource.font.theirs',))
+        addon(self.old, 'resource.font.theirs', 'kodi.resource.font')
+        addon(self.old, '.rollback', own='plugin.video.mine')
+        write(self.old, 'addons/packages/a.zip')
+        write(self.old, 'addons/temp/half/addon.xml', '<addon id="half"/>')
+        write(self.old, 'addons/broken/addon.xml', '<addon id="broken"')
+        names, made = self.names()
+        self.assertEqual({name.split('/')[1] for name in names if name.startswith('addons/')},
+                         {'plugin.video.mine', 'script.module.mine', 'plugin.video.otaku', 'script.module.anime', 'skin.theirs', 'resource.font.theirs'})
+        self.assertEqual(made, ['pvr.iptvsimple'])
+
+    def test_a_part_of_the_build_moves_only_when_somebody_uses_it(self):
+        addon(self.old, 'skin.fentastic', 'xbmc.gui.skin', needs=('script.fentastic.helper', 'script.module.mine'))
+        addon(self.old, 'script.fentastic.helper', 'xbmc.python.script')
+        addon(self.old, 'skin.arctic', 'xbmc.gui.skin', needs=('plugin.video.helper',))
+        addon(self.old, 'plugin.video.helper')
+        moves = lambda: {name.split('/')[1] for name in self.names(parts=PARTS)[0] if name.startswith('addons/')}
+        mine = {'plugin.video.mine', 'script.module.mine', 'plugin.video.otaku', 'script.module.anime'}
+        self.assertEqual(moves(), mine)                     # (Otaku: a shortcut leads there)
+        write(self.old, 'userdata/profiles/Dana/guisettings.xml', guisettings('skin.fentastic'))
+        self.assertEqual(moves(), mine | {'skin.fentastic', 'script.fentastic.helper'})
+        write(self.old, 'userdata/favourites.xml', '<favourites/>')
+        self.assertEqual(moves(), {'plugin.video.mine', 'script.module.mine', 'skin.fentastic', 'script.fentastic.helper'})
+
+    def test_is_there_a_build(self):
+        self.assertTrue(moving.is_build(self.old))
+        self.assertFalse(moving.is_build(self.new))         # (a Kodi without the build)
+        self.assertFalse(moving.is_build(os.path.join(self.root, 'nothing')))
+        os.remove(os.path.join(self.old, 'userdata', 'kodipovil.provisioned'))
+        self.assertFalse(moving.is_build(self.old))
+        write(self.old, 'userdata/addon_data/%s/settings.xml' % WIZARD, '<settings/>')
+        self.assertTrue(moving.is_build(self.old))
+
+
+class FromTheFolder(Folders):
+    """Up to Android 10."""
+    def test_a_whole_copy_whose_addresses_are_the_new_apps(self):
+        seen = []
+        made = moving.copy(self.old, self.new, self.carried, PARTS, step=lambda done, total: seen.append((done, total)))
+        self.assertEqual(made, [])
+        self.assertIn(self.new + '/addons/x/a.png', read(self.new, 'moving/new/userdata/favourites.xml').decode('utf-8'))
+        self.assertIn(self.old + '/addons/x/a.png', read(self.old, 'userdata/favourites.xml').decode('utf-8'))
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/watched.db')), ['film'])
+        self.assertTrue(os.path.isfile(self.staged('addons/plugin.video.mine/default.py')))
+        self.assertEqual(seen[-1][0], seen[-1][1])
+        self.assertTrue(moving.ready(self.new))
+
+    def test_what_the_old_build_had_not_written_into_its_database_yet_comes_along(self):
+        path = os.path.join(self.old, 'userdata', 'addon_data', 'plugin.video.pov', 'traktcache.db')
+        base = database(path, ['one', 'two'], wal=True)
+        self.addCleanup(base.close)
+        self.assertTrue(os.path.getsize(path + '-wal'))
+        moving.copy(self.old, self.new, self.carried)
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/traktcache.db')), ['one', 'two'])
+
+    def test_what_stands_beside_a_database_comes_only_with_it(self):
+        path = os.path.join(self.old, 'userdata', 'addon_data', 'plugin.video.pov', 'traktcache.db')
+        base = database(path, ['one'], wal=True)
+        self.addCleanup(base.close)
+        write(self.old, 'userdata/addon_data/plugin.video.pov/letter-wal', b'not of a database')
+        real, taken = moving._copy, []
+
+        def later(source, target, step):
+            real(source, target, step)
+            taken.append(os.path.basename(source))
+            if source.endswith('traktcache.db-wal'):       # (the old build goes on writing in the background)
+                base.execute('INSERT INTO seen VALUES (?)', ('later',))
+                base.commit()
+        with mock.patch.object(moving, '_copy', later):
+            moving.copy(self.old, self.new, self.carried)
+        self.assertEqual([name for name in taken if name.startswith('traktcache')], ['traktcache.db', 'traktcache.db-wal'])
+        self.assertIn('letter-wal', taken)
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/traktcache.db')), ['one'])
+
+    def test_a_database_that_was_copied_while_somebody_wrote_is_copied_again(self):
+        name, real, count = 'watched.db', moving._copy, []
+
+        def torn(source, target, step):
+            real(source, target, step)
+            if target.endswith(name):
+                count.append(1)
+                if len(count) == 1:
+                    with open(target, 'r+b') as out:
+                        out.seek(100)
+                        out.write(b'\xff' * 3000)
+        with mock.patch.object(moving, '_copy', torn):
+            moving.copy(self.old, self.new, self.carried)
+        self.assertEqual(len(count), 2)
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/' + name)), ['film'])
+
+    def test_what_stood_beside_a_database_is_gone_when_its_turn_comes(self):
+        path = os.path.join(self.old, 'userdata', 'addon_data', 'plugin.video.pov', 'traktcache.db')
+        base, looked = database(path, ['one'], wal=True), []
+
+        def whole(target):
+            if not target.endswith('traktcache.db'):
+                return True
+            looked.append(sorted(name for name in os.listdir(os.path.dirname(target)) if name.startswith('traktcache')))
+            base.close()                    # (torn; and the old build closes it: its -wal goes into it and leaves)
+            return len(looked) > 1
+        with mock.patch.object(moving, '_whole', whole):
+            moving.copy(self.old, self.new, self.carried)
+        self.assertEqual(looked, [['traktcache.db', 'traktcache.db-wal'], ['traktcache.db']])
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/traktcache.db')), ['one'])
+
+    def test_a_full_device_and_a_cancel(self):
+        with mock.patch.object(moving.shutil, 'disk_usage', return_value=types.SimpleNamespace(free=moving.ROOM - 5)):
+            with self.assertRaises(moving.NoRoom):
+                moving.copy(self.old, self.new, self.carried)
+        self.assertFalse(moving.ready(self.new))
+
+        def cancel(done, total):
+            raise moving.Stopped()
+        with self.assertRaises(moving.Stopped):
+            moving.copy(self.old, self.new, self.carried, step=cancel)
+
+
+class ThroughTheSharedFolder(Folders):
+    """Since Android 11."""
+    def ask(self):
+        self.ident, self.mine = moving.ask(self.music, self.carried)
+        return moving.notes(self.music)[0]
+
+    def pack(self, **more):
+        note = self.ask()
+        return moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'), **more)
+
+    def test_the_prime_is_the_one_of_the_rfc(self):
+        """RFC 3526, group 14: 2^2048 - 2^1984 - 1 + 2^64 * ([2^1918 pi] + 124476)"""
+        def arctan(x, one):
+            total = term = one // x
+            n, sign = 3, -1
+            while term:
+                term //= x * x
+                total += sign * (term // n)
+                n, sign = n + 2, -sign
+            return total
+        one = 1 << 1982
+        pi = 4 * (4 * arctan(5, one) - arctan(239, one)) >> 64
+        self.assertEqual(moving.PRIME, 2 ** 2048 - 2 ** 1984 - 1 + 2 ** 64 * (pi + 124476))
+
+    def test_there_and_back(self):
+        addon(self.old, 'pvr.iptvsimple', 'kodi.pvrclient', more='library_android="libpvr.so"')
+        write(self.old, 'userdata/addon_data/big/films.bin', os.urandom(moving.PIECE * 2 + 17))
+        steps = []
+        self.assertEqual(self.pack(parts=PARTS, step=lambda done, total: steps.append(done / total)), ['pvr.iptvsimple'])
+        self.assertTrue(0 < max(steps) <= 1.0)
+        self.assertEqual(os.listdir(os.path.join(self.root, 'temp')), [])
+        raw = open(moving.pack_path(self.music, self.ident), 'rb').read()
+        for secret in (b'userdata', b'plugin.video', b'PK\x03\x04', b'favourite'):
+            self.assertNotIn(secret, raw.split(b'\n', 1)[1])
+        self.assertEqual(moving.unpack(self.new, self.music, self.ident, self.mine), ['pvr.iptvsimple'])
+        self.assertTrue(moving.ready(self.new))
+        for name, path, _ in moving.collect(self.old, self.carried, PARTS)[0]:
+            if name.endswith(('favourites.xml', '.db')):
+                continue
+            self.assertEqual(read(self.new, 'moving/new/' + name), open(path, 'rb').read(), name)
+        self.assertIn(self.new + '/addons/x/a.png', read(self.new, 'moving/new/userdata/favourites.xml').decode('utf-8'))
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/watched.db')), ['film'])
+        self.assertEqual(os.listdir(os.path.join(self.new, 'moving')), ['new'])
+
+    def test_a_database_in_use_is_packed_as_it_is_at_that_moment(self):
+        path = os.path.join(self.old, 'userdata', 'addon_data', 'plugin.video.pov', 'traktcache.db')
+        base = database(path, ['one', 'two'], wal=True)
+        self.addCleanup(base.close)
+        self.pack()
+        moving.unpack(self.new, self.music, self.ident, self.mine)
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/traktcache.db')), ['one', 'two'])
+        self.assertFalse(os.path.exists(self.staged('userdata/addon_data/plugin.video.pov/traktcache.db-wal')))
+
+    def test_only_a_whole_package_of_whoever_was_asked_is_opened(self):
+        self.pack()
+        path = moving.pack_path(self.music, self.ident)
+        whole = open(path, 'rb').read()
+        self.assertTrue(moving.answered(self.music, self.ident))
+        for some in (whole[:-1], whole[:100], b'', b'{}\n', b'[]\n', b'\xff\n'):    # (it is still being written, or something else)
+            with open(path, 'wb') as out:
+                out.write(some)
+            self.assertIsNone(moving.answered(self.music, self.ident), some[:20])
+        line = whole.index(b'\n') + 1
+        for place in (line - 3, line + 5, len(whole) - 1):
+            bad = bytearray(whole)
+            bad[place] ^= 1
+            with open(path, 'wb') as out:
+                out.write(bytes(bad))
+            if moving.answered(self.music, self.ident):
+                with self.assertRaises(ValueError):
+                    moving.unpack(self.new, self.music, self.ident, self.mine)
+            self.assertFalse(moving.ready(self.new))
+        with open(path, 'wb') as out:
+            out.write(whole)
+        with self.assertRaises(ValueError):
+            moving.unpack(self.new, self.music, self.ident, self.mine + 1)          # (another key)
+        self.assertEqual(moving.unpack(self.new, self.music, self.ident, self.mine), [])
+
+    def test_a_name_that_leads_out_of_the_folder(self):
+        for name in ('../a', 'userdata/../../a', '/etc/a', 'addons/a\\..\\b', 'userdata/', 'else/a', 'userdata/c:/a'):
+            files = io.BytesIO()
+            with zipfile.ZipFile(files, 'w') as out:
+                out.writestr('userdata/guisettings.xml', b'<settings/>')
+                out.writestr('userdata/x', b'x')
+                out.filelist[1].filename = name
+                out.NameToInfo = {one.filename: one for one in out.filelist}
+            real = zipfile.ZipFile
+
+            def packed(path, mode='r', *a, **k):
+                if mode == 'w':
+                    write(self.root, 'temp/moving.zip', files.getvalue())
+                    return real(io.BytesIO(), 'w')
+                return real(path, mode, *a, **k)
+            note = self.ask()
+            with mock.patch.object(moving.zipfile, 'ZipFile', packed), mock.patch.object(moving.os.path, 'getsize', side_effect=lambda p: (
+                    len(files.getvalue()) if p.endswith('moving.zip') else os.stat(p).st_size)):
+                moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'))
+            with self.assertRaises(ValueError, msg=name):
+                moving.unpack(self.new, self.music, self.ident, self.mine)
+            self.assertFalse(os.path.exists(os.path.join(self.root, 'a')))
+
+    def test_what_a_package_that_was_cut_left_is_not_packed(self):
+        temp = os.path.join(self.old, 'userdata', 'addon_data', moving.WIZARD, 'moving')
+        for name in ('moving.zip', 'moving.db', 'moving.of-an-older-version'):
+            write(temp, name, b'everything, and not closed')
+        self.assertFalse([name for name in self.names()[0] if '/moving/' in name])
+        note = self.ask()
+        moving.pack(self.old, self.music, note, temp)
+        moving.unpack(self.new, self.music, self.ident, self.mine)
+        self.assertFalse(os.path.exists(self.staged('userdata/addon_data/%s/moving' % moving.WIZARD)))
+        self.assertEqual(os.listdir(temp), [])
+
+    def test_a_device_whose_clock_had_not_been_set_yet(self):
+        path = os.path.join(self.old, 'userdata', 'addon_data', 'plugin.video.pov', 'settings.xml')
+        for when in (86400 * 3, 4600000000):               # (January 1970, and a year that no zip knows)
+            with self.subTest(when):
+                os.utime(path, (when, when))
+                note = self.ask()
+                moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'))
+                moving.unpack(self.new, self.music, self.ident, self.mine)
+                self.assertEqual(read(self.new, 'moving/new/userdata/addon_data/plugin.video.pov/settings.xml'), b'<settings/>')
+
+    def test_a_name_that_no_package_can_hold_stays_and_the_rest_comes(self):
+        real = moving.collect
+
+        def collect(*a, **k):
+            files, made = real(*a, **k)
+            path = files[0][1]
+            return [('userdata/%s' % name, path, 1) for name in ('a:b.xml', 'a\\b.xml', 'a\udce9.xml', '../b.xml')] + files, made
+        note = self.ask()
+        with mock.patch.object(moving, 'collect', collect):
+            moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'))
+        moving.unpack(self.new, self.music, self.ident, self.mine)
+        self.assertTrue(moving.ready(self.new))
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/watched.db')), ['film'])
+
+    def test_a_large_database_may_take_its_time(self):
+        base = database(os.path.join(self.old, 'userdata', 'addon_data', 'plugin.video.pov', 'traktcache.db'), ['one', 'two'], wal=True)
+        self.addCleanup(base.close)
+        note = self.ask()
+        with mock.patch.object(moving, 'PATIENCE', 0):          # (it counts only while somebody holds it)
+            moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'))
+        moving.unpack(self.new, self.music, self.ident, self.mine)
+        self.assertEqual([name for name in os.listdir(self.staged('userdata/addon_data/plugin.video.pov')) if name.startswith('trakt')], ['traktcache.db'])
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/traktcache.db')), ['one', 'two'])
+
+    def test_a_database_that_somebody_holds(self):
+        path = os.path.join(self.old, 'userdata', 'addon_data', 'plugin.video.pov', 'watched.db')
+        holder = sqlite3.connect(path, isolation_level=None)
+        self.addCleanup(holder.close)
+        holder.execute('begin exclusive')
+        note, begun = self.ask(), time.monotonic()
+        real = open
+
+        def reads(name, *a, **k):          # (Android has no locks that keep others from reading; Windows has)
+            if str(name) == path and time.monotonic() - begun > .3:
+                holder.execute('rollback') if holder.in_transaction else None
+            return real(name, *a, **k)
+        with mock.patch.object(moving, 'PATIENCE', .3), mock.patch.object(moving, 'open', reads, create=True), \
+                mock.patch.object(moving, '_is_database', lambda p: str(p).endswith('.db')):
+            moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'))
+        self.assertLess(time.monotonic() - begun, 8)
+        moving.unpack(self.new, self.music, self.ident, self.mine)
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/watched.db')), ['film'])
+
+    def test_a_database_that_sqlite_cannot_copy_comes_as_it_lies_there(self):
+        base = database(os.path.join(self.old, 'userdata', 'addon_data', 'plugin.video.pov', 'traktcache.db'), ['one', 'two'], wal=True)
+        self.addCleanup(base.close)
+        note = self.ask()
+        with mock.patch.object(moving, '_snapshot', side_effect=sqlite3.OperationalError('somebody holds it')):
+            moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'))
+        moving.unpack(self.new, self.music, self.ident, self.mine)
+        self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/traktcache.db')), ['one', 'two'])
+
+    def test_a_package_that_could_not_be_finished_leaves_nothing(self):
+        note = self.ask()
+
+        def cancel(done, total):
+            if os.path.exists(moving.pack_path(self.music, self.ident)):
+                raise moving.Stopped()
+        with self.assertRaises(moving.Stopped):
+            moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'), step=cancel)
+        self.assertEqual(os.listdir(self.music), [os.path.basename(moving.note_path(self.music, self.ident))])
+        self.assertEqual(os.listdir(os.path.join(self.root, 'temp')), [])
+
+    def test_the_notes_that_count(self):
+        note = self.ask()
+        self.assertEqual((note['id'], note['has']), (self.ident, self.carried))
+        self.assertEqual(moving.notes(self.music, time.time() + moving.FRESH + 5), [])
+        good = json.loads(read(self.music, os.path.basename(moving.note_path(self.music, self.ident))))
+        for n, change in enumerate(({'to': 'org.else'}, {'what': 'else'}, {'key': '1'}, {'key': 'zz'}, {'has': None}, {'id': '0' * 16})):
+            ident = '%016x' % (n + 1)
+            write(self.music, 'kodi-povil-%s-ask.mp3' % ident, json.dumps(dict(dict(good, id=ident), **change)))
+        write(self.music, 'kodi-povil-%s-ask.mp3' % ('a' * 16), b'\xff\xfe not a note')
+        write(self.music, 'song.mp3')
+        self.assertEqual([one['id'] for one in moving.notes(self.music)], [self.ident])
+        self.assertEqual(moving.notes(os.path.join(self.root, 'no folder')), [])
+        time.sleep(.02)
+        later, _ = moving.ask(self.music, self.carried)
+        os.utime(moving.note_path(self.music, later), (time.time() + 5,) * 2)
+        self.assertEqual([one['id'] for one in moving.notes(self.music)], [later, self.ident])
+
+
+class TheExchange(Folders):
+    def test_the_copy_takes_the_place(self):
+        addon(self.new, 'plugin.video.otaku')
+        write(self.new, 'addons/plugin.video.otaku/default.py', 'the one for Kodi 22')
+        moving.copy(self.old, self.new, self.carried)
+        moving.keep_state(self.new, step='ready', source='org.xbmc.povi')
+        moving.lay_in(self.new)
+        self.assertIn('skin.povil.onyx', read(self.new, 'userdata/guisettings.xml').decode())
+        self.assertFalse(os.path.exists(os.path.join(self.new, 'userdata', 'addon_data', 'fresh')))
+        self.assertEqual(read(self.new, 'moving/before/addon_data/fresh/settings.xml'), b'fresh')
+        self.assertEqual(read(self.new, 'addons/plugin.video.mine/default.py'), b'plugin.video.mine')
+        self.assertEqual(read(self.new, 'addons/plugin.video.otaku/default.py'), b'the one for Kodi 22')
+        self.assertFalse(moving.ready(self.new))
+        self.assertEqual(moving.state(self.new)['step'], 'ready')
+        self.assertFalse(moving.forget(self.new))
+        self.assertEqual(os.listdir(os.path.join(self.new, 'moving')), ['before'])
+        self.assertTrue(moving.forget(self.new, everything=True))
+        self.assertEqual(sorted(os.listdir(self.new)), ['addons', 'userdata'])
+
+    def test_cut_between_the_two_renamings(self):
+        moving.copy(self.old, self.new, self.carried)
+        real, calls = os.replace, []
+
+        def cut(source, target):
+            calls.append(source)
+            if source.endswith(os.path.join('new', 'userdata')):
+                raise KeyError('the power went')
+            real(source, target)
+        with mock.patch.object(moving.os, 'replace', cut), self.assertRaises(KeyError):
+            moving.lay_in(self.new)
+        self.assertFalse(os.path.exists(os.path.join(self.new, 'userdata')))
+        write(self.new, 'userdata/guisettings.xml', guisettings('fresh again'))         # (what Kodi makes at the next start)
+        self.assertTrue(moving.ready(self.new))
+        moving.lay_in(self.new)
+        self.assertIn('skin.povil.onyx', read(self.new, 'userdata/guisettings.xml').decode())
+        self.assertIn('fresh<', read(self.new, 'moving/before/guisettings.xml').decode())   # (the first one is kept)
+
+    def test_somebody_makes_the_folder_anew_between_the_two_renamings(self):
+        moving.copy(self.old, self.new, self.carried)
+        real, made = os.replace, []
+
+        def replace(source, target):
+            real(source, target)
+            if source.endswith('userdata') and len(made) < 2:              # (an add-on that still runs)
+                made.append(1)
+                write(self.new, 'userdata/addon_data/busy/settings.xml', b'late')
+        with mock.patch.object(moving.os, 'replace', replace):
+            moving.lay_in(self.new)
+        self.assertEqual(len(made), 2)
+        self.assertIn('skin.povil.onyx', read(self.new, 'userdata/guisettings.xml').decode())
+        self.assertFalse(os.path.exists(os.path.join(self.new, 'userdata', 'addon_data', 'busy')))
+        self.assertEqual(read(self.new, 'moving/before/addon_data/fresh/settings.xml'), b'fresh')
+        self.assertTrue(moving.forget(self.new, everything=True))
+
+    def test_a_copy_that_cannot_take_its_place(self):
+        moving.copy(self.old, self.new, self.carried)
+        real = os.replace
+
+        def replace(source, target):
+            if source.endswith(os.path.join('new', 'userdata')):
+                raise OSError(13, 'no')
+            real(source, target)
+        with mock.patch.object(moving.os, 'replace', replace), self.assertRaises(OSError):
+            moving.lay_in(self.new)
+        self.assertEqual(read(self.new, 'userdata/addon_data/fresh/settings.xml'), b'fresh')       # (as it was)
+        self.assertTrue(moving.ready(self.new))
+        self.assertTrue(moving.forget(self.new))
+
+    def test_what_stood_there_stays_while_the_copy_has_not_come(self):
+        moving.copy(self.old, self.new, self.carried)
+        moving.keep_state(self.new, step='ready')
+        os.replace(os.path.join(self.new, 'userdata'), os.path.join(self.new, 'moving', 'before'))       # (and the power went)
+        for again in range(3):                      # (three failed closings, the start after them, and a new try from the menu)
+            self.assertFalse(moving.forget(self.new))
+            self.assertEqual(os.listdir(os.path.join(self.new, 'moving')), ['before'])
+            self.assertEqual(read(self.new, 'moving/before/addon_data/fresh/settings.xml'), b'fresh')
+            self.assertEqual(moving.state(self.new), {})
+
+    def test_ended_while_it_forgets(self):
+        """'ready' without a copy means that the copy took its place: so the state goes first."""
+        moving.copy(self.old, self.new, self.carried)
+        moving.keep_state(self.new, step='ready')
+        with mock.patch.object(moving.shutil, 'rmtree', side_effect=KeyError('ended')), self.assertRaises(KeyError):
+            moving.forget(self.new)
+        self.assertEqual(moving.state(self.new), {})
+        self.assertTrue(moving.ready(self.new))
+
+    def test_the_state(self):
+        self.assertEqual(moving.state(self.new), {})
+        moving.keep_state(self.new, step='waiting', id='a')
+        self.assertEqual(moving.state(self.new), {'step': 'waiting', 'id': 'a'})
+        write(self.new, 'moving/state.json', b'[1]')
+        self.assertEqual(moving.state(self.new), {})
+
+
+class Killed(BaseException):
+    """The app has ended itself."""
+
+
+class Kodi:
+    """A Kodi with the Wizard's side of the move in it. Its clock goes only as fast as somebody waits."""
+    def __init__(self, test, home, storage, inside, apps=(), folders=True):
+        self.test, self.home, self.storage, self.inside = test, home, storage, inside
+        self.now, self.waits, self.later, self.orders, self.asked, self.told, self.windows = 0.0, 0, [], [], [], [], []
+        self.answers, self.props, self.ears, self.conditions, self.idle, self.settled = [], {}, [], {}, 0, True
+        self.master, self.child, self.apps, self.abort, self.front = True, False, list(apps), False, '0'
+        self.tells, self.stops, self.leaves, self.writes_at = True, True, .5, 1.5       # (it closes: tells = its word comes through; stops = the script is told to stop)
+        self.log, self.wrong = os.path.join(home, 'temp', 'kodi.log'), []
+        write(home, 'temp/kodi.log', b'begin\n')
+        kodi, begun = self, time.time()
+
+        class Monitor:
+            def __new__(cls):
+                one = object.__new__(cls)
+                kodi.ears.append(one)
+                return one
+
+            def waitForAbort(self, seconds):
+                kodi.test.assertGreater(seconds, 0, 'waitForAbort(0) waits for ever')
+                kodi.wait(seconds)
+                return kodi.abort
+
+            def abortRequested(self):
+                return kodi.abort
+
+        class Dialog:
+            def yesno(self, heading, text, no, yes, defaultbutton=None):
+                kodi.test.assertFalse([one for one in kodi.windows if one.open], 'a question under a window')
+                kodi.asked.append(text)
+                kodi.buttons.append((no, yes, defaultbutton))
+                answer = kodi.answers.pop(0)
+                kodi.idle = 30 if answer is None else 0         # (None: Kodi loaded the skin anew, nobody pressed anything)
+                return bool(answer)
+
+            def ok(self, heading, text):
+                kodi.told.append(text)
+
+            def notification(self, heading, text, *more):
+                kodi.told.append(text)
+
+        class DialogProgress:
+            def create(self, heading, text):
+                self.heading, self.texts, self.open, self.cancel = heading, [text], True, False
+                kodi.windows.append(self)
+
+            def update(self, percent, text=None):
+                self.texts += [text] if text else []
+
+            def iscanceled(self):
+                return self.cancel
+
+            def close(self):
+                self.open = False
+        window = types.SimpleNamespace(setProperty=self.props.__setitem__, clearProperty=lambda name: self.props.pop(name, None))
+        self.buttons, self.system, self.dialog, self.window = [], 'Android 11.0.0 API level 30', 9999, 10000
+        self.xbmc = types.SimpleNamespace(LOGINFO=1, LOGWARNING=2, LOGERROR=3, Monitor=Monitor, executebuiltin=self.order,
+                                          getGlobalIdleTime=lambda: self.idle, getInfoLabel=lambda what: self.system,
+                                          getCondVisibility=lambda what: self.conditions.get(what, 'HasAddon' not in what))
+        self.xbmcgui = types.SimpleNamespace(Dialog=Dialog, DialogProgress=DialogProgress, Window=lambda number: window,
+                                             getCurrentWindowDialogId=lambda: self.dialog, getCurrentWindowId=lambda: self.window, DLG_YESNO_YES_BTN=11, DLG_YESNO_NO_BTN=10)
+        self.xbmcvfs = types.SimpleNamespace(translatePath=self.where, listdir=lambda path: ([], self.apps))
+        self.lines = []
+        config = types.SimpleNamespace(CONFIG=types.SimpleNamespace(
+            USERDATA=os.path.join(home, 'userdata'), ADDON_ID=WIZARD, ADDONTITLE='Wizard', ADDON_ICON='icon',
+            PLUGIN_DATA=os.path.join(home, 'userdata', 'addon_data', WIZARD)))
+        logging = types.SimpleNamespace(log=lambda text, level=1: self.lines.append(text))
+        place = types.SimpleNamespace(bundle=lambda: {'addons': {'plugin.video.pov': '1'}} if inside else {}, inside=lambda: inside)
+        guard = types.SimpleNamespace(active_policy=lambda: 'child' if self.child else None)
+        self.kept = []
+        libs = types.SimpleNamespace(
+            moving=moving, live_update=types.SimpleNamespace(PARTS={one[0]: (one, ()) for one in PARTS}),
+            build_profiles=types.SimpleNamespace(is_master=lambda: self.master),
+            build_skin=types.SimpleNamespace(persist_live_settings=lambda: self.kept.append('settings')),
+            inside_app=types.SimpleNamespace(remember=lambda: self.kept.append('remembered'), settle_kept=lambda folder: self.kept.append(
+                (folder, moving.state(home).get('step'), os.path.isfile(os.path.join(folder, 'favourites.xml'))))))
+        self.modules = {
+            'xbmc': self.xbmc, 'xbmcgui': self.xbmcgui, 'xbmcvfs': self.xbmcvfs, 'resources': types.ModuleType('resources'), 'resources.libs': libs,
+            'resources.libs.common': types.SimpleNamespace(logging=logging), 'resources.libs.common.config': config,
+            'resources.libs.live_update': libs.live_update, 'resources.libs.skin_retirement': types.SimpleNamespace(RETIRED=('skin.that.left',)),
+            'resources.libs.patches': types.SimpleNamespace(povil_place=place, profile_age_guard=guard)}
+        self.talk = load('moving_talk', self.modules)
+        self.talk.time = types.SimpleNamespace(monotonic=lambda: self.now, time=lambda: begun + self.now, sleep=self.wait)
+        self.talk.signal = types.SimpleNamespace(SIGKILL=9)
+        self.talk._in_front = lambda: self.front == '0'
+        if not folders:             # (Android 11 and later: nobody looks into the folders of others)
+            real = os.listdir
+
+            def listdir(path):
+                if str(path).replace('\\', '/').endswith('Android/data'):
+                    raise PermissionError(13, 'closed')
+                return real(path)
+            self.talk.os = types.SimpleNamespace(**{name: getattr(os, name) for name in ('path', 'remove', 'makedirs', 'stat', 'getpid')}, listdir=listdir)
+        else:
+            self.talk.os = types.SimpleNamespace(**{name: getattr(os, name) for name in ('path', 'remove', 'makedirs', 'stat', 'getpid', 'listdir')})
+        self.talk.os.sync = lambda: None
+        self.talk.os.kill = self.end
+
+    def where(self, path):
+        for special, folder in (('special://home/', self.home), ('special://logpath/', os.path.join(self.home, 'temp')),
+                                ('special://xbmc/addons/', os.path.join(self.storage, 'app'))):
+            if path.startswith(special):
+                return os.path.join(folder, path[len(special):])
+        raise AssertionError(path)
+
+    def wait(self, seconds):
+        self.now += seconds
+        self.waits += 1
+        self.test.assertLess(self.waits, 200000, 'it waits for ever')
+        for one in [one for one in self.later if one[0] <= self.now]:
+            self.later.remove(one)
+            try:
+                one[1]()
+            except AssertionError as wrong:         # (watch() catches everything, so this has to be said again at the end)
+                self.wrong.append(wrong)
+
+    def after(self, seconds, what):
+        self.later.append((self.now + seconds, what))
+
+    def order(self, what):
+        self.orders.append(what)
+        if what == 'Dialog.Close(1166,true)':
+            self.dialog = 9999
+        if what == 'Quit':
+            def leaves():
+                self.abort = self.stops
+                for ear in self.ears:
+                    if hasattr(ear, 'onNotification') and self.tells:
+                        ear.onNotification('xbmc', 'System.OnQuit', '{}')
+
+            def writes():           # Kodi's last words: over whatever stands there
+                write(self.home, 'userdata/guisettings.xml', guisettings('written at the end'))
+                with open(self.log, 'ab') as out:
+                    out.write(b'Saving settings\nSaving skin settings\nStopping all\n')
+            self.test.assertEqual(self.front, '0', 'Android would not open it again')
+            self.writes = writes
+            self.after(self.leaves, leaves)
+            if self.writes_at:
+                self.after(self.writes_at, writes)
+
+    def end(self, pid, sign):
+        self.test.assertEqual((pid, sign), (os.getpid(), 9))
+        if any(what is self.writes for _, what in self.later):      # (it was just about to: half a file)
+            write(self.home, 'userdata/guisettings.xml', b'<set')
+        raise Killed()
+
+    def run(self, what=None, *args):
+        """The Wizard's thread, or one call. Returns 'killed' when the app ended itself."""
+        self.abort = False
+        with mock.patch.dict(sys.modules, self.modules):
+            try:
+                return (what or self.talk.watch)(*(args or (() if what else (lambda: self.settled,))))
+            except Killed:
+                return 'killed'
+            finally:
+                if self.wrong:
+                    raise self.wrong[0]
+
+
+class Both(Folders):
+    """A stand-in for Kodi on both sides."""
+    def setUp(self):
+        super().setUp()
+        data = os.path.join(self.root, 'Android', 'data')
+        os.makedirs(data)
+        for name in ('org.xbmc.povi', 'org.xbmc.povb'):
+            os.makedirs(os.path.join(data, name))
+            os.replace(os.path.join(self.root, name, '.kodi'), os.path.join(data, name, 'files', '.kodi') if os.makedirs(
+                os.path.join(data, name, 'files')) is None else '')
+        self.old, self.new = (os.path.join(data, name, 'files', '.kodi') for name in ('org.xbmc.povi', 'org.xbmc.povb'))
+        write(self.root, 'app/skin.povil.onyx/addon.xml')
+        self.moved = os.path.join(self.new, 'userdata', 'addon_data', WIZARD, 'moved.json')
+
+    def app(self, folders=False, apps=('org.xbmc.povi', 'com.else')):
+        kodi = Kodi(self, self.new, self.root, True, apps, folders)
+        kodi.talk._places = lambda: (self.new, self.root)
+        return kodi
+
+    def build(self, apps=('org.xbmc.povb',)):
+        kodi = Kodi(self, self.old, self.root, False, apps)
+        kodi.talk._places = lambda: (self.old, self.root)
+        return kodi
+
+
+class Talk(Both):
+    """The whole way."""
+    def here(self):
+        self.assertIn('skin.povil.onyx', read(self.new, 'userdata/guisettings.xml').decode())
+        self.assertEqual(rows(os.path.join(self.new, 'userdata', 'addon_data', 'plugin.video.pov', 'watched.db')), ['film'])
+        self.assertEqual(json.loads(read(self.new, 'userdata/addon_data/%s/moved.json' % WIZARD))['answer'], 'yes')
+        self.assertFalse(moving.ready(self.new))
+        self.assertTrue(os.path.isdir(os.path.join(self.new, 'moving', 'before')))
+        self.assertLessEqual(moving.state(self.new)['tries'], 3)
+
+    def nothing_changed(self):
+        self.assertEqual(read(self.new, 'userdata/addon_data/fresh/settings.xml'), b'fresh')
+        self.assertFalse(moving.ready(self.new))
+        self.assertEqual(moving.state(self.new), {})
+        self.assertEqual(os.listdir(self.music), [])
+
+    def test_android_10_one_question_and_kodi_comes_back_with_everything(self):
+        write(self.old, 'addons/skin.that.left/addon.xml')
+        app = self.app(folders=True)
+        app.answers = [True]
+        self.assertEqual(app.run(), 'killed')
+        self.here()
+        self.assertFalse(os.path.exists(os.path.join(self.new, 'addons', 'skin.that.left')))
+        self.assertEqual(len(app.asked), 1)
+        self.assertIn(app.talk.AS_IT_WAS, app.asked[0])
+        self.assertNotIn(app.talk.INSTEAD, app.asked[0])
+        self.assertEqual(app.orders[-2:], ['Quit', 'StartAndroidActivity(org.xbmc.povb)'])
+        self.assertEqual(app.props, {'povil.asks': '0'})
+        self.assertFalse(any(window.open for window in app.windows))
+        self.assertEqual(app.kept, [(os.path.join(self.new, 'moving', 'new', 'userdata'), None, True)])       # (before it counts as whole)
+
+    def test_android_11_the_two_talk_through_the_shared_folder(self):
+        app, build = self.app(), self.build()
+        app.answers, build.answers = [True], [True]
+        build.after(600, lambda: setattr(build, 'abort', True))
+
+        def opened():
+            self.assertIn('StartAndroidActivity(org.xbmc.povi)', app.orders)
+            app.front = '700'
+            build.run()
+            self.assertEqual(build.orders, ['StartAndroidActivity(org.xbmc.povb)'])
+            self.assertEqual(build.kept, ['settings', 'remembered'])
+            app.after(3, lambda: setattr(app, 'front', '0'))
+        app.after(8, opened)
+        self.assertEqual(app.run(), 'killed')
+        self.here()
+        self.assertEqual((len(app.asked), len(build.asked)), (1, 1))
+        self.assertIn(app.talk.THERE, app.asked[0])
+        self.assertEqual(os.listdir(self.music), [])
+        again = self.build()                        # the same note is not asked twice, and nothing is left there
+        again.after(60, lambda: setattr(again, 'abort', True))
+        again.run()
+        self.assertEqual(again.asked, [])
+
+    def test_the_old_build_takes_its_package_away_when_the_app_could_not(self):
+        build = self.build()
+        ident, _ = moving.ask(self.music, self.carried)
+        build.answers = [True]
+        build.after(100, lambda: (self.assertTrue(moving.answered(self.music, ident)), os.remove(moving.note_path(self.music, ident))))
+        build.after(200, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertEqual(os.listdir(self.music), [])
+        ident, _ = moving.ask(self.music, self.carried)
+        no = self.build()
+        no.answers = [False]
+        no.after(100, lambda: (self.assertTrue(moving.answered(self.music, ident)[1]['no']), os.remove(moving.note_path(self.music, ident))))
+        no.after(200, lambda: setattr(no, 'abort', True))
+        no.run()
+        self.assertEqual(os.listdir(self.music), [])
+        write(self.music, 'kodi-povil-%s.mp3' % ('b' * 16))      # one that was left when the old build was ended in the middle
+        write(self.music, 'kodi-povil-mine.mp3')
+        write(self.music, 'song.mp3')
+        last = self.build()
+        last.after(20, lambda: setattr(last, 'abort', True))
+        last.run()
+        self.assertEqual(sorted(os.listdir(self.music)), ['kodi-povil-mine.mp3', 'song.mp3'])
+
+    def test_no_there_and_no_here(self):
+        build = self.build()
+        ident, _ = moving.ask(self.music, self.carried)
+        build.answers = [False]
+        build.after(100, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertEqual((len(build.asked), build.orders), (1, []))
+        self.assertTrue(moving.answered(self.music, ident)[1]['no'])
+        with self.assertRaises(ValueError):
+            moving.unpack(self.new, self.music, ident, 5)
+        for name in os.listdir(self.music):
+            os.remove(os.path.join(self.music, name))
+        app = self.app()
+        app.answers = [False]
+        app.run()
+        self.assertEqual(app.told, [app.talk.ANY_TIME])
+        self.assertEqual(json.loads(read(self.new, 'userdata/addon_data/%s/moved.json' % WIZARD))['answer'], 'no')
+        self.assertEqual(app.orders, [])
+        app.run()                                   # the next start
+        self.assertEqual(len(app.asked), 1)
+        app.answers = [False]
+        app.run(app.talk.by_hand)                   # the menu's line asks all the same
+        self.assertEqual(len(app.asked), 2)
+
+    def test_somebody_who_uses_the_app_for_a_while_hears_what_is_replaced(self):
+        app = self.app()
+        begun = write(self.new, 'userdata/kodipovil.inside', b'22.0-povil.7')
+        app.answers = [False, False]
+        app.run()
+        self.assertNotIn(app.talk.INSTEAD, app.asked[0])
+        os.remove(self.moved)
+        os.utime(begun, (time.time() - 7200,) * 2)
+        app.run()
+        self.assertIn(app.talk.INSTEAD, app.asked[1])
+
+    def test_cancelled_while_it_waits(self):
+        app = self.app()
+        app.answers = [True, False, None, True]
+        for seconds in (2, 5, 8):                   # (a second OK presses the only button there: cancel)
+            app.after(seconds, lambda: setattr(app.windows[-1], 'cancel', True))
+        app.run()
+        self.nothing_changed()
+        self.assertEqual(app.asked[1:], [app.talk.STOP] * 3)
+        self.assertEqual(app.buttons[1:], [(app.talk.GO_ON, app.talk.END, 10)] * 3)
+        self.assertEqual([window.texts[0] for window in app.windows], [app.talk.WAITS] * 3)
+        self.assertEqual(app.told, [])
+        self.assertFalse(app.windows[-1].open)
+        self.assertFalse(os.path.exists(self.moved))
+
+    def test_what_goes_wrong_changes_nothing_and_is_told(self):
+        for kind, wrong, text in (('folder', moving.NoRoom(5000000), 'מקום פנוי'), ('folder', OSError(28, 'full'), 'מקום פנוי'), ('app', KeyError('x'), 'לא הצליחה')):
+            app = self.app(folders=kind == 'folder')
+            app.answers = [True]
+            with mock.patch.object(moving, 'copy' if kind == 'folder' else 'ask', side_effect=wrong):
+                app.run()
+            self.assertEqual(len(app.told), 1)
+            self.assertIn(text, app.told[0])
+            self.nothing_changed()
+            self.assertFalse(app.windows[-1].open)
+
+    def test_the_app_was_ended_while_the_old_build_was_on_the_screen(self):
+        app = self.app()
+        app.answers = [True]
+        app.after(20, lambda: setattr(app, 'abort', True))
+        app.run()
+        self.assertEqual(moving.state(self.new)['step'], 'waiting')
+        note = moving.notes(self.music)[0]
+        later = self.app()                          # it has not answered yet: opening it again is offered
+        later.answers = [None, True]
+        later.after(30, lambda: moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp')))
+        self.assertEqual(later.run(), 'killed')
+        self.assertEqual(later.asked, [later.talk.STILL] * 2)
+        self.assertEqual(later.orders[0], 'StartAndroidActivity(org.xbmc.povi)')
+        self.here()
+
+    def test_the_app_was_ended_and_the_answer_is_there_already(self):
+        ident, mine = moving.ask(self.music, self.carried)
+        moving.keep_state(self.new, step='waiting', id=ident, mine='%x' % mine, source='org.xbmc.povi', time=time.time())
+        moving.pack(self.old, self.music, moving.notes(self.music)[0], os.path.join(self.root, 'temp'))
+        app = self.app()
+        app.after(.2, lambda: self.assertEqual(app.props, {'povil.asks': '1'}))
+        self.assertEqual(app.run(), 'killed')
+        self.assertEqual(app.asked, [])
+        self.here()
+
+    def test_ended_right_after_the_package_was_opened(self):
+        ident, mine = moving.ask(self.music, self.carried)
+        moving.keep_state(self.new, step='waiting', id=ident, mine='%x' % mine, source='org.xbmc.povi', time=time.time())
+        moving.pack(self.old, self.music, moving.notes(self.music)[0], os.path.join(self.root, 'temp'))
+        app = self.app()
+        with mock.patch.object(app.modules['resources.libs'].inside_app, 'settle_kept', side_effect=Killed()):
+            self.assertEqual(app.run(), 'killed')
+        self.assertEqual((moving.state(self.new)['step'], len(os.listdir(self.music))), ('waiting', 2))
+        later = self.app()                          # it is opened once more, and nobody is asked anything
+        self.assertEqual((later.run(), later.asked, os.listdir(self.music)), ('killed', [], []))
+        self.here()
+
+    def test_what_it_laid_out_leaves_in_the_end_all_the_same(self):
+        """Ended between the last word in its state and the removing."""
+        ident, _ = moving.ask(self.music, self.carried)
+        write(self.new, 'moving/before/a')
+        moving.keep_state(self.new, step='ready', made=[], id=ident)
+        self.app().run()
+        self.assertEqual(os.listdir(self.music), [])
+        self.assertFalse(os.path.exists(os.path.join(self.new, 'moving')))
+
+    def test_back_without_an_answer(self):
+        """The old build brought its own update first, and closed."""
+        app = self.app()
+        app.answers = [True, True, False]
+        app.after(5, lambda: setattr(app, 'front', '700'))
+        app.after(60, lambda: setattr(app, 'front', '0'))
+        app.after(80, lambda: setattr(app, 'front', '700'))
+        app.after(90, lambda: setattr(app, 'front', '0'))
+        app.run()
+        self.assertEqual(app.asked[1:], [app.talk.STILL] * 2)
+        self.assertEqual(app.orders, ['PlayerControl(Stop)'] + ['StartAndroidActivity(org.xbmc.povi)'] * 2)
+        self.nothing_changed()
+
+    def test_it_did_not_open(self):
+        app = self.app()
+        app.answers = [True, False]
+        app.run()
+        self.assertEqual(app.asked[1:], [app.talk.STILL])
+        self.assertLess(app.now, 40)
+        self.nothing_changed()
+
+    def test_a_no_there_is_heard_here(self):
+        for answers, wrong in (([False], None), ([True], KeyError('x')), ([True], OSError(28, 'full')), ([True, True], moving.Stopped())):
+            app, build = self.app(), self.build()
+            app.answers, build.answers = [True], list(answers)
+            build.after(600, lambda: setattr(build, 'abort', True))
+            app.after(8, lambda: setattr(app, 'front', '700'))
+            app.after(9, lambda: mock.patch.object(moving, 'collect', side_effect=wrong).__enter__() if wrong else None)
+            app.after(10, build.run)
+            build.after(500, lambda: app.after(1, lambda: None))
+            real = moving.collect
+            try:
+                app.run()
+            finally:
+                moving.collect = real
+            self.assertEqual(app.told, [app.talk.REFUSED], answers)
+            self.assertEqual(build.orders, [])
+            self.assertEqual(len(build.told), 1 if isinstance(wrong, (KeyError, OSError)) else 0)
+            build.talk._clean(self.music)
+            self.nothing_changed()
+
+    def test_a_window_that_kodi_closed_is_no_answer(self):
+        """The skin is loaded anew at the first start after an update, and that closes every window."""
+        build = self.build()
+        ident, _ = moving.ask(self.music, self.carried)
+        build.answers = [None, None, True]
+        build.after(100, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertEqual(len(build.asked), 3)
+        self.assertFalse(moving.answered(self.music, ident)[1].get('no'))
+        app = self.app()
+        app.answers = [None, False]
+        app.run()
+        self.assertEqual(len(app.asked), 2)
+
+    def test_nobody_answers_at_all(self):
+        """Three times in one start, and at the next start again: nobody has said no."""
+        build = self.build()
+        moving.ask(self.music, self.carried)
+        for asked in (3, 6):
+            build.answers = [None] * 9
+            build.after(20, lambda: write(self.music, 'song%d.mp3' % asked))        # (something else is laid into that folder)
+            build.after(300, lambda: setattr(build, 'abort', True))
+            build.run()
+            self.assertEqual(len(build.asked), asked)
+        app = self.app()
+        for asked in (3, 6):
+            app.answers = [None] * 9
+            app.run()
+            self.assertEqual(len(app.asked), asked)
+        self.assertFalse(os.path.exists(self.moved))
+        waits = self.app()                          # it has a note out there, and nobody says whether to open the old build again
+        waits.answers = [True] + [None] * 9
+        waits.run()
+        self.assertEqual(waits.asked[1:], [waits.talk.STILL] * 3)
+        self.assertEqual(moving.state(self.new), {})
+
+    def test_kodi_closes_in_the_middle_of_it(self):
+        """Nobody has said stop: nothing is told, and the next start asks again or goes on."""
+        real = moving._copy
+
+        def closes(kodi):
+            def copy(source, target, step):
+                kodi.abort = True
+                real(source, target, step)
+            return copy
+        app = self.app(folders=True)
+        app.answers = [True]
+        with mock.patch.object(moving, '_copy', closes(app)):
+            self.assertNotEqual(app.run(), 'killed')
+        self.assertEqual((app.told, app.orders), ([], ['PlayerControl(Stop)']))
+        self.assertFalse(any(window.open for window in app.windows))
+        self.assertTrue(os.path.isdir(os.path.join(self.new, 'moving', 'new')))
+        app = self.app(folders=True)
+        app.answers = [None] * 3                    # (what is half there leaves, whatever the answer is)
+        app.run()
+        self.assertFalse(os.path.exists(os.path.join(self.new, 'moving')))
+        app = self.app(folders=True)
+        app.answers = [True]
+        self.assertEqual(app.run(), 'killed')
+        self.here()
+
+    def test_the_old_build_closes_while_it_packs(self):
+        build = self.build()
+        ident, _ = moving.ask(self.music, self.carried)
+        build.answers = [True]
+        with mock.patch.object(moving, '_snapshot', side_effect=lambda path, spare: setattr(build, 'abort', True) or path):
+            build.run()
+        self.assertEqual((build.told, build.orders), ([], []))
+        self.assertIsNone(moving.answered(self.music, ident))           # (no 'no' either)
+        self.assertFalse(os.path.exists(os.path.join(self.old, 'userdata', 'addon_data', WIZARD, 'moving')))
+        again = self.build()
+        again.answers = [True]
+        again.after(100, lambda: setattr(again, 'abort', True))
+        again.run()
+        self.assertFalse(moving.answered(self.music, ident)[1].get('no'))
+
+    def test_what_a_package_that_was_cut_left_leaves_at_the_next_start(self):
+        left = write(self.old, 'userdata/addon_data/%s/moving/moving.zip' % WIZARD, b'everything, and not closed')
+        build = self.build()
+        build.after(1, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertFalse(os.path.exists(os.path.dirname(left)))
+
+    def test_the_copy_cannot_take_its_place(self):
+        """Kodi has closed by then, so it opens again all the same, with what was there, and tries once more."""
+        app = self.app(folders=True)
+        app.answers = [True]
+        with mock.patch.object(moving, 'lay_in', side_effect=OSError(39, 'not empty')):
+            self.assertEqual(app.run(), 'killed')
+        self.assertEqual((moving.state(self.new)['step'], moving.state(self.new)['tries']), ('ready', 1))
+        self.assertEqual(read(self.new, 'userdata/addon_data/fresh/settings.xml'), b'fresh')
+        again = self.app(folders=True)
+        self.assertEqual(again.run(), 'killed')
+        self.here()
+
+    def test_the_old_build_was_closed_in_the_middle(self):
+        build = self.build()
+        moving.ask(self.music, self.carried)
+        build.answers = [True]
+        with mock.patch.object(moving, 'pack', side_effect=Killed()):
+            self.assertEqual(build.run(), 'killed')
+        for asked in (1, 0):                        # (and once it has answered it does not ask again, though the note is still there)
+            again = self.build()
+            again.answers = [True]
+            again.after(100, lambda: setattr(again, 'abort', True))
+            again.run()
+            self.assertEqual(len(again.asked), asked)
+            self.assertEqual(again.orders, ['StartAndroidActivity(org.xbmc.povb)'] * asked)
+
+    def test_a_note_of_nobody(self):
+        build = self.build(apps=('com.else',))
+        moving.ask(self.music, self.carried)
+        build.after(100, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertEqual(build.asked, [])
+
+    def test_the_app_was_installed_while_the_old_build_stood_behind_it(self):
+        """Kodi remembers which apps there are until it comes back to the screen, and the note is there a moment before."""
+        build = self.build(apps=('com.else',))
+        moving.ask(self.music, self.carried)
+        build.answers = [False]
+        build.after(7, lambda: build.apps.append('org.xbmc.povb'))
+        build.after(100, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertEqual(len(build.asked), 1)
+
+    def test_the_old_build_asks_wherever_the_viewer_left_it(self):
+        build = self.build()                        # in the Wizard's menu, whose line brought the app
+        moving.ask(self.music, self.carried)
+        build.conditions, build.answers = {build.talk.QUIET: False}, [False]
+        build.after(20, lambda: self.assertEqual(len(build.asked), 1))
+        build.after(100, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertEqual((len(build.asked), build.orders), (1, []))
+        build = self.build()                        # at the home for a long time: the clock stands over it
+        moving.ask(self.music, self.carried)
+        build.dialog, build.answers = 11166, [False]
+        build.after(100, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertEqual((len(build.asked), build.orders), (1, ['Dialog.Close(1166,true)']))
+        build = self.build()                        # in the middle of a film: when that is over
+        moving.ask(self.music, self.carried)
+        build.conditions, build.answers = {build.talk.ANYWHERE: False}, [False]
+        build.after(300, lambda: (self.assertEqual(build.asked, []), build.conditions.clear()))
+        build.after(400, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertEqual(len(build.asked), 1)
+
+    def test_no_question_while_a_skin_or_a_profile_is_loaded(self):
+        for side in (self.build, self.app):
+            if side == self.build:
+                moving.ask(self.music, self.carried)
+            kodi = side()
+            kodi.window, kodi.answers = 9999, [False]
+            kodi.after(50, lambda: (self.assertEqual(kodi.asked, []), setattr(kodi, 'window', 10000)))
+            kodi.after(150, lambda: setattr(kodi, 'abort', True))
+            kodi.run()
+            self.assertEqual(len(kodi.asked), 1)
+            for name in os.listdir(self.music):
+                os.remove(os.path.join(self.music, name))
+
+    def test_what_the_two_conditions_say(self):
+        talk = self.build().talk
+        self.assertEqual(talk.QUIET, 'Window.IsActive(home) + !System.HasActiveModalDialog')
+        self.assertEqual(talk.ANYWHERE, '!System.HasActiveModalDialog + !Window.IsActive(startup) + !Window.IsActive(loginscreen) + '
+                         '!Window.IsActive(profiles) + !Window.IsActive(fullscreenvideo) + !Window.IsActive(visualisation)')
+        gallery = (ROOT / 'skin.povil.onyx/xml/Custom_LivingGallery.xml').read_text('utf-8')
+        self.assertIn('id="%d"' % (talk.GALLERY - 10000), gallery[:200])
+
+    def test_the_welcome_hears_at_once_whether_there_is_a_question(self):
+        for apps, word in ((('org.xbmc.povi',), '1'), (('com.else',), '0')):
+            app = self.app(apps=apps)
+            app.answers, app.settled = [False], False           # (the app's own first start is still laying its files)
+            app.after(.5, lambda: self.assertEqual((app.props, app.asked), ({'povil.asks': word}, [])))
+            app.after(50, lambda: self.assertEqual((app.props, app.asked), ({'povil.asks': word}, [])))
+            app.after(51, lambda: setattr(app, 'settled', True))
+            app.run()
+            self.assertGreaterEqual(app.now, 51)
+            self.assertEqual(app.props, {'povil.asks': '0'})
+            self.assertEqual(len(app.asked), int(word))
+
+    def test_a_note_that_nobody_answered_leaves_and_the_question_comes_again(self):
+        app = self.app()
+        app.answers = [True]
+        app.after(20, lambda: setattr(app, 'abort', True))
+        app.run()
+        moving.keep_state(self.new, **dict(moving.state(self.new), time=time.time() - moving.FRESH - 1))
+        later = self.app()
+        later.answers = [False]
+        later.run()
+        self.assertEqual(len(later.asked), 1)
+        self.nothing_changed()
+
+    def test_cut_before_the_copy_took_its_place(self):
+        moving.copy(self.old, self.new, self.carried)
+        write(moving.staging(self.new), 'userdata/addon_data/%s/moved.json' % WIZARD, json.dumps({'answer': 'yes'}))
+        moving.keep_state(self.new, step='ready', made=[])
+        app = self.app()
+        self.assertEqual(app.run(), 'killed')
+        self.assertEqual(app.asked, [])
+        self.assertEqual([window.texts[0] for window in app.windows], [app.talk.AGAIN])         # (nobody sees it close without a word)
+        self.here()
+
+    def test_a_service_knows_that_kodi_closes_before_it_is_told(self):
+        """29 Dec 2026, the first run between two real apps: the monitors of the app's services know it by themselves (home_first.py), and from then on
+        none of them waits any more, so Kodi's own word never came. It waited for that word until Kodi ended it, and the app opened again with nothing."""
+        app = self.app(folders=True)
+        app.answers, app.tells, app.writes_at = [True], False, 9        # (a slow box: Kodi writes its settings long after that)
+        self.assertEqual(app.run(), 'killed')
+        self.here()
+
+    def test_from_the_menu_only_kodi_s_word_comes(self):
+        """Nobody tells a script that is no service to stop."""
+        app = self.app(folders=True)
+        app.answers, app.stops = [True], False
+        self.assertEqual(app.run(app.talk.by_hand), 'killed')
+        self.here()
+
+    def test_it_does_not_try_for_ever(self):
+        """Kodi ends its scripts before they have done it, or only the Wizard had to stop: each start tries again, but not a fourth time."""
+        app = self.app(folders=True)
+        app.answers, app.tells, app.writes_at = [True], False, None
+        self.assertNotEqual(app.run(), 'killed')
+        self.assertEqual((moving.state(self.new)['step'], moving.state(self.new)['tries']), ('ready', 1))
+        self.assertEqual(read(self.new, 'userdata/addon_data/fresh/settings.xml'), b'fresh')
+        moving.keep_state(self.new, **dict(moving.state(self.new), tries=2))
+        third = self.app(folders=True)
+        third.xbmc.executebuiltin = third.orders.append                 # (it does not close at all)
+        self.assertNotEqual(third.run(), 'killed')
+        self.assertEqual((third.orders[-2:], moving.state(self.new)['tries']), (['Quit', 'StartAndroidActivity(org.xbmc.povb)'], 3))
+        last = self.app(folders=True)
+        self.assertNotEqual(last.run(), 'killed')
+        self.assertEqual((last.orders, last.told), ([], [last.talk.FAILED]))
+        self.nothing_changed()
+
+    def test_the_second_time_it_does_not_insist_on_the_log(self):
+        moving.copy(self.old, self.new, self.carried)
+        write(moving.staging(self.new), 'userdata/addon_data/%s/moved.json' % WIZARD, json.dumps({'answer': 'yes'}))
+        moving.keep_state(self.new, step='ready', made=[], tries=1)
+        app = self.app()
+        app.tells, app.writes_at = False, None
+        self.assertEqual(app.run(), 'killed')
+        self.here()
+
+    def test_the_first_start_with_everything_here(self):
+        write(self.new, 'moving/before/a')          # ('ready' with nothing that waits: it took its place)
+        moving.keep_state(self.new, step='ready', made=['inputstream.adaptive', 'pvr.iptvsimple'])
+        app = self.app()
+        app.run()
+        self.assertEqual(app.told, [app.talk.HERE])
+        self.assertGreater(app.now, 60)             # (what was here before leaves after a good minute)
+        self.assertFalse(os.path.exists(os.path.join(self.new, 'moving')))
+        self.assertEqual(app.orders, ['InstallAddon(pvr.iptvsimple)'])
+
+    def test_kodi_that_does_not_close_changes_nothing(self):
+        app = self.app(folders=True)
+        app.answers = [True]
+        app.order = app.orders.append
+        app.xbmc.executebuiltin = app.orders.append
+        self.assertNotEqual(app.run(), 'killed')
+        self.assertEqual(read(self.new, 'userdata/addon_data/fresh/settings.xml'), b'fresh')
+        self.assertEqual(moving.state(self.new)['step'], 'ready')       # (the next start does it)
+
+    def test_who_is_never_asked(self):
+        build = self.build()                        # (the old build answers in every profile that is not a child's)
+        moving.ask(self.music, self.carried)
+        build.master, build.answers = False, [True]
+        build.after(100, lambda: setattr(build, 'abort', True))
+        build.run()
+        self.assertEqual((len(build.asked), build.kept), (1, ['settings']))
+        build = self.build()
+        moving.ask(self.music, self.carried)
+        build.child = True
+        build.run()
+        self.assertEqual(build.asked, [])
+        for change in ({'master': False}, {'child': True}, {'conditions': {'System.Platform.Android': False}}, {'apps': ['com.else']}):
+            app = self.app()
+            for name, value in change.items():
+                setattr(app, name, value)
+            app.run()
+            self.assertEqual((app.asked, app.orders), ([], []), change)
+        app = self.app(folders=True)                # Android 10, and a Kodi without the build in it
+        shutil.rmtree(os.path.join(self.old, 'userdata'))
+        app.run()
+        self.assertEqual(app.asked, [])
+
+    def test_the_question_waits_for_a_quiet_home(self):
+        app = self.app()
+        app.answers = [False]
+        app.conditions = {app.talk.QUIET: False}
+        app.after(100, lambda: app.conditions.clear())
+        app.after(60, lambda: self.assertEqual((app.asked, app.props), ([], {'povil.asks': '1'})))
+        app.run()
+        self.assertEqual(len(app.asked), 1)
+        self.assertEqual(app.props, {'povil.asks': '0'})
+
+
+class TheWayToTheApp(Both):
+    """The build of Kodi 21: the line in its menu that brings the app, and the word at once when the app has opened it."""
+    def test_there_already(self):
+        build = self.build()
+        build.answers = [True, False]
+        for _ in range(2):
+            build.run(build.talk.new_app)
+        self.assertEqual((build.asked, build.orders), ([build.talk.ALREADY] * 2, ['StartAndroidActivity(org.xbmc.povb)']))
+
+    def test_the_address_goes_to_whatever_opens_addresses(self):
+        page = Path(ROOT, 'downloads', 'kodi22', 'index.html').read_text(encoding='utf-8')
+        for bits, size in ((32, 4), (64, 8)):
+            build = self.build(apps=('com.else',))
+            build.answers, build.talk.struct = [True], types.SimpleNamespace(calcsize=lambda what: size)
+            build.after(2, lambda: setattr(build, 'front', '700'))          # (a browser, or Downloader)
+            build.run(build.talk.new_app)
+            address = build.talk.APK % bits
+            self.assertEqual(build.orders, ['StartAndroidActivity("","android.intent.action.VIEW","","%s")' % address])
+            self.assertIn('href="%s"' % address, page)
+            self.assertEqual((build.asked, build.told), ([build.talk.BESIDE], []))
+
+    def test_nothing_opens_addresses_here(self):
+        build = self.build(apps=())
+        build.answers = [True]
+        build.run(build.talk.new_app)
+        self.assertEqual(build.told, [build.talk.BY_HAND])
+        folder = build.talk.PAGE.split('Kodi-POV-IL/')[1]
+        self.assertTrue(Path(ROOT, folder, 'index.html').is_file(), 'an address that nobody serves')
+
+    def test_not_now_and_an_android_that_is_too_old(self):
+        build = self.build(apps=())
+        build.answers = [False]
+        build.run(build.talk.new_app)
+        self.assertEqual((build.orders, build.told), ([], []))
+        build.system = 'Android 6.0.1 API level 23'
+        build.run(build.talk.new_app)
+        self.assertEqual((build.orders, build.told, len(build.asked)), ([], [build.talk.TOO_OLD], 1))
+
+    def test_windows_opens_the_page(self):
+        build = self.build(apps=())
+        build.conditions, build.answers, opened = {'System.Platform.Android': False}, [True, False], []
+        with mock.patch('webbrowser.open', opened.append):
+            for _ in range(2):
+                build.run(build.talk.new_app)
+        self.assertEqual((opened, build.orders, build.asked), (['https://%s/' % build.talk.PAGE], [], [build.talk.BESIDE_PC] * 2))
+
+    def test_the_menu_of_the_old_build_leads_there(self):
+        wizard = Path(ROOT, 'plugin.program.kodipovilwizard', 'resources', 'libs')
+        menu, router = ((wizard / name).read_text(encoding='utf-8') for name in ('gui/main_menu.py', 'common/router.py'))
+        inside, old = menu.split('def app_listing(')[1].split('def get_listing(')
+        self.assertEqual((inside.count("'mode': 'new_app'"), old.count("'mode': 'new_app'")), (0, 1))
+        self.assertIn("mode == 'new_app'", router)
+        self.assertIn('moving_talk.new_app()', router)
+
+    def test_a_word_at_once_when_the_app_waits(self):
+        source = Path(ROOT, 'plugin.program.kodipovilwizard', 'startup.py').read_text(encoding='utf-8')
+        tree = ast.parse(source)
+        nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == '_somebody_waits']
+        self.assertLess(source.index('    _somebody_waits()\n'), source.index('import CONFIG\n'), 'it waits for all that is loaded')
+        told, there, android = [], set(), [True]
+        dialog = types.SimpleNamespace(notification=lambda heading, text, *more: told.append(text))
+        scope = {'xbmc': types.SimpleNamespace(getCondVisibility=lambda what: android[0]),
+                 'xbmcgui': types.SimpleNamespace(Dialog=lambda: dialog, NOTIFICATION_INFO='info')}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), 'startup.py', 'exec'), scope)
+        place = types.SimpleNamespace(exists=lambda path: path.rsplit('/', 1)[1] in there, translatePath=lambda path: self.old.replace(os.sep, '/'))
+
+        def words():
+            told.clear()
+            with mock.patch.dict(sys.modules, {'xbmcvfs': place}):
+                scope['_somebody_waits']()
+            return len(told)
+        self.assertEqual(words(), 0)
+        write(self.music, 'a song.mp3', b'')
+        self.assertEqual(words(), 0)
+        ident, _ = moving.ask(self.music, self.carried)
+        self.assertEqual(words(), 1)
+        for name in ('povil-inside.json', 'povil.child-profile'):       # the app itself; a child's profile, where nothing is asked
+            there.add(name)
+            self.assertEqual(words(), 0)
+            there.clear()
+        android[0] = False
+        self.assertEqual(words(), 0)
+        android[0] = True
+        old = time.time() - 3600
+        os.utime(moving.note_path(self.music, ident), (old, old))
+        self.assertEqual(words(), 0)
+        shutil.rmtree(self.music)
+        self.assertRaises(OSError, words)                               # (whoever calls it goes on)
+
+
+if __name__ == '__main__':
+    unittest.main()

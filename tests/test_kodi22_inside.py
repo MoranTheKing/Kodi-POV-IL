@@ -376,6 +376,22 @@ class FirstStart(Disk):
         self.assertEqual(sorted(p.name for p in (self.home / 'addons').iterdir() if p.name != 'temp'), sorted([WIZ, 'plugin.video.umbrella']))
         self.assertEqual(list((self.home / 'addons/temp').iterdir()), [])
 
+    def test_shortcuts_that_are_still_on_their_way_point_into_the_app(self):
+        """Android: they come before Kodi reads them (moving_talk.py), so no picture is missing at the first start and nothing has to wait."""
+        coming, mine = self.home / 'moving/new/userdata', '<favourites><favourite name="a" thumb="special://home/addons/%s/icon.png">x</favourite></favourites>' % POV
+        for folder in (coming, coming / 'profiles/kid'):
+            folder.mkdir(parents=True)
+            (folder / 'favourites.xml').write_text(mine, encoding='utf-8')
+        (self.user / 'favourites.xml').write_text(mine, encoding='utf-8')
+        an_addon(self.home / 'addons' / POV, '6.12.14')
+        with patch.dict(sys.modules, self.modules):
+            self.assertEqual(self.app_module.settle_kept(str(coming)), 2)
+            for folder in (coming, coming / 'profiles/kid'):
+                self.assertEqual((folder / 'favourites.xml').read_text('utf-8'), mine.replace('home/addons/' + POV, 'xbmc/addons/' + POV))
+                self.assertEqual((folder / 'favourites.xml.kodi21').read_text('utf-8'), mine)
+            self.assertEqual((self.user / 'favourites.xml').read_text('utf-8'), mine, 'those are of the app that is on')
+            self.assertFalse(self.app_module._settled)
+
     def test_kodi_21_writes_its_settings_down(self):
         (self.app / 'system/povil-inside.json').unlink()
         self.place._bundle = None

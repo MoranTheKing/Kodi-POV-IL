@@ -51,9 +51,9 @@ def _write(path, data):
     os.replace(path + '.povil-tmp', path)
 
 
-def _profiles():
+def _profiles(master=None):
     """The folders of all the profiles, the first one's first."""
-    master = xbmcvfs.translatePath('special://masterprofile/')
+    master = master or xbmcvfs.translatePath('special://masterprofile/')
     more = os.path.join(master, 'profiles')
     return [master] + [os.path.join(more, n) for n in (os.listdir(more) if os.path.isdir(more) else ())
                        if os.path.isdir(os.path.join(more, n))]
@@ -149,11 +149,12 @@ def keep_settings(mark):
     return changed
 
 
-def settle_kept():
-    """Shortcuts that point at an add-on's folder point at the app's: the old copies leave. Returns how many files changed."""
+def settle_kept(coming=None):
+    """Shortcuts that point at an add-on's folder point at the app's: the old copies leave. Returns how many files changed.
+    coming: a first profile that Kodi has not read yet (moving_talk.py)."""
     global _settled
     count = 0
-    for folder in _profiles():
+    for folder in _profiles(coming):
         for name in KEPT_TEXTS:
             path = os.path.join(folder, *name.split('/'))
             text = _read(path)
@@ -163,7 +164,7 @@ def settle_kept():
                     shutil.copyfile(path, path + '.kodi21')
                 _write(path, new.encode('utf-8'))
                 count += 1
-    _settled = _settled or bool(count)
+    _settled = _settled or bool(count and not coming)
     return count
 
 

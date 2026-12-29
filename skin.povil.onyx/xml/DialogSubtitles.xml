@@ -444,7 +444,7 @@
             <top>55</top>
             <width>150</width>
             <height>28</height>
-            <texture>$INFO[ListItem.ActualIcon,badges/rating,.png]</texture>
+            <texture>$VAR[SubsStars]</texture>
             <aspectratio align="left" aligny="center">keep</aspectratio>
           <visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
           <control type="image">
@@ -452,7 +452,7 @@
             <top>55</top>
             <width>121.5</width>
             <height>28</height>
-            <texture>$INFO[ListItem.ActualIcon,badges/rating,.png]</texture>
+            <texture>$VAR[SubsStars]</texture>
             <aspectratio align="left" aligny="center">keep</aspectratio>
           <animation effect="zoom" start="123.46,100" end="123.46,100" center="267,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="group">
             <visible>String.StartsWith(ListItem.Label2,»)</visible>
@@ -666,7 +666,7 @@
             <top>55</top>
             <width>150</width>
             <height>28</height>
-            <texture>$INFO[ListItem.ActualIcon,badges/rating,.png]</texture>
+            <texture>$VAR[SubsStars]</texture>
             <aspectratio align="left" aligny="center">keep</aspectratio>
           <visible>!String.IsEqual(Skin.String(Wide5),b)</visible></control>
           <control type="image">
@@ -674,7 +674,7 @@
             <top>55</top>
             <width>121.5</width>
             <height>28</height>
-            <texture>$INFO[ListItem.ActualIcon,badges/rating,.png]</texture>
+            <texture>$VAR[SubsStars]</texture>
             <aspectratio align="left" aligny="center">keep</aspectratio>
           <animation effect="zoom" start="123.46,100" end="123.46,100" center="267,540" condition="String.IsEqual(Skin.String(Wide5),b)" reversible="false">Conditional</animation><visible>String.IsEqual(Skin.String(Wide5),b)</visible></control><control type="group">
             <visible>String.StartsWith(ListItem.Label2,»)</visible>

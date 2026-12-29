@@ -99,10 +99,17 @@ def main():
     try:
         xbmc.sleep(60)
         quiet, new = 0, newcomer()
-        for _ in range(480):          # (the Wizard may still have something to say first; the trailers wait meanwhile)
+        waited, app = 0, l.vis('System.Platform.Android') and xbmcvfs.exists('special://xbmc/system/povil-inside.json')
+        while waited < 480:           # (the Wizard may still have something to say first; the trailers wait meanwhile)
+            # The Kodi 22 app on Android asks first whether to bring here what the build of Kodi 21 beside it has, and says at once
+            # whether it will (the Wizard's moving_talk.py): 1 it asks, 0 it does not, nothing: it has not come so far yet.
+            asks = l.p('povil.asks')
+            waited += asks != '1'
+            first = asks == '1' or app and not asks and waited < 120
             if l.p('living.hello') != me or l.u.mon.waitForAbort(.25) or not l.u.same() or l.vis(SEEN):
                 return
             free = bool(l.p('inf.seen')) and l.vis('Window.IsActive(home) + !System.HasActiveModalDialog') and (not l.vis('Player.HasVideo') or bool(l.p('povil.tr.on')))
+            free = free and not first
             if free != (quiet > 0):
                 l.hold(free)
             quiet = quiet + 1 if free else 0

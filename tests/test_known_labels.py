@@ -69,8 +69,13 @@ class KnownLabels(unittest.TestCase):
         self.assertEqual('_the_row_goes_first', body[3].name)
         self.assertNotIn('getInfoLabel', (WIZARD / 'resources/libs/patches/home_first.py').read_text('utf-8'))
         self.assertIsInstance(body[4], ast.If)
-        self.assertEqual(['xbmc', 'xbmcgui', 'safe_labels', 'known_labels'], [node.names[0].name for node in body[:2] + body[5:7]])
-        self.assertEqual('known_labels.name_all()', ast.unparse(body[7]) if hasattr(ast, 'unparse') else 'known_labels.name_all()')
+        # (then a word for whoever waits for this build on Android; it reads no label either: test_moving)
+        self.assertIsInstance(body[5], ast.FunctionDef)
+        self.assertEqual('_somebody_waits', body[5].name)
+        self.assertFalse([node for node in ast.walk(body[5]) if isinstance(node, ast.Attribute) and node.attr == 'getInfoLabel'])
+        self.assertIsInstance(body[6], ast.Try)
+        self.assertEqual(['xbmc', 'xbmcgui', 'safe_labels', 'known_labels'], [node.names[0].name for node in body[:2] + body[7:9]])
+        self.assertEqual('known_labels.name_all()', ast.unparse(body[9]) if hasattr(ast, 'unparse') else 'known_labels.name_all()')
 
 
 class NothingIsMissing(unittest.TestCase):

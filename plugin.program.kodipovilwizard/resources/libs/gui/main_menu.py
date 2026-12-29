@@ -28,11 +28,14 @@ class MainMenu:
     def app_listing(self, errors):
         """The menu of the Kodi 22 app: the build is part of the app, so there is no build here to install, wipe or replace."""
         from resources.libs import live_update
+        from resources.libs.common import tools
         entries = [('מי צופה? — פרופילים', {'mode': 'profiles'}, CONFIG.ICONSETTINGS),
                    ('בדיקת עדכונים עכשיו', {'mode': 'install', 'action': 'quick_update'}, CONFIG.ICONBUILDS),
                    ('החלפת סקין', {'mode': 'install', 'action': 'build_switch_skin'}, CONFIG.ICONBUILDS),
                    ('חיבור שירותים (Account Manager)', {'mode': 'run_acctmgr'}, CONFIG.ICONMAINT),
                    ('סנכרון בין מכשירים (Google Drive)', {'mode': 'cloud_sync'}, CONFIG.ICONMAINT)]
+        if tools.platform() == 'android':
+            entries.append(('העברת החשבונות וההיסטוריה מהבילד הקודם', {'mode': 'moving'}, CONFIG.ICONSAVE))
         if not live_update.here('plugin.video.otaku'):
             entries.append(('הוספת Otaku, תוסף האנימה', {'mode': 'install', 'action': 'bring', 'name': 'plugin.video.otaku'}, CONFIG.ICONADDONS))
         if not live_update.here(live_update.UMBRELLA):
@@ -65,6 +68,8 @@ class MainMenu:
         from resources.libs.patches import povil_place
         if povil_place.inside():
             return self.app_listing(errors)
+        if tools.platform() in ('android', 'windows'):
+            directory.add_file('הבילד עם קודי 22: האפליקציה החדשה', {'mode': 'new_app'}, icon=CONFIG.ICONBUILDS, themeit=CONFIG.THEME1)
         directory.add_file('מי צופה? — פרופילים', {'mode': 'profiles'}, icon=CONFIG.ICONSETTINGS, themeit=CONFIG.THEME1)
         if len(CONFIG.BUILDNAME) > 0:
             version = check.check_build(CONFIG.BUILDNAME, 'version')
