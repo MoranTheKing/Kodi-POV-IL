@@ -31,6 +31,8 @@ BUILD_ONLY = {
     # The build switched Ktuvit off during its outage; the standalone never did.
     '_maybe_reenable_ktuvit',
     '_maybe_restore_af3_font_early',
+    # the standalone ships no umbrella_ module, and nobody adds Umbrella from its menu
+    '_note_umbrella',
 }
 STANDALONE_ONLY = {'_maybe_purge_temp_once', '_maybe_seed_hebrew_subtitle_prefs',
                    # the build runs _maybe_refresh_shared_sdh in its startup repairs

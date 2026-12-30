@@ -1236,6 +1236,19 @@ def _umbrella_installed():
         return True
 
 
+def _note_umbrella():
+    """Kodi starts without Umbrella: one that comes later, from the build's
+    menu, is set up by repair_hosts.py at that moment. One that is here needs
+    nothing of it: Kodi starts its service, and the pass below sets it up."""
+    if _umbrella_installed():
+        return
+    try:
+        from resources.lib import umbrella_setup_patcher
+        umbrella_setup_patcher.note_absent()
+    except Exception:
+        pass
+
+
 def _maybe_patch_mdblist_reauth():
     """Let an expired MDBList token heal itself instead of being reconnected.
 
@@ -1572,6 +1585,7 @@ def _maybe_patch_umbrella_language():
             kodi_utils.log(
                 'umbrella_setup_patcher: Umbrella defaults applied',
                 level='INFO')
+        umbrella_setup_patcher.ensure_texts()
         hook = umbrella_setup_patcher.ensure_source_name_published()
         if hook == 'patched':
             kodi_utils.log(
@@ -4177,6 +4191,7 @@ def main():
     # sits queued for several seconds and misses the source window's first-entry
     # wait. It's a cheap idle poll until a job appears.
     if build_mode:
+        _note_umbrella()
         try:
             _start_he_warm_drainer(xbmc.Monitor())
         except Exception:

@@ -76,10 +76,11 @@ class Evening(object):
     `takes`: how long the model takes over a part; `together`: how many it is asked at once."""
 
     def __init__(self, mods, folder, script=None, at=0.0, google_answers=True, leave=None, settings=None,
-                 playing_till=9999.0, takes=2.0, omit=(), more=(), bools=None, together=3, on_ask=None):
+                 playing_till=9999.0, takes=2.0, omit=(), more=(), bools=None, together=3, on_ask=None, after=0):
         self.mods, self.folder, self.t = mods, folder, mods['resources.lib.translate']
         self.script = dict((k, list(v)) for k, v in (script or {}).items())
         self.at, self.google_answers, self.leave, self.takes = at, google_answers, leave, takes
+        self.after, self.came = after, {}       # so many parts have come before the viewer leaves; {part: when}
         self.playing_till, self.together, self.on_ask = playing_till, together, on_ask
         self.bools = {'gender_ref_arabic': False, 'gender_proofread': False, 'pool_share': False, 'pool_use': False,
                       'ai_paid_mode': False}
@@ -100,6 +101,13 @@ class Evening(object):
 
     def place(self):
         return self.at + self.now()
+
+    def stays(self):
+        """Is this pick still the viewer's? A busy computer takes longer over the parts that `after` counts, and gets
+        that time (30 Dec 2026: two parts of eight were still missing when the viewer left)."""
+        if self.leave is None or self.now() < self.leave:
+            return True
+        return bool(self.after) and (len(self.came) < self.after or self.now() < max(self.came.values()) + 6)
 
     # -- the two services
 
@@ -136,6 +144,7 @@ class Evening(object):
             if number(b) in self.omit:
                 continue
             out.append('\n'.join(b.split('\n')[:2] + [text]))
+        self.came[part] = self.now()
         return '\n\n'.join(out) + '\n'
 
     def translate_chunk(self, text, src_lang, timeout=30):
@@ -192,7 +201,7 @@ class Evening(object):
             mock.patch.object(utils, 'cache_dir', lambda: self.folder),
             mock.patch.object(utils, 'addon_profile_path', lambda: self.folder),
             mock.patch.object(utils, 'subtitle_selection_matches',
-                              lambda *a, **k: self.leave is None or self.now() < self.leave),
+                              lambda *a, **k: self.stays()),
             mock.patch.object(utils, 'current_video_info', lambda: dict(info)),
             mock.patch.object(utils, 'apply_subtitle_file', applied),
             mock.patch.object(utils, 'mark_subtitle_delivery_applied', lambda *a, **k: None),
@@ -495,7 +504,7 @@ class PickedAgain(Case):
 
     def left(self, **kw):
         kw.setdefault('script', {3: [('busy until', 500)]})
-        job = self.pick(at=285.0, leave=22.0, **kw)
+        job = self.pick(at=285.0, leave=22.0, after=PARTS - 1, **kw)
         self.assertIsNone(job.final)
         return job
 

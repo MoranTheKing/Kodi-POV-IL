@@ -37,6 +37,25 @@
 # 3) UMBRELLA DEFAULTS (settings only) -- two values that are worth having on
 #    but that Umbrella ships off, applied once behind a marker like the rest.
 #
+# 4) AN UMBRELLA THAT CAME WHILE KODI WAS OPEN (0.3.141), from the build's menu.
+#    In the Kodi 22 app nobody closes Kodi for it, and the steps above waited
+#    for MoranSubs' next start: until then Umbrella had no outside sources at
+#    all, and it looked for series under their Hebrew names. Its own service
+#    did not run either (Kodi starts one when Kodi starts, or when an add-on is
+#    switched on; this one was on before Kodi had seen it), and only that
+#    service makes Umbrella read its settings again: an account connected that
+#    evening was not seen before the next start. See set_up_in_session().
+#
+# 5) ITS TEXTS, UNTIL KODI HAS READ THEM (0.3.141, code patch).
+#    Kodi 21 and 22 read an add-on's texts when they start, or when their own
+#    installer has put it in (Kodi 23 will look again). For an Umbrella that
+#    came in any other way every text was empty until the next start: menus
+#    without names, and no list at all, because Umbrella puts numbers into
+#    those texts and '' % 5 is an error. See ensure_texts(). Its window of
+#    settings is Kodi's own and cannot be helped that way: there Kodi put
+#    texts of its own with the same numbers ("Remove video extra"), so whoever
+#    opens it is asked to close Kodi once.
+#
 # Both halves are defensive: settings writes are wrapped, the code patch is
 # compile()-checked before it is written, prior versions are reverted then
 # re-applied, and an Umbrella update that restructures the anchor makes us
@@ -149,11 +168,14 @@ COCO_PROVIDERS_LEGACY_KEYS = ('provider.comet', 'provider.mediafusion')
 #     changing more than the reported fault is how a fix earns a bug report of
 #     its own. POV is unaffected either way: it keeps the original title for
 #     scraping already, which is why it filters correctly on the same device.
+#   umbrella.externalWarning -- Umbrella's first start opens a page of English
+#     that tells how to choose a package of outside sources. We have chosen it.
 UMBRELLA_DEFAULTS = (
     ('sources.retryall', 'true', None),
     ('scrapers.timeout', '45', '60'),
     ('imdb.Showmeta.check', 'true', None),
     ('imdb.Showtitle.check', 'true', None),
+    ('umbrella.externalWarning', 'true', None),
 )
 UMBRELLA_DEFAULTS_DONE_SETTING = '_umbrella_defaults_v1'
 
@@ -246,7 +268,7 @@ def _settle(wiring, failed=(), waits=(2.0, 8.0)):
     return failed
 
 
-def ensure_external_provider():
+def ensure_external_provider(waits=(2.0, 8.0)):
     """Point Umbrella at the CocoScrapers we ship with it, then self-heal.
 
     The first run is still a one-time default.  On later starts the marker is
@@ -261,6 +283,8 @@ def ensure_external_provider():
     provider picker is backed out of.  Field report, 24 Oct 2026: TorBox
     connected, POV found sources, Umbrella answered every search with no
     results until External Providers was turned back on by hand.
+
+    `waits`: see _settle(); none for an Umbrella whose service does not run.
     """
     addon = _addon()
     if addon is None:
@@ -324,7 +348,7 @@ def ensure_external_provider():
     changed, _, failed = addon_settings_safe.apply(
         UMBRELLA_ADDON_ID, wiring, guard_property=UMBRELLA_GUARD_PROPERTY)
     if changed:
-        failed = _settle(wiring, failed)
+        failed = _settle(wiring, failed, waits)
     if failed:
         # Half-wired is worse than unwired, and marking it done would make
         # that permanent. Leave the marker off so the next startup retries.
@@ -456,7 +480,105 @@ def ensure_umbrella_defaults():
     return 'unchanged'
 
 
-def _sources_path():
+# Home properties. The first is ours, see note_absent(). The others are
+# Umbrella's: its service sets the one, to true or to false, once it listens to
+# the settings; the other is the copy of the settings that Umbrella reads, made
+# at its first question and made again by nobody but that service.
+ABSENT_PROPERTY = 'moransubs.umbrella_absent'
+SERVICE_PROPERTY = 'umbrella.debug.reversed'
+COPY_PROPERTY = 'umbrella_settings'
+
+
+def _settings_are_there(addon_id):
+    return os.path.isfile(xbmcvfs.translatePath(
+        'special://profile/addon_data/' + addon_id + '/settings.xml'))
+
+
+def note_absent():
+    """service.py: Kodi starts without Umbrella. Whichever comes in this
+    session is for set_up_in_session().
+
+    Where the settings of an earlier one were removed with it, our notes of
+    what was done to them say nothing about the next one: without this it kept
+    its English names and opened its page of help."""
+    import xbmcgui
+    from resources.lib import umbrella_language_patcher as language
+    xbmcgui.Window(10000).setProperty(ABSENT_PROPERTY, 'true')
+    for addon_id, notes in (
+            (UMBRELLA_ADDON_ID, (PROVIDER_DONE_SETTING,
+                                 UMBRELLA_DEFAULTS_DONE_SETTING,
+                                 language.API_LANGUAGE_DONE_SETTING,
+                                 language.FILTER_DONE_SETTING)),
+            (COCO_MODULE, (COCO_PROVIDERS_DONE_SETTING,
+                           COCO_PROVIDERS_LEGACY_SETTING))):
+        if _settings_are_there(addon_id):
+            continue
+        for note in notes:
+            if kodi_utils.get_setting(note, ''):
+                kodi_utils.set_setting(note, '')
+
+
+def _arrived(monitor, seconds):
+    """The Wizard lays the files down first, the scraper's last, and tells
+    Kodi afterwards."""
+    import xbmc
+    for _second in range(seconds):
+        if all(xbmc.getCondVisibility('System.HasAddon(' + addon_id + ')')
+               for addon_id in (UMBRELLA_ADDON_ID, COCO_MODULE)):
+            return True
+        if monitor.waitForAbort(1):
+            break
+    return False
+
+
+def set_up_in_session(patience=120):
+    """What MoranSubs' start does with Umbrella's settings, for one that came
+    after it, and a start of its service. repair_hosts.py asks for it, which
+    the Wizard runs whenever Umbrella's files have changed. Returns what was
+    done: nothing when Umbrella was here before Kodi started (an update needs
+    none of this) or is set up already. One without a settings file is new,
+    whatever was here before: removed with its settings and added again."""
+    import xbmc
+    import xbmcgui
+    from resources.lib import source_settings_reload, umbrella_language_patcher
+    home = xbmcgui.Window(10000)
+    word = home.getProperty(ABSENT_PROPERTY)
+    if word == 'busy' or (word != 'true' and
+                          _settings_are_there(UMBRELLA_ADDON_ID)):
+        return {}
+    if word != 'true':
+        note_absent()
+        home.clearProperty(SERVICE_PROPERTY)    # said by the one that went
+    home.setProperty(ABSENT_PROPERTY, 'busy')
+    monitor, done = xbmc.Monitor(), {}
+    try:
+        if not _arrived(monitor, patience):
+            return {'umbrella': 'not here yet'}
+        # The language before the filters that hang on it, as at a start.
+        for name, step in (
+                ('language', umbrella_language_patcher.ensure_api_language),
+                ('filters', umbrella_language_patcher.ensure_content_filters_sane),
+                ('defaults', ensure_umbrella_defaults),
+                ('providers', ensure_coco_providers),
+                ('scraper', lambda: ensure_external_provider(waits=()))):
+            try:
+                done[name] = step()
+            except Exception as error:
+                done[name] = type(error).__name__
+        # Whoever opened Umbrella meanwhile had it copied without all this.
+        home.clearProperty(COPY_PROPERTY)
+        done['service'] = source_settings_reload.start_service(
+            lambda: not home.getProperty(SERVICE_PROPERTY), monitor)
+        return done
+    finally:
+        over = (done.get('service') in ('runs', 'started')
+                and done.get('scraper') in ('patched', 'unchanged',
+                                            'repaired', 'reenabled'))
+        # Not over: the next time that the Wizard asks, or Kodi's next start.
+        home.setProperty(ABSENT_PROPERTY, '' if over else 'true')
+
+
+def _sources_path(rel_path=SOURCES_REL_PATH):
     if xbmcvfs is None:
         return ''
     try:
@@ -464,7 +586,7 @@ def _sources_path():
             'special://home/addons/' + UMBRELLA_ADDON_ID + '/')
     except Exception:
         return ''
-    p = os.path.join(base, *SOURCES_REL_PATH.split('/'))
+    p = os.path.join(base, *rel_path.split('/'))
     return p if os.path.isfile(p) else ''
 
 
@@ -579,6 +701,90 @@ def ensure_source_name_published():
         _log('write failed: {0}'.format(e), 'WARNING')
         return 'write_failed'
     _log('Umbrella now publishes the picked release name for subtitle matching')
+    return 'patched'
+
+
+CONTROL_REL_PATH = 'resources/lib/modules/control.py'
+TEXTS_MARKER = '# AI_SUBS_UMBRELLA_TEXTS_v1'
+_TEXTS_END = '# AI_SUBS_UMBRELLA_TEXTS end'
+_TEXTS_ANCHOR_RE = re.compile(
+    r'^getLangString = [^\r\n]*getLocalizedString[ \t]*\r?\n', re.MULTILINE)
+_TEXTS_REVERT_RE = re.compile(
+    r'^# AI_SUBS_UMBRELLA_TEXTS_v\d+.*?^' + _TEXTS_END + r'[ \t]*\r?\n'
+    r'|^\t\tif not settings_have_names\(\)[^\r\n]*\r?\n',
+    re.DOTALL | re.MULTILINE)
+_SETTINGS_ANCHOR_RE = re.compile(
+    r'^def openSettings\([^\r\n]*\r?\n\ttry:\r?\n(?:\t\thide\(\)\r?\n)?',
+    re.MULTILINE)
+_TEXTS_BLOCK = TEXTS_MARKER + r""" -- a text that Kodi does not know yet
+# Kodi reads them when it starts. Until then those of an Umbrella that came, or changed, while Kodi is open are empty.
+def getLangString(ident, ask=getLangString, texts={}):
+	text = ask(ident)
+	if text: return text
+	if not texts:
+		import json, os, re		# nothing of the file's own: it differs from version to version
+		found, folder = {0: ''}, xbmcaddon.Addon().getAddonInfo('path')
+		try: language = json.loads(xbmc.executeJSONRPC('{"jsonrpc": "2.0", "id": 1, "method": "Settings.GetSettingValue", "params": {"setting": "locale.language"}}'))['result']['value']
+		except Exception: language = ''
+		for name in (language, 'resource.language.en_gb'):
+			try:
+				with open(os.path.join(folder, 'resources', 'language', name, 'strings.po'), encoding='utf-8') as po: lines = po.read()
+			except Exception: continue
+			for number, english, words in re.findall(r'^msgctxt "#(\d+)"\s*^msgid ((?:".*"\s*)+)(?:^msgstr[ \t]*((?:".*"\s*)*))?', lines, re.M):
+				english, words = (''.join(re.findall(r'"(.*)"', part)) for part in (english, words))
+				if name.endswith('en_gb'): words = words or english
+				if words: found.setdefault(int(number), words.replace('\\n', '\n').replace('\\"', '"'))
+		texts.update(found)		# all at once: other threads ask too
+	return texts.get(ident, '')
+
+def settings_have_names():
+	# Kodi's own window: it takes the names from Kodi and from nowhere else.
+	if xbmcaddon.Addon().getLocalizedString(32001) or not getLangString(32001): return True
+	if xbmcgui.Dialog().yesno('Umbrella', 'כדי להיכנס להגדרות של אמברלה צריך לסגור את קודי ולפתוח אותו שוב, פעם אחת בלבד.\nלסגור עכשיו?', nolabel='אחר כך', yeslabel='לסגור עכשיו'): xbmc.executebuiltin('Quit')
+	return False
+""" + _TEXTS_END + '\n'
+
+
+def ensure_texts():
+    """Umbrella finds its texts in its own files while Kodi has none for it.
+    Returns a short status string; never raises."""
+    path = _sources_path(CONTROL_REL_PATH)
+    if not path:
+        return 'not_installed'
+    try:
+        with open(path, 'r', encoding='utf-8', newline='') as f:
+            original = f.read()
+        content = _TEXTS_REVERT_RE.sub('', original)
+        anchors = _TEXTS_ANCHOR_RE.findall(content)
+        if len(anchors) != 1:
+            _log('control.py asks Kodi for its texts at {0} place(s), need 1 '
+                 '-- leaving the file alone'.format(len(anchors)), 'WARNING')
+            return 'unmatched'
+        eol = '\r\n' if anchors[0].endswith('\r\n') else '\n'
+        content = content.replace(
+            anchors[0], anchors[0] + _TEXTS_BLOCK.replace('\n', eol), 1)
+        doors = _SETTINGS_ANCHOR_RE.findall(content)
+        if len(doors) == 1:
+            content = content.replace(
+                doors[0], doors[0] + '\t\tif not settings_have_names(): return'
+                '  ' + TEXTS_MARKER + eol, 1)
+        else:
+            _log('openSettings() found {0} time(s), need 1 -- its settings '
+                 'open with wrong names until Kodi starts again'.format(
+                     len(doors)), 'WARNING')
+        if content == original:
+            return 'unchanged'
+        compile(content, path, 'exec')
+        with open(path + '.aitmp', 'w', encoding='utf-8', newline='') as f:
+            f.write(content)
+        os.replace(path + '.aitmp', path)
+    except Exception as e:
+        _log('Umbrella\'s texts: {0!r}'.format(e), 'WARNING')
+        try:
+            os.remove(path + '.aitmp')
+        except OSError:
+            pass
+        return 'failed'
     return 'patched'
 
 
