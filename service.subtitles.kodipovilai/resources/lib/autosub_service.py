@@ -175,6 +175,15 @@ def _wait_for_sync_check(read_state, still_ours, sleep,
     return '', steps * step
 
 
+def _closing():
+    """Whether Kodi closes, or stops this add-on with the film going on (an update of it, say)."""
+    try:
+        from resources.lib import closing
+        return closing.now()
+    except ImportError:
+        return False
+
+
 def _toasts_on(kodi_utils):
     """The viewer's switch for subtitle toasts (kodi_utils.notify obeys it)."""
     try:
@@ -393,6 +402,8 @@ def autosub_on_play():
             return STATE['run_id'] != _run_id
 
         def _autosub_owns_player():
+            if _closing():
+                return False
             with _STATE_LOCK:
                 if STATE['run_id'] != _run_id:
                     return False
@@ -1156,7 +1167,7 @@ def snapshot_on_play():
                 streams = []
             if streams:
                 break
-            if not player.isPlayingVideo():
+            if not player.isPlayingVideo() or _closing():
                 return
             xbmc.sleep(100)
         # Pass the real info dict: note_playback_streams reads ids off it to

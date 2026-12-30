@@ -526,7 +526,7 @@ class BusyAtTheEnd(unittest.TestCase):
                 mock.patch.object(t, '_title_cast', lambda info, imdb, s, e: ([], 'Show', '2020')), \
                 mock.patch.object(t, '_gemini_rate_gate', lambda interval: None), \
                 mock.patch.object(t.gemini, 'generate', generate), \
-                mock.patch.object(t.time, 'sleep', sleep), \
+                mock.patch.object(t.closing, 'wait', sleep), \
                 mock.patch.object(kodi_utils, 'get_setting', lambda k, d='': {
                     'api_key': 'KEY', 'translation_mode': 'ai'}.get(k, d)), \
                 mock.patch.object(kodi_utils, 'get_bool', lambda k, d=False: d), \

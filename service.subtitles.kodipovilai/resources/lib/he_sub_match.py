@@ -618,6 +618,9 @@ def _store_avail(mk, names, embedded, ttl, sync_rel=None):
     source window reads. Same file/format as default.py's _he_avail_store, so
     either warm path (in-service queue drain OR the RunScript fallback) fills the
     exact cache the badge reads. Atomic + size-bounded."""
+    from resources.lib import closing
+    if closing.now():
+        return              # cut short: "no Hebrew" would stay for a day
     path = _engine_cache_path()
     if not path:
         return

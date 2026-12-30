@@ -90,6 +90,9 @@ STANDALONE_LIB_FILES = (
        "addon_presence.py",
        # what the viewer sees while the AI's parts come, and the finished ones on disk (0.3.136): translate.py
        "ai_parts.py",
+       # Kodi closes: whoever of ours still waits for an answer is let go (0.3.139): translate.py imports it, and
+       # default.py and service.py run beside it
+       "closing.py",
        # a file that holds another episode than its name says (0.3.137): subsync imports it inside a try -- absent,
        # the standalone would silently never look for the right episode's subtitles
        "other_episode.py"}

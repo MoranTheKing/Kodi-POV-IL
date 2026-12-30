@@ -36,7 +36,11 @@ class TheBox(unittest.TestCase):
                 'xbmcvfs': types.SimpleNamespace(translatePath=lambda p: p)}
         engine = types.ModuleType('resources.lib.subs_engine')
         engine.log = types.SimpleNamespace(warning=lambda *a: None)
+        spec = importlib.util.spec_from_file_location('closing_of_the_box', ADDON / 'resources/lib/closing.py')
+        self.closing = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.closing)
         kodi.update({'resources': types.ModuleType('resources'), 'resources.lib': types.ModuleType('resources.lib'), 'resources.lib.subs_engine': engine})
+        kodi['resources.lib'].closing = self.closing
         spec = importlib.util.spec_from_file_location('resources.lib.subs_engine.general', ADDON / 'resources/lib/subs_engine/general.py')
         self.general = importlib.util.module_from_spec(spec)
         kodi['resources.lib.subs_engine.general'] = engine.general = self.general
@@ -108,6 +112,23 @@ class TheBox(unittest.TestCase):
         self.assertLess(len(turns), 9)
         self.assertEqual([], self.shown)
         self.assertEqual(1, len(self.opened), 'closed is closed: it does not flash once more')
+
+    def test_kodi_closes_or_stops_the_add_on(self):
+        # Kodi's screen stands still until our script has ended: taking the box away waits for the screen, hiding it does not
+        self.general.with_dp, self.general.show_msg, turns = False, 'מחפש כתוביות', []
+
+        def sleep(_seconds):
+            turns.append(len(self.shown))
+            if len(turns) == 3:
+                self.closing._word.set()
+        with mock.patch.object(self.general.time, 'sleep', sleep):
+            self.general.show_results(False)
+        self.assertEqual([4, 4, 4], turns, 'it does not count on to its two minutes')
+        self.assertEqual(4, len(self.shown), 'not taken away')
+        for control in self.shown:
+            self.assertEqual(('setVisible', False), control.told[-1])
+        self.general.show_results(False)
+        self.assertEqual(1, len(self.opened), 'and none is opened now')
 
     def test_the_card_is_a_card(self):
         try:

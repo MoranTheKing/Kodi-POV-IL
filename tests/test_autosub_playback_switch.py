@@ -143,6 +143,20 @@ class PlaybackSwitchTests(unittest.TestCase):
         spec.loader.exec_module(module)
         return module
 
+    def test_the_add_on_is_stopped_with_the_film_going_on(self):
+        for stopped in (False, True):
+            current, applied, found = {'file': 'film-a.mkv', 'link': '', 'token': 0}, [], []
+
+            def resolve(link, info, **kwargs):
+                found.append(link)
+                return link + '.srt'
+            modules = self.modules(current, applied, resolve)
+            modules['resources.lib'].closing = types.SimpleNamespace(now=lambda: stopped and bool(found))
+            with patch.dict(sys.modules, modules):
+                self.service().autosub_on_play()
+            self.assertEqual(found, ['film-a.mkv'])
+            self.assertEqual(applied, [] if stopped else [('film-a.mkv', 'film-a.mkv.srt')])
+
     def test_new_film_runs_while_previous_translation_is_waiting(self):
         current = {'file': 'film-a.mkv', 'link': '', 'token': 0}
         first_resolve_started = threading.Event()

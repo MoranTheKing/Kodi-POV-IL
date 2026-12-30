@@ -31,6 +31,7 @@ import urllib.parse
 
 from . import ai_parts
 from . import cache
+from . import closing
 from . import gemini
 from . import gender_guard
 from . import gp_context
@@ -211,7 +212,7 @@ def _gemini_rate_gate(min_interval):
         _GEMINI_NEXT_SLOT[0] = slot + min_interval
     delay = slot - time.monotonic()
     if delay > 0:
-        time.sleep(delay)
+        closing.wait(delay)
 
 
 def _gemini_free_rpm_cap(model):
@@ -603,6 +604,7 @@ def _reapply_rtl_fix_in_place(path, legacy_engine=False, ai_output=None,
         # `source` / `source_lang` are what the caller has, for a cue with no
         # Hebrew answer of its own (Google, then the source line itself).
         body, _leaks = _rescue_reasoning_leaks(body, source, source_lang)
+        body = srt.settle_redrafts(body, source)
         body = srt.strip_leaked_arabic(body)
     # Same provenance gate as the Arabic strip, for the same reason: dropping a
     # cue's leading non-Hebrew lines is only ever right for OUR model's output.
@@ -2391,10 +2393,11 @@ def _preview_clean(blocks, src_text):
                         srt.fold_foreign_in_hebrew_word(
                             srt.strip_source_echo(
                                 srt.strip_leaked_arabic(
-                                    srt.strip_hebrew_speaker_prefix(
-                                        srt.strip_leaked_speaker_prefix(
-                                            srt.stitch_blocks(blocks)),
-                                        src_text))))))))))
+                                    srt.settle_redrafts(
+                                        srt.strip_hebrew_speaker_prefix(
+                                            srt.strip_leaked_speaker_prefix(
+                                                srt.stitch_blocks(blocks)),
+                                            src_text), src_text))))))))))
 
 
 def _google_fill_and_save(chunks, done_by_index, src_text, source_lang,
@@ -5110,7 +5113,7 @@ def _steps_translator(info, source_lang, cancelled):
             except gemini.OverloadError:
                 if attempt:
                     return {}
-                time.sleep(5)
+                closing.wait(5)
             except gemini.GeminiError as e:
                 kodi_utils.log('embedded steps: {0}'.format(e), level='INFO')
                 return {}
@@ -5539,9 +5542,8 @@ def _proofread_stopper(source_id, cancelled):
     viewer moved on to another subtitle."""
     def stopped():
         try:
-            import xbmc
             import xbmcgui
-            if xbmc.Monitor().abortRequested() or cancelled():
+            if closing.now() or cancelled():
                 return True
             win = xbmcgui.Window(10000)
             return (win.getProperty('ai_subs.live_translate_active') != '1'
@@ -5651,6 +5653,11 @@ def _run_gender_proofread(blocks, src_text, api_key, model, cast, stopped,
                         thinking_level='medium',
                         timeout=(10, gender_proofread.REQUEST_TIMEOUT),
                         count_usage=(proof_model == model))
+                except SystemExit:
+                    # Kodi closes and cut the line (closing.py): a stop like
+                    # the viewer's own, and the proofread is asked for later
+                    _cut[0] = True
+                    raise RuntimeError('proofread cancelled')
                 except gemini.InvalidKey:
                     _fails.append('key')
                     raise           # the same key for every model
@@ -6582,7 +6589,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
 
     def _translation_cancelled():
         """Stop an obsolete job without affecting callers without a selection."""
-        if superseded is not None and superseded():
+        if closing.now() or (superseded is not None and superseded()):
             return True
         return (all(_timing_selection.get(k) for k in (
                     'token', 'link_hash', 'stream_hash'))
@@ -10005,8 +10012,7 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
             and _current_id_counts[i] == 1 else '' for i in _current_ids]
         def _residual_cancelled():
             try:
-                import xbmc
-                if xbmc.Monitor().abortRequested():
+                if closing.now():
                     return True
                 if progressive_cb is not None:
                     import xbmcgui
@@ -10100,6 +10106,11 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
         _gp_report.update(report or {})
         return proofed
 
+    if closing.now():
+        # A repair above may have been left out, and what is saved below is
+        # never asked for again. The parts are kept, and the next pick goes on
+        # from here.
+        raise SystemExit
     final = srt.stitch_blocks(out_blocks)
     # Timing backstop. restore_block_timings above pairs positionally and so
     # cannot act when a chunk legitimately came back with a different entry
@@ -10153,6 +10164,8 @@ def resolve(link, info, progress_cb=None, progressive_cb=None,
     # arabic-strip: our-own-output -- `final` is this run's Gemini output, so
     # there is no provenance question here; may_carry_arabic_leak exists for the
     # repair paths that meet files of unknown origin.
+    # A line the model corrected and left standing twice, "old -> new".
+    final = srt.settle_redrafts(final, src_text)
     _pre_ar = final
     final = srt.strip_leaked_arabic(final)
     if final != _pre_ar:

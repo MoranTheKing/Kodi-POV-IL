@@ -943,7 +943,7 @@ class Translator(unittest.TestCase):
         t = self.t
         values = {'translation_mode': 'ai', 'api_key': 'KEY', 'model': 'gemini-3.7-flash', 'thinking_budget': 'medium'}
         values.update(settings or {})
-        self.sent = []
+        self.sent, self.waited = [], []
 
         def generate(**kwargs):
             self.sent.append(kwargs)
@@ -962,7 +962,7 @@ class Translator(unittest.TestCase):
             patch.object(t, '_title_cast', lambda info, imdb, season, episode: ([], 'Film', '2020')),
             patch.object(t, '_gemini_rate_gate', lambda interval: None),
             patch.object(t.gemini, 'generate', generate),
-            patch.object(t.time, 'sleep', lambda seconds: None),
+            patch.object(t.closing, 'wait', self.waited.append),        # (a wait that ends when Kodi closes)
         ]
         for p in patches:
             p.start()
@@ -1017,7 +1017,7 @@ class Translator(unittest.TestCase):
         t = self.t
         translate = self.make(reply=self.hebrew(), error=[t.gemini.OverloadError('503'), None])
         self.assertEqual(len(translate(self.blocks(), [])), 3)
-        self.assertEqual(len(self.sent), 2)
+        self.assertEqual((len(self.sent), self.waited), (2, [5]))
         translate = self.make(reply=self.hebrew(), error=[t.gemini.OverloadError('503')])
         self.assertEqual(translate(self.blocks(), []), {})
         self.assertEqual(len(self.sent), 2)
@@ -1139,7 +1139,7 @@ class RealHandler(unittest.TestCase):
         self.tr = types.ModuleType('resources.lib.translate')
         self.tr._decode_link = lambda link: {'type': 'embedded_ai'}
         lib = types.ModuleType('resources.lib')
-        lib.kodi_utils, lib.translate = ku, self.tr
+        lib.kodi_utils, lib.translate, lib.closing = ku, self.tr, self.t.closing
         resources = types.ModuleType('resources')
         resources.lib = lib
         self.stubs = {'xbmc': xbmc, 'xbmcgui': xbmcgui, 'resources': resources, 'resources.lib': lib,

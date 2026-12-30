@@ -550,6 +550,9 @@ def _recent_entries(prop=_RECENT_PROP):
 
 
 def _recent_put(info, out, prop=_RECENT_PROP):
+    from . import closing
+    if closing.now():
+        return              # as in _cache_put: the home window outlives an add-on
     key = _cache_key(info)
     if not key:
         return
@@ -629,6 +632,9 @@ def _cache_get(info, variant=''):
 
 
 def _cache_put(info, candidates, variant=''):
+    from . import closing
+    if closing.now():
+        return              # cut short: half a list is not kept for a day
     key = _cache_key(info)
     d = _cache_dir()
     if not key or not d:

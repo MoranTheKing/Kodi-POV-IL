@@ -326,7 +326,9 @@ class EarlyFontRestore(unittest.TestCase):
         self.addons = Path(tmp.name) / 'addons'
         spec = importlib.util.spec_from_file_location('ms_service_early_font', MS / 'service.py')
         self.service = importlib.util.module_from_spec(spec)
-        with patch.dict(sys.modules, {'xbmc': None}):        # import xbmc fails: main() returns
+        # import xbmc fails: main() returns. (And nobody listens beside it: closing.py changes the sockets of the Python
+        # it runs in, which is this one, with every test after it.)
+        with patch.dict(sys.modules, {'xbmc': None, 'resources.lib.closing': None}):
             spec.loader.exec_module(self.service)
         self.calls = []
         self.skin, self.loaded, self.idle = AF3, True, (lambda: True)

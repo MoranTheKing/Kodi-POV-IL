@@ -4,6 +4,7 @@ import threading
 
 from urllib.parse import  unquote_plus, unquote,  quote
 import unicodedata
+from resources.lib import closing
 from resources.lib.subs_engine import log
 iconx=xbmcaddon.Addon().getAddonInfo('icon')
 xbmc_tranlate_path=xbmcvfs.translatePath
@@ -85,8 +86,14 @@ class OverlayText:
 
     def close(self):
         if hasattr(self, '_controls') and self._shown:
-            self._window.removeControls(self._controls)
             self._shown = False
+            if closing.now():
+                # Kodi's screen waits for this script to end, and taking them away waits for the screen: 5 s, until
+                # Kodi ends the script by force. Hiding them waits for nobody.
+                for control in self._controls:
+                    control.setVisible(False)
+                return
+            self._window.removeControls(self._controls)
 
 
 class Thread (threading.Thread):
@@ -136,16 +143,11 @@ def show_results(show_dp=True):
         del menu2
         '''
     else:
-        try:
-            cond=xbmc.Monitor().abortRequested()
-        except:
-            cond=xbmc.abortRequested
-            
         close_overlay=False
         time_out=0
         with OverlayText() as _overlay:
           
-          while (not cond) and (xbmc.Player().isPlaying()):
+          while (not closing.now()) and (xbmc.Player().isPlaying()):
             from resources.lib.subs_engine.general import show_msg
             if close_overlay:           # (before it is opened, or it flashes once more after it was closed)
               break

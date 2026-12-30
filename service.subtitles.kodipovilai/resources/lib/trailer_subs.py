@@ -32,7 +32,7 @@ import re
 import threading
 import time
 
-from resources.lib import kodi_utils
+from resources.lib import closing, kodi_utils
 
 MODEL = 'gemini-3.1-flash-lite'
 DAY_CAP = 480
@@ -367,8 +367,7 @@ def due_later(now=None):
 
 
 def _sleep(seconds):
-    time.sleep(seconds)
-    return False
+    return closing.wait(seconds)
 
 
 class Busy(Exception):
@@ -728,6 +727,8 @@ def handle(job, key=None, post=None, write=None, now=None, pause=None, backgroun
         with _LOCK:
             _LATER.pop(video, None)
     except Exception as exc:
+        if closing.now():
+            return None         # Kodi closes: no fault of this trailer's
         try:
             from resources.lib import gemini
             if isinstance(exc, gemini.QuotaExceeded):
