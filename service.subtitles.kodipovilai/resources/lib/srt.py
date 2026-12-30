@@ -2569,6 +2569,120 @@ def _redraft_arrow(plain):
     return False
 
 
+# What a line may open with before its first word: tags, direction marks, its
+# dialogue dash -- and its end mark, where 'reverse' put it.
+_LINE_LEAD_RE = re.compile('^(?:<[^>]*>|\\{[^}]*\\}|[\\s.,!?:;…%s]|-(?!-*>))*'
+                           % re.escape(_INVISIBLE_BIDI))
+_LINE_ENDS = tuple('.!?…,;:')
+_END_MARK_RE = re.compile('[.,!?:;…]')
+_ARROW_SIGN_RE = re.compile('[>»→⇒➔➜►▶]')
+_DRAFTED_AGAIN_RE = re.compile('(?:\\s+|(?<=[א-ת.!?,…"\'״]))(?:-+>|=>|→)\\s*')
+
+
+def _alike(old, new):
+    import difflib
+    return difflib.SequenceMatcher(None, ' '.join(old), ' '.join(new), False).ratio()
+
+
+def _pieces(text):
+    """How many pieces with words in them the marks and arrows of `text` make."""
+    return sum(1 for piece in re.split('[.!?…,;:]+|-+>|=>|→', text) if re.search(r'\w', piece))
+
+
+def _settled_line(line, sourced, more):
+    """`line` with only the last of the versions the model wrote in it, None when
+    it holds no more than one. `sourced`: its source is there, without an arrow;
+    `more`: and the cue has more pieces than that ("Where? There." -> "איפה? ->
+    שם." is two sentences with an arrow between them, not one written twice)."""
+    lead = _LINE_LEAD_RE.match(line).group(0)
+    cuts = list(_DRAFTED_AGAIN_RE.finditer(line))
+    if not cuts:
+        return None
+    before = line[cuts[-2].end() if len(cuts) > 1 else len(lead):cuts[-1].start()]
+    last = line[cuts[-1].end():]
+    words, new = list(_HE_WORDS_RE.finditer(before)), _HE_WORDS_RE.findall(last)
+    if (not new or re.search('[A-Za-z]{2}', _plain(last)) or last.count('(') != last.count(')')
+            or last.count('[') != last.count(']')):
+        return None                 # a note of its working: another matter (_inline_reasoning)
+    old = [m.group(0) for m in words]
+    if not old:
+        # "(Cheryl's got fire inside her.) -> ...": the source line, then its Hebrew
+        if len(_LATIN_ECHO_WORD_RE.findall(_plain(before))) < (1 if more else 3):
+            return None
+    else:
+        alike = _alike(old[-len(new) - 1:], new)
+        ended = any(_plain(line[:m.start()]).rstrip().endswith(_LINE_ENDS) for m in cuts)
+        # Without its source line it must look like one: "ט.ס -> אדריאן" is a line
+        # of credits, "יציאה צפונית -> יציאה דרומית" a sign.
+        if not (ended and more or alike >= .6 if sourced else
+                ended and alike >= .5 or len(old) >= 3 and alike >= .9):
+            return None
+        if len(new) < .7 * len(old):
+            # only its end was written again: "...מדבר ככה, אולי מישהו היה מסתדר. -> אולי מישהו היה מסיים."
+            at = [i for i, word in enumerate(old) if word == new[0] and abs(len(old) - i - len(new)) <= 2]
+            if at:
+                last = before[:words[at[-1]].start()] + last
+            elif len(new) < .4 * len(old):
+                last = before
+    if re.match(r'\s*<', last) or '</' in before and '</' not in last:
+        lead = re.sub('<[^>]*>', '', lead)          # (the older version's own)
+    if _END_MARK_RE.search(_LINE_LEAD_RE.match(last).group(0)):
+        lead = re.sub(r'(<[^>]*>|\{[^}]*\})|[.,!?:;…]', r'\1', lead)      # (it brings its own)
+    if '-' in lead or _plain(last).endswith(' -'):
+        last = re.sub(r'^([\s%s]*)-\s*' % re.escape(_INVISIBLE_BIDI), r'\1', last)
+    return lead + last.lstrip()
+
+
+def _whole_cue_again(above, row, settled):
+    """Whether `settled`, the last version in the line `row`, is the whole cue
+    written again: it begins with what the lines `above` it say, and is not just
+    `row` put right. Another speaker's line above is never part of it."""
+    words = _HE_WORDS_RE.findall
+    said, new = words(' '.join(above)), words(settled)
+    own = words(row[:[m.start() for m in _DRAFTED_AGAIN_RE.finditer(row)][-1]])
+    return (len(said) >= 2 and not any(_SPEAKER_LINE_RE.search(_plain(l)) for l in above)
+            and _alike(said, new[:len(said)]) >= .8 > _alike(own[-len(new) - 1:], new))
+
+
+def settle_redrafts(text, source=None):
+    """The model corrects itself now and then, and writes both: "הוא גרים כאן. ->
+    הוא גר כאן." (up to five versions in a row). Only the last one stays; the
+    cue's other lines are left as they are. `source`: the source subtitle, or a
+    callable returning it (read only for a text with an arrow). A cue whose
+    source line has an arrow is not touched, and where it has none the versions
+    need not be alike. Never raises.
+
+    0.3.139: 18 different lines in 12 of the 253 Hebrew files a test Kodi had
+    kept, six of those files from the community pool."""
+    try:
+        if not any(_SOURCE_ARROW_RE.search(l) and not _TIMECODE_RE.match(l.strip())
+                   for l in (text or '').split('\n')):
+            return text
+        if callable(source):
+            source = source()
+        blocks, changed = parse_blocks(text), False
+        sources = aligned_source_texts(parse_blocks(source) if source else [], blocks)
+        for i, block in enumerate(blocks):
+            rows, lines = block.split('\n'), []
+            if len(rows) < 3 or not _TIMECODE_RE.match(rows[1].strip()) or _ARROW_SIGN_RE.search(_plain(sources[i])):
+                continue
+            sourced = bool(sources[i].strip())
+            more = sourced and (_pieces(_plain('\n'.join(rows[2:])))
+                                > _pieces(_SOURCE_NAME_RE.sub(r'\1', _plain(sources[i]))))
+            for row in rows[2:]:
+                settled = _settled_line(row, sourced, more)
+                if settled is not None:
+                    if _whole_cue_again(lines, row, settled):
+                        settled = ''.join(_MARKUP_RE.findall(_LINE_LEAD_RE.match(lines[0]).group(0))) + settled
+                        lines = []
+                    row, changed = settled, True
+                lines.append(row)
+            blocks[i] = '\n'.join(rows[:2] + lines)
+        return stitch_blocks(blocks) if changed else text
+    except Exception:
+        return text
+
+
 _QUOTED_LINE_RE = re.compile('^["“”״](.+)["“”״]([.!?,…]*)$')
 _LINE_LEAD_PUNCT_RE = re.compile('^([.,!?…]+)(?=[א-ת]|\\s*(?:-+>|=>|→|[\\[(]))')
 _OPEN_QUOTE_END_RE = re.compile('(?:^|\\s)["“”״\']\\s*$')

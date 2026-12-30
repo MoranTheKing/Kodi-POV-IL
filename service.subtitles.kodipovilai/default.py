@@ -1131,7 +1131,7 @@ def _handle_bg_translate_picker(params):
     involved in the native-picker path."""
     import base64
     try:
-        from resources.lib import kodi_utils, translate
+        from resources.lib import closing, kodi_utils, translate
     except Exception as e:
         _safe_log('bg_translate_picker import failed: {0}'.format(e),
                   level='ERROR')
@@ -1575,7 +1575,8 @@ def _handle_bg_translate_picker(params):
             # Nor one whose place was taken: by another pick of the same
             # subtitle, or by another subtitle or film.
             if (not _partial and _selection_is_current()
-                    and not _job_superseded(_job_token)):
+                    and not _job_superseded(_job_token)
+                    and not closing.now()):
                 _pl = translate._decode_link(link) or {}
                 _msg = ('AI: לא ניתן היה לחלץ תרגום מובנה — נסו כתובית אחרת'
                         if _pl.get('type') == 'embedded_ai'
@@ -4322,4 +4323,10 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        from resources.lib.closing import watch
+    except ImportError:
+        main()
+    else:
+        with watch():
+            main()

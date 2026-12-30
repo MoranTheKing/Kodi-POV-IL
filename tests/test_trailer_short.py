@@ -38,6 +38,9 @@ class Short(unittest.TestCase):
                                        _generated_text=lambda d: d['text'])
         lib.gemini = gemini
         lib.gemini_quota = types.SimpleNamespace(_today_utc=lambda: '2026-11-21')
+        lib.closing = importlib.util.module_from_spec(importlib.util.spec_from_file_location(
+            'closing_of_the_short', ROOT / 'service.subtitles.kodipovilai/resources/lib/closing.py'))
+        lib.closing.__spec__.loader.exec_module(lib.closing)
         self.modules = mock.patch.dict(sys.modules, {'resources': resources, 'resources.lib': lib,
                                                      'resources.lib.kodi_utils': kodi_utils, 'resources.lib.gemini': gemini,
                                                      'resources.lib.gemini_quota': lib.gemini_quota})

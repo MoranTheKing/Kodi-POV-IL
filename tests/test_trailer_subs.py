@@ -168,6 +168,7 @@ class MoranSubsTests(unittest.TestCase):
                                        GeminiError=Exception, _safety_settings=lambda m: [], _classify_429=lambda r: Exception(),
                                        _generated_text=lambda d: d['text'])
         lib.gemini, lib.gemini_quota = gemini, gemini_quota
+        lib.closing = load('service.subtitles.kodipovilai/resources/lib/closing.py', 'closing_of_the_trailers')
         self.modules = mock.patch.dict(sys.modules, {'resources': resources, 'resources.lib': lib,
                                                      'resources.lib.kodi_utils': kodi_utils, 'resources.lib.gemini': gemini,
                                                      'resources.lib.gemini_quota': gemini_quota})

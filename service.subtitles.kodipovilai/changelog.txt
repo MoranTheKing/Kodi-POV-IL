@@ -1,3 +1,8 @@
+0.3.139
+- Kodi 21 did not close, or closed only after 40 seconds, while an AI translation was on its way: Kodi waits for every script before it closes, and ours went on waiting for Gemini's answer. Whoever of ours waits is let go now, and Kodi closes in about 4 seconds. The parts that were finished are kept for the next time, as before.
+- The same when this add-on is updated or switched off in the middle of a translation: Kodi's screen stood still for 5 seconds.
+- An AI translation showed a line twice now and then, first as it was and then corrected ("old. -> new."). Such a line is cut back to its corrected version, in new translations, in those that are kept already and in those that come from the community.
+
 0.3.138
 - Kodi 22: subtitles stood at the top of the screen when a film was opened straight over one that still played ("change source", an episode picked inside the player). Kodi 22 forgets their height then, whoever they come from. They stand in their place from the first line now.
 - Kodi 22: the film's own Hebrew subtitles are recognised at once, as on Kodi 21. Kodi 22 names the language "he" where Kodi 21 says "heb", so the whole search ran first, with its bar on the screen.

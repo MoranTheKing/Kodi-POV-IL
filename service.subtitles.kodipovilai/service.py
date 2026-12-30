@@ -187,7 +187,9 @@ def _background_settle_seconds():
 def _background_ui_busy():
     """Best-effort gate for CPU/disk work that has no user waiting on it."""
     try:
-        return bool(xbmc.getCondVisibility('Player.HasMedia')
+        # (whether something plays is asked of the player: a condition is answered by Kodi's main thread, which stands
+        # still while Kodi stops this add-on, and one loop asks this five times a second for as long as a film plays)
+        return bool(xbmc.Player().isPlaying()
                     or xbmc.getCondVisibility('Container.IsUpdating')
                     or xbmc.getCondVisibility('System.HasVisibleModalDialog')
                     or xbmc.getCondVisibility('System.HasActiveModalDialog'))
@@ -4590,4 +4592,10 @@ try:
 except Exception:
     _modular_service_yield = False
 if not _modular_service_yield:
-    main()
+    try:
+        from resources.lib.closing import watch
+    except ImportError:
+        main()
+    else:
+        with watch():
+            main()
