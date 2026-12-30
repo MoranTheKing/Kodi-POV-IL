@@ -39,7 +39,9 @@ PACKAGES = (
 # Unified Onyx replaces 325 legacy files with 425 and removes the optional tree.
 # (25 Dec 2026: 3,803 -- the stage of Onyx 4.0 brought nine files of tests and one of the Wizard)
 # (27 Dec 2026: 3,852 -- the Kodi 22 app brought 18: six of the Wizard, three of Onyx, four tests, its workflow and tools/kodi22)
-MAX_FILES = 3900
+# (30 Dec 2026: 3,899 -- the move to Kodi 22 and the cures after it brought 47 since: 18 tests, twelve modules of the Wizard,
+# four of MoranSubs, its tools, pages and trial on GitHub. A stray empty file went.)
+MAX_FILES = 3950
 # The on-demand chart adds exactly one layout, one dialog and its offline data
 # reader. Keep the original ceiling for every other file and the same total MB.
 ONYX_WEEKLY_FILES = {
