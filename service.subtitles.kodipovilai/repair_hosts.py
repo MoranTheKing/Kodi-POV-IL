@@ -16,6 +16,7 @@ def repair():
             ('umbrella_source_ux_patcher', 'ensure_patched'),
             ('umbrella_language_patcher', 'ensure_patched'),
             ('umbrella_hebrew_ui_patcher', 'ensure_patched'),
+            ('umbrella_setup_patcher', 'ensure_texts'),
             ('umbrella_setup_patcher', 'ensure_source_name_published'),
             ('umbrella_setup_patcher', 'ensure_personal_list_order')):
         try:
@@ -32,3 +33,11 @@ if len(sys.argv) > 1 and sys.argv[1].startswith('kodipovil.host_repair.'):
     good = {'patched', 'repatched', 'already_patched', 'unchanged', 'upstream'}
     xbmcgui.Window(10000).setProperty(sys.argv[1], json.dumps({
         'ok': bool(results) and all(value in good for value in results.values())}))
+
+# After the answer: the Wizard waits 20 seconds for it, and this can take longer.
+try:
+    done = importlib.import_module('resources.lib.umbrella_setup_patcher').set_up_in_session()
+    if done:
+        kodi_utils.log('Umbrella came while Kodi was open: {}'.format(done))
+except Exception as error:
+    kodi_utils.log('Umbrella came while Kodi was open, not set up: {!r}'.format(error), level='WARNING')

@@ -290,6 +290,54 @@ def _run_cycle(requested):
             _clear_record()
 
 
+def _film_plays():
+    """Also one that goes on behind the menus: its add-on is still at work.
+    The trailer behind the home (Window(home).Property(povil.tr.file)) is
+    none, or nothing would ever happen where trailers play."""
+    import xbmcgui
+    player = xbmc.Player()
+    try:
+        return (player.isPlayingVideo() and player.getPlayingFile() !=
+                xbmcgui.Window(10000).getProperty('povil.tr.file'))
+    except RuntimeError:        # it has just ended
+        return False
+
+
+def start_service(needed, monitor, longest=600):
+    """Umbrella off and on again, for one that came while Kodi was open: only
+    so does Kodi start its service (umbrella_setup_patcher.set_up_in_session).
+    `needed()` says whether that service still does not run.
+
+    Nothing of it has to wind down, so Umbrella is away for a moment only. That
+    moment is not taken under an open window (its settings, a search for
+    sources) nor beside a film. Returns 'started', 'runs', 'later' (Kodi's next
+    start does it), 'off' (somebody switched Umbrella off) or 'failed'."""
+    if xbmc is None or pov_reload is None:
+        return 'later'
+    waited = 0
+    while needed():
+        if not (pov_reload._dialog_up() or _film_plays()):
+            break
+        if waited >= longest or monitor.waitForAbort(2):
+            return 'later'
+        waited += 2
+    else:
+        return 'runs'
+    if _is_enabled(UMBRELLA_ID) is not True:
+        return 'off'
+    if pov_reload.leaving_the_profile() or not _write_record([UMBRELLA_ID]):
+        return 'later'
+    went = back = False
+    try:
+        went = _set_enabled(UMBRELLA_ID, False)
+    finally:
+        # The record stays unless it is back: the next start switches it on.
+        back = _restore_enabled([UMBRELLA_ID])
+        if back:
+            _clear_record()
+    return 'started' if went and back else 'failed'
+
+
 def _deferred_cycle(requested):
     try:
         _run_cycle(requested)
