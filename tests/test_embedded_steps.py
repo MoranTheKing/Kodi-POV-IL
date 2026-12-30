@@ -26,8 +26,8 @@ import test_embedded_windows as windows  # noqa: E402  (the extractor, and its s
 ADDON = ROOT / 'service.subtitles.kodipovilai'
 
 
-def load_translate():
-    """translate.py without Kodi, as a private copy of the package."""
+def load_translate(name='translate'):
+    """translate.py (or another module of the package) without Kodi, as a private copy of the package."""
     xbmcgui = types.ModuleType('xbmcgui')
     xbmcgui.Window = lambda ident: types.SimpleNamespace(
         getProperty=lambda name: '', setProperty=lambda name, value: None, clearProperty=lambda name: None)
@@ -41,7 +41,7 @@ def load_translate():
         with patch.dict(sys.modules, stubs):
             sys.path.insert(0, str(ADDON))
             try:
-                from resources.lib import translate
+                module = importlib.import_module('resources.lib.' + name)
             finally:
                 sys.path.pop(0)
     finally:
@@ -49,7 +49,7 @@ def load_translate():
             if ours(name):
                 del sys.modules[name]
         sys.modules.update(kept)
-    return translate
+    return module
 
 
 def stamp(ms):

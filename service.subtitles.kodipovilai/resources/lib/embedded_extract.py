@@ -3423,7 +3423,11 @@ def _choose_track(src, subs, track_num, lang, other_text, on_track, _log):
     """The track extract_srt reads: _pick_track's, or -- when the picked
     language's subtitle is a picture -- the best other text track
     (`other_text`), reported through `on_track`; src._stats['why'] =
-    'no_text' when there is none. Shared by the Matroska and MP4 paths."""
+    'no_text' when there is none. Shared by the Matroska and MP4 paths.
+    `track_num` may be a function: it is handed every subtitle track, in the
+    file's order, and returns the one to read or None."""
+    if callable(track_num):
+        return track_num(subs)
     track = _pick_track(subs, track_num, lang, prefer_sdh=True)
     if track is None and track_num is None and lang:
         want_key = _lang_key(lang)

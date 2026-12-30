@@ -95,7 +95,10 @@ STANDALONE_LIB_FILES = (
        "closing.py",
        # a file that holds another episode than its name says (0.3.137): subsync imports it inside a try -- absent,
        # the standalone would silently never look for the right episode's subtitles
-       "other_episode.py"}
+       "other_episode.py",
+       # the film's own Hebrew track with its direction in it (0.3.139): autosub_service starts it inside a try --
+       # absent, the standalone would silently leave the full stop at the wrong end
+       "own_hebrew.py"}
 )
 
 # default.py actions only the build has, and the helpers only they use.

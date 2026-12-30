@@ -18,6 +18,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import time
 import types
 import unittest
@@ -805,3 +806,18 @@ class AlreadyRunning(unittest.TestCase):
         self.assertEqual(job.extract_kwargs, {})                       # nothing was read twice
         self.assertTrue(any('כבר רץ ברקע' in n for n in job.notices), job.notices)
         self.assertFalse(any('נסו כתובית אחרת' in n for n in job.notices), job.notices)
+
+    def test_the_quiet_reading_of_the_films_own_hebrew_leaves_its_place(self):
+        # (own_hebrew reads for nobody who waits: what the viewer picked goes first)
+        t = self.mods['resources.lib.translate']
+        real = t._own_hebrew_gave_way
+
+        def asked(win, active):
+            PROPS['povil.own_hebrew'] = '1'
+            threading.Timer(0.3, lambda: PROPS.pop(active, None)).start()
+            return real(win, active)
+        with mock.patch.object(t, '_own_hebrew_gave_way', asked):
+            job = Job(self.mods, busy=True).run()
+        self.assertFalse(job.logged('another extraction already running'))
+        self.assertTrue(job.extract_kwargs)
+        self.assertNotIn('povil.own_hebrew.stop', PROPS)

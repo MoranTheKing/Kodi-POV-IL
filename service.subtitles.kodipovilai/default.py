@@ -109,6 +109,14 @@ def _decode_selection_b64(value):
         return {}
 
 
+def _handle_own_hebrew(params):
+    """The film's own Hebrew track was picked by hand (own_hebrew.launch)."""
+    from resources.lib import kodi_utils, own_hebrew
+    own_hebrew.run(kodi_utils.current_video_info(),
+                   int(params.get('stream') or 0),
+                   _decode_selection_b64(params.get('sel')))
+
+
 def _handle_search(handle, params):
     """List available subtitles. Kodi calls this when the user opens
     the subtitle search dialog."""
@@ -279,6 +287,9 @@ def _handle_download(handle, params):
                     link_hash=_timing_selection.get('link_hash') or '',
                     stream_hash=_timing_selection.get('stream_hash') or '')
                 kodi_utils.notify('כתובית עברית מובנה הופעלה', time_ms=3000)
+                from resources.lib import own_hebrew
+                own_hebrew.launch(_p.get('stream_index'), _p.get('lang'),
+                                  _timing_selection)
         except Exception as _e:
             _safe_log('embedded select failed: {0}'.format(_e), level='WARNING')
         if not _embedded_selected:
@@ -4287,6 +4298,8 @@ def main():
             _handle_translate_file(params)
         elif action == 'bg_translate_picker':
             _handle_bg_translate_picker(params)
+        elif action == 'own_hebrew':
+            _handle_own_hebrew(params)
         elif action == 'darksubs_status':
             _handle_darksubs_status(params)
         elif action == 'open_pov_settings':

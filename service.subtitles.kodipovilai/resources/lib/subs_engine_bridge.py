@@ -1748,13 +1748,12 @@ def select_embedded(stream_index, lang=None):
     the first stream of the requested language (lowest index = the embedded
     one), never an external appended later.
 
-    NOTE (2026-08-15): an embedded HEBREW track renders with its line-final
-    punctuation at the wrong end, because Kodi draws the track itself with an
-    LTR BiDi base direction and we cannot put RLE..PDF into bytes we do not
-    own. The only repair is to extract the track's text and deliver our own
-    copy, and that was built and then REMOVED at the build owner's decision --
-    extraction is not dependable enough across debrid providers to be the
-    answer. Do not rebuild it here without that conversation. See HANDOFF.md."""
+    NOTE: Kodi draws an embedded HEBREW track with an LTR BiDi base
+    direction, so its line-final punctuation stands at the wrong end, and we
+    cannot put RLE..PDF into bytes we do not own. The repair is a copy of the
+    track's text that carries its direction: own_hebrew.py, which every
+    caller starts after this returns True (the track is on screen until the
+    copy is there, and wherever it cannot be read)."""
     try:
         import xbmc
         p = xbmc.Player()
