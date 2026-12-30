@@ -1,9 +1,9 @@
 {
   "id": "plugin.video.umbrella",
-  "version": "6.8.05",
-  "filename": "plugin.video.umbrella-6.8.05.zip",
-  "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.umbrella-6.8.05.zip",
-  "size": 13934056,
-  "sha256": "55586751eb1b73b8ac0224e0861111ba82d564956073be1df8ee67f0a51e7be1",
-  "upstream_zip": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.05.zip"
+  "version": "6.8.06",
+  "filename": "plugin.video.umbrella-6.8.06.zip",
+  "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.umbrella-6.8.06.zip",
+  "size": 13934894,
+  "sha256": "1b008296ec437ab934d4b6ffdcf57fa82c6a3e6e7e3bc74f8e68bb579cba0a9b",
+  "upstream_zip": "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.06.zip"
 }
