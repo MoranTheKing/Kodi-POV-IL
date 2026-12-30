@@ -1,3 +1,8 @@
+0.3.138
+- Kodi 22: subtitles stood at the top of the screen when a film was opened straight over one that still played ("change source", an episode picked inside the player). Kodi 22 forgets their height then, whoever they come from. They stand in their place from the first line now.
+- Kodi 22: the film's own Hebrew subtitles are recognised at once, as on Kodi 21. Kodi 22 names the language "he" where Kodi 21 says "heb", so the whole search ran first, with its bar on the screen.
+- A film of an add-on that names no release (a file of one's own, for example) was matched by the made-up name of the film before it.
+
 0.3.137
 - A file that holds another episode than its name says (Blu-ray sets are sometimes numbered otherwise than television): when no Hebrew subtitle of the episode fits the file's own text track, a few of the next and of the previous episode are held against it too. One that fits comes by itself where the subtitle was picked automatically; whoever picked one by hand is told. It stands first in the list ("פרק 23 · מתאים לקובץ הזה") and is remembered for that file.
 - A subtitle whose timing the automatic check had put right once was moved a second time when the check chose it again in place of another one, and stood early or late by as much.

@@ -124,6 +124,33 @@ def _read_kodi_setting_value(setting):
         return None
 
 
+def set_kodi_setting(setting, value):
+    """Write a Kodi *system* setting (Settings.SetSettingValue); whether Kodi
+    took it."""
+    if not KODI_AVAILABLE or xbmc is None:
+        return False
+    try:
+        import json
+        payload = {
+            'jsonrpc': '2.0', 'id': 1,
+            'method': 'Settings.SetSettingValue',
+            'params': {'setting': setting, 'value': value},
+        }
+        resp = json.loads(xbmc.executeJSONRPC(json.dumps(payload)))
+        return resp.get('result') is True
+    except Exception:
+        return False
+
+
+def kodi_major():
+    """21, 22, ... (21 when Kodi does not say)."""
+    try:
+        return int((xbmc.getInfoLabel('System.BuildVersion')
+                    or '21').split('.')[0])
+    except Exception:
+        return 21
+
+
 # Anything that names Hebrew, whether as an ISO code or a language name.
 _HEBREW_LANG_TOKENS = ('he', 'heb', 'iw', 'hebrew', 'עברית')
 # Kodi 'preferred subtitle language' tokens that do NOT name a concrete

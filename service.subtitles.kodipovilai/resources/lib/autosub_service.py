@@ -582,7 +582,7 @@ def autosub_on_play():
                 if _streams:
                     _heb_idx = next(
                         (i for i, n in enumerate(_streams)
-                         if (n or '').strip().lower() == 'heb'), None)
+                         if _is_own_hebrew(n)), None)
                     break  # streams listed -- decided (heb or not)
                 if not _pl.isPlayingVideo():
                     break
@@ -742,11 +742,11 @@ def autosub_on_play():
                 # immediate.
                 #
                 # It is reachable from here, which is not obvious: the fast path
-                # above only matches a stream labelled exactly 'heb', while
-                # embedded_candidates() normalises 'Hebrew'/'HE'/'iw' too. So a
-                # file whose Hebrew track is spelled any other way falls through
-                # to this loop, and the row sorts to the FRONT of he_list --
-                # first pick, by default, on an ordinary install.
+                # above gives up when Kodi has not listed the file's streams
+                # within 8 seconds, and knows fewer spellings than
+                # embedded_candidates(). Such a file falls through to this
+                # loop, and the row sorts to the FRONT of he_list -- first
+                # pick, by default, on an ordinary install.
                 continue
             if _when != 'auto' and pl.get('type') in _AI_ROW_TYPES:
                 _ai_offered = True
@@ -1208,6 +1208,48 @@ def forget_file():
         STATE['active_file'] = ''
 
 
+def _is_own_hebrew(name):
+    """A stream of the file as Kodi names it: 'heb' in Kodi 21, 'he' in Kodi
+    22 (also 'he-IL', as the file has it), 'Hebrew' where only a name is
+    given. Kodi 22's went through the whole search first, seconds of it."""
+    code = (name or '').strip().lower().replace('_', '-').split('-')
+    return (code[0] in ('heb', 'he', 'iw', 'hebrew')
+            and all(part in ('il', 'hebr') for part in code[1:]))
+
+
+def _subtitles_in_their_place():
+    """Kodi 22: a film opened straight over one that still plays ("change
+    source", an episode picked inside the player, a trailer after a trailer)
+    got its subtitles at the TOP of the screen, everybody's, not only ours.
+    The new file's settings set their height to 0 and, unlike in Kodi 21,
+    nothing works it out again while the picture's format stays the same
+    (22.0 rc2: CVideoPlayer::SetVideoSettings, CRenderManager::Configure).
+    A change of any of Kodi's subtitle settings does: one that only its own
+    search window reads is changed and put back at once."""
+    from resources.lib import kodi_utils
+    name = 'subtitles.pauseonsearch'
+    try:
+        if kodi_utils.kodi_major() < 22:
+            return False
+        was = kodi_utils._read_kodi_setting_value(name)
+        if not isinstance(was, bool):
+            return False
+        try:
+            done = kodi_utils.set_kodi_setting(name, not was)
+        finally:
+            for _ in range(3):
+                if kodi_utils.set_kodi_setting(name, was):
+                    break
+            else:
+                kodi_utils.log('{0} was not put back to {1}'.format(name, was),
+                               level='WARNING')
+        return done
+    except Exception as e:
+        kodi_utils.log('subtitles in their place: {0}'.format(e),
+                       level='WARNING')
+        return False
+
+
 def _home_trailer(player):
     """The build's home plays a title's trailer behind its hero (the Wizard's trailers.py names it in
     Window(home).Property(povil.tr.file) before it starts): not a film to snapshot or to find subtitles for.
@@ -1235,6 +1277,7 @@ if xbmc is not None:
             # a search by a trailer's title ran for six seconds each time (QA Kodi, Nov 2026).
             # By the trailer's own address: a film that takes the player over from a running trailer
             # is a film, whichever add-on hears of it first.
+            _subtitles_in_their_place()
             if _home_trailer(self):
                 return
             # Always snapshot; auto-search only when the user asked for it.
