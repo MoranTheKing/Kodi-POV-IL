@@ -641,6 +641,7 @@ def autosub_on_play():
                         stream_hash=_selection.get('stream_hash') or '')
                 except Exception:
                     pass
+                _mend_own_hebrew(info, _heb_idx, _selection)
                 _final_overlay('[COLOR lightblue]הופעל תרגום מובנה בעברית[/COLOR]')
                 return  # embedded Hebrew applied -- it's the best, we're done
         except Exception:
@@ -799,6 +800,7 @@ def autosub_on_play():
                     applied = True
                     chosen_link = link2
                     chosen_name = 'תרגום מובנה בעברית'
+                    _mend_own_hebrew(info, pl.get('stream_index'), selection)
                     break
             if (path and kodi_utils.subtitle_selection_matches(
                     selection.get('token') or '',
@@ -1226,6 +1228,21 @@ def _is_own_hebrew(name):
     code = (name or '').strip().lower().replace('_', '-').split('-')
     return (code[0] in ('heb', 'he', 'iw', 'hebrew')
             and all(part in ('il', 'hebr') for part in code[1:]))
+
+
+def _mend_own_hebrew(info, stream_index, selection):
+    """Kodi draws the film's own Hebrew track from left to right: a copy with
+    the direction in it takes its place when it needs one (own_hebrew)."""
+    try:
+        from resources.lib import own_hebrew
+        own_hebrew.start(info, stream_index, selection)
+    except Exception as e:
+        try:
+            from resources.lib import kodi_utils
+            kodi_utils.log('own Hebrew track: not started: {0}'.format(e),
+                           level='WARNING')
+        except Exception:
+            pass
 
 
 def _subtitles_in_their_place():

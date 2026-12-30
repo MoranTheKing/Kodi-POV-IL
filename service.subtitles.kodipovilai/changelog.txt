@@ -1,3 +1,6 @@
+0.3.140
+- The Hebrew subtitles that are inside the film's own file: the full stop, the question mark and the dash of a dialogue stood at the wrong end of the line. Kodi draws such a track by itself, from left to right. Now the same words at the same times, with their direction in them, take its place a few seconds after the film begins, with nothing to press. The track itself is on the screen until then, and wherever the file cannot be read. A track that looks right already stays as it is, and a film that was opened once is right from its first seconds the next time.
+
 0.3.139
 - Kodi 21 did not close, or closed only after 40 seconds, while an AI translation was on its way: Kodi waits for every script before it closes, and ours went on waiting for Gemini's answer. Whoever of ours waits is let go now, and Kodi closes in about 4 seconds. The parts that were finished are kept for the next time, as before.
 - The same when this add-on is updated or switched off in the middle of a translation: Kodi's screen stood still for 5 seconds.

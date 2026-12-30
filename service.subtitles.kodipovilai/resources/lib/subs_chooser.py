@@ -80,6 +80,17 @@ _LANG_HE = {
 }
 
 
+def _own_hebrew(payload, selection):
+    """The film's own Hebrew track was picked: Kodi draws it left to right, so a
+    copy that carries its direction takes its place when it needs one."""
+    try:
+        from resources.lib import own_hebrew
+        own_hebrew.launch(payload.get('stream_index'), payload.get('lang'),
+                          selection)
+    except Exception as e:
+        _log('own Hebrew track: {0}'.format(e), level='WARNING')
+
+
 def _norm_lang(lang):
     l = (lang or '').strip().lower()
     return _LANG2FLAG.get(l) or _LANG2FLAG.get(l[:2]) or ''
@@ -507,6 +518,7 @@ def _show_pyxbmct():
                         return
                     self._set_head('[B][COLOR lightgreen]הופעל תרגום '
                                    'מובנה[/COLOR][/B]')
+                    _own_hebrew(payload, timing_selection)
                     return
                 # AI translation (English/Spanish/German/... -> Hebrew) takes
                 # 1-2 minutes, so it must NOT block the window. CLOSE the window
@@ -660,6 +672,7 @@ def _deliver_pick(c, info, close_cb):
                         link_hash=(timing_selection.get('link_hash') or ''),
                         stream_hash=(timing_selection.get('stream_hash') or ''))
                     kodi_utils.notify('הופעל תרגום מובנה', time_ms=2500)
+                    _own_hebrew(payload, timing_selection)
                 else:
                     kodi_utils.abandon_subtitle_selection(timing_selection)
                     kodi_utils.notify(

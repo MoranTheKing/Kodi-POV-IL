@@ -443,6 +443,13 @@ class Gate(unittest.TestCase):
         self.assertTrue(self.logged(w, 'pick was replaced'))
         self.assertLess(w.t, 13.0)
 
+    def test_nor_is_the_place_held_after_a_pause(self):
+        # The film goes on after a pause: the reading stands aside for 15 to 30 seconds, and what is picked in them needs its place.
+        w = World(lambda t: (90.0, 100), paused=lambda t: 1.0 <= t < 8.0)
+        self.assertIsNone(self.run_pick(w, n_requests=200, cancelled=lambda: WORLD[0].t >= 12.0))
+        self.assertTrue(self.logged(w, 'playback resumed -- standing aside'))
+        self.assertLess(w.t, 14.0)
+
     def test_steady_is_measured_against_the_clock(self):
         # a busy interpreter: every one-second poll takes three -- the film
         # still plays as far as the clock goes, and that is steady

@@ -3323,6 +3323,27 @@ def _embedded_aligned_source_srt(
 _EMBEDDED_TEXT_ORDER = ('en', 'es', 'de', 'fr', 'pt')
 
 
+def _own_hebrew_gave_way(win, active):
+    """The reading that holds the place is the quiet one that mends the film's
+    own Hebrew track (own_hebrew): nobody waits for it, so it leaves when it
+    is asked to -- after the request that is out (embedded_extract gives one
+    15 s at most), or at the next second of a wait. None: Kodi is closing."""
+    if not win.getProperty('povil.own_hebrew'):
+        return False
+    win.setProperty('povil.own_hebrew.stop', '1')
+    try:
+        until = time.time() + 20.0
+        while time.time() < until:
+            if closing.now():
+                return None
+            if not win.getProperty(active):
+                return True
+            time.sleep(0.1)
+        return False
+    finally:
+        win.clearProperty('povil.own_hebrew.stop')
+
+
 def _extract_embedded_srt(info, src_lang, track_num=None, deadline_s=900.0,
                           progress_cb=None, allow_http=True, steps=None,
                           cancelled=None, why=None, reference=None):
@@ -3409,7 +3430,11 @@ def _extract_embedded_srt(info, src_lang, track_num=None, deadline_s=900.0,
                     _age = deadline_s + 999.0
                 if _age < 0:
                     _age = 0.0   # defensive: never treat a fresh flag as stale
-                if _age < (deadline_s + 120):
+                _free = (_age >= (deadline_s + 120)
+                         or _own_hebrew_gave_way(_win, _ACTIVE))
+                if _free is None:
+                    return None
+                if not _free:
                     kodi_utils.log('embedded: another extraction already running '
                                    '-- skipping to avoid doubling the debrid load',
                                    level='INFO')
@@ -3587,7 +3612,8 @@ def _extract_embedded_srt(info, src_lang, track_num=None, deadline_s=900.0,
                     _until = now + _hold
                     while _tt.time() < _until:
                         try:
-                            if not p.isPlayingVideo():
+                            if (not p.isPlayingVideo() or (
+                                    cancelled is not None and cancelled())):
                                 return True
                         except Exception:
                             return True
@@ -4468,6 +4494,8 @@ class _EmbeddedSteps(object):
     finish() ends it and returns {start ms: Hebrew text}; no view is shown
     after it returns."""
 
+    FIRST_MAX_CUES = None                      # _STEPS_FIRST_MAX_CUES
+
     def __init__(self, position, translate, show, restore=None, log=None,
                  clock=time.time):
         self._position = position
@@ -4557,7 +4585,8 @@ class _EmbeddedSteps(object):
             # the film. From here, and small: the viewer is waiting.
             in_time = bisect.bisect_right(cues, pos + _STEPS_FIRST_MS) - first
             count = max(_STEPS_FIRST_MIN_CUES,
-                        min(in_time, _STEPS_FIRST_MAX_CUES))
+                        min(in_time, self.FIRST_MAX_CUES
+                            or _STEPS_FIRST_MAX_CUES))
         else:
             # Lines read from the viewer on, up to cues[first]: the next
             # window continues there (not after the last window -- after a
@@ -4899,7 +4928,7 @@ class _EmbeddedSteps(object):
                 ends = [s for s in (_srt_start_ms(b) for b in source[-3:])
                         if s is not None]
             try:
-                self._show(_preview_clean(blocks, srt.stitch_blocks(source)))
+                self._show(self._text(blocks, source))
                 self.shown = self.on_screen = True
                 self._view_end = max(ends) if ends else None
             except Exception as e:
@@ -4911,6 +4940,10 @@ class _EmbeddedSteps(object):
                     target=self._watch, name='povil-embedded-steps-watch')
                 self._watcher.daemon = True
                 self._watcher.start()
+
+    def _text(self, blocks, source):
+        """The view as it goes on screen (own_hebrew has its own)."""
+        return _preview_clean(blocks, srt.stitch_blocks(source))
 
     # -- the embedded track back on screen
 
