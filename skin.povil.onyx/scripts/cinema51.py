@@ -1,4 +1,5 @@
 """Fullscreen Onyx browsing. One modal with a reversible, bounded navigation stack."""
+import json
 import time
 import xbmcgui
 from studio_core21 import fit33, held_slot, load, media_key, media_menu, obj, rows
@@ -51,6 +52,15 @@ def home(u, kind):
     return items
 
 
+def told(u, kind):
+    """The id that POV and Umbrella tell the whole Kodi while they play (of an episode: its show's). What stayed behind from another film does not count."""
+    ids = obj(u.p('script.trakt.ids'))
+    num, imdb, plays = str(ids.get('tmdb') or ''), str(ids.get('imdb') or ''), u.get('VideoPlayer.IMDBNumber')
+    if not mem.ID.fullmatch(num) or ('tvdb' not in ids if kind == 'tvshow' else ids.get('tvdb')) or (imdb and imdb != plays):
+        return ''
+    return num
+
+
 def source(u, playing=False):
     prefix = 'VideoPlayer.' if playing else 'ListItem.'
     get = lambda k:u.get(prefix+k)
@@ -70,9 +80,14 @@ def source(u, playing=False):
             pass
     if (playing and series) or (not mem.ID.fullmatch(num) and (playing or (episode and series))):
         # An episode's TMDb ID belongs to the episode, not necessarily to the show.
+        if playing:
+            num = told(u, kind)
+            if num:
+                return dict(num=num, kind=kind, title=title, bg=get('Art(fanart)'), year=get('Year'), played=0, imdb='')
         matches = set()
         year = get('Year')
-        for ident, raw in rows(u.pov/'metacache.db', 'SELECT tmdb_id,meta FROM metadata WHERE db_type=? AND length(meta)<220000 ORDER BY rowid DESC LIMIT 320', (kind,)):
+        for ident, raw in rows(u.pov/'metacache.db', 'SELECT tmdb_id,meta FROM metadata WHERE db_type=? AND length(meta)<220000 AND (instr(meta,?) OR instr(meta,?)) ORDER BY rowid DESC LIMIT 60',
+                               (kind, json.dumps(title), json.dumps(title, ensure_ascii=False))) if title else ():
             m = obj(raw)
             if title and title in (m.get('title'), m.get('original_title'), m.get('english_title')):
                 if series or not year or year == str(m.get('year')):
