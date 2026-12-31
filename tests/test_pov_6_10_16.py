@@ -73,7 +73,7 @@ class EngineFollowsMovedFile(unittest.TestCase):
     def test_config_points_every_entry_hook_at_both_layouts(self):
         config = runpy.run_path(str(PATCHES / 'patches_config.py'))['PATCH_CONFIG']
         entry = [e for e in config if e['target_file'] == 'resources/lib/entry.py']
-        self.assertEqual(len(entry), 7)
+        self.assertEqual(len(entry), 8)
         for e in entry:
             self.assertEqual(e.get('target_alternatives'), ['resources/lib/modules/entry.py'], e['id'])
 

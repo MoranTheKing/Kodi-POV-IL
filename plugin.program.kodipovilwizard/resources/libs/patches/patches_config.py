@@ -2464,6 +2464,19 @@ PATCH_CONFIG.extend([
               "\timport pov_watch_sync\n"
               "\tpov_watch_sync.keeper(self).start()\n"
               "except Exception as exc: logger('POV IL', 'what was watched elsewhere waits for the next round: %r' % exc)\n")},
+    # The service's waiting loop never asks whether Kodi closes, and Kodi stood for ever (patches/pov_closing.py; Wizard 0.5.124).
+    {'id': 'pov_sync_closing', 'name': "POV's sync service ends when Kodi closes",
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/entry.py',
+     'marker': '# WIZARD_POV_SYNC_CLOSING_v1',
+     'target_alternatives': ['resources/lib/modules/entry.py'],
+     'anchor': "\tplayer = kodi_utils.xbmc_player()", 'action': 'append_after',
+     'hook': ("try:\n\timport sys, xbmcvfs\n"
+              "\tp = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "\tsys.path.append(p) if p not in sys.path else None\n"
+              "\timport pov_closing\n"
+              "\tplayer = pov_closing.Player(player, monitor)\n"
+              "except Exception as exc: logger('POV IL', 'the sync service may hold a closing Kodi up: %r' % exc)\n")},
     {'id': 'pov_continuation_extra_sources', 'name': 'Apply exclusions to bookmarks and optional watchlists',
      'addon_id': 'plugin.video.pov', 'enabled': True,
      'target_file': 'resources/lib/menus/episodes.py',
