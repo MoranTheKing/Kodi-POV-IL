@@ -1,3 +1,5 @@
+1.2.3 - (Kodi POV IL) Added into an open Kodi, the account details have their texts at once and not only after the next start.
+
 1.2.2 - (Kodi POV IL) Trakt: signing in and renewing use Trakt's new address (the old one closes on 1 Feb 2027). A sign-in Trakt no longer takes is asked about once, in plain Hebrew, instead of an English message every two minutes. The sign-in window speaks Hebrew.
 
 1.2.1b - (Kodi POV IL) Kodi can no longer stand still while a TMDb Helper provider is switched on.

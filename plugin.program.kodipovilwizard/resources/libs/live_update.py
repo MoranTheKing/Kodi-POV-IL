@@ -399,6 +399,13 @@ def coming_down(package, size, step):
     return end
 
 
+def hooks_in(idents):
+    """Our hooks for add-ons that have just come, before anybody opens them (host_patch_watch.py looks only half a minute later)."""
+    from resources.libs import patch_engine
+    engine = patch_engine.PatchEngine()
+    engine.run([p for p in engine._normalize_patches(engine._raw_config) if p['addon_id'] in idents])
+
+
 def bring(part, step=None):
     """A part of the build that stays a choice, at the moment somebody chooses it. Returns whether it is here.
     step(done, of): of a window that tells how far it is; its answer False means that it is not wanted any more."""
@@ -438,6 +445,7 @@ def bring(part, step=None):
                 except Exception as error:      # (it comes all the same, with its maker's first settings)
                     say('first settings of %s: %s: %s' % (ident, type(error).__name__, error), xbmc.LOGWARNING)
             came = updater.post_install_provisioning(per_addon_timeout=240, ids=others, step=on if step else None)
+            hooks_in(others)
             if not wanted[0]:
                 raise Stopped()
             if step and not came:       # (it has tried everything and waited for Kodi: somebody is waiting for a word now)

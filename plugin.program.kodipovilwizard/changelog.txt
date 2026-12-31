@@ -3,6 +3,7 @@
 - The build of Kodi 21 on Windows brings the installer of the Kodi 22 app itself and starts it. Until now it opened a page in the browser. Whoever has the app already is told so.
 - The build of Kodi 21, Android 7 and up and Windows: the news about the app are followed by the question whether to bring it.
 - The Wizard's own big picture shows behind its menu: addon.xml named a file that does not exist.
+- The app: Otaku, added from the menu, showed "airing_calendar" and "trending" in place of the names in its menu until Kodi was started again. Kodi reads the texts of an add-on when it starts; until then Otaku reads its own.
 0.5.122
 - POV with TorBox: a list full of sources, and none of them opened. A source that is chosen is handed to TorBox first, and its files are asked for at once. TorBox answers that question from a copy which may not know the new item yet, and the answer reads like a success without files; so POV took the source for an empty one, threw it out and went on to the next, one after another. It comes and goes: 6 of 30 tries failed within a few minutes, and 0 of 70 a little later. Now POV asks past the copy, and asks again for up to six seconds while the files are not there; when a source stays empty, the ones after it get a shorter time. Umbrella had the same fault, and its 6.8.05 comes with a cure of its developer's.
 - A file of two episodes in Umbrella: a mark that is still on its way when the film passes into the second episode goes to the first one, where it belongs.

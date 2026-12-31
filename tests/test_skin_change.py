@@ -397,7 +397,7 @@ class APartThatIsChosen(unittest.TestCase):
                                      headless_installer=types.SimpleNamespace(HeadlessInstaller=self.installer, no_room=lambda e: e.errno == 28))
         fn = _load_function(LIBS / 'live_update.py', 'bring', dict(
             here=knows, PARTS=self.PARTS, povil_place=None, CONFIG=types.SimpleNamespace(PLUGIN_DATA='', ADDONS=''), get=get, in_use=lambda ident: '', os=os,
-            coming_down=lambda path, size, tell: tell(.5) and None, first_files=lambda ident: done.append('first files'), say=lambda text, level=None: None,
+            coming_down=lambda path, size, tell: tell(.5) and None, hooks_in=lambda idents: done.append('hooks ' + ' '.join(idents)), first_files=lambda ident: done.append('first files'), say=lambda text, level=None: None,
             ESTUARY='skin.estuary', Stopped=type('Stopped', (Exception,), {}), staged=types.SimpleNamespace(activate_prepared=lambda to, ident, *more: here.add(ident)),
             xbmc=types.SimpleNamespace(executebuiltin=done.append, getCondVisibility=lambda what: False, LOGERROR=3, LOGWARNING=2, Monitor=lambda: types.SimpleNamespace(
                 waitForAbort=lambda s: waited.__setitem__(0, waited[0] + s)))))
@@ -408,7 +408,7 @@ class APartThatIsChosen(unittest.TestCase):
         for step in (None, lambda done, of: True):
             self.assertEqual(self.bring(FENTASTIC, step), (True, ['get script.fentastic.helper', 'get ' + FENTASTIC, 'UpdateLocalAddons'], 0))
             self.assertEqual(self.bring(FENTASTIC, step, known_after=5)[::2], (True, 2))
-            self.assertEqual(self.bring(ARCTIC, step)[:2], (True, ['get repository.jurialmunkey', 'UpdateLocalAddons', 'first files', 'provision ' + ARCTIC]))
+            self.assertEqual(self.bring(ARCTIC, step)[:2], (True, ['get repository.jurialmunkey', 'UpdateLocalAddons', 'first files', 'provision ' + ARCTIC, 'hooks ' + ARCTIC]))
 
     def test_whoever_looks_at_the_window_hears_at_once_that_it_did_not_come(self):
         self.assertEqual(self.bring(ARCTIC, lambda done, of: True, provisions=False)[::2], (False, 0))
