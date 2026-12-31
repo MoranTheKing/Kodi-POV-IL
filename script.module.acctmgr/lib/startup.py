@@ -470,6 +470,12 @@ def trakt_refresh_monitor(interval=120): # Trakt background monitor loop to refr
 if not abort_requested():
 	TraktStartup()
 if not abort_requested():
+	try:	# (Kodi POV IL) a sign-in Trakt no longer takes is asked about once, in plain words
+		from acctmgr.modules import trakt_again
+		trakt_again.start(MONITOR)
+	except Exception as exc:
+		xbmc.log('AM Lite [Trakt again]: %s' % exc, xbmc.LOGERROR)
+if not abort_requested():
     try:
         from acctmgr.modules.sync import tmdbh_provider
         tmdbh_provider.startup_install()

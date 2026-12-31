@@ -10,11 +10,57 @@ from acctmgr.modules.auth.base_auth import BaseDeviceAuth
 # Variables
 trakt_icon = control.joinPath(control.iconsPath(), 'trakt.png')
 
+# (Kodi POV IL) Trakt moved every oauth/... address to a host of its own; the old one closes on 1 Feb 2027
+API_HOST = 'https://api.trakt.tv/%s'
+AUTH_HOST = 'https://auth.trakt.tv/%s'
+_refused = ['', '']	# the refresh token Trakt refused for good, and why ('login' or 'app')
+_doubt = [None]		# since when Trakt answers 403 without a word of why
+_said = set()		# a passing trouble is told once a session, not every two minutes
+
+def endpoint(path):
+	return (AUTH_HOST if path.startswith('oauth/') else API_HOST) % path
+
+def user_agent():
+	return 'AccountManagerLite/%s' % (control.addonVersion() or '1')
+
+def refusal(status, text):
+	# 'login' = this sign-in is gone, 'app' = Trakt does not take this application, '' = neither (a page of
+	# Cloudflare's, a server in trouble): that one may pass by itself
+	body = str(text or '').strip()
+	if '<html' in body.lower() or '<!doctype' in body.lower() or 'error code:' in body.lower():
+		return ''
+	if 'invalid_grant' in body:
+		return 'login'
+	if status == 403 or (status in (400, 401) and ('invalid_client' in body or 'unauthorized_client' in body)):
+		return 'app'
+	return ''
+
+def refused():
+	return _refused[1] if _refused[0] and _refused[0] == control.setting('trakt.refresh') else ''
+
+def judge(status, text, sent):
+	# refusal(), and kept when it is for good; 'sent' = the refresh token that was refused. A 403 that names no
+	# reason may pass by itself: it counts once another one comes three minutes later. Until then: 'doubt'
+	why = refusal(status, text)
+	if why == 'app' and '_client' not in str(text or ''):
+		if _doubt[0] is None:
+			_doubt[0] = time.monotonic()
+		if time.monotonic() - _doubt[0] < 180:
+			return 'doubt'
+	if why:
+		_refused[0], _refused[1] = sent, why
+	return why
+
+def _say_once(message):
+	if message not in _said:
+		_said.add(message)
+		control.notification(title='Trakt', message=message, icon=trakt_icon)
+
 class Trakt(BaseDeviceAuth):
 	provider_name = 'Trakt'
 
 	def __init__(self):
-		self.api_endpoint = 'https://api.trakt.tv/%s'
+		self.app_refused = False
 		self.client_id = self.traktClientID()
 		self.client_secret = self.traktClientSecret()
 		self.expires_at = control.setting('trakt.expires')
@@ -47,9 +93,9 @@ class Trakt(BaseDeviceAuth):
 				try:
 					request_method = (method or ('POST' if data is not None else 'GET')).upper()
 					if request_method == 'POST':
-						resp = requests.post(self.api_endpoint % path, json=data, headers=headers, timeout=timeout)
+						resp = requests.post(endpoint(path), json=data, headers=headers, timeout=timeout)
 					else:
-						resp = requests.get(self.api_endpoint % path, headers=headers, timeout=timeout)
+						resp = requests.get(endpoint(path), headers=headers, timeout=timeout)
 				except requests.exceptions.RequestException as e:
 					error_notification('Trakt Error', str(e))
 				except Exception as e:
@@ -57,7 +103,7 @@ class Trakt(BaseDeviceAuth):
 				return resp
 
 			timeout = 15.0
-			headers = {'Content-Type': 'application/json', 'trakt-api-version': '2', 'trakt-api-key': self.traktClientID()}
+			headers = {'Content-Type': 'application/json', 'User-Agent': user_agent(), 'trakt-api-version': '2', 'trakt-api-key': self.traktClientID()}
 			response = send_query()
 
 			if response is None:
@@ -90,7 +136,14 @@ class Trakt(BaseDeviceAuth):
 
 	def get_device_code(self):
                 data = {'client_id': self.traktClientID()}
-                result = self.call("oauth/device/code", data=data, with_auth=False, method='POST')
+                response = self.call("oauth/device/code", data=data, with_auth=False, method='POST', return_str=True)
+                if response is None:
+                        return None
+                if response.status_code not in (200, 201):
+                        self.app_refused = refusal(response.status_code, response.text) == 'app'
+                        log_utils.error('Trakt gave no code: HTTP %s' % response.status_code)
+                        return None
+                result = response.json()
                 if result:
                         result['qr_data'] = f"{result['verification_url'].rstrip('/')}/{result['user_code']}"
                 return result
@@ -104,11 +157,12 @@ class Trakt(BaseDeviceAuth):
 		}
 		headers = {
 			'Content-Type': 'application/json',
+			'User-Agent': user_agent(),
 			'trakt-api-version': '2',
 			'trakt-api-key': self.traktClientID()
 		}
 		try:
-			response = requests.post(self.api_endpoint % "oauth/device/token",
+			response = requests.post(endpoint("oauth/device/token"),
 									 json=data, headers=headers, timeout=15.0)
 		except requests.exceptions.RequestException as e:
 			log_utils.log('Trakt poll request error: %s' % str(e), __name__, log_utils.LOGDEBUG)
@@ -125,7 +179,7 @@ class Trakt(BaseDeviceAuth):
 			if token_data and token_data.get("access_token") and token_data.get("refresh_token"):
 				self.token_data = token_data
 			else:
-				self.abort_auth('Trakt returned an incomplete token response')
+				self.abort_auth('החיבור לא הושלם. נסו שוב.')
 			return
 
 		if code == 400:  # authorization_pending (Trakt sends an empty body)
@@ -136,7 +190,7 @@ class Trakt(BaseDeviceAuth):
 			if error_code == 'slow_down':
 				self.increase_poll_interval(5)
 			elif error_code in ('authorization_declined', 'access_denied'):
-				self.abort_auth('Trakt authorization was declined')
+				self.abort_auth('החיבור לא אושר באתר של Trakt.')
 			elif error_code == 'expired_token':
 				self.abort_auth(self.msg_expired)
 			return
@@ -144,11 +198,14 @@ class Trakt(BaseDeviceAuth):
 		if code == 429:  # polling too fast
 			self.increase_poll_interval(5)
 		elif code == 418:
-			self.abort_auth('Trakt authorization was declined')
+			self.abort_auth('החיבור לא אושר באתר של Trakt.')
 		elif code == 410:
 			self.abort_auth(self.msg_expired)
+		elif refusal(code, response.text) == 'app':
+			self.app_refused = True
+			self.abort_auth('Trakt לא מקבלת את החיבור הזה.')
 		elif code in (404, 409):
-			self.abort_auth('Trakt device code is invalid or was already used')
+			self.abort_auth('הקוד כבר לא בתוקף. נסו שוב.')
 		else:
 			log_utils.log('Trakt poll unexpected HTTP %s: %s' % (code, response.text[:200]),
 						  __name__, log_utils.LOGDEBUG)
@@ -181,19 +238,22 @@ class Trakt(BaseDeviceAuth):
 			return False
 
 	def refresh_token(self):
+		if refused():	# it was refused for good: asking again every two minutes changes nothing
+			return False
+		sent = control.setting('trakt.refresh')
 		data = {
 			"client_id": self.traktClientID(),
 			"client_secret": self.traktClientSecret(),
 			"redirect_uri": "urn:ietf:wg:oauth:2.0:oob",
 			"grant_type": "refresh_token",
-			"refresh_token": control.setting('trakt.refresh')
+			"refresh_token": sent
 		}
 
 		response = self.call("oauth/token", data=data, with_auth=False, method='POST', return_str=True)
 
 		if response is None:
 			log_utils.log('Temporary Trakt Server Problems', level=log_utils.LOGWARNING)
-			control.notification(title=32315, message=32685)
+			_say_once('יש כרגע תקלה זמנית ב־Trakt. ננסה שוב בהמשך.')
 			return False
 
 		code = str(response.status_code)
@@ -205,23 +265,28 @@ class Trakt(BaseDeviceAuth):
 
 		xbmc.log(f'AM Lite: Trakt refresh HTTP {code}', xbmc.LOGINFO)
 
+		why = judge(response.status_code, response_text, sent)
+		if why:
+			log_utils.log('Trakt refused the sign-in (%s)' % why, level=log_utils.LOGWARNING)
+			return False
+
 		if not response_text.strip():
 			log_utils.error('Trakt refresh returned empty response body')
 			return False
 
 		if code.startswith('5') or '<html' in response_text.lower():
 			log_utils.log('Temporary Trakt Server Problems', level=log_utils.LOGWARNING)
-			control.notification(title=32315, message=32685)
+			_say_once('יש כרגע תקלה זמנית ב־Trakt. ננסה שוב בהמשך.')
 			return False
 
 		if code == '423':
 			log_utils.log('Locked User Account - Contact Trakt Support', level=log_utils.LOGWARNING)
-			control.notification(title=32315, message=32686)
+			_say_once('החשבון שלכם נעול ב־Trakt. צריך לפנות אליהם.')
 			return False
 
 		if code == '429':
 			log_utils.log('Trakt rate limit hit - refresh suppressed', level=log_utils.LOGWARNING)
-			control.notification(title=32315, message='Trakt rate limit hit. Try again later.')
+			_say_once('יש כרגע תקלה זמנית ב־Trakt. ננסה שוב בהמשך.')
 			return False
 
 		try:
@@ -231,26 +296,14 @@ class Trakt(BaseDeviceAuth):
 			return False
 
 		if code != '200':
-			error = response_json.get('error', '') if isinstance(response_json, dict) else ''
-
-			if error == 'invalid_grant':
-				log_utils.log('Please Re-Authorize your Trakt Account', level=log_utils.LOGWARNING)
-				control.notification(title=32315, message=32687)
-			else:
-				log_utils.error(f"Trakt refresh failed: HTTP {code} - {response_text}")
-
-			return False
-
-		if response_json.get('error') == 'invalid_grant':
-			log_utils.log('Please Re-Authorize your Trakt Account', level=log_utils.LOGWARNING)
-			control.notification(title=32315, message=32687)
+			log_utils.error(f"Trakt refresh failed: HTTP {code}")
 			return False
 
 		traktToken = response_json.get("access_token")
 		traktRefresh = response_json.get("refresh_token")
 
 		if not traktToken or not traktRefresh:
-			log_utils.error(f"Trakt refresh failed: missing token data - {response_json}")
+			log_utils.error('Trakt refresh failed: missing token data')
 			return False
 
 		try:
@@ -258,6 +311,8 @@ class Trakt(BaseDeviceAuth):
 		except Exception:
 			expires_in = 86400
 		traktExpires = int(time.time()) + expires_in
+		_doubt[0] = None
+		control.setSetting('am_trakt_sync_pending', 'true')	# whoever renewed: the add-ons still hold the old one
 		control.setSetting('trakt.token', traktToken)
 		control.setSetting('trakt.refresh', traktRefresh)
 		control.setSetting('trakt.expires', str(traktExpires))
@@ -267,15 +322,33 @@ class Trakt(BaseDeviceAuth):
 
 		return True
 
+	def still_welcome(self):
+		# one question at Kodi's start: does Trakt still take this sign-in? 'ok', 'login', 'app', 'doubt' (ask again
+		# in a few minutes) or '' (cannot say)
+		response = self.call('users/me', with_auth=True, return_str=True, suppress_error_notification=True)
+		if response is not None and response.status_code in (200, 201):
+			_doubt[0] = None
+			return 'ok'
+		if response is not None and response.status_code != 401:
+			return judge(response.status_code, response.text, control.setting('trakt.refresh'))
+		if response is not None and self.refresh_token():
+			return 'ok'
+		return refused() or ('' if _doubt[0] is None else 'doubt')
+
 	def auth(self):
 		try:
-			return self.authenticate()
+			ok = self.authenticate()
 		except Exception as e:
 			log_utils.error(f"Trakt auth failed: {e}")
 			return False
+		if not ok and self.app_refused:
+			from acctmgr.modules import trakt_again
+			if trakt_again.offer_pov():
+				raise SystemExit	# POV's own sign-in is open now; nothing of ours over it
+		return ok
 
 	def revoke(self):
-		data = {"token": control.setting('trakt.token')}
+		data = {"token": control.setting('trakt.token'), "client_id": self.traktClientID(), "client_secret": self.traktClientSecret()}
 		try:
 			self.call("oauth/revoke", data=data, with_auth=False, method='POST')
 		except Exception as e:
@@ -334,7 +407,7 @@ class Trakt(BaseDeviceAuth):
 		try:
 			account_info, stats = self.extended_account_info()
 			if not account_info or not stats:
-				control.dialog.ok(control.lang(32315), 'Failed to retrieve Trakt account information.')
+				control.dialog.ok('Trakt', 'לא הצלחנו לקבל את פרטי החשבון מ־Trakt.')
 				return
 
 			username = account_info['user']['username']

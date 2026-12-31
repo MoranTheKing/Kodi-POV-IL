@@ -49,10 +49,10 @@ class BaseDeviceAuth:
     provider_name = 'Provider'
     icon = None
 
-    msg_success = 'Successfully Authorized!'
-    msg_start_failed = 'Unable to start authorization. Please try again.'
-    msg_expired = 'Authorization timed out'
-    msg_save_failed = 'Authorization failed. Please try again.'
+    msg_success = 'החיבור הצליח!'
+    msg_start_failed = 'לא הצלחנו להתחיל את החיבור. נסו שוב.'
+    msg_expired = 'הזמן נגמר. נסו שוב.'
+    msg_save_failed = 'החיבור לא הצליח. נסו שוב.'
 
     token_data = None
     _timer = None
@@ -77,7 +77,7 @@ class BaseDeviceAuth:
 
     def abort_auth(self, message=None):
         """Abort authorization flow early."""
-        self._auth_error = message or 'Authorization failed'
+        self._auth_error = message or self.msg_save_failed
 
     def authenticate(self):
         self.token_data = None
@@ -108,7 +108,7 @@ class BaseDeviceAuth:
             window = DeviceAuthWindow(
                 DeviceAuthWindow.XML_FILE, control.addonInfo('path'), 'Default', '1080i')
             window.set_auth_details(qr_path, user_code, verification_url,
-                                    title='Authorize %s' % self.provider_name)
+                                    title='חיבור ל־%s' % self.provider_name)
             window.show()
 
             timer = RepeatTimer(interval, self._poll, args=(device_data,))
@@ -182,7 +182,7 @@ class BaseDeviceAuth:
     @staticmethod
     def _format_remaining(seconds):
         minutes, secs = divmod(max(int(seconds), 0), 60)
-        return 'Expires in %d:%02d' % (minutes, secs)
+        return 'נשארו לכם %d:%02d דקות' % (minutes, secs)
 
     def _notify(self, message):
         try:

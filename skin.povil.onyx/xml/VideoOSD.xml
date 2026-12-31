@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<window>
+<window><onload condition="Player.Paused">SetProperty(five.clean,1,home)</onload>
   <onload condition="!String.IsEmpty(Window(home).Property(living.afterat)) + !Skin.HasSetting(POVILChild)">SetFocus(6070)</onload>
   <defaultcontrol always="true">7003</defaultcontrol>
   <onload condition="![String.IsEqual(Skin.String(POVILPlayer),simple) | String.IsEqual(Skin.String(POVILPlayer),advanced) | String.IsEqual(Skin.String(POVILPlayer),netflix) | String.IsEqual(Skin.String(POVILPlayer),pretty)] + !Player.PauseEnabled">SetFocus(7024)</onload>

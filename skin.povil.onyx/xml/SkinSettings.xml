@@ -200,6 +200,13 @@
           <selected>!Skin.HasSetting(Onyx5Quiet)</selected>
           <radioposx>28</radioposx>
         </control>
+        <control type="radiobutton" id="3992" description="PauseClean">
+          <include>POVIL_SkinSettingsButton</include>
+          <label>כשעוצרים סרט: להראות פרטים מעל התמונה</label>
+          <onclick>Skin.ToggleSetting(PauseClean)</onclick>
+          <selected>!Skin.HasSetting(PauseClean)</selected>
+          <radioposx>28</radioposx>
+        </control>
         <control type="radiobutton" id="3996" description="LivingNoQuestion">
           <include>POVIL_SkinSettingsButton</include>
           <label>לשאול "איך היה?" בסוף סרט</label>
