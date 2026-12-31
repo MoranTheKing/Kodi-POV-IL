@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.122" provider-name="MoranTheKing">
+<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.123" provider-name="MoranTheKing">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
         <import addon="script.module.requests" />
@@ -16,12 +16,12 @@
         <summary lang="en">[COLOR blue]Kodi POV IL Wizard[/COLOR]</summary>
         <description lang="en">Installs and updates the modular Kodi POV IL build. The new Onyx design is included in fresh installations and updates.</description>
         <platform>all</platform>
-        <news>POV with TorBox: sources that were there and did not open play again.</news>
+        <news>Kodi 22: the app brings its own next version, and the build of Kodi 21 on Windows brings the app.</news>
         <reuselanguageinvoker>false</reuselanguageinvoker>
         <source>https://www.github.com/a4k-openproject/plugin.program.openwizard/</source>
         <assets>
             <icon>icon.jpg</icon>
-            <fanart>fanart.png</fanart>
+            <fanart>fanart.jpg</fanart>
         </assets>
     </extension>
 </addon>

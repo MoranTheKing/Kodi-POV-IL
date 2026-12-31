@@ -150,6 +150,13 @@ jobs:
             src/tools/kodi22/windows.nsi
           ls -la out/
 
+      - name: The list that the app reads for its own next number
+        # (made of the files themselves; the app checks what it brings against it)
+        run: |
+          set -euo pipefail
+          python3 src/tools/kodi22/app_list.py out "${VERSION##*.}" > app.json
+          cat app.json
+
       - name: Put it on GitHub, for the owner alone
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -164,7 +171,7 @@ jobs:
           gh release create "$TAG" --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Kodi POV IL 22 (${VERSION})" \
             --notes "האפליקציה החדשה של הבילד, על קודי 22. הבילד כולו כבר בפנים: מתקינים, פותחים, ומסך הבית עולה. היא מותקנת ליד הבילד הקיים ולא במקומו. הורדה והוראות: https://morantheking.github.io/Kodi-POV-IL/downloads/kodi22/" \
             "../out/Kodi-POV-IL-${VERSION}-32bit.apk" "../out/Kodi-POV-IL-${VERSION}-64bit.apk" \
-            "../out/Kodi-POV-IL-${VERSION}-Setup.exe"
+            "../out/Kodi-POV-IL-${VERSION}-Setup.exe" ../app.json
 
   try:
     needs: build
@@ -201,10 +208,13 @@ jobs:
             mv "Kodi-POV-IL-${VERSION}-${one}" "Kodi-POV-IL-22-${one}"
             test -s "Kodi-POV-IL-22-${one}"
           done
-          # Nothing is shown to anybody before all three files are here
+          test -s app.json
+          # Nothing is shown to anybody before all of it is here
           gh release edit "v${VERSION}" --repo "$REPO" --draft=false --prerelease --latest=false
           if ! gh release view app22 --repo "$REPO" >/dev/null 2>&1; then
             gh release create app22 --repo "$REPO" --prerelease --latest=false --target "$GITHUB_SHA" --title "Kodi POV IL 22: תמיד הגרסה האחרונה" \
               --notes "האפליקציה החדשה של הבילד, על קודי 22. הקבצים כאן מתחלפים בכל גרסה חדשה, והכתובות שלהם נשארות. הורדה והוראות: https://morantheking.github.io/Kodi-POV-IL/downloads/kodi22/"
           fi
           gh release upload app22 --repo "$REPO" --clobber Kodi-POV-IL-22-32bit.apk Kodi-POV-IL-22-64bit.apk Kodi-POV-IL-22-Setup.exe
+          # The list last: an app that looks meanwhile finds sums that do not fit, and tries again later
+          gh release upload app22 --repo "$REPO" --clobber app.json

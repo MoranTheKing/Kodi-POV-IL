@@ -99,7 +99,7 @@ Onyx הוא סקין ברירת המחדל. אפשר לבחור גם ב־FENtast
 | הדרך | למי | איך |
 |---|---|---|
 | **אפליקציה מוכנה** | התקנה חדשה | מורידים מ־[הגרסה האחרונה](https://github.com/MoranTheKing/Kodi-POV-IL/releases/latest): APK לאנדרואיד (64 ביט, או 32 ביט למכשירים שלא תומכים ב־64 ביט), מתקין ל־Windows או IPK ל־LG. הוויזארד בפנים ומשלים את הבילד בהפעלה הראשונה. |
-| **מתוך Kodi קיים** | יש לכם Kodi 21 | מוסיפים מקור קבצים `https://morantheking.github.io/Kodi-POV-IL/wizard-new/` ומתקינים ממנו את הוויזארד, וההתקנה מתחילה לבד. [הוראות מלאות](https://morantheking.github.io/Kodi-POV-IL/install.html#filemanager). |
+| **מתוך Kodi קיים** | יש לכם Kodi 21 או 22, על כל מכשיר ([גם LG, CoreELEC ו־Apple TV](https://morantheking.github.io/Kodi-POV-IL/downloads/kodi22/other/)) | מוסיפים מקור קבצים `https://morantheking.github.io/Kodi-POV-IL/wizard-new/` ומתקינים ממנו את הוויזארד, וההתקנה מתחילה לבד. [הוראות מלאות](https://morantheking.github.io/Kodi-POV-IL/install.html#filemanager). |
 | **רק הכתוביות** | בלי הבילד | מתקינים את המאגר מ־`https://morantheking.github.io/Kodi-POV-IL/repo/` ומשם את MoranSubs. [הוראות](https://morantheking.github.io/Kodi-POV-IL/install.html#ai-only). |
 
 לתרגום AI צריך מפתח Gemini חינמי משלכם. [איך משיגים אחד](https://morantheking.github.io/Kodi-POV-IL/install.html#gemini).

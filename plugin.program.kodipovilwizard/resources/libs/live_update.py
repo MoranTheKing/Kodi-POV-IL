@@ -493,6 +493,12 @@ def _watch(monitor, current):
         if state and current:
             threading.Thread(target=current, name='POVILNews', daemon=True).start()
             current = None
+        if state and not monitor.abortRequested():      # everything in the build is the newest: and the app itself?
+            try:
+                from resources.libs import app_update
+                app_update.offer(monitor, asked, lambda now: quiet(False, now))
+            except Exception as error:
+                say('the app: %s: %s' % (type(error).__name__, error), xbmc.LOGWARNING)
         # no answer (a network that is not up yet: a phone that has just been woken up), or not all of it came: soon again, then
         # less and less often
         pause = 15 if state else min(pause * 4, AGAIN)

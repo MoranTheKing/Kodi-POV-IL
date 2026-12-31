@@ -103,11 +103,11 @@ class Text(unittest.TestCase):
         self.assertIn('kodi.tv/download', t)
         self.assertIn('Windows', t)
 
-    def test_ours_points_at_our_downloads(self):
+    def test_the_app_says_that_it_asks_by_itself(self):
         for plat in ('android', 'windows'):
             t = ku.message(plat, 'ours', (22, 0), None, 64)
             self.assertIn('Kodi POV IL', t)
-            self.assertIn(ku.DOWNLOADS_PAGE, t)
+            self.assertIn('נציע לכם כאן להתקין אותה', t)         # (app_update.py)
             self.assertIn('22.0', t)
 
     def test_the_build_of_kodi_21_points_at_the_line_that_brings_the_app(self):
@@ -121,12 +121,11 @@ class Text(unittest.TestCase):
         # Kodi takes a line's direction from its first strong letter: each line opens with a Hebrew word (a line
         # that is only an address stays as it is)
         texts = [ku.message(p, k, (21, 2), (21, 3), 64) for p in ('android', 'windows') for k in ('official', 'ours')]
+        texts += [ku.message(p, 'ours', (22, 0), None, 64) for p in ('android', 'windows')]
         texts.append(ku.up_to_date_message((21, 3)))
         for t in texts:
             for line in self.lines(t):
                 bare = re.sub(r'\[/?[A-Z]+[^\]]*\]', '', line)
-                if bare == ku.DOWNLOADS_PAGE:
-                    continue
                 first = re.search(r'[A-Za-z\u0590-\u05FF]', bare).group(0)
                 self.assertTrue('\u0590' <= first <= '\u05FF', line)
 

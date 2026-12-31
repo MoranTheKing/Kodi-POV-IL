@@ -44,12 +44,16 @@ STOP = 'להפסיק את ההעברה?'
 NOBODY = 'לא מצאנו במכשיר את הבילד הקודם.'
 YES, NO, LATER, OPEN, GO_ON, END = 'להעביר', 'לא', 'לא עכשיו', 'לפתוח', 'להמשיך', 'להפסיק'
 NEW_BUILD, GET = 'הבילד עם קודי 22', 'להוריד'
+NOTE = 806          # the number of the news that tell about it
 PAGE = 'morantheking.github.io/Kodi-POV-IL/22'
 APK = 'https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/app22/Kodi-POV-IL-22-%dbit.apk'
 BESIDE = 'האפליקציה החדשה מותקנת ליד הבילד הזה ולא במקומו, וכאן שום דבר לא משתנה.[CR]כשפותחים אותה היא שואלת אם להעביר אליה ' + WHAT + '.[CR]להוריד אותה עכשיו?'
-BESIDE_PC = 'המתקין החדש שם את קודי 22 ליד הבילד הזה ולא במקומו, ושואל אם להביא אליו הכול מכאן: חשבונות, מועדפים והגדרות.[CR]לפתוח את דף ההורדה?'
+BESIDE_PC = 'הבילד עם קודי 22 מותקן ליד הבילד הזה ולא במקומו, ושואל אם להביא אליו מכאן את החשבונות, המועדפים וההגדרות.[CR]%s'
+BRING_PC, PAGE_PC = 'קודי ייסגר, והבילד החדש ייפתח לבד. להוריד ולהתקין עכשיו?', 'לפתוח את דף ההורדה?'
 ALREADY = 'האפליקציה החדשה כבר מותקנת כאן. לפתוח אותה?'
+ALREADY_PC = 'הבילד עם קודי 22 כבר מותקן במחשב. סוגרים את קודי, ופותחים את ״Kodi POV IL 22״ משולחן העבודה.'
 BY_HAND = 'לא נפתח כאן דפדפן. פותחים את האפליקציה Downloader ומקלידים בה:[CR][B]' + PAGE + '[/B][CR]ומשם מורידים את הקובץ לאנדרואיד.'
+TOO_OLD_PC = 'הבילד עם קודי 22 צריך Windows 10 ומעלה, 64 ביט. הבילד הזה ממשיך להתעדכן כרגיל.'
 TOO_OLD = 'האפליקציה החדשה צריכה אנדרואיד 7 ומעלה, וכאן יש גרסה ישנה יותר. הבילד הזה ממשיך להתעדכן כרגיל.'
 QUIET = 'Window.IsActive(home) + !System.HasActiveModalDialog'
 # The old build may be left anywhere (in this menu, whose line brought the app), and somebody waits: everywhere but in a film, in what comes
@@ -154,8 +158,8 @@ class _KodiCloses(Exception):
 
 
 class _Progress:
-    def __init__(self, heading, text):
-        self.heading, self.said, self.last, self.monitor = heading, text, -1, xbmc.Monitor()
+    def __init__(self, heading, text, stop=STOP):
+        self.heading, self.said, self.stop, self.last, self.monitor = heading, text, stop, -1, xbmc.Monitor()
         self._open(0)
 
     def _open(self, percent):
@@ -169,7 +173,7 @@ class _Progress:
             raise _KodiCloses()
         if self.box.iscanceled():
             self.box.close()
-            if _question(self.heading, STOP, GO_ON, END, first_yes=False):
+            if _question(self.heading, self.stop, GO_ON, END, first_yes=False):
                 raise moving.Stopped()
             self._open(max(0, self.last))
 
@@ -178,7 +182,7 @@ class _Progress:
         if percent != self.last:
             self.last = percent
             self.box.update(percent)
-            self.stopped()
+        self.stopped()
 
     def text(self, text, percent=0):
         self.said, self.last = text, percent
@@ -461,10 +465,7 @@ def new_app(monitor=None):
     """The line in the old build's menu that brings the app. Kodi 21 has no right to install an app: the address goes to whatever
     opens addresses on this device (a browser, or Downloader), and what comes from there Android installs."""
     if not xbmc.getCondVisibility('System.Platform.Android'):
-        if xbmcgui.Dialog().yesno(NEW_BUILD, BESIDE_PC, LATER, OPEN):
-            import webbrowser
-            webbrowser.open('https://' + PAGE + '/')
-        return
+        return _new_app_pc(monitor)
     if _new_app_here():
         if xbmcgui.Dialog().yesno(NEW_BUILD, ALREADY, LATER, OPEN):
             xbmc.executebuiltin('StartAndroidActivity(%s)' % moving.NEW_APP)
@@ -478,6 +479,47 @@ def new_app(monitor=None):
     xbmc.executebuiltin('StartAndroidActivity("","android.intent.action.VIEW","","%s")' % (APK % (struct.calcsize('P') * 8)))
     if not (monitor or xbmc.Monitor()).waitForAbort(5) and _in_front():
         xbmcgui.Dialog().ok(NEW_BUILD, BY_HAND)
+
+
+def after_note(number):
+    """The news of the build have just told about the new app: whoever reads that on a device it is made for gets it from there."""
+    here = xbmc.getCondVisibility
+    if number != NOTE or povil_place.inside() or not xbmc.getInfoLabel('System.BuildVersion').startswith('21.'):
+        return
+    if here('System.Platform.Android'):
+        version = re.search(r'API level (\d+)', xbmc.getInfoLabel('System.OSVersionInfo') or '')
+        if version and int(version.group(1)) < 24 or _new_app_here():
+            return
+    else:
+        from resources.libs import app_update
+        if not here('System.Platform.Windows') or _new_app_here_pc() or not app_update.fits():
+            return
+    new_app()
+
+
+def _new_app_pc(monitor):
+    """Windows: the Wizard brings the installer itself, as the app does with its own next number (app_update.py)."""
+    from resources.libs import app_update
+    if _new_app_here_pc():
+        return xbmcgui.Dialog().ok(NEW_BUILD, ALREADY_PC)       # (Windows has one Kodi open at a time)
+    if not app_update.fits():
+        return xbmcgui.Dialog().ok(NEW_BUILD, TOO_OLD_PC)
+    listed = None if app_update.of_the_store() else app_update.read()
+    if not xbmcgui.Dialog().yesno(NEW_BUILD, BESIDE_PC % (BRING_PC if listed else PAGE_PC), LATER, GET if listed else OPEN):
+        return
+    if not listed or app_update.bring(listed, monitor, NEW_BUILD) is None:
+        import webbrowser
+        webbrowser.open('https://' + PAGE + '/')
+
+
+def _new_app_here_pc():
+    """Has the installer put the new build on this computer (windows.nsi, KEY)?"""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Software\KodiPOVIL22') as key:
+            return os.path.isfile(os.path.join(winreg.QueryValueEx(key, 'Folder')[0], 'kodi.exe'))
+    except (ImportError, OSError):
+        return False
 
 
 def _answered_path():

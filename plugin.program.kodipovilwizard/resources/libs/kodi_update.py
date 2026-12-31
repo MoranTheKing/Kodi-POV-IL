@@ -21,7 +21,6 @@ import re
 DAY = 24 * 3600
 RETRY = 6 * 3600            # after GitHub did not answer
 OUR_ANDROID_PACKAGE = 'org.xbmc.povi'
-DOWNLOADS_PAGE = 'morantheking.github.io/Kodi-POV-IL/downloads'
 
 
 def parse_version(text):
@@ -102,11 +101,10 @@ def message(platform, kind, current, latest, bits):
             return ('%s מבוססת על Kodi %s.\n'
                     'יש כבר גם גרסה עם קודי 22, והיא מותקנת ליד הקיימת: בתפריט האשף, השורה "הבילד עם קודי 22".\n'
                     'הבילד הזה ממשיך להתעדכן לבד, בלי קשר לגרסת Kodi.') % (what, cur)
+        # (app_update.py: it asks by itself)
         return ('%s מבוססת על Kodi %s.\n'
-                'גרסת Kodi חדשה מגיעה עם גרסה חדשה של %s באתר שלנו:\n'
-                '%s\n'
-                'הבילד עצמו מתעדכן לבד, בלי קשר לגרסת Kodi.') % (what, cur, 'האפליקציה' if platform == 'android'
-                                                                 else 'ההתקנה', DOWNLOADS_PAGE)
+                'כשתצא גרסה עם קודי חדש יותר, נציע לכם כאן להתקין אותה.\n'
+                'הבילד עצמו מתעדכן לבד, בלי קשר לגרסת Kodi.') % (what, cur)
     head = '[B]יש גרסת Kodi חדשה: %s[/B] (אצלך %s)\nזה עדכון תיקונים, והבילד עובד גם על הגרסה שלך.\n' % (new, cur)
     if platform == 'android':
         abi = 'ARMV8A' if bits == 64 else 'ARMV7A'

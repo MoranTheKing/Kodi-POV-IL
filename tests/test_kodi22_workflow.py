@@ -21,11 +21,24 @@ class Workflow(unittest.TestCase):
         self.assertIn('gh release create "$TAG" --draft --prerelease --latest=false', TEXT)       # .../releases/latest stays the Kodi 21 one
         self.assertIn("default: 'draft'", TEXT)
         self.assertNotRegex(TEXT + TRY, r'gh release delete|deploy-pages|latest_\w+_version')
-        self.assertEqual(re.findall(r'gh release upload (\S+)', TEXT + TRY), ['app22'])          # (never into the release of the Kodi 21 app)
+        self.assertEqual(re.findall(r'gh release upload (\S+)', TEXT + TRY), ['app22', 'app22'])          # (never into the release of the Kodi 21 app)
         self.assertEqual(len(re.findall(r'gh release create .*--prerelease --latest=false', TEXT)), 2)
         self.assertEqual(re.findall(r'uses: (.*)', TEXT + TRY), ['./.github/workflows/try-kodi22-windows.yml'])
         self.assertNotRegex(TRY, r'(?m)^  (push|schedule|release|pull_request):')
         self.assertNotRegex(TRY, r'gh release (create|edit)')
+
+    def test_every_other_device_has_a_page_too(self):
+        """LG, CoreELEC, Apple, Mac and Linux: Kodi's own 22 and the Wizard in it. The page is found from every page that offers the app."""
+        page = (ROOT / 'downloads/kodi22/other/index.html').read_text('utf-8')
+        for name, link in (('downloads/index.html', 'kodi22/other/'), ('downloads/kodi22/index.html', 'other/'), ('downloads/lg-tv/index.html', '../kodi22/other/'),
+                           ('README.md', 'https://morantheking.github.io/Kodi-POV-IL/downloads/kodi22/other/')):
+            text = (ROOT / name).read_text('utf-8')
+            self.assertTrue('href="%s"' % link in text or '(%s)' % link in text, name)
+        self.assertIn('https://morantheking.github.io/Kodi-POV-IL/wizard-new/', page)
+        here = ROOT / 'downloads/kodi22/other'
+        for link in re.findall(r'href="(\.\./[^"]*)"', page):
+            place = (here / link).resolve()
+            self.assertTrue(place.is_file() or (place / 'index.html').is_file(), link)
 
     def test_everybody_gets_it_only_after_it_was_tried(self):
         build, rest = TEXT.split('\n  try:\n')

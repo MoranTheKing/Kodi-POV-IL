@@ -1,3 +1,5 @@
+1.0.37
+- Kodi 22 names a language with two letters ("he"), Kodi 21 with three ("heb"): the player says "עברית", "אנגלית" and "איטלקית" on both. A subtitle in another language is named by its own language, no longer by the sound's.
 1.0.36
 - Kodi 22 gives a skin only its own texts with the numbers 31000 to 31999. 62 texts of this skin had others and were empty there: the power menu, the search window, "גרסת קודי", the labels of seasons, episodes and genres, buttons of the player. They have new numbers; on Kodi 21 nothing changes.
 - "מי צופה?": the build's picker comes with the skin. Until now the skin's old one stood there at the first start after every update. On a wide screen it stands in the middle.

@@ -89,9 +89,10 @@ class WizardRecentUpdatesTests(unittest.TestCase):
         window = types.SimpleNamespace(
             split_notify=Mock(return_value=('667', 'תודה למנחם')),
             show_notification=Mock())
+        after = Mock()
         startup = load_functions(
             ROOT / 'startup.py', {'show_notification'},
-            {'CONFIG': config, 'window': window,
+            {'CONFIG': config, 'window': window, '_after_note': after,
              'logging': types.SimpleNamespace(log=Mock()),
              'xbmc': types.SimpleNamespace(LOGINFO=1)})
         startup['show_notification']()
@@ -102,6 +103,7 @@ class WizardRecentUpdatesTests(unittest.TestCase):
         config.NOTEDISMISS = 'true'
         startup['show_notification']()
         window.show_notification.assert_called_once()
+        after.assert_called_once_with(667)      # (what some news are followed by: moving_talk.after_note)
 
 
 if __name__ == '__main__':
