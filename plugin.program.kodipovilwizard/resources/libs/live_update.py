@@ -400,7 +400,7 @@ def coming_down(package, size, step):
 
 
 def hooks_in(idents):
-    """Our hooks for add-ons that have just come, before anybody opens them (host_patch_watch.py looks only half a minute later)."""
+    """Our hooks for add-ons that have just come, before anybody opens them (host_patch_watch.py does not look at an Otaku that comes)."""
     from resources.libs import patch_engine
     engine = patch_engine.PatchEngine()
     engine.run([p for p in engine._normalize_patches(engine._raw_config) if p['addon_id'] in idents])

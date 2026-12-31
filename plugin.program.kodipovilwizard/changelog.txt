@@ -1,3 +1,5 @@
+0.5.124
+- Kodi that did not close (no window, but the application was still there and did not open again): POV's sync service waits while something plays, while a list is being filled and while a screen saver is on, and that waiting loop never asked whether Kodi closes. It does now.
 0.5.123
 - The app: its next number comes from inside. The build's parts have come in by themselves since 0.5.115, but Kodi itself is in the app, and a newer Kodi meant finding the page and the right file again. Now the app reads a small list beside its own files. When there is one with a newer Kodi it asks once, brings the right file (goes on where a line broke, compares it with the list) and hands it to Android, or closes and lets the installer do it on Windows. Accounts, favourites and history stay. "לא עכשיו" holds three days; "עדכון מהיר" asks at once. A number that only carries newer add-ons asks nobody: they have those already.
 - The build of Kodi 21 on Windows brings the installer of the Kodi 22 app itself and starts it. Until now it opened a page in the browser. Whoever has the app already is told so.
