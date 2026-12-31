@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2026-12-30T19:30:59Z",
+  "generated": "2026-12-31T18:18:02Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -135,13 +135,13 @@
     "script.module.acctmgr": {
       "id": "script.module.acctmgr",
       "name": "[COLOR dodgerblue][B]Account Manager[/B][/COLOR] [COLOR white][B]Lite[/B][/COLOR]",
-      "version": "1.2.1b",
+      "version": "1.2.2",
       "type": "script",
-      "filename": "script.module.acctmgr-1.2.1b.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/script.module.acctmgr-1.2.1b.zip",
-      "size": 6567544,
-      "sha256": "305c474650691e1ca5506364adfdb0bf522091a2e60292ac07e4e8c3024c77fe",
-      "updated": "2026-12-28T06:36:48Z"
+      "filename": "script.module.acctmgr-1.2.2.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/script.module.acctmgr-1.2.2.zip",
+      "size": 6572460,
+      "sha256": "7f2f3117e0e2b5a808b0b02bcb79a3e32a41127db4625f5c8945ab0d0be3549d",
+      "updated": "2026-12-31T18:18:02Z"
     },
     "script.module.acctvwr": {
       "id": "script.module.acctvwr",
@@ -201,13 +201,13 @@
     "skin.povil.onyx": {
       "id": "skin.povil.onyx",
       "name": "Onyx",
-      "version": "5.0.9",
+      "version": "5.0.10",
       "type": "skin",
-      "filename": "skin.povil.onyx-5.0.9.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-5.0.9.zip",
-      "size": 37280818,
-      "sha256": "76b431b660f66a61ac1a33bac6f218f9fee64580e5512d495ddb5b6e168c02cb",
-      "updated": "2026-12-29T19:32:12Z"
+      "filename": "skin.povil.onyx-5.0.10.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/skin.povil.onyx-5.0.10.zip",
+      "size": 37281496,
+      "sha256": "ac5c45eb66be75fe659f11c4ad4766b636e1c01088c0cddc78ce5cc32f561d53",
+      "updated": "2026-12-31T18:18:02Z"
     }
   }
 }
