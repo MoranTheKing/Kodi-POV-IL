@@ -96,7 +96,8 @@
                     <height>30</height>
                     <font>font12</font>
                     <textcolor>99FFFFFF</textcolor>
-                    <label>Scan QR code or visit this URL:</label>
+                    <align>right</align>
+                    <label>סורקים את הקוד בטלפון, או נכנסים לכתובת:</label>
                 </control>
 
                 <!-- URL Highlight Box & Verification URL (ID 102) -->
@@ -126,7 +127,8 @@
                     <height>30</height>
                     <font>font12</font>
                     <textcolor>99FFFFFF</textcolor>
-                    <label>Enter the authorization code:</label>
+                    <align>right</align>
+                    <label>ושם מקלידים את הקוד:</label>
                 </control>
 
                 <!-- User Code Card Background & Code Display (ID 103) -->
@@ -167,7 +169,7 @@
                     <height>30</height>
                     <font>font12</font>
                     <textcolor>80FFFFFF</textcolor>
-                    <align>left</align>
+                    <align>right</align>
                     <label></label>
                 </control>
             </control>
@@ -178,7 +180,7 @@
                 <top>585</top>
                 <width>230</width>
                 <height>55</height>
-                <label>Cancel</label>
+                <label>ביטול</label>
                 <font>font13</font>
                 <textcolor>FFFFFFFF</textcolor>
                 <focusedcolor>FF0F172A</focusedcolor>

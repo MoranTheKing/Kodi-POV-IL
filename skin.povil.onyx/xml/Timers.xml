@@ -1314,7 +1314,7 @@
   </timer>
   <timer>
     <name>povil_pause</name>
-    <start reset="true">Player.Paused</start>
+    <start reset="true">Player.Paused</start><onstart>ClearProperty(five.clean,home)</onstart><onstop>ClearProperty(five.clean,home)</onstop>
     <stop>!Player.Paused</stop>
   </timer>
   <timer>
