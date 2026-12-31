@@ -14,6 +14,7 @@ trakt_icon = control.joinPath(control.iconsPath(), 'trakt.png')
 API_HOST = 'https://api.trakt.tv/%s'
 AUTH_HOST = 'https://auth.trakt.tv/%s'
 _refused = ['', '']	# the refresh token Trakt refused for good, and why ('login' or 'app')
+_doubt = [None]		# since when Trakt answers 403 without a word of why
 _said = set()		# a passing trouble is told once a session, not every two minutes
 
 def endpoint(path):
@@ -37,8 +38,18 @@ def refusal(status, text):
 def refused():
 	return _refused[1] if _refused[0] and _refused[0] == control.setting('trakt.refresh') else ''
 
-def _refuse(why):
-	_refused[0], _refused[1] = control.setting('trakt.refresh'), why
+def judge(status, text, sent):
+	# refusal(), and kept when it is for good; 'sent' = the refresh token that was refused. A 403 that names no
+	# reason may pass by itself: it counts once another one comes three minutes later. Until then: 'doubt'
+	why = refusal(status, text)
+	if why == 'app' and '_client' not in str(text or ''):
+		if _doubt[0] is None:
+			_doubt[0] = time.monotonic()
+		if time.monotonic() - _doubt[0] < 180:
+			return 'doubt'
+	if why:
+		_refused[0], _refused[1] = sent, why
+	return why
 
 def _say_once(message):
 	if message not in _said:
@@ -229,12 +240,13 @@ class Trakt(BaseDeviceAuth):
 	def refresh_token(self):
 		if refused():	# it was refused for good: asking again every two minutes changes nothing
 			return False
+		sent = control.setting('trakt.refresh')
 		data = {
 			"client_id": self.traktClientID(),
 			"client_secret": self.traktClientSecret(),
 			"redirect_uri": "urn:ietf:wg:oauth:2.0:oob",
 			"grant_type": "refresh_token",
-			"refresh_token": control.setting('trakt.refresh')
+			"refresh_token": sent
 		}
 
 		response = self.call("oauth/token", data=data, with_auth=False, method='POST', return_str=True)
@@ -253,9 +265,9 @@ class Trakt(BaseDeviceAuth):
 
 		xbmc.log(f'AM Lite: Trakt refresh HTTP {code}', xbmc.LOGINFO)
 
-		if refusal(response.status_code, response_text):
-			_refuse(refusal(response.status_code, response_text))
-			log_utils.log('Trakt refused the sign-in for good (%s)' % _refused[1], level=log_utils.LOGWARNING)
+		why = judge(response.status_code, response_text, sent)
+		if why:
+			log_utils.log('Trakt refused the sign-in (%s)' % why, level=log_utils.LOGWARNING)
 			return False
 
 		if not response_text.strip():
@@ -299,6 +311,8 @@ class Trakt(BaseDeviceAuth):
 		except Exception:
 			expires_in = 86400
 		traktExpires = int(time.time()) + expires_in
+		_doubt[0] = None
+		control.setSetting('am_trakt_sync_pending', 'true')	# whoever renewed: the add-ons still hold the old one
 		control.setSetting('trakt.token', traktToken)
 		control.setSetting('trakt.refresh', traktRefresh)
 		control.setSetting('trakt.expires', str(traktExpires))
@@ -309,18 +323,17 @@ class Trakt(BaseDeviceAuth):
 		return True
 
 	def still_welcome(self):
-		# one question at Kodi's start: does Trakt still take this sign-in? 'ok', 'login', 'app' or '' (cannot say)
+		# one question at Kodi's start: does Trakt still take this sign-in? 'ok', 'login', 'app', 'doubt' (ask again
+		# in a few minutes) or '' (cannot say)
 		response = self.call('users/me', with_auth=True, return_str=True, suppress_error_notification=True)
-		if response is None:
-			return refused()
-		if response.status_code in (200, 201):
+		if response is not None and response.status_code in (200, 201):
+			_doubt[0] = None
 			return 'ok'
-		if response.status_code == 401:
-			return 'ok' if self.refresh_token() else refused()
-		why = refusal(response.status_code, response.text)
-		if why:
-			_refuse(why)
-		return why
+		if response is not None and response.status_code != 401:
+			return judge(response.status_code, response.text, control.setting('trakt.refresh'))
+		if response is not None and self.refresh_token():
+			return 'ok'
+		return refused() or ('' if _doubt[0] is None else 'doubt')
 
 	def auth(self):
 		try:

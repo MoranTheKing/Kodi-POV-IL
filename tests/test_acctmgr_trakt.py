@@ -183,13 +183,48 @@ class ARefusal(Bench):
             self.assertFalse(t.refresh_token())
         self.assertEqual((len(self.asked), len(self.told), self.trakt.refused()), (3, 1, ''))
 
+    def test_a_refusal_without_a_reason_counts_only_when_it_comes_again(self):
+        self.signed_in()
+        now = [1000.0]
+        bare = Answer(403, text='Forbidden')
+        self.answers = {'users/me': bare, 'oauth/token': bare}
+        with patch.object(self.trakt.time, 'monotonic', lambda: now[0]):
+            t = self.trakt.Trakt()
+            self.assertEqual((t.still_welcome(), self.trakt.refused()), ('doubt', ''))
+            now[0] += 120
+            self.assertFalse(t.refresh_token())
+            self.assertEqual(self.trakt.refused(), '')
+            self.answers['users/me'] = Answer(200, {})		# it passed: the next one is a first one again
+            self.assertEqual(t.still_welcome(), 'ok')
+            self.answers['users/me'], now[0] = bare, now[0] + 120
+            self.assertEqual(t.still_welcome(), 'doubt')
+            now[0] += 181
+            self.assertEqual((t.still_welcome(), self.trakt.refused()), ('app', 'app'))
+
+    def test_only_the_token_that_was_sent_is_marked(self):
+        self.signed_in()
+
+        def meanwhile(method, url, data, headers):
+            self.settings['trakt.refresh'] = 'renewed by another'
+            return Answer(400, {'error': 'invalid_grant'})
+        with patch.object(self, '_web', meanwhile):
+            self.assertFalse(self.trakt.Trakt().refresh_token())
+        self.assertEqual(self.trakt.refused(), '')
+
+    def test_whoever_renews_the_addons_get_the_new_token(self):
+        self.signed_in()
+        self.answers = {'users/me': Answer(401), 'oauth/token': Answer(200, {'access_token': 'a', 'refresh_token': 'b'})}
+        self.assertEqual(self.trakt.Trakt().still_welcome(), 'ok')
+        self.assertEqual((self.settings['trakt.token'], self.settings['am_trakt_sync_pending']), ('a', 'true'))
+
     def test_the_look_at_the_start(self):
         self.signed_in()
-        for answer, renew, want in ((Answer(200, {}), None, 'ok'), (Answer(403), None, 'app'),
+        for answer, renew, want in ((Answer(200, {}), None, 'ok'), (Answer(403), None, 'doubt'),
+                                    (Answer(403, {'error': 'invalid_client'}), None, 'app'),
                                     (Answer(403, text='<html>'), None, ''), (Answer(503, text='x'), None, ''),
                                     (Answer(401), Answer(400, {'error': 'invalid_grant'}), 'login'),
                                     (Answer(401), Answer(200, {'access_token': 'a', 'refresh_token': 'b'}), 'ok')):
-            self.trakt._refused[:] = ['', '']
+            self.trakt._refused[:], self.trakt._doubt[0] = ['', ''], None
             self.answers = {'users/me': answer, 'oauth/token': renew}
             self.assertEqual(self.trakt.Trakt().still_welcome(), want)
 
@@ -213,7 +248,8 @@ class TheQuestion(Bench):
     def setUp(self):
         super().setUp()
         self.signed_in()
-        self.addons['plugin.video.pov'] = {'trakt.token': 'dead', 'trakt.refresh': '1', 'trakt_user': 'u'}
+        self.addons['plugin.video.pov'] = {'trakt.token': 'dead', 'trakt.refresh': '1', 'trakt_user': 'u',
+                                           'watched_indicators': '1', 'trakt_indicators_active': 'true'}
         self.addons['plugin.video.umbrella'] = {'trakt.user.token': 'its own'}
 
     def test_yes_gives_the_addons_back_and_opens_povs_own_sign_in(self):
@@ -222,7 +258,8 @@ class TheQuestion(Bench):
         self.assertEqual(self.control.steps, ['unpatch_all_services', 'apply_default_trakt_api_keys',
                                               'delete_synclist'])
         self.assertEqual(self.addons['plugin.video.pov'], {'trakt.token': '', 'trakt.refresh': '', 'trakt_user': '',
-                                                           'trakt.expires': ''})
+                                                           'trakt.expires': '', 'watched_indicators': '0',
+                                                           'trakt_indicators_active': 'false'})
         # a sign-in Account Manager did not write is not ours to remove
         self.assertEqual(self.addons['plugin.video.umbrella'], {'trakt.user.token': 'its own'})
         self.assertEqual(self.settings['trakt.token'], '')
@@ -238,6 +275,40 @@ class TheQuestion(Bench):
         self.again.ask('app')
         self.assertEqual(self.settings['trakt.token'], '')
 
+    def test_whoever_signed_in_in_pov_itself_is_left_alone(self):
+        own = {'trakt.token': 'good', 'trakt.refresh': 'its own', 'trakt_user': 'u', 'watched_indicators': '1'}
+        self.addons['plugin.video.pov'] = dict(own)
+        self.answers = {'users/me': Answer(401), 'oauth/token': Answer(400, {'error': 'invalid_grant'})}
+        self.again._watch(types.SimpleNamespace(waitForAbort=lambda s: self.fail('it waited')))
+        self.again.to_pov()
+        self.assertFalse(self.again.offer_pov())
+        self.yesno.assert_not_called()
+        self.assertEqual((self.control.steps, self.addons['plugin.video.pov']), ([], own))
+        self.xbmc.executebuiltin.assert_not_called()
+        # an older token of Account Manager's in POV (its sync did not end) is not POV's own
+        self.addons['plugin.video.pov'] = {'trakt.token': 'older', 'trakt.refresh': '1'}
+        self.assertFalse(self.again.pov_has_its_own())
+
+    def test_a_new_sign_in_while_it_waits_ends_the_question(self):
+        self.answers = {'users/me': Answer(401), 'oauth/token': Answer(400, {'error': 'invalid_grant'})}
+        waits = []
+
+        def wait(seconds):
+            waits.append(seconds)
+            self.settings['trakt.refresh'] = 'new'
+            return len(waits) > 6
+        self.again._watch(types.SimpleNamespace(waitForAbort=wait))
+        self.yesno.assert_not_called()
+        self.assertEqual(waits[-1], 60)
+
+    def test_never_over_a_film_and_a_trailer_is_no_film(self):
+        q = self.again.QUIET
+        self.assertIn('[!Player.HasMedia | !String.IsEmpty(Window(home).Property(povil.tr.on))', q)
+        self.assertEqual(q.count('['), q.count(']'))
+        trailers = (ROOT / 'plugin.program.kodipovilwizard/resources/libs/trailers.py').read_text(encoding='utf-8')
+        for name in ('povil.tr.on', 'povil.tr.opening'):
+            self.assertIn("'%s'" % name, trailers)
+
     def test_not_now_is_kept_for_a_week_and_only_for_this_sign_in(self):
         self.yesno.return_value = False
         self.assertFalse(self.again.ask('login'))
@@ -245,6 +316,8 @@ class TheQuestion(Bench):
         self.assertFalse(self.again.said_later('another'))
         with patch.object(self.again.time, 'time', lambda: 8 * 86400 + __import__('time').time()):
             self.assertFalse(self.again.said_later('old'))
+        with patch.object(self.again.time, 'time', lambda: __import__('datetime').datetime(2020, 1, 1).timestamp()):
+            self.assertFalse(self.again.said_later('old'))		# the clock of the device went back
         self.assertNotIn('old', (Path(self.folder.name) / 'trakt_later.json').read_text())
         self.assertEqual(self.settings['trakt.token'], 'dead')
 

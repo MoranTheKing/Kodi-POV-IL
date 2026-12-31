@@ -64,6 +64,10 @@ class TheCleanPicture(unittest.TestCase):
                         text = z.read(member).decode('utf-8')
                         for m in re.finditer(re.escape(FIVE), text):
                             self.assertTrue(text[m.end():].startswith(' + ' + CLEAN), (name, member))
+                # the switch stands only where there is a scene to switch off (only Onyx 4 of the looks before)
+                scene = FIVE in z.read('xml/VideoFullScreen.xml').decode('utf-8')
+                self.assertEqual('PauseClean' in z.read('xml/SkinSettings.xml').decode('utf-8'), scene, name)
+                self.assertEqual(scene, name == 'onyx4.zip')
 
 
 if __name__ == '__main__':

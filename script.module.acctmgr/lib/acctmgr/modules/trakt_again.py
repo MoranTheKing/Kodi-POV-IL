@@ -26,8 +26,10 @@ UMBRELLA = 'plugin.video.umbrella'
 OURS = {'POV', 'Umbrella'}
 MASTER = ('trakt.username', 'trakt.expires', 'trakt.expires_in', 'trakt.token', 'trakt.refresh')
 LATER = 7 * 86400	# whoever said "not now" is asked again a week later
+# (a trailer behind the home is no film: the Wizard says so in povil.tr.*)
 QUIET = ('Window.IsActive(home) + !System.HasModalDialog + !Window.IsVisible(fullscreenvideo)'
-         ' + !Skin.HasSetting(POVILChild)')
+         ' + !Skin.HasSetting(POVILChild) + [!Player.HasMedia | !String.IsEmpty(Window(home).Property(povil.tr.on))'
+         ' | !String.IsEmpty(Window(home).Property(povil.tr.opening))]')
 
 ASK_LOGIN = 'החיבור שלכם ל־Trakt כבר לא בתוקף, אז מה שראיתם לא נשמר שם.[CR]רוצים להתחבר שוב?'
 ASK_APP = 'Trakt כבר לא מקבלת את החיבור הישן, אז מה שראיתם לא נשמר שם.[CR]רוצים להתחבר שוב?'
@@ -75,6 +77,20 @@ def _there(addon_id):
     return xbmc.getCondVisibility('System.AddonIsEnabled(%s)' % addon_id)
 
 
+def pov_has_its_own():
+    """Did the viewer sign in to Trakt in POV itself? Then Trakt works there and in Umbrella, and nothing is to be asked
+    or touched. (What Account Manager writes into POV has '1' for a refresh token.)"""
+    if not _there(POV):
+        return False
+    try:
+        pov = xbmcaddon.Addon(POV)
+        token = pov.getSetting('trakt.token')
+        return bool(token) and token != control.setting('trakt.token') and pov.getSetting('trakt.refresh') != '1'
+    except Exception as e:
+        log_utils.error('Trakt: what POV holds could not be read: %s' % e)
+        return True
+
+
 def _drop(addon_id, token_key, others, token):
     """Take a dead token out of an add-on, only when it is the one Account Manager gave it."""
     try:
@@ -82,12 +98,18 @@ def _drop(addon_id, token_key, others, token):
         if token and addon.getSetting(token_key) == token:
             for key in (token_key,) + others:
                 addon.setSetting(key, '')
+            if addon_id == POV:	# as POV's own "remove" does: until the new sign-in the ticks are kept on the device
+                addon.setSetting('trakt_indicators_active', 'false')
+                if addon.getSetting('watched_indicators') == '1':
+                    addon.setSetting('watched_indicators', '0')
     except Exception as e:
         log_utils.error('Trakt: %s kept the old sign-in: %s' % (addon_id, e))
 
 
 def to_pov():
     """The add-ons get their own applications back, and POV's own sign-in opens."""
+    if pov_has_its_own():	# its token is good only with the application it was made with
+        return
     token = control.setting('trakt.token')
     control.setSetting('api.stop', 'true')
     control.setSetting('api.service', 'false')
@@ -112,6 +134,9 @@ def offer_pov():
     if not _there(POV):
         xbmcgui.Dialog().ok('Trakt', 'Trakt לא מקבלת כרגע חיבורים דרך AM Lite.')
         return False
+    if pov_has_its_own():
+        xbmcgui.Dialog().ok('Trakt', 'Trakt לא מקבלת כרגע חיבורים דרך AM Lite.[CR]אבל אתם כבר מחוברים ל־Trakt דרך POV, אז שם הכול עובד.')
+        return False
     if not xbmcgui.Dialog().yesno('Trakt', 'Trakt לא מקבלת כרגע חיבורים דרך AM Lite.[CR]רוצים להתחבר דרך POV?' + PICK,
                                   nolabel='ביטול', yeslabel=YES):
         return False
@@ -134,25 +159,34 @@ def ask(why):
     return True
 
 
+def _quiet(monitor):
+    """Three quiet seconds on the home screen, never over a film or another window. False = Kodi closes."""
+    quiet = 0
+    while quiet < 3:
+        if monitor.waitForAbort(1):
+            return False
+        quiet = quiet + 1 if xbmc.getCondVisibility(QUIET) else 0
+    return True
+
+
 def _watch(monitor):
     from acctmgr.modules.auth import trakt
+    look = True
     try:
-        if not control.setting('trakt.token'):
-            return
-        why = trakt.refused() or trakt.Trakt().still_welcome()
-        while why not in ('login', 'app'):	# later in the session: the monitor of startup.py may meet the refusal
-            if monitor.waitForAbort(60) or not control.setting('trakt.token'):
+        while control.setting('trakt.token'):
+            why = trakt.refused() or (trakt.Trakt().still_welcome() if look else '')
+            look = why == 'doubt'
+            if why not in ('login', 'app'):	# later in the session: the monitor of startup.py may meet the refusal
+                if monitor.waitForAbort(300 if look else 60):
+                    return
+                continue
+            if pov_has_its_own() or said_later(control.setting('trakt.refresh')):
                 return
-            why = trakt.refused()
-        if said_later(control.setting('trakt.refresh')):
-            return
-        quiet = 0
-        while quiet < 3:	# three quiet seconds on the home screen, never over a film or another window
-            if monitor.waitForAbort(1):
+            if not _quiet(monitor):
                 return
-            quiet = quiet + 1 if xbmc.getCondVisibility(QUIET) else 0
-        if control.setting('trakt.token'):
-            ask(why)
+            if trakt.refused() and not pov_has_its_own():	# (a whole film may have passed: a new sign-in too)
+                ask(why)
+                return
     except Exception as e:
         log_utils.error('Trakt: the look at the sign-in failed: %s' % e)
 
