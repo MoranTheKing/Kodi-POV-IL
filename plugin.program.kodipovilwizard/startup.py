@@ -165,6 +165,11 @@ def _note_waited(note_id):
     return count
 
 
+def _after_note(number):
+    from resources.libs import moving_talk
+    moving_talk.after_note(number)
+
+
 def show_notification(build_current=True):
     note_id, msg = window.split_notify(CONFIG.NOTIFICATION)
     if note_id:
@@ -178,6 +183,7 @@ def show_notification(build_current=True):
         if remote_id == current_id:
             if CONFIG.NOTEDISMISS == 'false':
                 window.show_notification(msg)
+                _after_note(remote_id)
             else:
                 logging.log('[Notifications] No new notifications.', level=xbmc.LOGINFO)
         elif remote_id > current_id:
@@ -194,6 +200,7 @@ def show_notification(build_current=True):
             CONFIG.set_setting('noteid', note_id)
             CONFIG.set_setting('notedismiss', 'false')
             window.show_notification(msg)
+            _after_note(remote_id)
     else:
         logging.log('[Notifications] Notifications file at {0} not formatted correctly.'
                     .format(CONFIG.NOTIFICATION),
@@ -1101,6 +1108,10 @@ if CONFIG.get_setting('buildname'):
 ######################################
 
 _stop_if_closing()
+if not _inside and os.path.isdir(__import__('xbmcvfs').translatePath('special://temp/povil-app/')):
+    # Windows: the installer of the new app, which this build has brought (moving_talk.py), has done its work (before the news: they may bring it anew)
+    from resources.libs import app_update
+    app_update.tidy()
 if _inside:
     # Updates come in while Kodi goes on running; the news of one are told once it is here.
     def _live_updates():

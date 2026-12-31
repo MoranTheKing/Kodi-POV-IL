@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -1360,13 +1361,95 @@ class TheWayToTheApp(Both):
         build.run(build.talk.new_app)
         self.assertEqual((build.orders, build.told, len(build.asked)), ([], [build.talk.TOO_OLD], 1))
 
-    def test_windows_opens_the_page(self):
+    def windows(self, listed, came=True, here=False, fits=True, store=False):
         build = self.build(apps=())
-        build.conditions, build.answers, opened = {'System.Platform.Android': False}, [True, False], []
-        with mock.patch('webbrowser.open', opened.append):
-            for _ in range(2):
-                build.run(build.talk.new_app)
-        self.assertEqual((opened, build.orders, build.asked), (['https://%s/' % build.talk.PAGE], [], [build.talk.BESIDE_PC] * 2))
+        build.conditions, build.brought, build.opened = {'System.Platform.Android': False}, [], []
+        build.modules['resources.libs'].app_update = types.SimpleNamespace(
+            fits=lambda: fits, of_the_store=lambda: store, read=lambda: listed, bring=lambda *what: build.brought.append((what[0], what[2])) or came)
+        build.talk._new_app_here_pc = lambda: here
+        return build
+
+    def ask(self, build, *what):
+        with mock.patch('webbrowser.open', build.opened.append):
+            build.run(*(what or (build.talk.new_app,)))
+
+    def test_windows_brings_the_installer_itself(self):
+        build = self.windows({'number': 13})
+        build.answers = [True, False]
+        self.ask(build)
+        self.ask(build)
+        self.assertEqual((build.opened, build.brought), ([], [({'number': 13}, build.talk.NEW_BUILD)]))
+        self.assertEqual(build.asked, [build.talk.BESIDE_PC % build.talk.BRING_PC] * 2)
+
+    def test_windows_opens_the_page_where_that_does_not_work(self):
+        page = ['https://%s/' % self.build().talk.PAGE]
+        silent = self.windows(None)
+        silent.answers = [True, False]
+        self.ask(silent)
+        self.ask(silent)
+        self.assertEqual((silent.opened, silent.brought, silent.asked), (page, [], [silent.talk.BESIDE_PC % silent.talk.PAGE_PC] * 2))
+        for came, opens in ((None, page), (False, [])):           # (it did not work; they stopped it themselves)
+            build = self.windows({'number': 13}, came)
+            build.answers = [True]
+            self.ask(build)
+            self.assertEqual(build.opened, opens)
+
+    def test_a_windows_that_the_installer_refuses(self):
+        build = self.windows({'number': 13}, fits=False)
+        self.ask(build)
+        self.assertEqual((build.told, build.asked, build.brought), ([build.talk.TOO_OLD_PC], [], []))
+        build.system, build.told[:] = '21.3 (21.3.0) Git:x', []
+        self.ask(build, build.talk.after_note, build.talk.NOTE)
+        self.assertEqual((build.told, build.asked), ([], []))       # (the news say nothing about it to whoever cannot have it)
+
+    def test_a_kodi_of_the_store_opens_the_page(self):
+        """What such a Kodi starts is shut into its own box, and so would be the new build."""
+        build = self.windows({'number': 13}, store=True)
+        build.answers = [True]
+        self.ask(build)
+        self.assertEqual((build.asked, build.brought, len(build.opened)), ([build.talk.BESIDE_PC % build.talk.PAGE_PC], [], 1))
+
+    def test_windows_that_has_it(self):
+        build = self.windows({'number': 13}, here=True)
+        self.ask(build)
+        self.assertEqual((build.told, build.asked, build.brought), ([build.talk.ALREADY_PC], [], []))
+
+    def test_the_news_that_tell_about_it_bring_it_too(self):
+        """Nobody has to look for a line in a menu: whoever reads the news of the new app gets it from there."""
+        build = self.build(apps=())
+        build.system, build.answers = '21.3 (21.3.0) Git:x Android 11.0.0 API level 30', [False]
+        build.run(build.talk.after_note, build.talk.NOTE)
+        self.assertEqual(build.asked, [build.talk.BESIDE])
+        build.run(build.talk.after_note, build.talk.NOTE - 1)
+        build.run(build.talk.after_note, build.talk.NOTE + 1)
+        self.assertEqual(len(build.asked), 1)
+        pc = self.windows({'number': 13})
+        pc.system, pc.answers = '21.3 (21.3.0) Git:x', [False]
+        self.ask(pc, pc.talk.after_note, pc.talk.NOTE)
+        self.assertEqual(len(pc.asked), 1)
+
+    def test_who_is_not_asked_after_the_news(self):
+        for system, apps in (('21.3 Android 6.0.1 API level 23', ()), ('22.0 (21.90.901) Android 11 API level 30', ()), ('21.3 Android 11 API level 30', ('org.xbmc.povb',))):
+            build = self.build(apps=apps)
+            build.system = system
+            build.run(build.talk.after_note, build.talk.NOTE)
+            self.assertEqual((build.asked, build.told, build.orders), ([], [], []), system)
+        for here, windows in ((True, True), (False, False)):            # (there already; a Kodi on something else: the app is not for it)
+            pc = self.windows({'number': 13}, here=here)
+            pc.system, pc.conditions['System.Platform.Windows'] = '21.3', windows
+            self.ask(pc, pc.talk.after_note, pc.talk.NOTE)
+            self.assertEqual((pc.asked, pc.told), ([], []))
+
+    def test_the_wizard_asks_right_after_the_news(self):
+        code = Path(ROOT, 'plugin.program.kodipovilwizard', 'startup.py').read_text(encoding='utf-8')
+        tells = code.split('def show_notification(')[1].split('\ndef ')[0]
+        self.assertEqual([line.strip() for line in tells.splitlines() if 'window.show_notification(' in line or '_after_note(' in line],
+                         ['window.show_notification(msg)', '_after_note(remote_id)'] * 2)
+        for name in ('quick_update.txt', 'recent_updates.txt'):         # the number is the one that tells about the app
+            news = Path(ROOT, 'wizard', 'assets', 'notification_files', name).read_text(encoding='utf-8')
+            for number, text in re.findall(r'(?ms)^(\d+)\|\|\|(.*?)(?=^\d+\|\|\||\Z)', news):
+                if int(number) == self.build().talk.NOTE:
+                    self.assertIn('קודי 22', text.split('\n\n')[0])
 
     def test_the_menu_of_the_old_build_leads_there(self):
         wizard = Path(ROOT, 'plugin.program.kodipovilwizard', 'resources', 'libs')

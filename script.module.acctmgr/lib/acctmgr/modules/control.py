@@ -69,7 +69,19 @@ def getLangString(id):
     addon = _acctmgr()
     if addon is None:
         return ''
-    return addon.getLocalizedString(id)
+    return addon.getLocalizedString(id) or _own_text(addon, id)
+
+_texts = []
+def _own_text(addon, id):
+    # (Kodi POV IL) Kodi reads the texts of an add-on when it starts: one that came into an open Kodi has none until
+    # then, and '' % name is an error. Its own file is asked meanwhile.
+    if not _texts:
+        try:
+            with open(xbmcvfs.translatePath(addon.getAddonInfo('path') + '/resources/language/resource.language.en_gb/strings.po'), encoding='utf-8') as f:
+                _texts.append(dict(re.findall(r'msgctxt "#(\d+)"\s+msgid "((?:[^"\\]|\\.)*)"', f.read())))
+        except (OSError, ValueError):
+            _texts.append({})
+    return _texts[0].get(str(id), '')
 
 def lang(language_id):
 	text = getLangString(language_id)

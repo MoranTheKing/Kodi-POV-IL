@@ -1346,7 +1346,7 @@ class ClosedWhileItStarts(unittest.TestCase):
         self.assertLess(s.index('_MONITOR = xbmc.Monitor()'), s.index('\ncheck_for_video()\n'))
         for step in ("    _start_watch('POVILPicker', build_profiles.watch_login)", '    build_profiles.prepare_inactive()'):
             self.assertIn('    _stop_if_closing()\n' + step + '\n', s)
-        self.assertLess(s.index('_stop_if_closing()\nif _inside:'), s.index("_start_watch('POVILLiveUpdate'"))
+        self.assertLess(s.index('_stop_if_closing()\nif not _inside and os.path.isdir('), s.index("_start_watch('POVILLiveUpdate'"))
 
 
 if __name__ == '__main__':

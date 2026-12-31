@@ -1,4 +1,5 @@
 """Cinema routes and cast matches are deterministic and private to a Kodi profile."""
+from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
@@ -6,7 +7,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
 
 SKIN = Path(__file__).resolve().parents[1] / 'skin.povil.onyx'
@@ -313,6 +314,37 @@ class CinemaData(unittest.TestCase):
         self.assertIn('cinema51,info',control(7881).findtext('onclick'))
         for n in range(3):
             self.assertIn('cinema51,face%d'%n,control(7890+n).findtext('onclick'))
+
+    def playing(self, told=None, uid='', imdb='tt9', title='הסדרה', shown=400, kind='tvshow'):
+        """What "where have I seen them?" makes of a film that plays: `shown` others passed the home since."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        db = Path(folder.name) / 'metacache.db'
+        kodi = {name: MagicMock() for name in ('xbmc', 'xbmcaddon', 'xbmcvfs', 'deep62', 'five_about')}
+        kodi['xbmcgui'] = SimpleNamespace(WindowXMLDialog=object)
+        with patch.object(sys, 'dont_write_bytecode', True), patch.dict(sys.modules, kodi), patch.object(sys, 'path', [str(SKIN / 'scripts')] + sys.path):
+            sys.modules.pop('cinema51', None)
+            import cinema51          # (patch.dict takes it out again)
+        with closing(sqlite3.connect(db)) as c, c:
+            c.execute('CREATE TABLE metadata (db_type TEXT, tmdb_id TEXT, meta TEXT)')
+            c.execute('INSERT INTO metadata VALUES (?,?,?)', (kind, '77', json.dumps({'title': 'הסדרה', 'year': 2020})))
+            c.executemany('INSERT INTO metadata VALUES (?,?,?)', [(kind, str(1000 + i), json.dumps({'title': 'אחרת %d' % i})) for i in range(shown)])
+        says = {'VideoPlayer.TVShowTitle': title if kind == 'tvshow' else '', 'VideoPlayer.Title': title, 'VideoPlayer.DBType': 'episode' if kind == 'tvshow' else 'movie',
+                'VideoPlayer.UniqueID(tmdb)': uid, 'VideoPlayer.IMDBNumber': imdb}
+        u = SimpleNamespace(get=lambda k: says.get(k, ''), p=lambda k: json.dumps(told) if told and k == 'script.trakt.ids' else '', pov=db.parent)
+        return (cinema51.source(u, True) or {}).get('num')
+
+    def test_the_series_that_plays_is_known_however_many_were_shown_since(self):
+        self.assertEqual(self.playing(), '77')
+        self.assertEqual(self.playing({'tmdb': 5, 'imdb': 'tt9', 'tvdb': 3}, title='שם אחר'), '5')
+        self.assertIsNone(self.playing(title='שם אחר'))
+
+    def test_what_another_film_left_behind_is_not_believed(self):
+        self.assertEqual(self.playing({'tmdb': 5, 'imdb': 'tt8', 'tvdb': 3}), '77')
+        self.assertEqual(self.playing({'tmdb': 5, 'imdb': 'tt9', 'tvdb': 3}, imdb=''), '77')          # (a channel right after an episode)
+        self.assertEqual(self.playing({'tmdb': 5, 'imdb': 'tt9'}), '77')                              # (a film's)
+        self.assertEqual(self.playing({'tmdb': 5, 'imdb': 'tt9', 'tvdb': 3}, kind='movie'), '77')     # (a series')
+        self.assertEqual(self.playing({'tmdb': 5, 'imdb': 'tt9', 'tvdb': None}, kind='movie'), '5')
 
     def test_no_history_lookup_or_playcount_in_private_mode(self):
         self.u.vis=lambda _:True

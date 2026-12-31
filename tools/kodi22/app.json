@@ -1,0 +1,6 @@
+{
+ "_about": "What app_list.py tells the devices that have the app (app_update.py in the Wizard). kodi: the one in it, as in KODI_NAME of build-kodi22.yml. since: the first number of the app that has this Kodi; whoever has an older number is asked whether to install the new one. line: what the question says, one short sentence. A new Kodi: change all three.",
+ "kodi": "22.0-Piers_rc2",
+ "since": 1,
+ "line": "יצאה גרסה חדשה, עם קודי מעודכן."
+}

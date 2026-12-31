@@ -132,6 +132,19 @@ PATCH_CONFIG = [
               "        prefetch_calendar = otaku_quiet_start.later(prefetch_calendar)\n"
               "    except Exception:\n"
               "        pass\n")},
+    # Otaku added into an open Kodi (the Kodi 22 app's menu) knows its texts at once (patches/addon_texts.py; Wizard 0.5.123).
+    {'id': 'otaku_texts', 'name': 'Otaku has the names of its menu before Kodi starts again',
+     'addon_id': 'plugin.video.otaku', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/ui/control.py', 'marker': '# WIZARD_OTAKU_TEXTS_v1',
+     'anchor': 'language = ADDON.getLocalizedString', 'action': 'append_after',
+     'hook': ("try:\n"
+              "    import sys, xbmcvfs\n"
+              "    _povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n"
+              "    if _povil_p not in sys.path: sys.path.append(_povil_p)\n"
+              "    import addon_texts\n"
+              "    language = addon_texts.with_own(language, xbmcvfs.translatePath(ADDON.getAddonInfo('path')))\n"
+              "except Exception:\n"
+              "    pass\n")},
     # Right-to-left rows for skin.povil.onyx: first thing in each entry script,
     # ahead of the saved-list blocks, so a saved list is reversed the same way.
     {'id': 'pov_rtl_rows', 'name': 'Right-to-left rows for the Onyx skin',

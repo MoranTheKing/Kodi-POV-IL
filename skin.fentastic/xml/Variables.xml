@@ -372,9 +372,9 @@
 	</variable>
 	
 	<variable name="_FixaudiolangugeOsd">
-		<value condition="String.IsEqual(VideoPlayer.AudioLanguage,eng)">אנגלית</value>
-		<value condition="String.IsEqual(VideoPlayer.AudioLanguage,heb)">עברית</value>
-		<value condition="String.IsEqual(VideoPlayer.AudioLanguage,ita)">איטלקית</value>
+		<value condition="String.IsEqual(VideoPlayer.AudioLanguage,eng) | String.IsEqual(VideoPlayer.AudioLanguage,en)">אנגלית</value>
+		<value condition="String.IsEqual(VideoPlayer.AudioLanguage,heb) | String.IsEqual(VideoPlayer.AudioLanguage,he)">עברית</value>
+		<value condition="String.IsEqual(VideoPlayer.AudioLanguage,ita) | String.IsEqual(VideoPlayer.AudioLanguage,it)">איטלקית</value>
 		<value>$INFO[VideoPlayer.AudioLanguage]</value>
 	</variable>
 	
@@ -482,10 +482,10 @@
 	</variable>
 
 	<variable name="_FixsublanguageOsd">
-		<value condition="String.IsEqual(VideoPlayer.SubtitlesLanguage,eng)">אנגלית</value>
-		<value condition="String.IsEqual(VideoPlayer.SubtitlesLanguage,heb)">עברית</value>
-		<value condition="String.IsEqual(VideoPlayer.SubtitlesLanguage,ita)">איטלקית</value>
-		<value>$INFO[VideoPlayer.AudioLanguage]</value>
+		<value condition="String.IsEqual(VideoPlayer.SubtitlesLanguage,eng) | String.IsEqual(VideoPlayer.SubtitlesLanguage,en)">אנגלית</value>
+		<value condition="String.IsEqual(VideoPlayer.SubtitlesLanguage,heb) | String.IsEqual(VideoPlayer.SubtitlesLanguage,he)">עברית</value>
+		<value condition="String.IsEqual(VideoPlayer.SubtitlesLanguage,ita) | String.IsEqual(VideoPlayer.SubtitlesLanguage,it)">איטלקית</value>
+		<value>$INFO[VideoPlayer.SubtitlesLanguage]</value>
 	</variable>
 	
 	<variable name="SetDefaultColorpretttyosd">

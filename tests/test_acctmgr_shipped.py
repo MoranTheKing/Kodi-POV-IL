@@ -27,7 +27,7 @@ def _addon(folder):
 class TheShippedTrees(unittest.TestCase):
     def test_the_last_published_versions_are_shipped(self):
         am, viewer = _addon('script.module.acctmgr'), _addon('script.module.acctvwr')
-        self.assertEqual((am.get('id'), am.get('version')), ('script.module.acctmgr', '1.2.2'))
+        self.assertEqual((am.get('id'), am.get('version')), ('script.module.acctmgr', '1.2.3'))
         self.assertEqual((viewer.get('id'), viewer.get('version')), ('script.module.acctvwr', '1.1.6a'))
         needs = {i.get('addon'): i.get('version') for i in am.iter('import')}
         # the viewer it needs is the one shipped beside it
@@ -45,7 +45,7 @@ class TheShippedTrees(unittest.TestCase):
         self.addCleanup(sys.path.remove, str(ROOT / '.github' / 'scripts'))
         import kodi_addons
         found = {a.id: a for a in kodi_addons.discover_addons(str(ROOT))}
-        self.assertEqual(found['script.module.acctmgr'].version, '1.2.2')
+        self.assertEqual(found['script.module.acctmgr'].version, '1.2.3')
         self.assertEqual(found['script.module.acctvwr'].version, '1.1.6a')
         for folder in ('script.module.acctmgr', 'script.module.acctvwr'):
             for base, dirs, files in os.walk(str(ROOT / folder)):
