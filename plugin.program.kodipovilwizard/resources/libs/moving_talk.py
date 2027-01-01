@@ -481,10 +481,13 @@ def new_app(monitor=None):
         xbmcgui.Dialog().ok(NEW_BUILD, BY_HAND)
 
 
-def after_note(number):
-    """The news of the build have just told about the new app: whoever reads that on a device it is made for gets it from there."""
+def after_note(number, later=False):
+    """The news of the build have just told about the new app: whoever reads that on a device it is made for gets it from there, once.
+    later: they were read at an earlier start. A Wizard brings its successor and then shows the news itself, in one and the same start,
+    and the one before 0.5.123 knew of no question: it comes at the next start, when nobody is pressing anything."""
     here = xbmc.getCondVisibility
-    if number != NOTE or povil_place.inside() or not xbmc.getInfoLabel('System.BuildVersion').startswith('21.'):
+    asked = os.path.join(CONFIG.PLUGIN_DATA, 'new_app_asked')
+    if number < NOTE or povil_place.inside() or not xbmc.getInfoLabel('System.BuildVersion').startswith('21.') or os.path.exists(asked):
         return
     if here('System.Platform.Android'):
         version = re.search(r'API level (\d+)', xbmc.getInfoLabel('System.OSVersionInfo') or '')
@@ -493,6 +496,20 @@ def after_note(number):
     else:
         from resources.libs import app_update
         if not here('System.Platform.Windows') or _new_app_here_pc() or not app_update.fits():
+            return
+    if later:
+        from resources.libs import mali_subtitles
+        monitor, home = xbmc.Monitor(), xbmcgui.Window(10000)
+        while not mali_subtitles._at_rest(here, home):
+            if monitor.waitForAbort(1):
+                return
+    try:
+        os.makedirs(CONFIG.PLUGIN_DATA, exist_ok=True)
+        with open(asked, 'w', encoding='utf-8') as mark:
+            mark.write(str(number))
+    except OSError as error:
+        say('the question about the new app leaves no mark: %s' % error)
+        if later:           # (it would come at every start)
             return
     new_app()
 

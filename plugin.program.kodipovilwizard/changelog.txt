@@ -1,3 +1,5 @@
+0.5.125
+- Kodi 21: the question whether to bring the Kodi 22 app comes after the news that tell about it. Whoever read them in the same start in which the Wizard was updated got the news from the old Wizard, and no question. It comes once at the next start now, when the home stands there and nobody is pressing anything.
 0.5.124
 - Kodi that did not close (no window, but the application was still there and did not open again): POV's sync service waits while something plays, while a list is being filled and while a screen saver is on, and that waiting loop never asked whether Kodi closes. It does now.
 0.5.123

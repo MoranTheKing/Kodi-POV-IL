@@ -1423,10 +1423,38 @@ class TheWayToTheApp(Both):
         build.run(build.talk.after_note, build.talk.NOTE - 1)
         build.run(build.talk.after_note, build.talk.NOTE + 1)
         self.assertEqual(len(build.asked), 1)
+        os.remove(os.path.join(build.talk.CONFIG.PLUGIN_DATA, 'new_app_asked'))         # (another device)
         pc = self.windows({'number': 13})
         pc.system, pc.answers = '21.3 (21.3.0) Git:x', [False]
         self.ask(pc, pc.talk.after_note, pc.talk.NOTE)
         self.assertEqual(len(pc.asked), 1)
+
+    def test_whoever_read_the_news_with_an_older_wizard_is_asked_at_the_next_start(self):
+        """1 Jan 2027: the Wizard of 0.5.122 brought 0.5.124, showed the news in the same start and asked nothing."""
+        for number in (0, 1):                   # (806 itself, or the next news came before that start)
+            build, moment = self.build(apps=()), []
+            build.system, build.answers = '21.3 (21.3.0) Git:x Android 11.0.0 API level 30', [False]
+            build.modules['resources.libs'].mali_subtitles = types.SimpleNamespace(
+                _at_rest=lambda is_true, home: moment.append(len(build.asked)) or len(moment) > 3)
+            build.run(build.talk.after_note, build.talk.NOTE - 1, True)
+            self.assertEqual((build.asked, moment), ([], []))
+            build.run(build.talk.after_note, build.talk.NOTE + number, True)
+            self.assertEqual((build.asked, moment), ([build.talk.BESIDE], [0, 0, 0, 0]))        # (it waited for a quiet home)
+            for later in (True, False):
+                build.run(build.talk.after_note, build.talk.NOTE + number, later)
+            self.assertEqual(len(build.asked), 1)
+            os.remove(os.path.join(build.talk.CONFIG.PLUGIN_DATA, 'new_app_asked'))
+
+    def test_a_device_on_which_nothing_can_be_written_is_not_asked_at_every_start(self):
+        build = self.build(apps=())
+        build.system, build.answers = '21.3 (21.3.0) Git:x Android 11.0.0 API level 30', [False]
+        build.modules['resources.libs'].mali_subtitles = types.SimpleNamespace(_at_rest=lambda is_true, home: True)
+        write(self.root, 'no')
+        with mock.patch.object(build.talk.CONFIG, 'PLUGIN_DATA', os.path.join(self.root, 'no', 'such')):
+            build.run(build.talk.after_note, build.talk.NOTE, True)
+            self.assertEqual(build.asked, [])
+            build.run(build.talk.after_note, build.talk.NOTE)
+            self.assertEqual(build.asked, [build.talk.BESIDE])      # (the news have just promised it)
 
     def test_who_is_not_asked_after_the_news(self):
         for system, apps in (('21.3 Android 6.0.1 API level 23', ()), ('22.0 (21.90.901) Android 11 API level 30', ()), ('21.3 Android 11 API level 30', ('org.xbmc.povb',))):
@@ -1443,8 +1471,9 @@ class TheWayToTheApp(Both):
     def test_the_wizard_asks_right_after_the_news(self):
         code = Path(ROOT, 'plugin.program.kodipovilwizard', 'startup.py').read_text(encoding='utf-8')
         tells = code.split('def show_notification(')[1].split('\ndef ')[0]
+        asks = ['window.show_notification(msg)', '_after_note(remote_id)']
         self.assertEqual([line.strip() for line in tells.splitlines() if 'window.show_notification(' in line or '_after_note(' in line],
-                         ['window.show_notification(msg)', '_after_note(remote_id)'] * 2)
+                         asks + ['_after_note(remote_id, True)'] + asks)
         for name in ('quick_update.txt', 'recent_updates.txt'):         # the number is the one that tells about the app
             news = Path(ROOT, 'wizard', 'assets', 'notification_files', name).read_text(encoding='utf-8')
             for number, text in re.findall(r'(?ms)^(\d+)\|\|\|(.*?)(?=^\d+\|\|\||\Z)', news):
