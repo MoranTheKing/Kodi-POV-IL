@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """What a viewer has in the build of Kodi 21 moves into the Kodi 22 app that stands beside it on an Android device.
 
-On Windows the installer does this (tools/kodi22/windows.nsi). Here the two Wizards do it, and what comes out is the same: a
+On Windows the installer does this (tools/kodi22/windows.nsi), and later the app itself (moving_pc.py). Here the two Wizards do it, and what comes out is the same: a
 whole copy in the new app, the old build as it was, and at the next start inside_app.py puts right what a move changes.
 
 Up to Android 10 the new app may read the old one's folder, and copies it. Since Android 11 no app looks into the folder of
@@ -186,9 +186,13 @@ def staging(home):
 
 
 def _settled(name, data, was, now):
-    """A text that names the old app's folder names the new one's."""
+    """A text that names the old app's folder names the new one's. (Windows has three ways to write it: with its own sign, with two of them
+    in a .json, and Kodi's with "/".)"""
     if was and was != now and name.lower().endswith(_TEXTS) and len(data) < 4 * PIECE:
-        return data.replace(was.rstrip('/').encode() + b'/', now.rstrip('/').encode() + b'/')
+        data = data.replace(was.rstrip('/').encode() + b'/', now.rstrip('/').encode() + b'/')
+        for sign in ('/', '\\', '\\\\') if '\\' in was else ():
+            old, new = (folder.rstrip('/\\').replace('\\', '/').replace('/', sign) + sign for folder in (was, now))
+            data = data.replace(old.encode(), new.encode())
     return data
 
 
@@ -531,10 +535,9 @@ def ready(home):
     return os.path.isfile(os.path.join(staging(home), 'userdata', 'guisettings.xml'))
 
 
-def lay_in(home):
-    """The copy takes the place of what the app made for somebody new: a few renamings. This has to come after Kodi has written
-    its last file there, right before it ends. A cut in between is no harm: the next start does it once more, from the state."""
-    new, there, folder = staging(home), os.path.join(home, 'userdata'), os.path.join(home, 'moving')
+def beside(home):
+    """What comes along and stands beside the viewer's data: add-ons and pictures that are not here yet."""
+    new = staging(home)
     addons = os.path.join(new, 'addons')
     for ident in sorted(os.listdir(addons)) if os.path.isdir(addons) else ():
         place = os.path.join(home, 'addons', ident)
@@ -550,13 +553,24 @@ def lay_in(home):
                 os.replace(path, place)
         except OSError:                             # (a picture holds nobody up)
             pass
-    before = None
+
+
+def aside(home):
+    """A free name for what the app made for somebody new."""
+    return next(path for path in (os.path.join(home, 'moving', name) for name in ['before'] + ['between-%d' % n for n in range(1000)])
+                if not os.path.exists(path))
+
+
+def lay_in(home):
+    """The copy takes the place of what the app made for somebody new: a few renamings. This has to come after Kodi has written
+    its last file there, right before it ends. A cut in between is no harm: the next start does it once more, from the state."""
+    beside(home)
+    new, there, before = staging(home), os.path.join(home, 'userdata'), None
     for again in range(20):
         if os.path.isdir(there):
-            aside = next(path for path in (os.path.join(folder, name) for name in ['before'] + ['between-%d' % n for n in range(1000)])
-                         if not os.path.exists(path))
-            os.replace(there, aside)
-            before = before or aside
+            away = aside(home)
+            os.replace(there, away)
+            before = before or away
         try:
             return os.replace(os.path.join(new, 'userdata'), there)
         except OSError:                             # (an add-on that still runs has just made that folder anew)

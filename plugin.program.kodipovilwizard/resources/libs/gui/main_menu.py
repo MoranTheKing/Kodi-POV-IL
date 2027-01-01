@@ -34,7 +34,7 @@ class MainMenu:
                    ('החלפת סקין', {'mode': 'install', 'action': 'build_switch_skin'}, CONFIG.ICONBUILDS),
                    ('חיבור שירותים (Account Manager)', {'mode': 'run_acctmgr'}, CONFIG.ICONMAINT),
                    ('סנכרון בין מכשירים (Google Drive)', {'mode': 'cloud_sync'}, CONFIG.ICONMAINT)]
-        if tools.platform() == 'android':
+        if tools.platform() in ('android', 'windows'):
             entries.append(('העברת החשבונות וההיסטוריה מהבילד הקודם', {'mode': 'moving'}, CONFIG.ICONSAVE))
         if not live_update.here('plugin.video.otaku'):
             entries.append(('הוספת Otaku, תוסף האנימה', {'mode': 'install', 'action': 'bring', 'name': 'plugin.video.otaku'}, CONFIG.ICONADDONS))

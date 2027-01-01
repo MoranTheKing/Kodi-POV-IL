@@ -762,12 +762,14 @@ def _community_watch():
 
 # Android: the viewer's things move from the build of Kodi 21 to the Kodi 22 app beside it (moving_talk.py). The old build answers
 # from its first quiet moment on: the steps below can take a minute after an update, and somebody waits. The app says at once
-# whether it has a question (Onyx's welcome waits for that word), and asks after its own first start below.
+# whether it has a question (Onyx's welcome waits for that word), and asks after its own first start below. On Windows the app asks when
+# the accounts are connected in an older build of this computer and not here (moving_pc.py).
 _settled_in = []
 
 
 def _moving_watch():
-    if xbmc.getCondVisibility('System.Platform.Android'):
+    from resources.libs.patches import povil_place
+    if xbmc.getCondVisibility('System.Platform.Android') or povil_place.inside():
         from resources.libs import moving_talk
         moving_talk.watch(lambda: bool(_settled_in))
 

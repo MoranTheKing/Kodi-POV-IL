@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Android: the move from the build of Kodi 21 to the Kodi 22 app beside it, as the viewer meets it (moving.py does the work).
+"""The move from the build of Kodi 21 to the Kodi 22 app beside it, as the viewer meets it (moving.py does the work). Told here for
+Android. On Windows the installer asks, and the app does when that brought no accounts: it copies as up to Android 10 (moving_pc.py).
 
 In the app: once, at the first quiet moment of the home, it asks. Up to Android 10 it copies by itself; since Android 11 it
 leaves a note and opens the old build. In the old build this same module sees the note, asks, packs and opens the app again.
@@ -17,7 +18,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from resources.libs import moving
+from resources.libs import moving, moving_pc
 from resources.libs.common import logging
 from resources.libs.common.config import CONFIG
 from resources.libs.patches import povil_place
@@ -25,6 +26,8 @@ from resources.libs.patches import povil_place
 HEADING, HEADING_THERE = 'הבילד הקודם', 'האפליקציה החדשה'
 WHAT = 'את החשבונות, המועדפים, היסטוריית הצפייה והקיצורים'
 FOUND = 'מצאנו במכשיר את הבילד הקודם. להעביר לכאן ' + WHAT + '?'
+FOUND_PC = 'מצאנו במחשב בילד קודם, שהיה פתוח לאחרונה ב־%s. להעביר לכאן ' + WHAT + '?'
+WAITS_PC = 'החשבונות שלכם עוד לא מחוברים כאן, אבל בבילד הקודם שבמחשב הם מחוברים. להעביר לכאן ' + WHAT + '?'
 MAYBE = 'אם הבילד מותקן גם בקודי הרגיל שבמכשיר, אפשר להעביר לכאן ' + WHAT + '. להעביר?'
 AS_IT_WAS = 'הבילד הקודם נשאר בדיוק כמו שהוא.'
 INSTEAD = 'מה שהוגדר כאן בינתיים יוחלף.'
@@ -42,6 +45,7 @@ REFUSED = 'שום דבר לא הועבר. אפשר לנסות שוב מהתפר�
 ANY_TIME = 'אפשר להעביר מתי שרוצים, מהתפריט של האשף'
 STOP = 'להפסיק את ההעברה?'
 NOBODY = 'לא מצאנו במכשיר את הבילד הקודם.'
+NOBODY_PC = 'לא מצאנו במחשב בילד קודם.'
 YES, NO, LATER, OPEN, GO_ON, END = 'להעביר', 'לא', 'לא עכשיו', 'לפתוח', 'להמשיך', 'להפסיק'
 NEW_BUILD, GET = 'הבילד עם קודי 22', 'להוריד'
 NOTE = 806          # the number of the news that tell about it
@@ -56,6 +60,8 @@ BY_HAND = 'לא נפתח כאן דפדפן. פותחים את האפליקציה
 TOO_OLD_PC = 'הבילד עם קודי 22 צריך Windows 10 ומעלה, 64 ביט. הבילד הזה ממשיך להתעדכן כרגיל.'
 TOO_OLD = 'האפליקציה החדשה צריכה אנדרואיד 7 ומעלה, וכאן יש גרסה ישנה יותר. הבילד הזה ממשיך להתעדכן כרגיל.'
 QUIET = 'Window.IsActive(home) + !System.HasActiveModalDialog'
+# Windows asks at any start, also of somebody who is choosing a film right now, and the first button says yes: not under a key that is being pressed
+STILL_PC = QUIET + ' + System.IdleTime(3)'
 # The old build may be left anywhere (in this menu, whose line brought the app), and somebody waits: everywhere but in a film, in what comes
 # before the home, and in the window in which a profile is being made (build_profiles.py works there, and a child's gets its mark a moment later)
 ANYWHERE = '!System.HasActiveModalDialog + !' + ' + !'.join('Window.IsActive(%s)' % name for name in (
@@ -108,7 +114,10 @@ def _write_answer(path, answer, **more):
 
 def find():
     """The build of Kodi 21 on this device: ('folder', its Kodi's folder) where it may be read, ('app', its name) where it has
-    to be asked, None when there is none."""
+    to be asked, None when there is none. On Windows, whose installer has asked already: only one whose accounts are missed here."""
+    if moving_pc.here():
+        missed = moving_pc.waits_there()
+        return missed and ('folder', missed[1])
     _, storage = _places()
     try:
         os.listdir(os.path.join(storage, 'Android', 'data'))        # (since Android 11 nobody may)
@@ -301,7 +310,8 @@ def _finish(home, where, made, window, monitor, ident=None):
     _take_away(ident)           # (not before: ended up to here, the next start opens the package once more)
     say('everything is here from %s; made for Kodi 21 alone: %s' % (where, made))
     window.text(AGAIN, 100)
-    os.sync()                   # (all of it is on the disk before it gets its names)
+    if not moving_pc.here():
+        os.sync()               # (all of it is on the disk before it gets its names)
     _leave(home, window, monitor)
 
 
@@ -337,6 +347,13 @@ def _again(home):
     had = moving.state(home)
     tries = int(had.get('tries') or 0) + 1
     moving.keep_state(home, **dict(had, tries=tries))
+    if moving_pc.here():
+        try:
+            moving_pc.exchange(home)
+        except OSError as error:        # (nothing has changed: Kodi stays open, and the viewer hears it)
+            _drop_note(home)
+            return _told(error)
+        return xbmc.executebuiltin('Quit')
     heard, log = threading.Event(), xbmcvfs.translatePath('special://logpath/kodi.log')
 
     class Ear(xbmc.Monitor):
@@ -402,7 +419,7 @@ def _new_side(monitor, settled=lambda: True):
             if monitor.waitForAbort(.5):
                 return
         for _ in range(OFTEN):
-            if not (step == 'ready' or waits or found) or not _at_rest(monitor, 900):
+            if not (step == 'ready' or waits or found) or not _at_rest(monitor, 900, where=STILL_PC if moving_pc.here() else QUIET):
                 return
             if step == 'ready':                     # (cut before it took its place)
                 if int(had.get('tries') or 0) > 2:  # (never a device that closes at every start)
@@ -436,18 +453,20 @@ def _late_answer(home, had, monitor):
         window.close()
 
 
-def _offer(found, monitor):
-    """None when nobody answered."""
+def _offer(found, monitor, closed=None, others=False):
+    """None when nobody answered. Windows: closed: when that build was open last, others: there is an older one to ask about."""
     kind, where = found
     lines = [FOUND if where != 'org.xbmc.kodi' else MAYBE, THERE if kind == 'app' else AS_IT_WAS]
+    if moving_pc.here():
+        lines[0] = FOUND_PC % moving_pc.day(closed) if closed else WAITS_PC
     begun = os.path.join(CONFIG.USERDATA, 'kodipovil.inside')
     if os.path.isfile(begun) and time.time() - os.path.getmtime(begun) > 1800:
         lines.append(INSTEAD)
     say('found: %s %s' % found)
     answer = _question(HEADING, '[CR]'.join(lines), LATER, YES)
     if answer:
-        return move(found, monitor)
-    if answer is False:
+        move(found, monitor)
+    if answer is False and not others:
         _write_answer(_answer_path(), 'no')
         xbmcgui.Dialog().notification(CONFIG.ADDONTITLE, ANY_TIME, CONFIG.ADDON_ICON, 5000, False)
     return answer
@@ -455,6 +474,12 @@ def _offer(found, monitor):
 
 def by_hand():
     """The line in the Wizard's menu."""
+    if moving_pc.here():
+        builds = moving_pc.builds()
+        for closed, home in builds:             # (the one that was open last first, and after a "no" the one before it)
+            if _offer(('folder', home), xbmc.Monitor(), closed, home != builds[-1][1]) is not False:
+                break
+        return None if builds else xbmcgui.Dialog().ok(HEADING, NOBODY_PC)
     found = find()
     if found:
         _offer(found, xbmc.Monitor())
@@ -661,9 +686,9 @@ def _tidy(music, note, monitor):
 
 
 def watch(settled=lambda: True):
-    """In a thread of the Wizard's service, on Android. The app asks in its first profile; the old build answers in every one
-    that is not a child's. settled(): is the app's own first start behind it?"""
-    if not xbmc.getCondVisibility('System.Platform.Android'):
+    """In a thread of the Wizard's service, on Android, and in the app on Windows. The app asks in its first profile; the old build answers
+    in every one that is not a child's. settled(): is the app's own first start behind it?"""
+    if not xbmc.getCondVisibility('System.Platform.Android') and not (moving_pc.here() and povil_place.inside()):
         return
     from resources.libs import build_profiles
     from resources.libs.patches import profile_age_guard

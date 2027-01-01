@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Android: a viewer's things move from the build of Kodi 21 into the Kodi 22 app beside it (moving.py, moving_talk.py)."""
+"""A viewer's things move from the build of Kodi 21 into the Kodi 22 app beside it (moving.py, moving_talk.py; Windows: moving_pc.py)."""
 import ast
 import importlib.util
 import io
@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import time
@@ -693,7 +694,8 @@ class Kodi:
         self.buttons, self.system, self.dialog, self.window = [], 'Android 11.0.0 API level 30', 9999, 10000
         self.xbmc = types.SimpleNamespace(LOGINFO=1, LOGWARNING=2, LOGERROR=3, Monitor=Monitor, executebuiltin=self.order,
                                           getGlobalIdleTime=lambda: self.idle, getInfoLabel=lambda what: self.system,
-                                          getCondVisibility=lambda what: self.conditions.get(what, 'HasAddon' not in what))
+                                          getCondVisibility=lambda what: self.conditions.get(what, 'HasAddon' not in what if what != 'System.Platform.Windows'
+                                                                                            else not self.conditions.get('System.Platform.Android', True)))
         self.xbmcgui = types.SimpleNamespace(Dialog=Dialog, DialogProgress=DialogProgress, Window=lambda number: window,
                                              getCurrentWindowDialogId=lambda: self.dialog, getCurrentWindowId=lambda: self.window, DLG_YESNO_YES_BTN=11, DLG_YESNO_NO_BTN=10)
         self.xbmcvfs = types.SimpleNamespace(translatePath=self.where, listdir=lambda path: ([], self.apps))
@@ -716,6 +718,11 @@ class Kodi:
             'resources.libs.common': types.SimpleNamespace(logging=logging), 'resources.libs.common.config': config,
             'resources.libs.live_update': libs.live_update, 'resources.libs.skin_retirement': types.SimpleNamespace(RETIRED=('skin.that.left',)),
             'resources.libs.patches': types.SimpleNamespace(povil_place=place, profile_age_guard=guard)}
+        self.builds, self.started = [], []              # (Windows: the folders it looks in, never the real ones of this computer)
+        libs.own_folder = types.SimpleNamespace(program=lambda: os.path.join(storage, 'app', 'kodi.exe'), surroundings=lambda **more: more)
+        self.pc = libs.moving_pc = load('moving_pc', self.modules)
+        waits = types.SimpleNamespace(wait=mock.Mock(side_effect=subprocess.TimeoutExpired('cmd', 1.5)))
+        self.pc.subprocess = types.SimpleNamespace(Popen=lambda *what, **how: self.started.append((what, how)) or waits, DEVNULL=-3, TimeoutExpired=subprocess.TimeoutExpired)
         self.talk = load('moving_talk', self.modules)
         self.talk.time = types.SimpleNamespace(monotonic=lambda: self.now, time=lambda: begun + self.now, sleep=self.wait)
         self.talk.signal = types.SimpleNamespace(SIGKILL=9)
@@ -784,7 +791,7 @@ class Kodi:
     def run(self, what=None, *args):
         """The Wizard's thread, or one call. Returns 'killed' when the app ended itself."""
         self.abort = False
-        with mock.patch.dict(sys.modules, self.modules):
+        with mock.patch.dict(sys.modules, self.modules), mock.patch.dict(os.environ, {'POVIL_OLD_BUILDS': os.pathsep.join(self.builds)}):
             try:
                 return (what or self.talk.watch)(*(args or (() if what else (lambda: self.settled,))))
             except Killed:
@@ -1338,6 +1345,187 @@ class Talk(Both):
         app.run()
         self.assertEqual(len(app.asked), 1)
         self.assertEqual(app.props, {'povil.asks': '0'})
+
+
+def account(root, ident, **has):
+    write(root, 'userdata/addon_data/%s/settings.xml' % ident, '<settings version="2">%s</settings>' % ''.join(
+        '<setting id="%s">%s</setting>' % (name.replace('_', '.', 1), value) for name, value in has.items()))
+
+
+class OnWindows(Both):
+    """The installer asks when the app is new. After that the app itself: from the menu, and once when the accounts are connected there and not here."""
+    def setUp(self):
+        super().setUp()
+        account(self.old, 'plugin.video.pov', rd_token='lab', mdblist_token='lab')
+        self.before = os.path.join(self.root, 'an older one', 'portable_data')
+        for name, text in (('guisettings.xml', guisettings()), ('kodipovil.provisioned', '1')):
+            write(self.before, 'userdata/' + name, text)
+        self.closed = 1767225600 + 12 * 3600          # (1 Jan 2026, noon)
+        os.utime(os.path.join(self.old, 'userdata', 'guisettings.xml'), (self.closed, self.closed))
+        os.utime(os.path.join(self.before, 'userdata', 'guisettings.xml'), (self.closed - 30 * 86400,) * 2)
+
+    def pc(self, *answers, **more):
+        kodi = self.app(folders=True)
+        kodi.conditions, kodi.answers = {'System.Platform.Android': False}, list(answers)
+        kodi.builds = more.get('builds', [self.before, self.old, self.new])
+        kodi.writes_at, kodi.stops = None, True
+        return kodi
+
+    def exchanged(self, kodi):
+        """What the lines of moving_pc.py do when Kodi has ended."""
+        (what, how), = kodi.started
+        self.assertEqual(how['cwd'], self.new)
+        os.replace(os.path.join(self.new, 'userdata'), how['env']['POVIL_ASIDE'])
+        os.replace(os.path.join(moving.staging(self.new), 'userdata'), os.path.join(self.new, 'userdata'))
+
+    def test_the_accounts_are_there_and_not_here(self):
+        kodi = self.pc(True)
+        kodi.run()
+        self.assertEqual((len(kodi.asked), kodi.orders[-1], len(kodi.started)), (1, 'Quit', 1))
+        self.assertTrue(kodi.asked[0].startswith(kodi.talk.WAITS_PC), kodi.asked)
+        self.assertIn(kodi.talk.AS_IT_WAS, kodi.asked[0])
+        self.assertFalse(any('StartAndroidActivity' in order for order in kodi.orders))
+        self.assertEqual(moving.state(self.new)['step'], 'ready')
+        self.assertEqual(read(self.new, 'userdata/addon_data/fresh/settings.xml'), b'fresh')        # (not before Kodi has ended)
+        self.assertTrue(os.path.isdir(os.path.join(self.new, 'addons', 'plugin.video.mine')))
+        self.exchanged(kodi)
+        Talk.here(self)
+        self.assertEqual(kodi.pc.connected(self.new), {'debrid', 'mdblist'})
+        again = self.pc()
+        again.run()                                     # the next start: nobody is asked, and what stood here leaves
+        self.assertEqual((again.asked, again.told, os.path.exists(os.path.join(self.new, 'moving'))), ([], [again.talk.HERE], False))
+
+    def test_a_no_is_heard_once_and_the_menu_has_it_any_time(self):
+        kodi = self.pc(False)
+        kodi.run()
+        self.assertEqual((len(kodi.asked), kodi.told, kodi.started), (1, [kodi.talk.ANY_TIME], []))
+        again = self.pc(True)
+        again.run()
+        self.assertEqual(again.asked, [])
+        again.run(again.talk.by_hand)
+        self.assertEqual((len(again.asked), len(again.started)), (1, 1))
+
+    def test_the_question_waits_until_nobody_presses_anything(self):
+        kodi = self.pc(False)
+        kodi.conditions[kodi.talk.STILL_PC] = False
+        kodi.after(60, lambda: self.assertEqual((kodi.asked, kodi.props), ([], {'povil.asks': '1'})))
+        kodi.after(100, lambda: kodi.conditions.pop(kodi.talk.STILL_PC))
+        kodi.run()
+        self.assertEqual(len(kodi.asked), 1)
+        self.assertTrue(kodi.talk.STILL_PC.startswith(kodi.talk.QUIET) and 'System.IdleTime(' in kodi.talk.STILL_PC)
+
+    def test_who_is_not_asked(self):
+        for name, build in (('a debrid is connected here', lambda: account(self.new, 'script.module.acctmgr', torbox_token='lab')),
+                            ('nothing is connected there', lambda: [account(self.old, 'plugin.video.pov', rd_token='', mdblist_token='0', trakt_user='empty_setting'),
+                                                                    os.remove(os.path.join(self.new, 'userdata', 'addon_data', 'script.module.acctmgr', 'settings.xml'))])):
+            build()
+            kodi = self.pc()
+            kodi.run()
+            self.assertEqual((kodi.asked, kodi.started), ([], []), name)
+        kodi = self.pc(builds=[])
+        kodi.run()
+        self.assertEqual(kodi.asked, [])
+        account(self.old, 'plugin.video.pov', rd_token='lab')
+        kodi = self.pc()
+        kodi.inside = False
+        kodi.talk.povil_place = types.SimpleNamespace(inside=lambda: False)         # (the build of Kodi 21)
+        kodi.run()
+        self.assertEqual(kodi.asked, [])
+
+    def test_what_counts_as_connected(self):
+        kodi = self.pc()
+        for ident, has, kinds in (('plugin.video.pov', {'tb_token': 'x'}, {'debrid'}), ('script.module.acctmgr', {'mdblist_apikey': 'x', 'trakt_token': 'x'}, {'mdblist', 'trakt'}),
+                                  ('plugin.video.umbrella', {'realdebridtoken': 'x'}, {'debrid'}), ('plugin.video.pov', {'tmdb_account_id': '7'}, {'tmdb'}),
+                                  ('plugin.video.pov', {'rd_token': ' ', 'mdblist_client_id': 'x', 'trakt_client_id': 'x'}, set())):
+            root = tempfile.mkdtemp(dir=self.root)
+            account(root, ident, **has)
+            self.assertEqual(kodi.pc.connected(root), kinds, has)
+        self.assertEqual(kodi.pc.connected(os.path.join(self.root, 'nowhere')), set())
+        # only a trakt here, and a debrid there: that is missed. A trakt there and another thing here: nothing is
+        account(self.new, 'plugin.video.pov', trakt_token='x')
+        with mock.patch.dict(os.environ, {'POVIL_OLD_BUILDS': self.old}):
+            self.assertEqual(kodi.pc.waits_there()[1], self.old)
+            account(self.old, 'plugin.video.pov', tmdb_account_id='7')
+            self.assertIsNone(kodi.pc.waits_there())
+
+    def test_the_names_are_those_that_the_add_ons_use(self):
+        known = Path(LIBS, 'patches', 'pov_visibility_mgr.py').read_text(encoding='utf-8')
+        kodi = self.pc()
+        for ident in ('plugin.video.pov', 'script.module.acctmgr'):
+            for names in kodi.pc.ACCOUNTS[ident].values():
+                for name in names:
+                    if not name.startswith(('oc.', 'offcloud.')):           # (that one has no row of its own in POV)
+                        self.assertIn("'%s'" % name, known)
+        settings = Path(ROOT, 'script.module.acctmgr', 'resources', 'settings.xml').read_text(encoding='utf-8')
+        for names in kodi.pc.ACCOUNTS['script.module.acctmgr'].values():
+            for name in names:
+                self.assertIn('id="%s"' % name, settings)
+
+    def test_from_the_menu_the_one_that_was_open_last_comes_first(self):
+        kodi = self.pc(False, True)
+        kodi.run(kodi.talk.by_hand)
+        self.assertEqual([text.split('. ')[0] for text in kodi.asked], [(kodi.talk.FOUND_PC % day).split('. ')[0] for day in ('1.1.2026', '2.12.2025')])
+        self.assertEqual(moving.state(self.new)['source'], self.before)
+        self.assertEqual(kodi.told, [])                 # (a no to one of two is no answer to everything)
+        kodi = self.pc(False, False)
+        kodi.run(kodi.talk.by_hand)
+        self.assertEqual((len(kodi.asked), kodi.told), (2, [kodi.talk.ANY_TIME]))
+        kodi = self.pc(builds=[self.new, os.path.join(self.root, 'nowhere')])
+        kodi.run(kodi.talk.by_hand)
+        self.assertEqual((kodi.asked, kodi.told), ([], [kodi.talk.NOBODY_PC]))
+
+    def test_what_waits_for_the_end_does_not_run(self):
+        for fault in ({'Popen': mock.Mock(side_effect=PermissionError(5, 'refused'))},
+                      {'Popen': lambda *a, **k: types.SimpleNamespace(wait=lambda seconds: 1)}):
+            kodi = self.pc(True)
+            kodi.pc.subprocess = types.SimpleNamespace(**dict(vars(kodi.pc.subprocess), **fault))
+            kodi.run(kodi.talk.by_hand)
+            self.assertEqual((kodi.told, 'Quit' in kodi.orders, moving.state(self.new)), ([kodi.talk.FAILED], False, {}))
+            self.assertEqual(read(self.new, 'userdata/addon_data/fresh/settings.xml'), b'fresh')
+            self.assertFalse(any(window.open for window in kodi.windows))
+
+    def test_the_exchange_did_not_come(self):
+        """It was held up (a program had a file in there open): the next starts try again, three times in all."""
+        kodi = self.pc(True)
+        kodi.run()
+        for tries in (2, 3):
+            kodi = self.pc()
+            kodi.run()
+            self.assertEqual((kodi.asked, kodi.orders[-1], moving.state(self.new)['tries']), ([], 'Quit', tries))
+        kodi = self.pc()
+        kodi.run()
+        self.assertEqual((kodi.told, kodi.orders, moving.state(self.new)), ([kodi.talk.FAILED], [], {}))
+
+    def test_texts_that_name_the_old_folder_in_each_way(self):
+        was, now = 'C:\\Program Files\\Kodi POV IL\\portable_data', 'C:\\Users\\me\\Kodi POV IL 22\\portable_data'
+        for sign in ('\\', '\\\\', '/'):
+            old, new = (folder.replace('\\', sign) + sign for folder in (was, now))
+            self.assertEqual(moving._settled('a.xml', ('<a>%sx</a>' % old).encode(), was, now), ('<a>%sx</a>' % new).encode())
+        self.assertEqual(moving._settled('a.db', was.encode(), was, now), was.encode())
+
+    @unittest.skipUnless(os.name == 'nt', "the lines are Windows' own")
+    def test_the_lines(self):
+        """In a folder with Hebrew letters and every sign that means something to them. A copy of a small program of Windows plays Kodi."""
+        system = os.path.join(os.environ['SystemRoot'], 'System32')
+        lines = self.pc().pc.LINES
+        last = 'start "" /d "%POVIL_APP%" "%POVIL_APP%\\kodi.exe" -p'
+        self.assertTrue(lines.endswith(last + '\n'))
+        app = os.path.join(self.root, 'אפליקציה & 100% (x)')
+        home = os.path.join(app, 'portable_data')
+        write(home, 'userdata/guisettings.xml', 'fresh')
+        write(home, 'moving/new/userdata/guisettings.xml', 'moved')
+        write(home, 'moving/exchange.cmd', lines.replace(last, 'echo opened>"%POVIL_HOME%\\opened.txt"').replace('\n', '\r\n'))
+        kodi = shutil.copyfile(os.path.join(system, 'PING.EXE'), os.path.join(app, 'kodi.exe'))
+        size, hidden = os.path.getsize(kodi), {'creationflags': 0x08000000, 'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}
+        runs = subprocess.Popen([kodi, '-n', '3', '127.0.0.1'], **hidden)
+        waits = subprocess.Popen('"%s" /d /c "moving\\exchange.cmd"' % os.path.join(system, 'cmd.exe'), cwd=home, env=dict(
+            os.environ, POVIL_HOME=home, POVIL_APP=app, POVIL_ASIDE=moving.aside(home)), **hidden)
+        while runs.poll() is None:
+            self.assertEqual(read(home, 'userdata/guisettings.xml'), b'fresh')
+            time.sleep(.05)
+        self.assertEqual(waits.wait(40), 0)
+        self.assertEqual([read(home, name) for name in ('userdata/guisettings.xml', 'moving/before/guisettings.xml', 'opened.txt')], [b'moved', b'fresh', b'opened\r\n'])
+        self.assertEqual(os.path.getsize(kodi), size)
 
 
 class TheWayToTheApp(Both):
