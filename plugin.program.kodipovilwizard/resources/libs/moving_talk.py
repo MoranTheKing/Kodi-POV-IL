@@ -460,7 +460,7 @@ def _offer(found, monitor, closed=None, others=False):
     if moving_pc.here():
         lines[0] = FOUND_PC % moving_pc.day(closed) if closed else WAITS_PC
     begun = os.path.join(CONFIG.USERDATA, 'kodipovil.inside')
-    if os.path.isfile(begun) and time.time() - os.path.getmtime(begun) > 1800:
+    if closed or os.path.isfile(begun) and time.time() - os.path.getmtime(begun) > 1800:
         lines.append(INSTEAD)
     say('found: %s %s' % found)
     answer = _question(HEADING, '[CR]'.join(lines), LATER, YES)

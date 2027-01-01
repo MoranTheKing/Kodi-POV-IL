@@ -1505,27 +1505,65 @@ class OnWindows(Both):
 
     @unittest.skipUnless(os.name == 'nt', "the lines are Windows' own")
     def test_the_lines(self):
-        """In a folder with Hebrew letters and every sign that means something to them. A copy of a small program of Windows plays Kodi."""
+        """In a folder with Hebrew letters and every sign that means something to them. A copy of a small program of Windows plays Kodi.
+        Somebody opens Kodi again while it ends: two of these wait. A file is held open. Another userdata is made between the two renamings."""
         system = os.path.join(os.environ['SystemRoot'], 'System32')
         lines = self.pc().pc.LINES
-        last = 'start "" /d "%POVIL_APP%" "%POVIL_APP%\\kodi.exe" -p'
-        self.assertTrue(lines.endswith(last + '\n'))
-        app = os.path.join(self.root, 'אפליקציה & 100% (x)')
-        home = os.path.join(app, 'portable_data')
-        write(home, 'userdata/guisettings.xml', 'fresh')
-        write(home, 'moving/new/userdata/guisettings.xml', 'moved')
-        write(home, 'moving/exchange.cmd', lines.replace(last, 'echo opened>"%POVIL_HOME%\\opened.txt"').replace('\n', '\r\n'))
-        kodi = shutil.copyfile(os.path.join(system, 'PING.EXE'), os.path.join(app, 'kodi.exe'))
-        size, hidden = os.path.getsize(kodi), {'creationflags': 0x08000000, 'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}
-        runs = subprocess.Popen([kodi, '-n', '3', '127.0.0.1'], **hidden)
-        waits = subprocess.Popen('"%s" /d /c "moving\\exchange.cmd"' % os.path.join(system, 'cmd.exe'), cwd=home, env=dict(
-            os.environ, POVIL_HOME=home, POVIL_APP=app, POVIL_ASIDE=moving.aside(home)), **hidden)
-        while runs.poll() is None:
-            self.assertEqual(read(home, 'userdata/guisettings.xml'), b'fresh')
-            time.sleep(.05)
-        self.assertEqual(waits.wait(40), 0)
-        self.assertEqual([read(home, name) for name in ('userdata/guisettings.xml', 'moving/before/guisettings.xml', 'opened.txt')], [b'moved', b'fresh', b'opened\r\n'])
-        self.assertEqual(os.path.getsize(kodi), size)
+        opens = 'start "" /d "%POVIL_APP%" "%POVIL_APP%\\kodi.exe" -p'
+        self.assertEqual((lines.count(opens), lines.count(':lay\n')), (1, 1))
+        hidden = {'creationflags': 0x08000000, 'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}
+        at_work = []
+        for case, scripts in (('usual', 1), ('two', 2), ('held', 2), ('anew', 1)):
+            app = os.path.join(self.root, case, 'אפליקציה & 100% (x)')
+            home = os.path.join(app, 'portable_data')
+            write(home, 'userdata/guisettings.xml', 'fresh')
+            write(home, 'moving/new/userdata/guisettings.xml', 'moved')
+            text = lines.replace(opens, 'echo opened>>"%POVIL_HOME%\\opened.txt"')
+            write(home, 'moving/exchange.cmd', (text.replace(':lay\n', ':lay\nmd "userdata"\n') if case == 'anew' else text).replace('\n', '\r\n'))
+            kodi = shutil.copyfile(os.path.join(system, 'PING.EXE'), os.path.join(app, 'kodi.exe'))
+            size, runs = os.path.getsize(kodi), subprocess.Popen([kodi, '-n', '3', '127.0.0.1'], **hidden)
+            waits = []
+            for _ in range(scripts):
+                waits.append(subprocess.Popen('"%s" /d /c "moving\\exchange.cmd"' % os.path.join(system, 'cmd.exe'), cwd=home, env=dict(
+                    os.environ, POVIL_HOME=home, POVIL_APP=app, POVIL_ASIDE=moving.aside(home)), **hidden))
+                time.sleep(.15)
+            at_work.append((case, home, kodi, size, runs, waits, open(os.path.join(home, 'userdata', 'guisettings.xml'), 'rb') if case == 'held' else None))
+        for case, home, kodi, size, runs, waits, held in at_work:
+            while runs.poll() is None:
+                self.assertFalse(os.path.exists(os.path.join(home, 'moving', 'before')), case)
+                time.sleep(.05)
+        time.sleep(2)
+        for case, home, kodi, size, runs, waits, held in at_work:
+            if held:
+                self.assertEqual((held.read(), os.path.exists(os.path.join(home, 'opened.txt'))), (b'fresh', False))
+                held.close()
+            self.assertEqual({script.wait(40) for script in waits}, {0}, case)
+            self.assertEqual([read(home, name) for name in ('moving/before/guisettings.xml', 'opened.txt')], [b'fresh', b'opened\r\n'], case)
+            self.assertEqual(moving.ready(home), case == 'anew')        # (then the copy waits whole, for the next start)
+            self.assertEqual(os.listdir(os.path.join(home, 'userdata')), ['guisettings.xml'] if case != 'anew' else [], case)
+            if case != 'anew':
+                self.assertEqual(read(home, 'userdata/guisettings.xml'), b'moved', case)
+            self.assertEqual(os.path.getsize(kodi), size)
+
+    @unittest.skipUnless(os.name == 'nt', "only Windows has such an end")
+    def test_a_place_with_more_letters_than_windows_gives_kodi(self):
+        name = 'userdata/addon_data/plugin.video.mine/' + '/'.join('d%02d' % n * 12 for n in range(5)) + '/' + 'f' * 60 + '.db'
+        source = os.path.join(self.root, 'x.db')
+        base = sqlite3.connect(source)
+        base.execute('CREATE TABLE a (b)')
+        base.commit()
+        base.close()
+        far = moving._far(os.path.join(self.old, *name.split('/')))
+        os.makedirs(os.path.dirname(far))
+        shutil.copyfile(source, far)
+        asked = []
+        with mock.patch.object(moving, '_copy', lambda a, b, step, real=moving._copy: (asked.extend((a, b)), real(a, b, step))[1]):
+            moving.copy(self.old, self.new, ())
+        self.assertTrue(asked and all(path.startswith('\\\\?\\') for path in asked), asked[:2])
+        self.assertTrue(moving._whole(moving._far(os.path.join(moving.staging(self.new), *name.split('/')))))
+        self.assertTrue(moving.ready(self.new))
+        moving.forget(self.new)
+        self.assertFalse(os.path.exists(os.path.join(self.new, 'moving')))
 
 
 class TheWayToTheApp(Both):

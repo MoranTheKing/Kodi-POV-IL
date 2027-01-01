@@ -129,6 +129,7 @@ def own_addons(addons, carried, used, parts=()):
 
 
 def _walk(folder, name):
+    folder = _far(folder)
     for root, folders, files in os.walk(folder):
         folders.sort()
         inner = os.path.relpath(root, folder).replace(os.sep, '/')
@@ -185,6 +186,11 @@ def staging(home):
     return os.path.join(home, 'moving', 'new')
 
 
+def _far(path):
+    """Windows gives Kodi 260 letters for a path, and a file's place here is longer than in the old build. Written so, there is no such end."""
+    return path if os.name != 'nt' or path.startswith('\\\\') else '\\\\?\\' + os.path.abspath(path)
+
+
 def _settled(name, data, was, now):
     """A text that names the old app's folder names the new one's. (Windows has three ways to write it: with its own sign, with two of them
     in a .json, and Kodi's with "/".)"""
@@ -237,7 +243,7 @@ def copy(old, home, carried, parts=(), step=lambda done, total: None):
     files, made = collect(old, carried, parts)
     total, done = sum(size for _, _, size in files), [0]
     room_for(home, total)
-    new, names = staging(home), {name for name, _, _ in files}
+    new, names = _far(staging(home)), {name for name, _, _ in files}
     shutil.rmtree(new, ignore_errors=True)
 
     def on(count):
@@ -584,9 +590,9 @@ def forget(home, everything=False):
     """What the move left in the new app's folder leaves. What stood in its place before leaves only with `everything`, after a start in which
     all has come: a cut between the two renamings may have left it here alone. The state goes first: 'ready' without a copy means that it took its place."""
     folder = os.path.join(home, 'moving')
-    for path in (folder,) if everything else [os.path.join(folder, name) for name in ('state.json', 'state.json.new', 'new', 'pack.zip')]:
+    for path in (folder,) if everything else [os.path.join(folder, name) for name in ('state.json', 'state.json.new', 'new', 'pack.zip', 'exchange.cmd', 'busy')]:
         if os.path.isdir(path):
-            shutil.rmtree(path, ignore_errors=True)
+            shutil.rmtree(_far(path), ignore_errors=True)
         elif os.path.exists(path):
             os.remove(path)
     if os.path.isdir(folder) and not os.listdir(folder):

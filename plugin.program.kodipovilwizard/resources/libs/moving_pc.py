@@ -34,32 +34,41 @@ _SETTING = re.compile(r'<setting id="([^"]+)"[^>]*>([^<]*)</setting>')
 
 # What runs when Kodi has ended. Every name comes from the surroundings, so a folder with Hebrew letters or an "&" in it is no harm. An .exe that
 # runs cannot be opened for writing: that says when Kodi is gone (nothing is written). Each step may be refused for a moment (a virus scanner).
+# Somebody who opens Kodi again before the exchange gets a second one of these that waits: "busy", open for writing, lets one of them work, and
+# who finds no copy any more leaves. ("move" puts a folder INTO one that is there already, and calls it done: so it is asked for each time.)
 LINES = r'''@echo off
 setlocal DisableDelayedExpansion
 cd /d "%POVIL_HOME%" || exit /b 1
 set /a n=0
 :runs
+if not exist "moving\new\userdata\" exit /b 0
 set /a n+=1
 if %n% gtr 120 goto open
 "%SystemRoot%\System32\ping.exe" -n 2 127.0.0.1 >nul
 2>nul (>>"%POVIL_APP%\kodi.exe" echo off) || goto runs
+2>nul (9>"moving\busy" call :exchange) || exit /b 0
+:open
+start "" /d "%POVIL_APP%" "%POVIL_APP%\kodi.exe" -p
+exit /b 0
+:exchange
+if not exist "moving\new\userdata\" exit /b 1
 set /a n=0
 :aside
 if not exist "userdata\" goto lay
 move "userdata" "%POVIL_ASIDE%" >nul 2>nul && goto lay
 set /a n+=1
-if %n% gtr 30 goto open
+if %n% gtr 30 exit /b 0
 "%SystemRoot%\System32\ping.exe" -n 2 127.0.0.1 >nul
 goto aside
 :lay
 set /a n=0
 :again
-move "moving\new\userdata" "userdata" >nul 2>nul && goto open
+if exist "userdata\" exit /b 0
+move "moving\new\userdata" "userdata" >nul 2>nul && exit /b 0
 set /a n+=1
 if %n% leq 30 "%SystemRoot%\System32\ping.exe" -n 2 127.0.0.1 >nul & goto again
 if not exist "userdata\" move "%POVIL_ASIDE%" "userdata" >nul 2>nul
-:open
-start "" /d "%POVIL_APP%" "%POVIL_APP%\kodi.exe" -p
+exit /b 0
 '''
 
 
@@ -143,8 +152,10 @@ def exchange(home):
     """Starts what waits for the end of this Kodi. It has to be there before Kodi is told to close."""
     moving.beside(home)
     script = os.path.join(home, 'moving', 'exchange.cmd')
-    with open(script, 'w', encoding='ascii', newline='\r\n') as out:
-        out.write(LINES)
+    lines = LINES.replace('\n', '\r\n').encode('ascii')
+    if not os.path.isfile(script) or open(script, 'rb').read() != lines:        # (cmd reads it while it works: never under one that waits)
+        with open(script, 'wb') as out:
+            out.write(lines)
     shell = os.path.join(os.environ.get('SystemRoot') or r'C:\Windows', 'System32', 'cmd.exe')
     names = own_folder.surroundings(POVIL_HOME=home, POVIL_APP=os.path.dirname(own_folder.program()), POVIL_ASIDE=moving.aside(home))
     waits = subprocess.Popen('"%s" /d /c "moving\\exchange.cmd"' % shell, cwd=home, env=names, close_fds=True, stdin=subprocess.DEVNULL,
