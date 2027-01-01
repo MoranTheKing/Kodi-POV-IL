@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2027-01-01T17:04:58Z",
+  "generated": "2027-01-01T20:00:54Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -168,13 +168,13 @@
     "service.subtitles.kodipovilai": {
       "id": "service.subtitles.kodipovilai",
       "name": "MoranSubs",
-      "version": "0.3.141",
+      "version": "0.3.142",
       "type": "subtitle",
-      "filename": "service.subtitles.kodipovilai-0.3.141.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.141.zip",
-      "size": 4751043,
-      "sha256": "9ef697f025ce2df1878931cab527c725105b2e62245e9178255f7e1dcac2e99a",
-      "updated": "2026-12-30T13:01:10Z"
+      "filename": "service.subtitles.kodipovilai-0.3.142.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/service.subtitles.kodipovilai-0.3.142.zip",
+      "size": 4752877,
+      "sha256": "bd20032675dc078efcf82cddfcf6a5b75482d355f329720b747dd492d0576512",
+      "updated": "2027-01-01T20:00:54Z"
     },
     "skin.estuary": {
       "id": "skin.estuary",
