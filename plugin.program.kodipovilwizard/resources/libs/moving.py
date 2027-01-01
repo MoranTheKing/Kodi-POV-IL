@@ -128,6 +128,23 @@ def own_addons(addons, carried, used, parts=()):
     return sorted(ident for ident in moves if not has[ident][2]), sorted(ident for ident, what in has.items() if what[2])
 
 
+def switched_on(new, idents):
+    """Those of them that the viewer had not switched off in the older build, as its own list of add-ons says. (Reason 2: a Kodi 22 that was once
+    opened on that folder did it, because they are not made for it.)"""
+    folder = os.path.join(new, 'userdata', 'Database')
+    found = [int(re.sub(r'\D', '', name)) for name in (os.listdir(folder) if os.path.isdir(folder) else ()) if re.match(r'Addons\d+\.db$', name)]
+    try:
+        base = sqlite3.connect(os.path.join(folder, 'Addons%d.db' % max(found)))
+        try:
+            reason = ' AND disabledReason != 2' if 'disabledReason' in [one[1] for one in base.execute('PRAGMA table_info(installed)')] else ''
+            off = {name for name, in base.execute('SELECT addonID FROM installed WHERE enabled = 0' + reason)}
+        finally:
+            base.close()
+    except (sqlite3.Error, ValueError):
+        off = ()
+    return [ident for ident in idents if ident not in off]
+
+
 def _walk(folder, name):
     folder = _far(folder)
     for root, folders, files in os.walk(folder):
