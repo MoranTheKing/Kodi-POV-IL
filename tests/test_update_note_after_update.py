@@ -28,7 +28,7 @@ def _load_notice_functions(userdata, note, noteid='704', dismissed='true'):
         USERDATA=str(userdata), NOTIFICATION='url', NOTEID=noteid, NOTEDISMISS=dismissed,
         set_setting=lambda k, v: settings.__setitem__(k, v))
     window = types.SimpleNamespace(split_notify=lambda url: note, show_notification=shown.append)      # (and what comes right after it)
-    ns = {'os': __import__('os'), 'CONFIG': config, 'window': window, '_after_note': lambda number: shown.append(number),
+    ns = {'os': __import__('os'), 'CONFIG': config, 'window': window, '_after_note': lambda number, later=False: shown.append((number, 'later') if later else number),
           'logging': types.SimpleNamespace(log=lambda *a, **k: None),
           'xbmc': types.SimpleNamespace(LOGINFO=1)}
     exec(compile(ast.Module(body=keep, type_ignores=[]), str(STARTUP), 'exec'), ns)
@@ -45,6 +45,12 @@ class UpdateNoteTests(unittest.TestCase):
         ns, shown, settings = _load_notice_functions(self.dir, ('712', 'msg'))
         ns['show_notification'](build_current=True)
         self.assertEqual(shown, ['msg', 712])
+        self.assertEqual(settings['noteid'], '712')
+
+    def test_a_note_that_was_read_is_not_shown_again_but_may_still_ask(self):
+        ns, shown, settings = _load_notice_functions(self.dir, ('712', 'msg'), noteid='712')
+        ns['show_notification'](build_current=True)
+        self.assertEqual(shown, [(712, 'later')])
         self.assertEqual(settings['noteid'], '712')
 
     def test_a_device_still_updating_waits_then_sees_it_on_the_third_start(self):

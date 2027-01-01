@@ -103,7 +103,8 @@ class WizardRecentUpdatesTests(unittest.TestCase):
         config.NOTEDISMISS = 'true'
         startup['show_notification']()
         window.show_notification.assert_called_once()
-        after.assert_called_once_with(667)      # (what some news are followed by: moving_talk.after_note)
+        # what some news are followed by (moving_talk.after_note), and again where they were read already: it asks once
+        self.assertEqual([tuple(one.args) for one in after.call_args_list], [(667,), (667, True)])
 
 
 if __name__ == '__main__':

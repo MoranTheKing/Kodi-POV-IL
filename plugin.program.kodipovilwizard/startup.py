@@ -165,8 +165,10 @@ def _note_waited(note_id):
     return count
 
 
-def _after_note(number):
+def _after_note(number, later=False):
     from resources.libs import moving_talk
+    if later:       # (it waits for its moment, and the steps below do not)
+        return _start_watch('POVILNewApp', lambda: moving_talk.after_note(number, True))
     moving_talk.after_note(number)
 
 
@@ -186,6 +188,7 @@ def show_notification(build_current=True):
                 _after_note(remote_id)
             else:
                 logging.log('[Notifications] No new notifications.', level=xbmc.LOGINFO)
+                _after_note(remote_id, True)
         elif remote_id > current_id:
             if not build_current:
                 waited = _note_waited(note_id)
