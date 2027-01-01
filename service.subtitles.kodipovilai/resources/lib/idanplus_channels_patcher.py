@@ -26,16 +26,17 @@
 #      A non-dict here is already-unreadable data, so no valid user
 #      customisation (my_name / my_index / my_image ...) is lost -- and a
 #      valid dict is left completely untouched.
-#   2) CODE HARDEN (best-effort): make GetDisplayChannels() always hand back
-#      a dict (dropping a corrupt file so GetChannels rebuilds) and make the
-#      items() helper tolerate a non-dict, so any FUTURE corruption degrades
-#      to "rebuild" instead of crashing mid-session. Exact-match on the
-#      shipped source; silently skipped if the installed source differs.
+#   2) CODE HARDEN (best-effort): its files are written whole or not at all,
+#      GetDisplayChannels() always hands back a dict (and never removes the
+#      file), GetChannels() makes an empty list anew, and the items() helper
+#      tolerates a non-dict. Exact-match on the shipped source; silently
+#      skipped if the installed source differs.
 #
 # Everything no-ops when idanplus isn't installed. Idempotent + safe to run
 # on every Kodi startup.
 
 import json
+import time
 
 try:
     import xbmcvfs
@@ -98,10 +99,101 @@ _GDC_NEW = '\n'.join([
     '\treturn _displayChannels',
 ])
 
+# 1 Jan 2027, a viewer's Shield: "the list is empty" on the live channels. The list is made anew every three hours, and
+# the home's two rows (television, radio) ask for it in the same moment. Idan Plus empties its file before it writes it:
+# the other row read nothing, took the file for broken (our own cure above) and removed it, with the viewer's own order
+# and names of the channels in it; one of the two then stood there empty, or wrote "{}", and that stood for three hours.
+# So: a file is written beside its place and put there whole; what cannot be read is looked at again and never removed;
+# a list without one channel is made anew at once.
+_GDC_WHOLE = '\n'.join([
+    'def GetDisplayChannels(displayChannelsFile):',
+    '\t# WIZARD_IDANPLUS_CHANNELS_WHOLE: two rows of the home ask in the same moment',
+    '\tfor _povil_try in range(6):',
+    '\t\tif not os.path.isfile(displayChannelsFile):',
+    '\t\t\tbreak',
+    '\t\t_displayChannels = ReadList(displayChannelsFile)',
+    '\t\tif isinstance(_displayChannels, dict):',
+    '\t\t\treturn _displayChannels',
+    '\t\ttime.sleep(.05)',
+    '\treturn {}',
+])
+
+_WRITE_OLD = '\n'.join([
+    'def WriteList(filename, list):',
+    '\ttry:',
+    "\t\twith io.open(filename, 'w', encoding='utf-8') as f:",
+    "\t\t\tf.write(uni_code(json.dumps(list, indent='\\t', ensure_ascii=False)))",
+])
+_WRITE_NEW = '\n'.join([
+    'def _povil_open(fileName):',
+    '\tfor _povil_try in range(40):',
+    '\t\ttry:',
+    "\t\t\treturn io.open(fileName, 'r', encoding='utf-8')",
+    '\t\texcept PermissionError:\t\t# (Windows, in the moment in which a new one takes its place)',
+    "\t\t\tif _povil_try == 39 or os.name != 'nt': raise",
+    '\t\t\ttime.sleep(.025)',
+    '',
+    'def _povil_put(filename, data):',
+    "\t'''The file is there whole, or as it was: whoever reads it meanwhile never finds half of it.'''",
+    '\timport threading',
+    "\t_povil_new = '{0}.{1}.povil-new'.format(filename, threading.get_ident())",
+    '\ttry:',
+    "\t\twith io.open(_povil_new, 'wb') as f:",
+    '\t\t\tf.write(data)',
+    '\t\tfor _povil_try in range(40):',
+    '\t\t\ttry:',
+    '\t\t\t\treturn os.replace(_povil_new, filename)',
+    '\t\t\texcept PermissionError:\t\t# (Windows, while somebody reads it)',
+    "\t\t\t\tif _povil_try == 39 or os.name != 'nt': raise",
+    '\t\t\t\ttime.sleep(.025)',
+    '\tfinally:',
+    '\t\tif os.path.exists(_povil_new): os.remove(_povil_new)',
+    '',
+    'def WriteList(filename, list):',
+    '\ttry:',
+    "\t\t_povil_put(filename, uni_code(json.dumps(list, indent='\\t', ensure_ascii=False)).encode('utf-8'))",
+])
+
+# What comes from the network, the same way. No answer, or a page that says why there is none: the list of last time stays, and counts as
+# looked after. (Idan Plus wrote such a page down as its list, and took the one it was shipped with.)
+_FETCH_OLD = '\n'.join([
+    "\t\t\twith io.open(aFile, 'wb') as f:",
+    '\t\t\t\tif decode_text is not None:',
+    "\t\t\t\t\tdata = data.decode(decode_text).encode('utf-8')",
+    '\t\t\t\tf.write(data)',
+])
+_FETCH_NEW = '\n'.join([
+    '\t\t\ttry:',
+    "\t\t\t\tif not isZip: json.loads(data.decode(decode_text or 'utf-8'))",
+    '\t\t\texcept Exception:',
+    "\t\t\t\tdata = b''",
+    '\t\t\tif not data:',
+    '\t\t\t\tif os.path.isfile(aFile): os.utime(aFile, None)',
+    "\t\t\t\traise ValueError('no answer for ' + os.path.basename(aFile))",
+    '\t\t\tif decode_text is not None:',
+    "\t\t\t\tdata = data.decode(decode_text).encode('utf-8')",
+    '\t\t\t_povil_put(aFile, data)',
+])
+
+_READ_OLD = "\t\twith io.open(fileName, 'r', encoding='utf-8') as f:\n\t\t\tcontent = json.load("
+_READ_NEW = '\t\twith _povil_open(fileName) as f:\n\t\t\tcontent = json.load('
+
+_AGE_OLD = '\tif downloadOnly or isFileOld(displayChannelsFile, deltaInSec=deltaInSec):'
+_AGE_NEW = ('\tif downloadOnly or isFileOld(displayChannelsFile, deltaInSec=deltaInSec)'
+            ' or not GetDisplayChannels(displayChannelsFile):')
+
 # Distinctive substrings that only exist AFTER we patch -- used to make the
 # code-harden idempotent (skip if already applied).
 _ITEMS_MARK = '\tif not isinstance(d, dict):'
-_GDC_MARK = '\tif not isinstance(_displayChannels, dict):'
+# (what was there before, newest first; what takes its place; how to know it)
+_STEPS = (
+    ((_GDC_NEW, _GDC_OLD), _GDC_WHOLE, _GDC_WHOLE),
+    ((_WRITE_OLD,), _WRITE_NEW, 'def _povil_put(filename, data):'),
+    ((_FETCH_OLD,), _FETCH_NEW, '\t_povil_put(aFile, data)'),
+    ((_READ_OLD,), _READ_NEW, 'with _povil_open(fileName) as f:'),
+    ((_AGE_OLD,), _AGE_NEW, _AGE_NEW),
+    ((_ITEMS_OLD,), _ITEMS_NEW, _ITEMS_MARK),
+)
 
 
 def _log(msg, level='INFO'):
@@ -196,24 +288,22 @@ def heal_display_channels():
     if not _exists(DISPLAY_CHANNELS_JSON):
         return 'missing'
     # Read + parse. Any failure (unreadable / invalid JSON) is itself a
-    # corruption signal -> heal.
-    raw = None
-    try:
-        raw = _read(DISPLAY_CHANNELS_JSON)
-    except Exception as e:
-        _log('read displayChannels.json failed: {0}'.format(e),
-             level='WARNING')
-    corrupt = False
-    if raw is None:
-        corrupt = True
-    else:
+    # corruption signal -> heal. But not at the first look: a row of the home
+    # may be writing it just now, and the viewer's own order is in it.
+    for look in range(4):
+        if look:
+            time.sleep(.3)
+        raw = None
         try:
-            data = json.loads(raw)
-            corrupt = not isinstance(data, dict)
+            raw = _read(DISPLAY_CHANNELS_JSON)
+        except Exception as e:
+            _log('read displayChannels.json failed: {0}'.format(e),
+                 level='WARNING')
+        try:
+            if isinstance(json.loads(raw), dict):
+                return 'ok'
         except Exception:
-            corrupt = True
-    if not corrupt:
-        return 'ok'
+            pass
     # Back the bad file up (best-effort) then drop it. Deleting is what
     # actually matters: with the file gone, idanplus's isFileOld() check is
     # true and GetChannels() rebuilds the map from the remote channels.json.
@@ -245,12 +335,15 @@ def harden_common_py():
         _log('read common.py failed: {0}'.format(e), level='WARNING')
         return 'failed'
 
-    already = (_ITEMS_MARK in src) and (_GDC_MARK in src)
+    already = all(mark in src for _, _, mark in _STEPS)
     new_src = src
-    if _GDC_MARK not in new_src and _GDC_OLD in new_src:
-        new_src = new_src.replace(_GDC_OLD, _GDC_NEW, 1)
-    if _ITEMS_MARK not in new_src and _ITEMS_OLD in new_src:
-        new_src = new_src.replace(_ITEMS_OLD, _ITEMS_NEW, 1)
+    for before, after, mark in _STEPS:
+        for old in before:
+            if mark not in new_src and old in new_src:
+                new_src = new_src.replace(old, after, 1)
+    # Two of them lean on what stands before WriteList: without it they stay as they were.
+    if 'def _povil_put(' not in new_src:
+        new_src = new_src.replace(_FETCH_NEW, _FETCH_OLD, 1).replace(_READ_NEW, _READ_OLD, 1)
 
     if new_src == src:
         return 'already' if already else 'no_match'
@@ -264,7 +357,7 @@ def harden_common_py():
     if not _atomic_write(_common_py(), new_src):
         _log('write common.py failed', level='WARNING')
         return 'failed'
-    _log('hardened common.py (GetDisplayChannels/items dict-safe)')
+    _log('hardened common.py (the channels are written whole, and read again)')
     return 'patched'
 
 
