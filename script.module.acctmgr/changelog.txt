@@ -1,3 +1,5 @@
+1.2.4 - (Kodi POV IL) In the Kodi 22 app a service that is connected here reaches POV too: POV lies inside that app, and it was looked for in another folder. Whoever connected one already does not have to do it again. A Trakt sign-in made in POV itself is no longer replaced by an older one from here.
+
 1.2.3 - (Kodi POV IL) Added into an open Kodi, the account details have their texts at once and not only after the next start.
 
 1.2.2 - (Kodi POV IL) Trakt: signing in and renewing use Trakt's new address (the old one closes on 1 Feb 2027). A sign-in Trakt no longer takes is asked about once, in plain Hebrew, instead of an English message every two minutes. The sign-in window speaks Hebrew.

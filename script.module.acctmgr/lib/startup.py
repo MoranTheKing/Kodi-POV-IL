@@ -468,6 +468,12 @@ def trakt_refresh_monitor(interval=120): # Trakt background monitor loop to refr
 #if not abort_requested():
         #ScraperCheck()
 if not abort_requested():
+	try:	# (Kodi POV IL) what was connected in the Kodi 22 app before 1.2.4 reaches POV
+		from acctmgr.modules import pov_inside
+		pov_inside.once()
+	except Exception as exc:
+		xbmc.log('AM Lite [POV inside]: %s' % exc, xbmc.LOGERROR)
+if not abort_requested():
 	TraktStartup()
 if not abort_requested():
 	try:	# (Kodi POV IL) a sign-in Trakt no longer takes is asked about once, in plain words
