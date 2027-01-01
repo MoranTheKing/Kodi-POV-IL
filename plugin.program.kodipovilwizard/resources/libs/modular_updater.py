@@ -930,11 +930,11 @@ class ModularUpdater:
 
         # What they all stand on (certifi, for one) before anything that is downloaded with it.
         try:
-            from resources.libs.headless_installer import lost_modules, start_services
+            from resources.libs.headless_installer import HeadlessInstaller, lost_modules, start_services
             lost = lost_modules()
-            if lost:
+            if lost:        # (not through Kodi's own installer: where no repository has one it would stand a minute for each)
                 logging.log("[OTA-Heal] Modules that are gone -> bringing: {0}".format(lost), level=xbmc.LOGWARNING)
-                self.post_install_provisioning(ids=lost)
+                HeadlessInstaller().install(lost)
         except Exception as e:
             logging.log("[OTA-Heal] modules: {0}: {1}".format(type(e).__name__, e), level=xbmc.LOGERROR)
 
@@ -950,6 +950,7 @@ class ModularUpdater:
                 self.post_install_provisioning()
             except Exception as e:
                 logging.log("[OTA-Heal] provisioning heal failed: {0}".format(e), level=xbmc.LOGERROR)
+            self.brought = [a for a in missing_provision if self._on_disk(a)]       # (inside_app.skin_back)
             # Our subtitles wait for POV and its hooks (execute_updates): where both were gone they follow now, not at the next
             # start. Kodi starts no service of an add-on that was laid in beside it.
             pov, subtitles = 'plugin.video.pov', 'service.subtitles.kodipovilai'

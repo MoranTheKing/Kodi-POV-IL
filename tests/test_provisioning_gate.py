@@ -438,7 +438,8 @@ class ProvisioningGateTests(unittest.TestCase):
             disk, done, lost = set(), [], ['script.module.certifi']
             xbmc = types.SimpleNamespace(LOGERROR=4, LOGWARNING=2, LOGINFO=1, executebuiltin=lambda order: None,
                                          getCondVisibility=lambda what: what.split('(')[1][:-1] in disk)
-            headless = types.SimpleNamespace(lost_modules=lambda: lost, start_services=lambda idents: done.append(('started', idents)))
+            headless = types.SimpleNamespace(lost_modules=lambda: lost, start_services=lambda idents: done.append(('started', idents)),
+                                             HeadlessInstaller=lambda: types.SimpleNamespace(install=lambda ids: done.append(('modules', ids))))
 
             def updates(queue):
                 came = [mod['id'] for mod in queue if mod['id'] != subtitles or pov in disk]
@@ -455,7 +456,8 @@ class ProvisioningGateTests(unittest.TestCase):
             with patch.dict(sys.modules, {'resources': types.ModuleType('resources'), 'resources.libs': types.ModuleType('resources.libs'),
                                           'resources.libs.headless_installer': headless}):
                 heal(updater)
-            first = [('laid in', [other]), ('brought', lost), ('brought', None)]
+            first = [('laid in', [other]), ('modules', lost), ('brought', None)]
+            self.assertEqual(updater.brought, [pov] if comes else [])
             self.assertEqual(done, first + ([('laid in', [subtitles]), ('started', [pov, subtitles])] if comes else []))
 
     def test_manifest_fetch_is_bounded_and_single_request(self):

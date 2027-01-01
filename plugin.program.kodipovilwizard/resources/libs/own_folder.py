@@ -63,14 +63,16 @@ def go_home():
         other = subprocess.Popen('"%s" -p' % program(), cwd=os.path.dirname(program()), env=surroundings(**{SENT: '1'}), close_fds=True,
                                  creationflags=0x00000008 | 0x00000200)          # (on its own)
         try:
-            raise OSError('it ended at once: %s' % other.wait(2))
+            ended = other.wait(2)
+            if ended:                   # (0: the app is open on its own folder already, and there is one of it at a time)
+                raise OSError('it ended at once: %s' % ended)
         except subprocess.TimeoutExpired:
             pass
-        os.kill(os.getpid(), 15)        # (on Windows: the system ends it)
     except OSError as error:
         say('it does not open on its own folder: %s' % error, xbmc.LOGERROR)
         import xbmcgui
         xbmcgui.Dialog().ok(TITLE, BY_HAND)
+    os.kill(os.getpid(), 15)            # (on Windows: the system ends it; after the words as well, or it would write its settings here)
     return True
 
 

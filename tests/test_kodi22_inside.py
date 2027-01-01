@@ -476,6 +476,11 @@ class FirstStart(OneStart):
             self.assertEqual(self.app_module.came_newer(), [WIZ], 'older ones leave, the pinned ones come anew, and the rest is not ours')
             self.assertEqual(self.app_module.came_newer(), [])
             (self.home / 'addons' / WIZ / 'povil-live.txt').unlink()
+            from resources.libs import live_update
+            with patch.object(live_update, 'dress', lambda folder, ident: [Path(folder, 'povil-live.txt').write_text('x'), 1 // 0]):
+                self.assertEqual(self.app_module.came_newer(), [])
+            self.assertFalse((self.home / 'addons' / WIZ / 'povil-live.txt').exists(), 'half done is not done')
+            self.said[:] = [line for line in self.said if 'ZeroDivisionError' not in line[1]]
             self.app_module.tidy()
         self.assertTrue((self.home / 'addons' / WIZ / 'povil-live.txt').exists())
 
@@ -675,15 +680,28 @@ class GivenBack(OneStart):
             rpc=lambda method, params: dict(value=hebrew) if method.endswith('GetSettingValue') else asked.append(params['value']))
         self.modules['xbmc'].ISO_639_1, self.modules['xbmc'].getLanguage = 0, lambda how: speaks[0]
         self.modules['xbmc'].getCondVisibility = lambda what: True
+        updater = types.SimpleNamespace(brought=[hebrew])
         with patch.dict(sys.modules, self.modules):
-            self.app_module.skin_back(None)
+            self.app_module.skin_back(updater)
             self.assertEqual(asked, [], 'not here yet')
             an_addon(self.home / 'addons' / hebrew, '11.0.82')
-            self.app_module.skin_back(None)
+            self.app_module.skin_back(types.SimpleNamespace())
+            self.app_module.skin_back(types.SimpleNamespace(brought=[POV]))
+            self.assertEqual(asked, [], 'a build that lost nothing: the American English of Kodi 21 went to British and back at every start')
+            self.app_module.skin_back(updater)
             self.assertEqual(asked, ['resource.language.en_gb', hebrew])
             speaks[0] = 'he'
-            self.app_module.skin_back(None)
-        self.assertEqual(len(asked), 2)
+            self.app_module.skin_back(updater)
+            self.assertEqual(len(asked), 2)
+            speaks[0], rpc, falls = 'en', self.modules['resources.libs.build_skin'].rpc, [hebrew]
+
+            def once(method, params):
+                if params.get('value') in falls:
+                    raise RuntimeError(falls.pop())
+                return rpc(method, params)
+            self.modules['resources.libs.build_skin'].rpc = once
+            self.app_module.skin_back(updater)
+        self.assertEqual(asked[2:], ['resource.language.en_gb', hebrew], 'nobody is left in English')
 
     def test_nothing_of_it_in_the_app_itself_or_where_the_app_never_was(self):
         self.receipt.unlink()

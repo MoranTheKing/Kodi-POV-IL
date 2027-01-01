@@ -63,12 +63,12 @@ def purge_once(folder, log=lambda text: None, forget=None, ready=None, now=None)
     gone = []
     con = sqlite3.connect(cache, timeout=10.0)
     try:
-        for kind, tmdb, expires, text in con.execute('SELECT db_type, tmdb_id, expires, meta FROM metadata').fetchall():
+        for kind, tmdb, expires, text in con.execute('SELECT db_type, tmdb_id, expires, meta FROM metadata'):       # (one at a time: a streamer has little memory)
             try:
                 meta = json.loads(text)
                 limit = days(meta, now.date()) if kind in KINDS else None
                 if limit is not None and float(expires) > (now + datetime.timedelta(days=limit)).timestamp():
-                    gone.append((kind, tmdb, meta))
+                    gone.append((kind, tmdb, {name: meta.get(name) for name in ('imdb_id', 'tvdb_id')}))
             except Exception:       # (a row nobody can read stays as it is)
                 continue
         con.executemany('DELETE FROM metadata WHERE db_type = ? AND tmdb_id = ?', [(kind, tmdb) for kind, tmdb, _m in gone])

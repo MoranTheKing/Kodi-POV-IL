@@ -217,9 +217,15 @@ def came_newer():
     for ident, own in povil_place.bundle().get('addons', {}).items():
         folder = os.path.join(CONFIG.ADDONS, ident)
         theirs = povil_place.version(folder)
-        if theirs and povil_place.newer(theirs, own) and ident not in live_update.PINS and not os.path.exists(os.path.join(folder, 'povil-live.txt')):
-            live_update.dress(folder, ident)
-            told.append(ident)
+        mark = os.path.join(folder, 'povil-live.txt')
+        if theirs and povil_place.newer(theirs, own) and ident not in live_update.PINS and not os.path.exists(mark):
+            try:
+                live_update.dress(folder, ident)
+                told.append(ident)
+            except Exception as error:          # (the mark is the first thing it writes: the next start tries again)
+                say('%s: %s: %s' % (ident, type(error).__name__, error), xbmc.LOGWARNING)
+                if os.path.exists(mark):
+                    os.remove(mark)
     return told
 
 
@@ -359,16 +365,24 @@ def _settings_back(since):
     return changed
 
 
-def _language_back():
+def _language_back(came):
     """Kodi started without its language, which was gone, and speaks English. The setting names the right one already, and Kodi
-    loads a language only when the setting changes."""
+    loads a language only when the setting changes. came: what this start has brought back. (Only then: what Kodi answers about the
+    language it speaks is no answer for some of them, American English for one.)"""
     from resources.libs import build_skin
-    wanted = build_skin.rpc('Settings.GetSettingValue', dict(setting='locale.language'))['value']
-    if (wanted.split('.')[-1][:2] == xbmc.getLanguage(xbmc.ISO_639_1) or wanted == ENGLISH
+    if not came:
+        return False
+    setting = lambda method, **more: build_skin.rpc('Settings.' + method, dict(setting='locale.language', **more))
+    wanted = setting('GetSettingValue')['value']
+    if (wanted not in came or wanted.split('.')[-1][:2] == xbmc.getLanguage(xbmc.ISO_639_1)
             or not os.path.isdir(os.path.join(CONFIG.ADDONS, wanted)) or not xbmc.getCondVisibility('System.HasAddon(%s)' % wanted)):
         return False
-    for language in (ENGLISH, wanted):
-        build_skin.rpc('Settings.SetSettingValue', dict(setting='locale.language', value=language))
+    setting('SetSettingValue', value=ENGLISH)
+    try:
+        setting('SetSettingValue', value=wanted)
+    except RuntimeError:                # (nobody is left in English)
+        xbmc.Monitor().waitForAbort(2)
+        setting('SetSettingValue', value=wanted)
     return True
 
 
@@ -380,7 +394,7 @@ def skin_back(updater):
     if not xbmc.getCondVisibility('Window.IsActive(home) + !Player.HasMedia'):
         return False
     from resources.libs import build_skin
-    if _language_back():
+    if _language_back(getattr(updater, 'brought', ())):
         say('the language is back')
     if not skin:
         return False

@@ -103,13 +103,18 @@ class OwnFolder(Place):
     def test_it_never_goes_round_in_circles(self):
         self.os.environ['POVIL_OWN_FOLDER'] = '1'
         self.assertIs(self.go(), True, 'the rest of the build does not begin there')
-        self.assertEqual((self.started, self.kinds()), ([], ['says']))
+        self.assertEqual((self.started, self.kinds()), ([], ['says', 'ends']))
 
     def test_where_windows_starts_nothing_somebody_is_told(self):
         for way in (dict(error=PermissionError(5, 'denied')), dict(ends=3221225781)):
             self.done.clear()
             self.assertIs(self.go(**way), True)
-            self.assertEqual(self.kinds(), ['says'])
+            self.assertEqual(self.kinds(), ['says', 'ends'], 'closed by hand it would write its settings there')
+
+    def test_the_app_is_open_on_its_own_folder_already(self):
+        """One Kodi at a time on a folder: the second one ends by itself, and there is nothing to tell."""
+        self.assertIs(self.go(ends=0), True)
+        self.assertEqual(self.kinds(), ['ends'])
 
     def test_it_belongs_there_even_before_the_folder_is(self):
         (self.app / 'portable_data').rmdir()
