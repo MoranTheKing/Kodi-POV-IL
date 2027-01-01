@@ -3,7 +3,7 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2027-01-01T15:17:30Z",
+  "generated": "2027-01-01T15:53:08Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
@@ -47,13 +47,13 @@
     "plugin.program.kodipovilwizard": {
       "id": "plugin.program.kodipovilwizard",
       "name": "[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]",
-      "version": "0.5.129",
+      "version": "0.5.130",
       "type": "plugin",
-      "filename": "plugin.program.kodipovilwizard-0.5.129.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.129.zip",
-      "size": 2382411,
-      "sha256": "f0734dde573b9f1f9de26f1f8ce55fda631fc788c6bdf4de7cd01b5de020357c",
-      "updated": "2027-01-01T15:17:30Z"
+      "filename": "plugin.program.kodipovilwizard-0.5.130.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/plugin.program.kodipovilwizard-0.5.130.zip",
+      "size": 2382979,
+      "sha256": "86af5d4507aaacf7c791d11ebc2e9f0f0f273a1b3ef2dad0506cbd7f8ab0e56e",
+      "updated": "2027-01-01T15:53:08Z"
     },
     "plugin.program.orderfavourites-hebrew": {
       "id": "plugin.program.orderfavourites-hebrew",
@@ -135,13 +135,13 @@
     "script.module.acctmgr": {
       "id": "script.module.acctmgr",
       "name": "[COLOR dodgerblue][B]Account Manager[/B][/COLOR] [COLOR white][B]Lite[/B][/COLOR]",
-      "version": "1.2.3",
+      "version": "1.2.4",
       "type": "script",
-      "filename": "script.module.acctmgr-1.2.3.zip",
-      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/script.module.acctmgr-1.2.3.zip",
-      "size": 6572796,
-      "sha256": "fe0859b36cb0c2eea63299b333c5b31a006438f153412ead251f2980ec15daf2",
-      "updated": "2026-12-31T19:33:18Z"
+      "filename": "script.module.acctmgr-1.2.4.zip",
+      "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/script.module.acctmgr-1.2.4.zip",
+      "size": 6574836,
+      "sha256": "2141c085727340785771a8c247bf0f679de7dc536f48445c82aa969978753ddc",
+      "updated": "2027-01-01T15:53:08Z"
     },
     "script.module.acctvwr": {
       "id": "script.module.acctvwr",
