@@ -719,6 +719,7 @@ class Kodi:
             'resources.libs.live_update': libs.live_update, 'resources.libs.skin_retirement': types.SimpleNamespace(RETIRED=('skin.that.left',)),
             'resources.libs.patches': types.SimpleNamespace(povil_place=place, profile_age_guard=guard)}
         self.builds, self.started = [], []              # (Windows: the folders it looks in, never the real ones of this computer)
+        libs.old_cache = types.SimpleNamespace(IDENT='script.common.plugin.cache', rest_there=lambda new: os.listdir(os.path.join(new, 'no such folder')))      # (it fails, and the move goes on)
         libs.own_folder = types.SimpleNamespace(program=lambda: os.path.join(storage, 'app', 'kodi.exe'), surroundings=lambda **more: more)
         self.pc = libs.moving_pc = load('moving_pc', self.modules)
         waits = types.SimpleNamespace(wait=mock.Mock(side_effect=subprocess.TimeoutExpired('cmd', 1.5)))

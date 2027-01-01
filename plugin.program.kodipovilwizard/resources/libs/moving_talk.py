@@ -303,8 +303,12 @@ def _drop_note(home):
 def _finish(home, where, made, window, monitor, ident=None):
     if not moving.ready(home):
         raise ValueError('nothing came')
-    from resources.libs import inside_app
+    from resources.libs import inside_app, old_cache
     inside_app.settle_kept(os.path.join(moving.staging(home), 'userdata'))      # (Kodi reads its shortcuts once, when it starts)
+    try:
+        old_cache.rest_there(moving.staging(home))
+    except Exception as error:      # (a message at the start is no reason to lose everything that came)
+        say('%s keeps its own start: %s' % (old_cache.IDENT, type(error).__name__))
     _write_answer(os.path.join(moving.staging(home), 'userdata', 'addon_data', CONFIG.ADDON_ID, 'moved.json'), 'yes', source=where, made=made)
     moving.keep_state(home, step='ready', source=where, made=made, id=ident, time=time.time())
     _take_away(ident)           # (not before: ended up to here, the next start opens the package once more)

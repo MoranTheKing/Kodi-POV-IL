@@ -800,6 +800,15 @@ _settled_in.append(True)
 # for home rows or update checks, as the first row needs this worker.
 _start_watch('POVILCommunity', _community_watch)
 _start_watch('POVILWholeSettings', whole_settings.others)
+
+
+# "Error: Failed to start script.common.plugin.cache" at every start, from a helper of old builds that nobody uses any more.
+def _old_cache():
+    from resources.libs import old_cache
+    old_cache.rest()
+
+
+_start_watch('POVILOldCache', _old_cache)
 # Ensure that any needed folders are created
 tools.ensure_folders()
 
