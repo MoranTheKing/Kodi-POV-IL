@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import types
 import unittest
 import xml.etree.ElementTree as ET
@@ -828,9 +829,17 @@ class Swap(unittest.TestCase):
         self.swap([ONYX])
         self.assertEqual(self.steps, ['UnloadSkin()', 'swap ' + ONYX, 'UpdateLocalAddons', 'load ' + ONYX])
 
+    def test_a_title_was_picked_in_the_last_moment(self):
+        self.props['povil.play.started'] = repr(time.time() - 1)
+        for asked in (False, True):
+            self.assertTrue(self.swap([WIZ], asked=asked)['later'])
+        self.assertEqual(self.steps, [], 'nothing was stopped')
+        self.props.clear()
+        self.assertNotIn('later', self.swap([WIZ]))
+
     def test_the_big_clock_is_nobodys_window(self):
         asked = []
-        self.modules['xbmc'].getCondVisibility = lambda what: what != 'true' and asked.append(what)
+        self.modules['xbmc'].getCondVisibility = lambda what: what not in ('true', 'Window.IsActive(extendedprogressdialog)') and asked.append(what)
         self.swap([POV])
         self.assertEqual(asked[0], 'Player.HasMedia | [System.HasActiveModalDialog + !Control.HasFocus(6199)] | !System.IdleTime(3)')
         self.skin = 'skin.fentastic'
@@ -1085,6 +1094,7 @@ class Screen:
 
     def __init__(self, **state):
         self.now, self.ran, self.idle, self.home, self.dialog, self.clock, self.busy, self.playing, self.skin = 1000, 1000, 60, True, False, False, False, '', ONYX
+        self.bar = False
         self.props, self.said, self.sent, self.waits, self.closes, self.at = {}, [], [], 0, None, {}
         self.__dict__.update(state)
         tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
@@ -1105,11 +1115,11 @@ class Screen:
                                      getGlobalIdleTime=lambda: int(self.idle), Player=lambda: types.SimpleNamespace(getPlayingFile=self.file))
         self.scope = dict(xbmc=kodi, xbmcgui=types.SimpleNamespace(Window=lambda n: window), tell=self.said.append, STARTED=0,
                           time=types.SimpleNamespace(time=lambda: self.now, monotonic=lambda: self.ran))
-        names = ('SETTLED', 'REST, REST_SKIN', 'AGAIN', 'BACK, AWAY', 'NOW')
+        names = ('SETTLED', 'REST, REST_TRAILER, REST_SKIN', 'AGAIN', 'BACK, AWAY', 'NOW')
         body = [n for n in tree.body if getattr(n, 'name', '') in ('trailer', 'quiet', 'the_moment', 'Closing', '_watch', 'estuary_of_the_build') or
                 isinstance(n, ast.Assign) and ast.unparse(n.targets[0]).strip('()') in names]
         exec(compile(ast.Module(body, []), 'live_update.py', 'exec'), self.scope)
-        self.modules = {'live_swap': load(WIZARD / 'live_swap.py', 'live_swap_moment'), 'xbmc': kodi}
+        self.modules = {'live_swap': load(WIZARD / 'live_swap.py', 'live_swap_moment'), 'xbmc': kodi, 'xbmcgui': self.scope['xbmcgui']}
 
     def file(self):
         if not self.playing:
@@ -1119,7 +1129,7 @@ class Screen:
     def asked(self, what):
         def one(m):
             return str(bool({'System.HasActiveModalDialog': self.dialog, 'Control.HasFocus': self.clock and m[2] == '6199', 'Player.HasMedia': self.playing,
-                             'Window.IsActive': {'home': self.home, 'busydialog': self.busy}.get(m[2]), 'System.IdleTime': self.idle >= int(m[2] or 0)
+                             'Window.IsActive': {'home': self.home, 'busydialog': self.busy, 'extendedprogressdialog': self.bar}.get(m[2]), 'System.IdleTime': self.idle >= int(m[2] or 0)
                              if (m[2] or '').isdigit() else None}[m[1]]))
         said = re.sub(r'([A-Z][A-Za-z]*\.[A-Za-z]+)(?:\((\w+)\))?', one, what)
         for theirs, ours in (('!', ' not '), ('+', ' and '), ('|', ' or '), ('[', '('), (']', ')')):
@@ -1148,13 +1158,26 @@ class Screen:
 class Moment(unittest.TestCase):
     """When an update goes in: nobody notices, or they asked for it."""
     def test_the_home_rests(self):
-        for skin, rest in ((False, 5), (True, 30)):
+        for skin, rest in ((False, 8), (True, 15)):
             self.assertTrue(Screen(idle=rest).quiet(skin))
             self.assertFalse(Screen(idle=rest - 1).quiet(skin), 'somebody has just pressed a key')
         self.assertFalse(Screen(home=False).quiet())
-        self.assertFalse(Screen(ran=60).quiet(), 'the first minute belongs to the start')
+        self.assertFalse(Screen(ran=20).quiet(), 'the first moments belong to the start')
+        self.assertTrue(Screen(ran=21).quiet(), 'a phone is put away after a minute or two: an update must have had its moment by then')
         self.assertTrue(Screen(now=-86400).quiet(), 'a streamer whose clock was set back a day')
         self.assertFalse(Screen(busy=True).quiet())
+
+    def test_a_title_was_picked_and_looks_for_its_sources(self):
+        """On a slow box 5 to 11 seconds pass between the press and POV's window, and nothing on the screen says so."""
+        for skin in (False, True):
+            picked = Screen(idle=30, props={'povil.play.started': repr(time.time() - 9)})
+            self.assertFalse(picked.quiet(skin))
+            self.assertFalse(picked.quiet(skin, True), 'also when they asked for the update: the film was picked later')
+            self.assertFalse(Screen(idle=30, props={'povil.play.started': repr(time.time() - 9)}).behind_the_home().quiet(skin))
+            self.assertTrue(Screen(idle=30, props={'povil.play.started': repr(time.time() - 61)}).quiet(skin), 'a mark that nobody took away')
+            self.assertTrue(Screen(idle=30, props={'povil.play.started': 'x'}).quiet(skin))
+            self.assertFalse(Screen(idle=30, bar=True).quiet(skin), "POV's search in the corner")
+            self.assertTrue(Screen(idle=30, bar=True).quiet(skin, True))
 
     def test_a_window_is_open(self):
         self.assertFalse(Screen(dialog=True).quiet(True))
@@ -1165,9 +1188,9 @@ class Moment(unittest.TestCase):
 
     def test_the_trailer_behind_the_home_is_no_film(self):
         """29 Dec 2026, the owner's phone: "it does not seem to update". A trailer played whenever the home rested."""
-        for skin in (False, True):
-            self.assertTrue(Screen(idle=30).behind_the_home().quiet(skin))
-            self.assertFalse(Screen(idle=29).behind_the_home().quiet(skin), 'they are still looking around')
+        for skin, rest in ((False, 10), (True, 15)):
+            self.assertTrue(Screen(idle=rest).behind_the_home().quiet(skin))
+            self.assertFalse(Screen(idle=rest - 1).behind_the_home().quiet(skin), 'they are still looking around')
         self.assertFalse(Screen(home=False).behind_the_home().quiet(), 'another window stands over it')
         self.assertFalse(Screen(home=False).behind_the_home().quiet(True, True), 'also when they asked: it is about to end')
         self.assertFalse(Screen(idle=9999, playing=Screen.FILM).quiet())

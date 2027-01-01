@@ -39,6 +39,17 @@ def dialog():
     return '[System.HasActiveModalDialog + !Control.HasFocus(6199)]' if xbmc.getSkinDir() == 'skin.povil.onyx' else 'System.HasActiveModalDialog'
 
 
+def looking(asked=False):
+    """Was a title picked that still looks for its sources? For some seconds nothing else on the screen says so (pov_play_guard.py takes its mark
+    away when the search is over). asked: whoever wants the update now is not kept waiting by a bar in the corner."""
+    import xbmc
+    try:
+        picked = 0 <= time.time() - float(home().getProperty('povil.play.started') or 0) < 60
+    except ValueError:
+        picked = False
+    return picked or not asked and bool(xbmc.getCondVisibility('Window.IsActive(extendedprogressdialog)'))
+
+
 def save(path, plan):
     with open(path + '.tmp', 'w', encoding='utf-8') as out:
         json.dump(plan, out)
@@ -105,7 +116,7 @@ def swap(path, monitor, staged, loaded_skin, command):
     import xbmcvfs
     with open(path, encoding='utf-8') as source:
         plan = json.load(source)
-    if xbmc.getCondVisibility('Player.HasMedia | ' + dialog() + ('' if plan.get('asked') else ' | !System.IdleTime(3)')):     # (they pressed OK while this began)
+    if looking(plan.get('asked')) or xbmc.getCondVisibility('Player.HasMedia | ' + dialog() + ('' if plan.get('asked') else ' | !System.IdleTime(3)')):      # (they pressed OK while this began)
         os.remove(path)
         return {'done': [], 'refused': {'': 'somebody began something'}, 'later': True}
     began, folder, whose = time.time(), xbmcvfs.translatePath('special://home/addons/'), viewer()
