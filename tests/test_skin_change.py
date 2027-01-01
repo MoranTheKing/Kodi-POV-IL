@@ -440,7 +440,7 @@ class Packages(unittest.TestCase):
                                      getCondVisibility=lambda what: what[17:-1] in self.known,
                                      Monitor=lambda: types.SimpleNamespace(waitForAbort=lambda s: threading.Event().wait(min(s, .02))))
         config = types.SimpleNamespace(ADDONS=str(self.root / 'addons'), PACKAGES=str(self.root / 'packages'), USER_AGENT='x', DATABASE='')
-        tools = types.SimpleNamespace(remove_file=lambda p: os.path.exists(p) and os.remove(p), ensure_folders=lambda p: None,
+        tools = types.SimpleNamespace(remove_file=lambda p: Path(p).unlink(missing_ok=True), ensure_folders=lambda p: None,
                                       remove_folder=lambda p: shutil.rmtree(p, ignore_errors=True))
         common = types.SimpleNamespace(logging=types.SimpleNamespace(log=lambda *a, **k: None), tools=tools)
         this = self
