@@ -755,12 +755,13 @@ class LeavingAProfile(unittest.TestCase):
                 self.assertIn('.leaving_the_profile()', body[:sent], path.name)
         named = {'service.py', 'darksubs_reload.py', 'addon_autoupdate_repair.py', 'pov_reload.py', 'source_settings_reload.py'}
         self.assertEqual({p.name for p in (ROOT / SUBS).rglob('*.py') if 'Addons.SetAddonEnabled' in p.read_text('utf-8')}, named)
-        # The Wizard's: these four ask. The others work behind a window of ours that somebody is looking at (a chosen skin, an
+        # The Wizard's: these five ask. The others work behind a window of ours that somebody is looking at (a chosen skin, an
         # installation, the maintenance menu) or in the start of Kodi 21, which asks every service to stop before it locks anything.
-        named = {'inside_app.py', 'build_profiles.py', 'profile_bootstrap.py', 'live_swap.py'}
+        named = {'inside_app.py', 'build_profiles.py', 'profile_bootstrap.py', 'live_swap.py', 'made_anew.py'}
         named |= {'build_skin.py', 'db.py', 'headless_installer.py', 'modular_updater.py', 'pov_host_handoff.py', 'youtube_platform.py'}
         self.assertEqual({p.name for p in WIZARD.rglob('*.py') if 'Addons.SetAddonEnabled' in p.read_text('utf-8')}, named)
-        for path, question in ((LIBS / 'inside_app.py', 'kodi_command.may_switch('), (LIBS / 'build_profiles.py', 'kodi_command.may_switch('),
+        for path, question in ((LIBS / 'inside_app.py', 'kodi_command.may_switch('), (LIBS / 'made_anew.py', 'kodi_command.may_switch('),
+                               (LIBS / 'build_profiles.py', 'kodi_command.may_switch('),
                                (WIZARD / 'profile_bootstrap.py', 'kodi_command.may_switch('), (WIZARD / 'live_swap.py', "xbmc.getCondVisibility('true')"),
                                (ROOT / SUBS / 'resources/lib/pov_reload.py', 'leaving_the_profile()'),
                                (ROOT / SUBS / 'resources/lib/source_settings_reload.py', 'pov_reload.leaving_the_profile()')):

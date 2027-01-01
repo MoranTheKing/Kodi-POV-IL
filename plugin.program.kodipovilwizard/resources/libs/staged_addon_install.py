@@ -331,7 +331,7 @@ def activate_prepared(addons_dir, addon_id, expected_version, expected_sha256):
 
 
 def install(zip_path, addons_dir, addon_id, expected_version, expected_sha256,
-            defer_swap=False, dress=None):
+            defer_swap=False, dress=None, biggest=MAX_FILE):
     target, stage, backup = _paths(addons_dir, zip_path, addon_id)
     recover(addons_dir, zip_path, addon_id)
     ready = _read_ready(stage, addon_id)
@@ -386,7 +386,7 @@ def install(zip_path, addons_dir, addon_id, expected_version, expected_sha256,
                 seen.add(key)
                 total += info.file_size
                 files += 1
-                if info.file_size > MAX_FILE or total > MAX_UNPACKED or files > MAX_FILES:
+                if info.file_size > biggest or total > MAX_UNPACKED or files > MAX_FILES:
                     raise ValueError('add-on ZIP exceeds safety limits')
                 if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
                     raise ValueError('unsupported add-on ZIP compression')

@@ -304,6 +304,7 @@ def _finish(home, where, made, window, monitor, ident=None):
     if not moving.ready(home):
         raise ValueError('nothing came')
     from resources.libs import inside_app, old_cache
+    made = moving.switched_on(moving.staging(home), made)
     inside_app.settle_kept(os.path.join(moving.staging(home), 'userdata'))      # (Kodi reads its shortcuts once, when it starts)
     try:
         old_cache.rest_there(moving.staging(home))
@@ -394,11 +395,6 @@ def _settle(home, monitor):
         return                  # (what was here before leaves only after a good minute)
     _take_away(had.get('id'))
     say('what stood here before leaves: %s' % moving.forget(home, everything=True))
-    # The parts of Kodi that are made anew for each Kodi: the television client with the viewer's channels, for example
-    for ident in had.get('made') or ():
-        if ident.startswith('pvr.') and not xbmc.getCondVisibility('System.HasAddon(%s)' % ident) and _at_rest(monitor, 3600):
-            say('%s is offered again' % ident)
-            xbmc.executebuiltin('InstallAddon(%s)' % ident)
 
 
 def _asks(whether):
@@ -701,7 +697,11 @@ def watch(settled=lambda: True):
         return _asks(False) if inside else None
     try:
         if inside:
-            _new_side(xbmc.Monitor(), settled)
+            monitor = xbmc.Monitor()
+            _new_side(monitor, settled)
+            # The parts of Kodi that are made anew for each Kodi: the television client with the viewer's channels, for example
+            from resources.libs import made_anew
+            made_anew.run(monitor, lambda: _at_rest(monitor, 3600, where=STILL_PC))
         else:
             _old_side(xbmc.Monitor())
     except Exception as error:

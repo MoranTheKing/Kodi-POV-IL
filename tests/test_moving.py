@@ -720,6 +720,8 @@ class Kodi:
             'resources.libs.patches': types.SimpleNamespace(povil_place=place, profile_age_guard=guard)}
         self.builds, self.started = [], []              # (Windows: the folders it looks in, never the real ones of this computer)
         libs.old_cache = types.SimpleNamespace(IDENT='script.common.plugin.cache', rest_there=lambda new: os.listdir(os.path.join(new, 'no such folder')))      # (it fails, and the move goes on)
+        self.anew = []
+        libs.made_anew = types.SimpleNamespace(run=lambda monitor, at_rest: self.anew.append(sorted(moving.state(home))))
         libs.own_folder = types.SimpleNamespace(program=lambda: os.path.join(storage, 'app', 'kodi.exe'), surroundings=lambda **more: more)
         self.pc = libs.moving_pc = load('moving_pc', self.modules)
         waits = types.SimpleNamespace(wait=mock.Mock(side_effect=subprocess.TimeoutExpired('cmd', 1.5)))
@@ -1303,7 +1305,7 @@ class Talk(Both):
         self.assertEqual(app.told, [app.talk.HERE])
         self.assertGreater(app.now, 60)             # (what was here before leaves after a good minute)
         self.assertFalse(os.path.exists(os.path.join(self.new, 'moving')))
-        self.assertEqual(app.orders, ['InstallAddon(pvr.iptvsimple)'])
+        self.assertEqual((app.orders, app.anew), ([], [[]]))             # (what is made anew for each Kodi comes after that: made_anew.py)
 
     def test_kodi_that_does_not_close_changes_nothing(self):
         app = self.app(folders=True)
