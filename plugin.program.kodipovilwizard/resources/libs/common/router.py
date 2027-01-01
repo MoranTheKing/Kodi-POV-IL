@@ -126,7 +126,7 @@ class Router:
             from resources.libs import home_rows
             home_rows.choose()
         elif mode == 'moving':
-            # Android, the Kodi 22 app: what the viewer has in the build of Kodi 21 beside it moves here
+            # the Kodi 22 app, Android and Windows: what the viewer has in the build of Kodi 21 beside it moves here
             from resources.libs import moving_talk
             moving_talk.by_hand()
         elif mode == 'new_app':

@@ -762,12 +762,14 @@ def _community_watch():
 
 # Android: the viewer's things move from the build of Kodi 21 to the Kodi 22 app beside it (moving_talk.py). The old build answers
 # from its first quiet moment on: the steps below can take a minute after an update, and somebody waits. The app says at once
-# whether it has a question (Onyx's welcome waits for that word), and asks after its own first start below.
+# whether it has a question (Onyx's welcome waits for that word), and asks after its own first start below. On Windows the app asks when
+# the accounts are connected in an older build of this computer and not here (moving_pc.py).
 _settled_in = []
 
 
 def _moving_watch():
-    if xbmc.getCondVisibility('System.Platform.Android'):
+    from resources.libs.patches import povil_place
+    if xbmc.getCondVisibility('System.Platform.Android') or povil_place.inside():
         from resources.libs import moving_talk
         moving_talk.watch(lambda: bool(_settled_in))
 
@@ -798,6 +800,15 @@ _settled_in.append(True)
 # for home rows or update checks, as the first row needs this worker.
 _start_watch('POVILCommunity', _community_watch)
 _start_watch('POVILWholeSettings', whole_settings.others)
+
+
+# "Error: Failed to start script.common.plugin.cache" at every start, from a helper of old builds that nobody uses any more.
+def _old_cache():
+    from resources.libs import old_cache
+    old_cache.rest()
+
+
+_start_watch('POVILOldCache', _old_cache)
 # Ensure that any needed folders are created
 tools.ensure_folders()
 
