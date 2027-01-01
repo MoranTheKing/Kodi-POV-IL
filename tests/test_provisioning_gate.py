@@ -389,6 +389,28 @@ class ProvisioningGateTests(unittest.TestCase):
                 {'id': 'service.subtitles.kodipovilai', 'version': '0.3.15'}]))
         self.assertEqual(seen, ['config'])
 
+    def test_our_subtitles_come_back_where_they_are_gone_altogether(self):
+        """1 Jan 2027: Kodi knows nothing of an add-on that is not there, which counted as "it runs": refused at every start, for good."""
+        path = ROOT / 'plugin.program.kodipovilwizard/resources/libs/modular_updater.py'
+        ident = 'service.subtitles.kodipovilai'
+
+        class Enough(Exception):
+            pass
+
+        def stop(_path):
+            raise Enough()
+        for on_disk, runs, allowed, refused in ((False, True, True, False), (False, True, False, True), (True, True, True, True), (True, False, True, False)):
+            told = []
+            fn = _load_function(path, 'execute_updates', {
+                'CONFIG': types.SimpleNamespace(PACKAGES='unused'), 'tools': types.SimpleNamespace(ensure_folders=stop),
+                'logging': types.SimpleNamespace(log=lambda text, **_k: told.append(text)), 'xbmc': types.SimpleNamespace(LOGINFO=1, LOGWARNING=2)},
+                class_name='ModularUpdater')
+            updater = types.SimpleNamespace(background=True, fresh=False, _on_disk=lambda _aid: on_disk, _runtime_addon_enabled=lambda _aid: runs,
+                                            _service_update_allowed=lambda: allowed)
+            with self.assertRaises(Enough):
+                fn(updater, [{'id': ident}])
+            self.assertEqual(any('Refusing' in text for text in told), refused, (on_disk, runs, allowed))
+
     def test_offline_boot_does_not_fetch_manifest_twice(self):
         path = (ROOT / 'plugin.program.kodipovilwizard' / 'resources' / 'libs'
                 / 'modular_updater.py')
@@ -407,6 +429,36 @@ class ProvisioningGateTests(unittest.TestCase):
         self.assertFalse(check(updater))
         heal(updater)
         self.assertEqual(calls, ['fetch'])
+
+    def test_after_a_robbery_everything_comes_back_in_one_start(self):
+        """1 Jan 2027: POV, our subtitles and certifi were gone. The subtitles wait for POV's hooks, and waited for the next start."""
+        path = ROOT / 'plugin.program.kodipovilwizard/resources/libs/modular_updater.py'
+        pov, subtitles, other = 'plugin.video.pov', 'service.subtitles.kodipovilai', 'plugin.program.x'
+        for comes in (True, False):
+            disk, done, lost = set(), [], ['script.module.certifi']
+            xbmc = types.SimpleNamespace(LOGERROR=4, LOGWARNING=2, LOGINFO=1, executebuiltin=lambda order: None,
+                                         getCondVisibility=lambda what: what.split('(')[1][:-1] in disk)
+            headless = types.SimpleNamespace(lost_modules=lambda: lost, start_services=lambda idents: done.append(('started', idents)),
+                                             HeadlessInstaller=lambda: types.SimpleNamespace(install=lambda ids: done.append(('modules', ids))))
+
+            def updates(queue):
+                came = [mod['id'] for mod in queue if mod['id'] != subtitles or pov in disk]
+                disk.update(came)
+                done.append(('laid in', came))
+
+            def provisioning(ids=None):
+                disk.update(ids or ([pov] if comes else []))
+                done.append(('brought', ids))
+            heal = _load_function(path, 'heal_missing_addons', {'logging': types.SimpleNamespace(log=lambda *_a, **_k: None), 'xbmc': xbmc},
+                                  class_name='ModularUpdater')
+            updater = types.SimpleNamespace(_manifest={'addons': {name: {'id': name} for name in (other, subtitles)}}, PROVISION_IDS=[pov],
+                                            _on_disk=lambda ident: ident in disk, execute_updates=updates, post_install_provisioning=provisioning)
+            with patch.dict(sys.modules, {'resources': types.ModuleType('resources'), 'resources.libs': types.ModuleType('resources.libs'),
+                                          'resources.libs.headless_installer': headless}):
+                heal(updater)
+            first = [('laid in', [other]), ('modules', lost), ('brought', None)]
+            self.assertEqual(updater.brought, [pov] if comes else [])
+            self.assertEqual(done, first + ([('laid in', [subtitles]), ('started', [pov, subtitles])] if comes else []))
 
     def test_manifest_fetch_is_bounded_and_single_request(self):
         calls = []

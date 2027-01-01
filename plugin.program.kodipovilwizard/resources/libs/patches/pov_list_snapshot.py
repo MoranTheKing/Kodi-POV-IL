@@ -90,8 +90,9 @@ WATCH_TABLES = ('watched_status', 'progress', 'dropped', 'favorites')
 # pov_trailer_pick.purge_once -- the saved lists then build again behind their first showing)
 # (povil_rating_v1: written once POV's lists give their items the average of the sites' ratings, pov_rating.lists_once
 # -- the lists saved before were built by the POV of before)
+# (povil_hebrew_later_v1: written once the titles POV had kept without Hebrew were let go, pov_hebrew_later.purge_once)
 HASHED_FILES = ('settings.xml', 'povil_dropped_trakt.json', 'povil_dropped_mdblist.json', 'povil_favorites_order',
-                'povil_trailer_pick_v2', 'povil_rating_v1')
+                'povil_trailer_pick_v2', 'povil_rating_v1', 'povil_hebrew_later_v1')
 # The build's own Top 10 (the Wizard's community_top.py): TMDb ids the Wizard keeps in its community_top.json and
 # pov_my_lists hands to POV for these actions -- a saved copy of one follows that file (its kind's ids), not POV's
 # caches. Wizard 0.5.71: the copy of the day before was shown while the file had a new list (the owner's phone, 7 Dec
@@ -1597,10 +1598,10 @@ BROUGHT_S = 170 * 24 * 3600         # (TMDb lets nobody keep its texts for longe
 NEWCOMER = 'newcomer'               # beside the saved copies: this profile began with the app's lists, when this file was made
 NEWCOMER_S = 2 * 24 * 3600
 # What is done once on a device that had an older build before (pov_rating.lists_once, pov_trailer_pick.purge_once,
-# pov_air_time.purge_once -- a test keeps the names equal): here there is nothing old. Without these the marks came a minute
+# pov_air_time.purge_once, pov_hebrew_later.purge_once -- a test keeps the names equal): here there is nothing old. Without these the marks came a minute
 # after the first start, every list saved until then counted as one of before, and at the second start the home came up
 # without a film (test Android, 28 Dec 2026).
-NOTHING_OLD = ('povil_rating_v1', 'povil_trailer_pick_v2', 'povil_air_networks_v1')
+NOTHING_OLD = ('povil_rating_v1', 'povil_trailer_pick_v2', 'povil_air_networks_v1', 'povil_hebrew_later_v1')
 
 
 def _newcomer(profile, folder):

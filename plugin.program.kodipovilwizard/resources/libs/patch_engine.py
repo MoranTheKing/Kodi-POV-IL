@@ -80,6 +80,15 @@ _place_module = None
 def app_hook(hook):
     return _HOOK_PLACE.sub(r"\1.translatePath('special://%s/\2/\3' % ('home' if \1.exists('special://home/\2/povil-live.txt') else 'xbmc'))", hook)
 
+
+_APP_PLACE = re.compile(r"(\w+)\.translatePath\('special://%s/(addons/plugin\.program\.kodipovilwizard)/([\w/]+)' % "
+                        r"\('home' if \1\.exists\('special://home/\2/povil-live\.txt'\) else 'xbmc'\)\)")
+
+
+def home_hook(text):
+    """And back again: an add-on of Kodi 21 that the app had its hands on (inside_app.give_back)."""
+    return _APP_PLACE.sub(r"\1.translatePath('special://home/\2/\3')", text)
+
 _EXPIRY_SETTINGS = ('rd.expires', 'tb.expires', 'pm.expires', 'ad.expires', 'oc.expires')
 
 

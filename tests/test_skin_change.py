@@ -567,6 +567,40 @@ class Packages(unittest.TestCase):
         self.assertEqual(self.installer.install(['skin']), (['four', 'one'], ['skin']))
         self.assertEqual((self.on_the_disk(), self.module.HeadlessInstaller.full), ({'one', 'four'}, False))
 
+    def an_addon(self, ident, needs=''):
+        (self.root / 'addons' / ident).mkdir()
+        (self.root / 'addons' / ident / 'addon.xml').write_text('<addon id="%s"><requires>%s</requires></addon>' % (ident, needs), encoding='utf-8')
+        self.known.add(ident)
+
+    def test_without_certifi_kodi_itself_brings_the_packages(self):
+        """1 Jan 2027: no certifi, so no "requests", so no downloader, and not one package came: with no word in the log."""
+        self.module.Downloader, asked = None, []
+
+        def copy(url, path):
+            asked.append(url)
+            return 'two' not in url and bool(Path(path).write_bytes(self.package(url)))
+        self.module.xbmcvfs = types.SimpleNamespace(copy=copy)
+        self.assertEqual([sorted(names) for names in self.installer.install(['one', 'four', 'two'])], [['four', 'one'], ['two']])
+        self.assertEqual((len(asked), self.usual), (3, []))
+        self.assertEqual(self.on_the_disk(), {'one', 'four'})
+
+    def test_modules_that_are_gone_are_found(self):
+        self.module.CONFIG.PLUGIN_DATA = str(self.root)
+        self.module.xbmc.getCondVisibility = lambda what: what.split('(')[1][:-1] in self.known
+        one = '<import addon="%s" version="1.0"%s/>'
+        self.an_addon('script.module.requests', one % ('script.module.certifi', '') + one % ('script.module.six', ''))
+        self.an_addon('script.module.six', one % ('xbmc.python', ''))
+        self.an_addon('plugin.video.a', one % ('script.module.extra', ' optional="true"') + one % ('plugin.video.b', '')
+                      + '<!-- ' + one % ('script.module.old', '') + ' -->' + one % ('script.module.inside', ''))
+        self.an_addon('plugin.video.off', one % ('script.module.never', ''))
+        self.known.discard('plugin.video.off')
+        self.known.add('script.module.inside')                  # Kodi's own folder has it
+        self.assertEqual(self.module.lost_modules(), ['script.module.certifi'])
+        self.assertEqual(self.module.lost_modules(), [], 'not at every start, where nobody has it')
+        self.assertEqual(self.module.lost_modules(again=-1), ['script.module.certifi'])
+        self.an_addon('script.module.certifi')
+        self.assertEqual(self.module.lost_modules(again=-1), [])
+
     def test_to_its_place_in_one_step(self):
         real, refused = os.replace, []
 

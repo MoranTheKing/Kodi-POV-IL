@@ -88,15 +88,43 @@ Function LookForRuntime
   ClearErrors
 FunctionEnd
 
-; Where the build may be as well: inside an ordinary Kodi, whose things are with the user's own.
-!macro OR_THE_BUILD_IN FOLDER
-  ${IfNot} ${FileExists} "$From\userdata\guisettings.xml"
-  ${AndIf} ${FileExists} "${FOLDER}\userdata\guisettings.xml"
-  ${AndIf} ${FileExists} "${FOLDER}\userdata\kodipovil.provisioned"          ; (the Wizard's mark: the whole build stands there)
-    StrCpy $From "${FOLDER}"
+; A computer may have more than one old build, and the accounts are in the one that somebody uses (two viewers, 1 Jan 2027). Kodi writes
+; its settings whenever it closes: the build that was closed last is asked about first, and after a "no" the one before it.
+Var Closed          ; when: year, month, day, hours, minutes, seconds in one row
+Var Before          ; only one that was closed before this
+Var Told
+!macro OR_THE_BUILD_IN FOLDER MARK
+  ${If} ${FileExists} "${FOLDER}\userdata\guisettings.xml"
+  ${AndIf} ${FileExists} "${FOLDER}\userdata\${MARK}"
+    ClearErrors
+    ${GetTime} "${FOLDER}\userdata\guisettings.xml" "M" $0 $1 $2 $3 $4 $5 $6          ; day, month, year, its name, hours, minutes, seconds
+    ${IfNot} ${Errors}
+      StrCpy $7 "$2$1$0$4$5$6"
+      ${If} $7 S< $Before
+      ${AndIf} $7 S> $Closed
+        StrCpy $Closed $7
+        StrCpy $From "${FOLDER}"
+        StrCpy $Told "$0.$1.$2"
+      ${EndIf}
+    ${EndIf}
   ${EndIf}
 !macroend
 !define STORE "$LOCALAPPDATA\Packages\XBMCFoundation.Kodi_4n2hpmxwrvr6p"
+!define WHOLE "kodipovil.provisioned"          ; the Wizard's mark: the whole build stands there
+Function LookForBuild
+  StrCpy $From ""
+  StrCpy $Closed "0"
+  !insertmacro OR_THE_BUILD_IN "$PROGRAMFILES64\Kodi POV IL\portable_data" "guisettings.xml"
+  ; whoever chose another folder in the old Setup: it wrote down where
+  ReadRegStr $9 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Kodi" "InstallLocation"
+  ${If} $9 != ""
+    !insertmacro OR_THE_BUILD_IN "$9\portable_data" "${WHOLE}"
+  ${EndIf}
+  !insertmacro OR_THE_BUILD_IN "$APPDATA\Kodi" "${WHOLE}"                             ; Kodi from kodi.tv
+  !insertmacro OR_THE_BUILD_IN "${STORE}\LocalCache\Roaming\Kodi" "${WHOLE}"          ; and the one from Microsoft's store
+  !insertmacro OR_THE_BUILD_IN "${STORE}\LocalState" "${WHOLE}"
+  ClearErrors
+FunctionEnd
 
 !macro WAIT_UNTIL_CLOSED UN
 ; Any Kodi: the old build's files are copied too, and an open Kodi is still writing them. (Without a match tasklist answers
@@ -190,22 +218,37 @@ Section "Install"
 
   ; Asked before anything is written, so nobody comes back to a computer that still waits for an answer. A silent installation
   ; (/S) asks nobody, so it copies nobody's accounts. (/OLD=<folder>, for tests: a build to take them from that is no viewer's)
-  StrCpy $From "$PROGRAMFILES64\Kodi POV IL\portable_data"
-  !insertmacro OR_THE_BUILD_IN "$APPDATA\Kodi"                             ; Kodi from kodi.tv
-  !insertmacro OR_THE_BUILD_IN "${STORE}\LocalCache\Roaming\Kodi"          ; and the one from Microsoft's store
-  !insertmacro OR_THE_BUILD_IN "${STORE}\LocalState"
-  ${GetParameters} $0
-  ClearErrors
-  ${GetOptions} $0 "/OLD=" $1
-  ${IfNot} ${Errors}
-    StrCpy $From $1
-  ${EndIf}
   StrCpy $Old ""
   ${IfNot} ${FileExists} "$INSTDIR\portable_data\userdata\*.*"
-  ${AndIf} ${FileExists} "$From\userdata\guisettings.xml"
-    MessageBox MB_YESNO|MB_ICONQUESTION "מצאנו במחשב את הבילד הקודם.$\r$\nלהעביר לכאן את החשבונות, ההיסטוריה והקיצורים שלכם?$\r$\n$\r$\nהבילד הקודם יישאר במקומו." /SD IDNO IDNO fresh
-    StrCpy $Old $From
-    fresh:
+    StrCpy $Before "9"
+    StrCpy $Closed ""
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/OLD=" $From          ; the build that brought this installer
+    ${If} ${Errors}
+      Call LookForBuild
+    ${ElseIf} ${FileExists} "$From\userdata\guisettings.xml"
+      ${GetTime} "$From\userdata\guisettings.xml" "M" $0 $1 $2 $3 $4 $5 $6
+      StrCpy $Told "$0.$1.$2"
+    ${Else}
+      StrCpy $From ""
+    ${EndIf}
+    ClearErrors
+    ${DoWhile} $From != ""
+      ${If} $Before == "9"
+        MessageBox MB_YESNO|MB_ICONQUESTION "מצאנו במחשב את הבילד הקודם.$\r$\nלהעביר לכאן את החשבונות, ההיסטוריה והקיצורים שלכם?$\r$\n$\r$\nהוא היה פתוח לאחרונה ב-$Told, ויישאר במקומו." /SD IDNO IDNO another
+      ${Else}
+        MessageBox MB_YESNO|MB_ICONQUESTION "יש במחשב עוד בילד, שהיה פתוח לאחרונה ב-$Told.$\r$\nלהעביר ממנו את החשבונות, ההיסטוריה והקיצורים?" /SD IDNO IDNO another
+      ${EndIf}
+      StrCpy $Old $From
+      ${ExitDo}
+      another:
+      StrCpy $Before $Closed
+      ${If} $Before == ""                     ; (the one that brought this installer: nobody is asked about others)
+        ${ExitDo}
+      ${EndIf}
+      Call LookForBuild
+    ${Loop}
   ${EndIf}
 
   !insertmacro SAY "מעתיקים את הקבצים…"
@@ -243,6 +286,16 @@ Section "Install"
     Pop $0
     ${If} $0 != "error"
     ${AndIf} $0 < 8
+      ; What the app carries itself does not come along: an add-on of Kodi 21 with a higher number would be the one that runs
+      FindFirst $1 $2 "$INSTDIR\addons\*.*"
+      ${DoWhile} $2 != ""
+        ${If} $2 != "."
+        ${AndIf} $2 != ".."
+          RMDir /r "$INSTDIR\portable_data-new\addons\$2"
+        ${EndIf}
+        FindNext $1 $2
+      ${Loop}
+      FindClose $1
       RMDir "$INSTDIR\portable_data"           ; (only an empty one)
       ClearErrors
       Rename "$INSTDIR\portable_data-new" "$INSTDIR\portable_data"

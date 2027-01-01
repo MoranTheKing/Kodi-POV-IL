@@ -51,6 +51,20 @@ def stand_before(folder, mark):
     return _rewrite(os.path.join(folder, 'addon.xml'), change)
 
 
+def stand_aside(folder, mark):
+    """The same add-on in a Kodi that has no newer one: its own number again, or no update of the build's would ever reach it."""
+    def change(raw):
+        return re.sub(rb'(<addon\b[^>]*?\bversion=")%s(?=\d+\.\d+\.\d+")' % re.escape(mark.encode()), rb'\1', raw, count=1, flags=re.S)
+    return _rewrite(os.path.join(folder, 'addon.xml'), change)
+
+
+def give_back(folder, settle, hooks):
+    """What the app did to a copy in the viewer's folder (addresses above, patch_engine.app_hook), undone: that folder is Kodi 21's."""
+    def change(way):
+        return lambda raw: way(raw.decode('utf-8')).encode('utf-8') if b'special://xbmc/addons/' in raw or b'povil-live.txt' in raw else raw
+    return sum(_rewrite(path, change(settle)) for path in _files(folder, READ_BY_KODI)) + sum(_rewrite(path, change(hooks)) for path in _files(folder, ('.py',)))
+
+
 def own_python(folder, ident):
     """Somebody else's add-on that opens its own files by their full address, in the app's copy of it: written out,
     put together from its id ('special://home/addons/%s/...', '...addons/' + ADDON_ID), or written backwards, as POV does

@@ -127,7 +127,7 @@ class WindowsInstaller(unittest.TestCase):
         self.assertTrue(self.RAW.startswith(b'\xef\xbb\xbf'))
         self.assertIn('Unicode true', self.CODE)
         boxes = re.findall(r'MessageBox .*', self.CODE)
-        self.assertEqual(len(boxes), 8)
+        self.assertEqual(len(boxes), 9)
         for box in boxes:
             self.assertRegex(box, r'^MessageBox [A-Z0-9_|]+ "[^"]*[א-ת]', box)
             self.assertIn('/SD ID', box, 'a silent installation would wait for ever')
@@ -152,14 +152,15 @@ class WindowsInstaller(unittest.TestCase):
     def test_no_administrator(self):
         self.assertIn('RequestExecutionLevel user', self.CODE)
         self.assertIn(r'$LOCALAPPDATA\Programs', self.CODE)
-        self.assertNotIn('HKLM', self.CODE)
+        self.assertEqual(re.findall(r'(\w+) [^\n]*HKLM', self.CODE), ['ReadRegStr'])
         # a folder closed to this user is taken as well: asked by its name, not by what is in it
         self.assertRegex(self.CODE, r'\$\{While\} \$\{FileExists\} "\$INSTDIR"\s')
         self.assertLess(self.CODE.index('WriteRegStr HKCU "${KEY}"'), self.CODE.index('SetOutPath'))
 
     def test_the_viewers_own_things_stay(self):
         install, remove = self.CODE.split('Section "Uninstall"')
-        self.assertEqual(re.findall(r'RMDir /r "([^"]+)"', install), ['$INSTDIR\\' + n for n in ('addons', 'media', 'system', 'userdata', 'portable_data-new', 'portable_data-new')])
+        self.assertEqual(re.findall(r'RMDir /r "([^"]+)"', install), ['$INSTDIR\\' + n for n in (
+            'addons', 'media', 'system', 'userdata', 'portable_data-new', 'portable_data-new\\addons\\$2', 'portable_data-new')])
         # a copy gets its name only when it is whole
         self.assertRegex(install, r'robocopy\.exe" "\$Old" "\$INSTDIR\\portable_data-new"')
         self.assertEqual(install.count(r'Rename "$INSTDIR\portable_data-new" "$INSTDIR\portable_data"'), 1)
@@ -168,20 +169,27 @@ class WindowsInstaller(unittest.TestCase):
         self.assertRegex(remove, r'(?s)MB_DEFBUTTON2.*IDNO keep\s+(!insertmacro SAY [^\n]*\s+)?RMDir /r "\$INSTDIR\\portable_data"\s+DeleteRegKey HKCU "\$\{KEY\}"\s+keep:')
 
     def test_nobodys_accounts_are_copied_unasked(self):
-        question = re.search(r'(?s)(StrCpy \$Old "").*?MessageBox MB_YESNO[^\n]* /SD (\w+) (\w+) (\w+)\s+StrCpy \$Old \$From\s+(\w+):', self.CODE)
-        self.assertEqual(question.groups()[1:], ('IDNO', 'IDNO', 'fresh', 'fresh'))
-        self.assertLess(question.end(), self.CODE.index('robocopy.exe'))
+        asks = re.search(r'(?s)StrCpy \$Old "".*?\$\{DoWhile\}(.*?)\$\{Loop\}', self.CODE)
+        self.assertEqual(re.findall(r'MessageBox MB_YESNO[^\n]* /SD (\w+) (\w+) (\w+)', asks[1]), [('IDNO', 'IDNO', 'another')] * 2)
+        self.assertRegex(asks[1], r'\$\{EndIf\}\s+StrCpy \$Old \$From\s+\$\{ExitDo\}\s+another:')
+        self.assertLess(asks.end(), self.CODE.index('robocopy.exe'))
         self.assertEqual(self.CODE.count('StrCpy $Old '), 2)
 
     def test_the_build_in_an_ordinary_kodi_is_found_too(self):
         """It looked only where our own installer puts a build (review of 29 Dec 2026). An ordinary Kodi without the build is nobody's business."""
-        place = re.search(r'(?s)!macro OR_THE_BUILD_IN FOLDER\n(.*?)!macroend', self.CODE.replace('\r', ''))[1]
+        place = re.search(r'(?s)!macro OR_THE_BUILD_IN FOLDER MARK\n(.*?)!macroend', self.CODE.replace('\r', ''))[1]
         self.assertEqual(re.findall(r'(\$\{\w+\}) \$\{FileExists\} "([^"]+)"', place), [
-            ('${IfNot}', r'$From\userdata\guisettings.xml'), ('${AndIf}', r'${FOLDER}\userdata\guisettings.xml'),
-            ('${AndIf}', r'${FOLDER}\userdata\kodipovil.provisioned')])
-        looks = [self.CODE.index(words) for words in (r'StrCpy $From "$PROGRAMFILES64\Kodi POV IL\portable_data"', r'OR_THE_BUILD_IN "$APPDATA\Kodi"',
-                                                      r'OR_THE_BUILD_IN "${STORE}\LocalCache\Roaming\Kodi"', 'StrCpy $From $1', 'StrCpy $Old $From')]
-        self.assertEqual(looks, sorted(looks))
+            ('${If}', r'${FOLDER}\userdata\guisettings.xml'), ('${AndIf}', r'${FOLDER}\userdata\${MARK}')])
+        self.assertIn('!define WHOLE "kodipovil.provisioned"', self.CODE)
+        self.assertEqual(re.findall(r'!insertmacro OR_THE_BUILD_IN "([^"]+)" "([^"]+)"', self.CODE), [
+            (r'$PROGRAMFILES64\Kodi POV IL\portable_data', 'guisettings.xml'), (r'$9\portable_data', '${WHOLE}'), (r'$APPDATA\Kodi', '${WHOLE}'),
+            (r'${STORE}\LocalCache\Roaming\Kodi', '${WHOLE}'), (r'${STORE}\LocalState', '${WHOLE}')])
+
+    def test_the_one_that_was_closed_last_is_asked_about_first(self):
+        """Two old builds on one computer: the first in a fixed row had nobody's accounts in it (a viewer, 1 Jan 2027)."""
+        place = re.search(r'(?s)!macro OR_THE_BUILD_IN FOLDER MARK\n(.*?)!macroend', self.CODE.replace('\r', ''))[1]
+        self.assertIn('StrCpy $7 "$2$1$0$4$5$6"', place)            # (year, month, day, hours, minutes, seconds: GetTime gives the day first)
+        self.assertRegex(place, r'\$\{If\} \$7 S< \$Before\s+\$\{AndIf\} \$7 S> \$Closed\s+StrCpy \$Closed \$7\s+StrCpy \$From')
 
     def test_what_kodi_makes_again_does_not_come(self):
         copy = re.search(r'robocopy\.exe"[^\n]*', self.CODE)[0]
