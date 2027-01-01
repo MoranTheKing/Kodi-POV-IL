@@ -400,7 +400,13 @@ def main(setup):
         pin.parent.mkdir(parents=True, exist_ok=True)
         shortcut(pin, folder / 'kodi.exe')
         need(handed_on(pin) == '', 'The made-up shortcut is another one')
-        choices = (usual / 'userdata/guisettings.xml').read_bytes()
+        # Choices that equal the app's own, as Kodi 21 keeps them. Kodi 22 writes "default" beside them, and its file as version 4: Kodi 21 refuses it.
+        choices = {'lookandfeel.skin': 'skin.povil.onyx', 'locale.language': 'resource.language.he_il', 'subtitles.fontsize': '52', 'subtitles.bordersize': '25',
+                   'videoplayer.adjustrefreshrate': '2'}
+        (usual / 'userdata/guisettings.xml').write_text('<settings version="2">%s</settings>' % ''.join('<setting id="%s">%s</setting>' % one for one in choices.items()), 'utf-8')
+        noted = usual / 'userdata/addon_data/plugin.program.kodipovilwizard/kodi21_settings.json'
+        noted.parent.mkdir(parents=True, exist_ok=True)
+        noted.write_text(json.dumps(choices), 'utf-8')
         start('"%s"' % (folder / 'kodi.exe'), str(folder))
         until = time.time() + 30
         while not (usual / 'kodi.log').exists() and time.time() < until:
@@ -414,7 +420,11 @@ def main(setup):
         need(handed_on(pin) == '-p', 'The shortcut still opens it on another folder')
         need(SEEN in seen(data) and SEEN in seen(usual), 'Something of the viewer\'s was lost')
         need(not (usual / 'userdata/kodipovil.inside').exists(), 'The app settled in the folder of an ordinary Kodi')
-        need((usual / 'userdata/guisettings.xml').read_bytes() == choices, 'The app wrote its settings into the folder of an ordinary Kodi')
+        now = (usual / 'userdata/guisettings.xml').read_text('utf-8')
+        say('the settings of that Kodi: %d, of them at their default %d' % (now.count('<setting id='), now.count('default="true"')))
+        need('<settings version="2">' in now, 'Kodi 21 refuses the settings that the app left in its folder')
+        for ident, chosen in choices.items():
+            need('<setting id="%s">%s</setting>' % (ident, chosen) in now, 'The next Kodi 21 loses what was chosen in it: ' + ident)
         pin.unlink()
         remove(folder, answer=YES)
 
@@ -426,9 +436,11 @@ def main(setup):
             os.utime(place / 'userdata/guisettings.xml', (when, when))
         install(setup, answer=YES)
         need(FILM in (data / 'userdata/favourites.xml').read_text('utf-8'), 'The one that nobody uses any more came along')
+        kodi(folder)
         remove(folder, answer=YES)
         install(setup, answer=[NO, YES])
         need(FILM not in (data / 'userdata/favourites.xml').read_text('utf-8'), 'After a no the other one does not come')
+        kodi(folder)
         remove(folder, answer=YES)
         shutil.rmtree(earlier.parents[2])
         shutil.rmtree(usual)

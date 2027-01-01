@@ -339,8 +339,8 @@ def give_back():
 
 
 def _settings_back(since):
-    """Kodi writes "default" beside a setting that stands at its default, and the next Kodi goes by that word and not by the value. The app's
-    defaults are the build's choices: after the app was here, Kodi 21 had them all at its own (English, Estuary). Back to what the Wizard
+    """Kodi 21 refuses the settings that Kodi 22 has written, as a whole, and begins with its own (English, Estuary; own_folder.as_it_was(),
+    which the app does by itself since Wizard 0.5.127). Of them the build's choices can come back here: to what the Wizard
     last noted in Kodi 21; where it has noted anew since, to the build's. Returns how many."""
     from resources.libs import build_skin, fresh_install
     path, had = os.path.join(CONFIG.USERDATA, 'addon_data', CONFIG.ADDON_ID, REMEMBERED), {}

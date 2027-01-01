@@ -85,13 +85,15 @@ def _parts():
 
 
 def _carried():
-    """What does not have to come along: the add-ons that stand in the app itself, Kodi's and the build's, and what left the build."""
+    """What does not have to come along: the add-ons that stand in the app itself, Kodi's and the build's, and what left the build.
+    Kodi has an Estuary of its own, and that is not the build's: whoever uses the build's brings it along."""
+    from resources.libs.live_update import ESTUARY
     from resources.libs.skin_retirement import RETIRED
     try:
         own = os.listdir(xbmcvfs.translatePath('special://xbmc/addons/'))
     except OSError:
         own = []
-    return set(own) | set(povil_place.bundle().get('addons', {})) | set(RETIRED)
+    return set(own) - {ESTUARY} | set(povil_place.bundle().get('addons', {})) | set(RETIRED)
 
 
 def _answer_path():

@@ -108,19 +108,28 @@ class Wide(unittest.TestCase):
         self.assertGreater(small, 0)
 
     def test_the_trailer_is_as_wide_as_the_sky(self):
-        skies = 0
+        skies, filled = 0, 'String.IsEmpty(Window(home).Property(povil.tr.fill))'
         lists = [(p, ET.parse(p).getroot()) for p in sorted((SKIN / 'xml').glob('View_*.xml'))]          # (what a list shows is no window of its own)
         for path, root in [*self.all, *lists]:
             for parent in root.iter():
                 row = [c for c in parent if c.tag == 'control' and c.get('type') == 'videowindow']
-                twins = [c for c in row if WIDE in [v.text for v in c.findall('visible')]]
-                for c in twins:
-                    before = row[row.index(c) - 1]
-                    self.assertIn('!' + WIDE, [v.text for v in before.findall('visible')], path.name)
-                    self.assertIsNone(c.get('id'), path.name)
-                    self.assertEqual(len(zooms(c)), 1, path.name)
+                said = [[v.text for v in c.findall('visible')] for c in row]
+                for n, c in enumerate(row):
+                    if WIDE not in said[n] or filled not in said[n]:
+                        continue
+                    usual, whole = row[n - 1], row[n + 1]
+                    self.assertIn('!' + WIDE, said[n - 1], path.name)
+                    self.assertTrue({WIDE, '!' + filled} <= set(said[n + 1]), path.name + ': one of the two stands there, never both')
+                    for one in (c, whole):
+                        self.assertIsNone(one.get('id'), path.name)
+                        self.assertEqual(len(zooms(one)), 1, path.name)
                     # as wide as the world, and as high as its width asks for, with the horizon in the same place
                     self.assertAlmostEqual(number(c, 'height') * SMALLER / 100, 1080 * 1.0125, delta=1, msg=path.name)
+                    # Kodi itself zooms it (trailers.py fills()): as high as the screen, so a subtitle stands where it does in a film
+                    self.assertEqual([number(whole, k) for k in ('top', 'width', 'height')], [number(usual, k) for k in ('top', 'width', 'height')], path.name)
+                    moves = [e for a in whole.findall('animation') if a not in zooms(whole) for e in (a.findall('effect') or [a])]
+                    self.assertEqual({(e.get('effect') or e.get('type'), e.get('end')) for e in moves}, {('slide', '0,190')}, path.name + ': it stays as wide')
+                    self.assertEqual(number(whole, 'top') + 190, 0)
                     skies += 1
         self.assertGreaterEqual(skies, 4)          # the home, the page, two kinds of lists
 

@@ -1105,7 +1105,7 @@ class Screen:
         self.scope = dict(xbmc=kodi, xbmcgui=types.SimpleNamespace(Window=lambda n: window), tell=self.said.append, STARTED=0,
                           time=types.SimpleNamespace(time=lambda: self.now, monotonic=lambda: self.ran))
         names = ('SETTLED', 'REST, REST_SKIN', 'AGAIN', 'BACK, AWAY', 'NOW')
-        body = [n for n in tree.body if getattr(n, 'name', '') in ('trailer', 'quiet', 'the_moment', 'Closing', '_watch') or
+        body = [n for n in tree.body if getattr(n, 'name', '') in ('trailer', 'quiet', 'the_moment', 'Closing', '_watch', 'estuary_of_the_build') or
                 isinstance(n, ast.Assign) and ast.unparse(n.targets[0]).strip('()') in names]
         exec(compile(ast.Module(body, []), 'live_update.py', 'exec'), self.scope)
         self.modules = {'live_swap': load(WIZARD / 'live_swap.py', 'live_swap_moment'), 'xbmc': kodi}
@@ -1250,6 +1250,8 @@ class Moment(unittest.TestCase):
 
 class LooksAgain(unittest.TestCase):
     """A Kodi that stays open: six hours, or sooner when somebody comes back to it."""
+    estuary = True
+
     def rest(self, kodi, seconds=6 * 3600):
         self.assertFalse(kodi.scope['Closing']().rest(seconds))
         return kodi.now - 1000
@@ -1299,7 +1301,7 @@ class LooksAgain(unittest.TestCase):
                 raise answers[len(times) - 1]
             return answers[len(times) - 1]
         kodi.scope['xbmc'].LOGWARNING = 2
-        kodi.scope.update(once=once, heal=lambda: None, say=lambda *a, **k: None)
+        kodi.scope.update(once=once, heal=lambda: None, say=lambda *a, **k: None, estuary_of_the_build=lambda monitor: self.estuary)
         kodi.scope['_watch'](kodi.scope['Closing'](), None)
         return times
 
@@ -1318,6 +1320,36 @@ class LooksAgain(unittest.TestCase):
 
     def test_a_part_that_did_not_come(self):
         self.assertEqual(self.looks(Screen(), True, False, True), [8, 8 + 21600, 68 + 21600, 68 + 2 * 21600])
+
+    def test_the_build_s_estuary_that_did_not_come(self):
+        self.estuary = False
+        self.assertEqual(self.looks(Screen(), True, None, True), [8, 68, 308, 1268])
+
+    def own_estuary(self, here=False, comes=True, skin='skin.estuary', meanwhile='', **state):
+        """Returns the answer, what was done, and the seconds it took."""
+        kodi, done = Screen(skin=skin, **state), []
+
+        def bring(part):
+            done.append('bring ' + part)
+            kodi.skin = meanwhile or kodi.skin
+            return comes
+        kodi.scope.update(ESTUARY='skin.estuary', here=lambda ident: here, bring=bring)
+        libs = types.SimpleNamespace(build_skin=types.SimpleNamespace(refresh_home=lambda: done.append('home') or True))
+        with patch.dict(sys.modules, {**kodi.modules, 'resources': types.SimpleNamespace(libs=libs), 'resources.libs': libs}):
+            answer = kodi.scope['estuary_of_the_build'](kodi.scope['Closing']())
+        return answer, done, kodi.now - 1000, len(kodi.said)
+
+    def test_kodi_s_own_estuary_gives_way_to_the_build_s(self):
+        self.assertEqual(self.own_estuary(), (True, ['bring skin.estuary', 'home'], 0, 1))
+        self.assertEqual(self.own_estuary(here=True), (True, [], 0, 0))
+        self.assertEqual(self.own_estuary(skin=ONYX), (True, [], 0, 0))
+        self.assertEqual(self.own_estuary(comes=False), (False, ['bring skin.estuary'], 0, 0), 'no network: it looks again soon')
+        self.assertEqual(self.own_estuary(meanwhile=ONYX), (True, ['bring skin.estuary'], 0, 0), 'somebody has chosen another one')
+        self.assertEqual(self.own_estuary(ran=20)[:3], (True, ['bring skin.estuary', 'home'], 0), 'an empty home: nobody has to look at it for a minute')
+        self.assertEqual(self.own_estuary(idle=0)[:3], (True, ['bring skin.estuary', 'home'], 2), 'not under the hand of whoever presses')
+        for busy in (dict(playing=Screen.FILM), dict(dialog=True), dict(home=False), dict(props={'POVIL.RequestedSkin': ONYX})):
+            self.assertEqual(self.own_estuary(closes=9, **busy)[:2], (False, ['bring skin.estuary']), busy)
+        self.assertEqual(self.own_estuary(home=False, closes=9)[:2], (False, ['bring skin.estuary']), 'Kodi closes: the next start has it')
 
     def test_the_tile(self):
         kodi = Screen()
