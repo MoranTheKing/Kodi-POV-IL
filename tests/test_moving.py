@@ -32,6 +32,8 @@ def load(name, modules=None):
 
 
 moving = load('moving')
+HOOK = load('patch_engine', {**{name: types.ModuleType(name) for name in ('xbmc', 'xbmcaddon', 'xbmcvfs', 'resources', 'resources.libs')},
+                             'resources.libs.common': types.SimpleNamespace(logging=None)}).app_hook
 PARTS = (('script.fentastic.helper', 'skin.fentastic'), ('plugin.video.otaku', 'repository.otaku'), ('skin.arctic',))
 
 
@@ -690,7 +692,8 @@ class Kodi:
 
             def close(self):
                 self.open = False
-        window = types.SimpleNamespace(setProperty=self.props.__setitem__, clearProperty=lambda name: self.props.pop(name, None))
+        window = types.SimpleNamespace(setProperty=self.props.__setitem__, clearProperty=lambda name: self.props.pop(name, None),
+                                       getProperty=lambda name: self.props.get(name, ''))
         self.buttons, self.system, self.dialog, self.window = [], 'Android 11.0.0 API level 30', 9999, 10000
         self.xbmc = types.SimpleNamespace(LOGINFO=1, LOGWARNING=2, LOGERROR=3, Monitor=Monitor, executebuiltin=self.order,
                                           getGlobalIdleTime=lambda: self.idle, getInfoLabel=lambda what: self.system,
@@ -720,10 +723,36 @@ class Kodi:
             'resources.libs.patches': types.SimpleNamespace(povil_place=place, profile_age_guard=guard)}
         self.builds, self.started = [], []              # (Windows: the folders it looks in, never the real ones of this computer)
         libs.old_cache = types.SimpleNamespace(IDENT='script.common.plugin.cache', rest_there=lambda new: os.listdir(os.path.join(new, 'no such folder')))      # (it fails, and the move goes on)
+        libs.inside_dress, libs.patch_engine = load('inside_dress'), types.SimpleNamespace(app_hook=HOOK)
         self.anew = []
         libs.made_anew = types.SimpleNamespace(run=lambda monitor, at_rest: self.anew.append(sorted(moving.state(home))))
         libs.own_folder = types.SimpleNamespace(program=lambda: os.path.join(storage, 'app', 'kodi.exe'), surroundings=lambda **more: more)
         self.pc = libs.moving_pc = load('moving_pc', self.modules)
+        self.there, self.ended = None, []               # (what the old build says through its door, and when it was told to end)
+        door = load('old_build', {})
+
+        def close(wait):
+            self.ended.append(self.now)
+            for _ in range(5):
+                wait(1)
+            self.there = None
+            return True
+
+        def hand(port, word, path, stays, given=lambda: None):
+            if port == 9023:
+                self.test.assertIsNone(self.abort or None)
+            self.test.doors[port] = (word, path, given)     # (it lives on behind the app: what it gives is there after this stand-in has ended)
+            while port == 9023 and stays():
+                self.wait(1)
+
+        def fetch(port, word, path, most=0):
+            here = self.test.doors.get(port)
+            if not here or here[0] != word or not os.path.exists(here[1]):
+                return False
+            shutil.copyfile(here[1], path)
+            here[2]()
+            return True
+        libs.old_build = types.SimpleNamespace(**dict(vars(door), there=lambda package: self.there, close=close, hand=hand, fetch=fetch))
         waits = types.SimpleNamespace(wait=mock.Mock(side_effect=subprocess.TimeoutExpired('cmd', 1.5)))
         self.pc.subprocess = types.SimpleNamespace(Popen=lambda *what, **how: self.started.append((what, how)) or waits, DEVNULL=-3, TimeoutExpired=subprocess.TimeoutExpired)
         self.talk = load('moving_talk', self.modules)
@@ -737,9 +766,9 @@ class Kodi:
                 if str(path).replace('\\', '/').endswith('Android/data'):
                     raise PermissionError(13, 'closed')
                 return real(path)
-            self.talk.os = types.SimpleNamespace(**{name: getattr(os, name) for name in ('path', 'remove', 'makedirs', 'stat', 'getpid')}, listdir=listdir)
+            self.talk.os = types.SimpleNamespace(**{name: getattr(os, name) for name in ('path', 'remove', 'replace', 'makedirs', 'stat', 'getpid')}, listdir=listdir)
         else:
-            self.talk.os = types.SimpleNamespace(**{name: getattr(os, name) for name in ('path', 'remove', 'makedirs', 'stat', 'getpid', 'listdir')})
+            self.talk.os = types.SimpleNamespace(**{name: getattr(os, name) for name in ('path', 'remove', 'replace', 'makedirs', 'stat', 'getpid', 'listdir')})
         self.talk.os.sync = lambda: None
         self.talk.os.kill = self.end
 
@@ -808,6 +837,7 @@ class Both(Folders):
     """A stand-in for Kodi on both sides."""
     def setUp(self):
         super().setUp()
+        self.doors = {}             # (what each of the two gives the other one straight: port -> word, file, what comes after)
         data = os.path.join(self.root, 'Android', 'data')
         os.makedirs(data)
         for name in ('org.xbmc.povi', 'org.xbmc.povb'):
@@ -860,6 +890,35 @@ class Talk(Both):
         self.assertFalse(any(window.open for window in app.windows))
         self.assertEqual(app.kept, [(os.path.join(self.new, 'moving', 'new', 'userdata'), None, True)])       # (before it counts as whole)
 
+    def test_somebody_else_s_add_on_finds_the_app_s_wizard_at_once(self):
+        """Its hooks name the Wizard of the old build's folder, and there is none in the app's: Umbrella's service fell over that."""
+        old = ("# ישן\r\nguards = xbmcvfs.translatePath('special://home/addons/%s/resources/libs/patches/')\n" % WIZARD).encode()
+        write(self.old, 'addons/plugin.video.umbrella/addon.xml', '<addon id="plugin.video.umbrella"><extension point="xbmc.service"/></addon>')
+        write(self.old, 'addons/plugin.video.umbrella/resources/control.py', old)
+        write(self.old, 'addons/plugin.video.umbrella/service.py', b"nothing = 'special://home/addons/'\r\n")
+        write(self.old, 'addons/plugin.video.umbrella/odd.py', b'# \xe9\n' + old[old.index(b'guards'):])      # (not utf-8)
+        app = self.app(folders=True)
+        app.answers = [True]
+        self.assertEqual(app.run(), 'killed')
+        self.here()
+        new = read(self.new, 'addons/plugin.video.umbrella/resources/control.py')
+        self.assertEqual(new.decode(), HOOK(old.decode()))
+        self.assertIn(b"else 'xbmc'", new)
+        self.assertIn(b'\r\n', new)
+        self.assertEqual(read(self.new, 'addons/plugin.video.umbrella/service.py'), b"nothing = 'special://home/addons/'\r\n")
+        self.assertEqual(read(self.old, 'addons/plugin.video.umbrella/resources/control.py'), old)
+        self.assertEqual(read(self.new, 'addons/plugin.video.umbrella/odd.py'), b'# \xe9\n' + new[new.index(b'guards'):])
+        self.assertFalse(any('keeps its old hooks' in line for line in app.lines))
+
+    def test_old_hooks_hold_no_move_up(self):
+        write(self.old, 'addons/plugin.video.umbrella/addon.xml', '<addon id="plugin.video.umbrella"><extension point="xbmc.service"/></addon>')
+        app = self.app(folders=True)
+        app.answers = [True]
+        with mock.patch.object(app.modules['resources.libs'].inside_dress, 'hooks_here', side_effect=PermissionError()):
+            self.assertEqual(app.run(), 'killed')
+        self.here()
+        self.assertTrue(any('plugin.video.umbrella keeps its old hooks for now: PermissionError' in line for line in app.lines))
+
     def test_android_11_the_two_talk_through_the_shared_folder(self):
         app, build = self.app(), self.build()
         app.answers, build.answers = [True], [True]
@@ -882,6 +941,152 @@ class Talk(Both):
         again.after(60, lambda: setattr(again, 'abort', True))
         again.run()
         self.assertEqual(again.asked, [])
+
+    def shut(self, module, end=r'kodi-povil-[0-9a-f]{16}\.mp3$'):
+        """Android lets this module see the files of the other one in the Music folder, and open none of them."""
+        def opens(path, mode='r', *more, **how):
+            if str(path).startswith(self.music) and re.search(end, str(path)) and 'r' in mode:
+                raise PermissionError(13, 'Permission denied')
+            return open(path, mode, *more, **how)
+        return mock.patch.object(module, 'open', opens, create=True)
+
+    def test_an_answer_that_android_does_not_let_the_app_open_comes_straight(self):
+        """A television with Android 11: the old build asked, packed and came back, three times, and the app said each time that it had not answered."""
+        app, build = self.app(), self.build()
+        app.answers, build.answers = [True], [True]
+        build.after(600, lambda: setattr(build, 'abort', True))
+
+        def opened():
+            app.front = '700'
+            build.run()
+            app.after(3, lambda: setattr(app, 'front', '0'))
+        app.after(8, opened)
+        with self.shut(moving), self.shut(app.talk):
+            self.assertEqual(app.run(), 'killed')
+        self.here()
+        self.assertEqual((len(app.asked), len(build.asked)), (1, 1))
+        self.assertTrue([line for line in app.lines if 'came straight' in line and 'does not let' in line], app.lines)
+        self.assertEqual(os.listdir(self.music), [])
+        self.assertFalse(os.path.isdir(app.talk._post()) and os.listdir(app.talk._post()))
+
+    def test_one_that_has_answered_is_left_in_peace_for_a_shorter_while(self):
+        for since, ends in ((60, 0), (100, 1)):
+            self.setUp()
+            ident, mine = moving.ask(self.music, self.carried)
+            moving.pack(self.old, self.music, moving.notes(self.music)[0], os.path.join(self.root, 'temp'))
+            moving.keep_state(self.new, step='waiting', id=ident, mine='%x' % mine, source='org.xbmc.povi', time=time.time(), opened=time.time() - since)
+            app = self.app()
+            app.there, app.answers = {'version': (0, 5, 131), 'window': 10000, 'hears': False}, [True, False]
+            app.after(30, lambda: setattr(app, 'front', '700'))
+            app.after(60, lambda: setattr(app, 'front', '0'))
+            with self.shut(moving), self.shut(app.talk):
+                app.run()
+            self.assertEqual((app.asked, len(app.ended)), ([app.talk.STILL_SHUT] * 2, ends))
+
+    def test_an_answer_of_an_older_wizard_that_the_app_may_not_open(self):
+        """That one gives nothing straight: it has to bring its update, and then it does not ask again, and gives what it has made."""
+        app = self.app()
+        app.there, app.answers = {'version': (0, 5, 131), 'window': 10000, 'hears': False}, [True, True]
+        self.opens(app, 20, 60)
+        builds = []
+
+        def packed():
+            note = moving.notes(self.music)[0]
+            moving.pack(self.old, self.music, note, os.path.join(self.root, 'temp'))
+            os.makedirs(self.build().talk.CONFIG.PLUGIN_DATA, exist_ok=True)
+            self.build().talk._settled(note['id'])
+
+        def updated():
+            self.assertEqual(app.asked[1:], [app.talk.STILL_SHUT])
+            app.front = '700'
+            builds.append(self.build())
+            builds[0].after(100, lambda: setattr(builds[0], 'abort', True))
+            builds[0].run()
+            self.assertEqual(builds[0].asked, [])
+            app.after(3, lambda: setattr(app, 'front', '0'))
+        app.after(40, packed)
+        app.after(90, updated)
+        with self.shut(moving), self.shut(app.talk):
+            self.assertEqual(app.run(), 'killed')
+        self.here()
+        self.assertEqual(builds[0].orders, ['StartAndroidActivity(org.xbmc.povb)'])
+
+    def test_somebody_else_at_the_old_build_s_port(self):
+        """Any app of the device can read the note there, and answer it. What the old build does not know of is not opened."""
+        for knows in (False, True):                 # (and where the package is not even seen in the Music folder, the old build's own word counts)
+            self.setUp()
+            app = self.app()
+            app.there, app.answers = {'version': (0, 5, 132), 'window': 10000, 'hears': True, 'gives': ''}, [True, False]
+            self.opens(app, 20, 60)
+            away = os.path.join(self.root, 'away')
+            os.makedirs(away)
+
+            def gives():
+                note = moving.notes(self.music)[0]
+                moving.pack(self.old, away, note, os.path.join(self.root, 'temp'))
+                path = moving.pack_path(away, note['id'])
+                if knows:
+                    app.there['gives'] = '%s:%d' % (note['id'], os.path.getsize(path))
+                self.doors[9023] = (note['id'], path, lambda: None)
+            app.after(30, gives)
+            if knows:
+                self.assertEqual(app.run(), 'killed')
+                self.here()
+            else:
+                self.assertIsNone(app.run())
+                self.assertEqual(app.asked[1:], [app.talk.STILL_BEGINS if app.talk._begins() else app.talk.STILL_OPEN])
+                self.assertEqual(len([line for line in app.lines if 'does not know of' in line]), 1)
+                self.assertEqual(os.listdir(app.talk._post()), [])
+                self.nothing_changed()
+
+    def test_a_second_note_that_the_old_build_can_not_open(self):
+        """The app was left and began anew: its new note is there a while before it gives it itself."""
+        build, idents = self.build(), []
+
+        def asks(late):
+            for name in os.listdir(self.music):
+                os.remove(os.path.join(self.music, name))
+            idents.append(moving.ask(self.music, self.carried)[0])
+            note = os.path.join(self.root, 'note')
+            shutil.copyfile(moving.note_path(self.music, idents[-1]), note)
+            self.doors.pop(9024, None)
+            build.after(late, lambda: self.doors.__setitem__(9024, ('note', note, lambda: None)))
+        build.answers = [True, True]
+        build.after(5, lambda: asks(1))
+        build.after(200, lambda: asks(8))
+        build.after(500, lambda: setattr(build, 'abort', True))
+        with self.shut(moving, r'-ask\.mp3$'):
+            build.run()
+        self.assertEqual([line for line in build.lines if 'asked (' in line], ['[Moving] the app asked (%s): yes' % ident for ident in idents])
+        stranger = self.build()                     # and a note that is not in the Music folder is nobody's
+        os.remove(moving.note_path(self.music, idents[-1]))
+        shutil.rmtree(stranger.talk._post())
+        stranger.after(200, lambda: setattr(stranger, 'abort', True))
+        stranger.run()
+        self.assertEqual(stranger.asked, [])
+
+    def test_a_note_that_android_does_not_let_the_old_build_open(self):
+        build = self.build()
+        ident, _ = moving.ask(self.music, self.carried)
+        note = os.path.join(self.root, 'note')
+        shutil.copyfile(moving.note_path(self.music, ident), note)
+        self.doors[9024] = ('note', note, lambda: None)
+        build.answers = [True]
+        gives = []
+
+        def fetched():              # (and asks only then, through Kodi's own door, whether that was this build's)
+            self.doors[9023][2]()
+            build.after(5, lambda: gives.append((build.props['povil.hears'], os.path.getsize(moving.pack_path(post, ident)))))
+            build.after(20, lambda: os.remove(moving.note_path(self.music, ident)))
+        build.after(200, fetched)
+        build.after(400, lambda: setattr(build, 'abort', True))
+        post = build.talk._post()
+        with self.shut(moving, r'-ask\.mp3$'):
+            build.after(150, lambda: self.assertEqual((self.doors[9023][:2], bool(moving.answered(post, ident))), ((ident, moving.pack_path(post, ident)), True)))
+            build.run()
+        self.assertEqual(len(build.asked), 1)
+        self.assertEqual([word for word, _ in gives], ['%s:%d' % (ident, size) for _, size in gives])
+        self.assertEqual((len(gives), [name for name in os.listdir(post) if name != 'note']), (1, []))
 
     def test_the_old_build_takes_its_package_away_when_the_app_could_not(self):
         build = self.build()
@@ -1024,6 +1229,123 @@ class Talk(Both):
         self.assertEqual(app.asked[1:], [app.talk.STILL] * 2)
         self.assertEqual(app.orders, ['PlayerControl(Stop)'] + ['StartAndroidActivity(org.xbmc.povi)'] * 2)
         self.nothing_changed()
+
+    def opens(self, app, at, until):
+        app.after(at, lambda: setattr(app, 'front', '700'))
+        app.after(until, lambda: setattr(app, 'front', '0'))
+
+    def test_one_that_stood_open_behind_begins_anew(self):
+        """It runs with the Wizard it was started with, and that one has never heard of the app: to open it brings it to the front, and no more."""
+        for there, ends in (({'version': (0, 5, 114), 'window': 10000, 'hears': False}, 1), ({'version': (0, 5, 132), 'window': 10000, 'hears': False}, 1),
+                            ({'version': (0, 5, 132), 'window': 10000, 'hears': True}, 0), ({'version': (0, 5, 114), 'window': 10100, 'hears': False}, 0),
+                            ({'version': (0, 5, 114), 'window': 10029, 'hears': False}, 0), (None, 0)):
+            app = self.app()
+            app.there, app.answers = there, [True, False]
+            self.opens(app, 20, 60)
+            app.run()
+            self.assertEqual(len(app.ended), ends, there)
+            self.assertEqual(app.talk.ANEW in app.windows[0].texts, bool(ends))
+            self.assertEqual(app.windows[0].texts[-1], app.talk.WAITS)
+            self.assertEqual(app.orders[0], 'PlayerControl(Stop)')
+            self.assertEqual(set(app.orders[1:]), {'StartAndroidActivity(org.xbmc.povi)'})
+            self.assertEqual(len(app.orders) > 2, bool(ends), 'opened in its last second: once more')
+            self.nothing_changed()
+
+    def test_back_and_it_is_still_open(self):
+        for window, text, ends in ((10000, 'STILL_OPEN', 1), (10025, 'STILL_OPEN', 1), (10100, 'STILL_ASKS', 0), (10101, 'STILL_WORKS', 0), (10029, 'STILL_PICKS', 0)):
+            app = self.app()
+            app.there, app.answers = {'version': (0, 5, 132), 'window': 10000, 'hears': True}, [True, True, False]
+            app.after(6, lambda: app.there.update(window=window))
+            self.opens(app, 5, 60)
+            app.after(61, lambda: self.opens(app, 15, 40))
+            app.run()
+            self.assertEqual(app.asked[1:2], [getattr(app.talk, text)])
+            self.assertEqual(app.asked[2:], [app.talk.STILL if ends else getattr(app.talk, text)])
+            self.assertEqual(len(app.ended), ends)
+            self.nothing_changed()
+
+    def test_one_that_has_just_begun_is_left_in_peace(self):
+        """It may be bringing its update: whoever comes back after half a minute goes there once more, and it is not ended in the middle."""
+        for stays, ends in ((30, 1), (400, 2)):
+            app = self.app()
+            app.there, app.answers = {'version': (0, 5, 114), 'window': 10000, 'hears': False}, [True, True, False]
+            begun = dict(app.there)
+            app.after(20, lambda: app.__dict__.update(there=begun, front='700'))
+            app.after(20 + stays, lambda: setattr(app, 'front', '0'))
+            app.after(20 + stays + 20, lambda: app.__dict__.update(there=begun, front='700'))
+            app.after(20 + stays + 50, lambda: setattr(app, 'front', '0'))
+            app.run()
+            self.assertEqual(app.asked[1:], [app.talk.STILL_BEGINS if ends == 1 else app.talk.STILL_OPEN, app.talk.STILL_BEGINS])
+            self.assertEqual(len(app.ended), ends)
+            self.nothing_changed()
+        ident, mine = moving.ask(self.music, self.carried)      # the same after this app was ended meanwhile
+        moving.keep_state(self.new, step='waiting', id=ident, mine='%x' % mine, source='org.xbmc.povi', time=time.time(), opened=time.time() - 60)
+        app = self.app()
+        app.there, app.answers = {'version': (0, 5, 114), 'window': 10000, 'hears': False}, [False]
+        app.run()
+        self.assertEqual((app.asked, app.ended), ([app.talk.STILL_BEGINS], []))
+
+    def test_a_second_try_from_the_menu_knows_it_as_well(self):
+        home, ended, now = {}, [], 0
+        for _ in range(2):                          # (each line of the menu is a Python of its own, and only the home's words stay)
+            app = self.app()
+            app.props.update(home)
+            app.now = now
+            app.there, app.answers = {'version': (0, 5, 114), 'window': 10000, 'hears': False}, [False]
+            begun = dict(app.there)
+            self.opens(app, 20, 40)
+            app.after(21, lambda: setattr(app, 'there', begun))
+            app.run(app.talk.move, ('app', 'org.xbmc.povi'))
+            self.assertEqual((moving.state(self.new), app.asked), ({}, [app.talk.STILL_BEGINS]))
+            home, ended, now = dict(app.props), ended + app.ended, app.now
+        self.assertEqual(len(ended), 1)
+
+    def test_the_answer_comes_while_the_question_stands(self):
+        for answer in (True, False):
+            self.setUp()
+            app = self.app()
+            app.there, app.answers = {'version': (0, 5, 132), 'window': 10000, 'hears': True}, [True, answer]
+            real, packed = app.talk._question, []
+
+            def question(heading, text, *more, **how):
+                if text == app.talk.STILL_OPEN:
+                    packed.append(moving.pack(self.old, self.music, moving.notes(self.music)[0], os.path.join(self.root, 'temp')))
+                return real(heading, text, *more, **how)
+            app.talk._question = question
+            self.opens(app, 5, 40)
+            self.assertEqual(app.run(), 'killed')
+            self.assertEqual((len(packed), app.ended, app.orders.count('StartAndroidActivity(org.xbmc.povi)')), (1, [], 1))
+            self.here()
+
+    def test_the_note_is_written_once_more(self):
+        """It counts for two hours. Somebody who comes back after that, or whose old build has looked already, is heard all the same."""
+        app, seen = self.app(), []
+        app.there, app.answers = {'version': (0, 5, 132), 'window': 10000, 'hears': True}, [True, True, False]
+
+        def old():
+            (name,) = os.listdir(self.music)
+            os.utime(os.path.join(self.music, name), (time.time() - 9000,) * 2)
+            seen.append((moving.notes(self.music), open(os.path.join(self.music, name), 'rb').read(), dict({'opened': None}, **moving.state(self.new))))
+        self.opens(app, 5, 9000)
+        app.after(8000, old)
+        app.after(9015, lambda: seen.append((moving.notes(self.music), b'', moving.state(self.new))))
+        app.run()
+        (before, data, had), (after, _, has) = seen
+        self.assertEqual((before, len(after), after[0]['id'], after[0]['key']), ([], 1, had['id'], json.loads(data)['key']))
+        self.assertEqual(({**had, 'time': 0}, has['time'] - had['time'] > 8000), ({**has, 'time': 0, 'opened': had['opened']}, True))
+
+    def test_the_old_build_says_that_it_hears(self):
+        for child, hears in ((False, '1'), (True, '')):
+            build = self.build()
+            build.child, build.props['povil.hears'] = child, 'from before'
+            build.after(1, lambda: setattr(build, 'abort', True))
+            build.run()
+            self.assertEqual(build.props['povil.hears'], hears)
+        build = self.build()
+        build.props['povil.hears'] = '1'
+        with mock.patch.object(build.talk, '_clean', side_effect=ValueError('x')):
+            build.run()
+        self.assertEqual(build.props['povil.hears'], '')
 
     def test_it_did_not_open(self):
         app = self.app()

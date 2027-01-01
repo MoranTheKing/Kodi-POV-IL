@@ -46,7 +46,7 @@ class Router:
         name = self.params['name'] if 'name' in self.params else None
         action = self.params['action'] if 'action' in self.params else None
         from resources.libs.patches import profile_age_guard
-        if profile_age_guard.active_policy() is not None and mode not in (
+        if action != 'force_close' and profile_age_guard.active_policy() is not None and mode not in (      # (a child may leave Kodi)
                 'profiles', 'profile_child_open', 'profile_skin', 'player_season_episodes',
                 'player_subs_position', 'player_style'):
             xbmcgui.Dialog().ok('פרופיל ילדים', 'ניהול הבילד זמין במשתמש הראשי.')

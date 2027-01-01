@@ -16,6 +16,7 @@ import os
 import sqlite3
 import sys
 import tempfile
+import time
 import types
 import unittest
 from pathlib import Path
@@ -63,6 +64,25 @@ class CacheGuardTests(unittest.TestCase):
         self.assertEqual(1, len(found))
         self.assertEqual(1, len(self.logs))             # logged once
         self.assertIn('malformed', self.logs[0])
+
+    def test_nothing_is_not_remembered_for_a_month(self):
+        """POV 6.13.01 keeps what a provider answered for an older film 30 days, and a provider that could not be reached answers []"""
+        kept = []
+
+        class ExternalProvidersCache(object):
+            def set(self, source, mediatype, tmdb_id, title, year, season, episode, results, expire_time):
+                kept.append((results, expire_time))
+
+        self.mod.guard(ExternalProvidersCache)
+        epc = ExternalProvidersCache()
+        found, now = [{'name': 'x'}], time.localtime().tm_year
+        for kind, year, results, hours, kept_for in (
+                ('movie', '2010', [], 720, 4), ('movie', '2010', [], 3, 3), ('movie', '2010', found, 720, 720), ('movie', '2010', None, 240, 4),
+                # a film's date is the day it came to the cinemas, and its good copy may come months later
+                ('movie', str(now), found, 720, 24), ('movie', now - 1, found, 720, 24), ('movie', str(now - 2), found, 720, 720), ('movie', now, found, 8, 8),
+                ('movie', '', found, 720, 720), ('episode', str(now), found, 240, 240), ('episode', str(now), [], 720, 4)):
+            epc.set('torrentio', kind, '27205', 'Inception', year, '', '', results, hours)
+            self.assertEqual(kept.pop(), (results, kept_for), (kind, year))
 
 
 class CacheRepairTests(unittest.TestCase):

@@ -1186,6 +1186,8 @@ class WhatIsMadeReady(Case):
     def setUp(self):
         super().setUp()
         self.evening = Evening(self)
+        # (at noon: a quarter of an hour later is another day for whoever runs this shortly before midnight)
+        self.evening.wall = time.mktime(time.localtime(NOW)[:3] + (12, 0, 0, 0, 0, -1))
         self.keeper, self.go = self.evening.keeper, self.evening.go
         self.old, self.files, self.served, self.others, self.adult, self.left, self.run = {}, 'a', '', False, True, 0, []
         window = types.SimpleNamespace(getProperty=lambda name: {

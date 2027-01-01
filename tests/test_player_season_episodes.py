@@ -198,7 +198,7 @@ class Wiring(unittest.TestCase):
 
     def test_the_router_serves_it_even_in_a_child_profile(self):
         src = ROUTER.read_text(encoding='utf-8').replace('\r\n', '\n')
-        guard = src[src.index('if profile_age_guard.active_policy() is not None'):]
+        guard = src[src.index('profile_age_guard.active_policy() is not None'):]
         guard = guard[:guard.index(':\n')]
         self.assertIn("'player_season_episodes'", guard)
         self.assertIn("elif mode == 'player_season_episodes':", src)

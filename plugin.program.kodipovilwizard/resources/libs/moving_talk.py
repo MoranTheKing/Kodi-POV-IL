@@ -18,7 +18,7 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
-from resources.libs import moving, moving_pc
+from resources.libs import moving, moving_pc, old_build
 from resources.libs.common import logging
 from resources.libs.common.config import CONFIG
 from resources.libs.patches import povil_place
@@ -32,8 +32,15 @@ MAYBE = 'אם הבילד מותקן גם בקודי הרגיל שבמכשיר, �
 AS_IT_WAS = 'הבילד הקודם נשאר בדיוק כמו שהוא.'
 INSTEAD = 'מה שהוגדר כאן בינתיים יוחלף.'
 THERE = 'הוא ייפתח לרגע וישאל אם להעביר. בוחרים שם ״להעביר״, והאפליקציה הזאת חוזרת לבד.'
-WAITS = 'מחכים לתשובה מהבילד הקודם…[CR]אם הוא נפתח ולא שאל כלום, תנו לו דקה או שתיים: אולי הוא מתעדכן.'
+WAITS = 'מחכים לתשובה מהבילד הקודם…[CR]אם הוא נפתח ולא שאל כלום, תנו לו דקה או שתיים: אולי הוא מתעדכן.[CR]אם הוא מבקש הפעלה מחדש, מאשרים וחוזרים לכאן.'
 STILL = 'הבילד הקודם עוד לא ענה. אם הוא התעדכן ונסגר, פשוט פותחים אותו שוב. לפתוח?'
+STILL_OPEN = 'הבילד הקודם פתוח, אבל עוד לא ענה. נסגור אותו ונפתח אותו מחדש, ואז הוא ישאל אם להעביר. לפתוח מחדש?'
+STILL_SHUT = 'הבילד הקודם כבר הכין את הכול, ונשאר רק להביא את זה לכאן. פותחים אותו שוב, ואם הוא מבקש הפעלה מחדש, מאשרים ופותחים אותו עוד פעם. לפתוח?'
+STILL_ASKS = 'בבילד הקודם מחכה שאלה שצריך לענות עליה. לפתוח אותו?'
+STILL_WORKS = 'הבילד הקודם באמצע פעולה. אפשר לחזור אליו ולחכות שיסיים. לפתוח אותו?'
+STILL_BEGINS = 'הבילד הקודם נפתח לפני רגע, ואולי הוא עוד מתעדכן. לחזור אליו?'
+STILL_PICKS = 'הבילד הקודם מחכה שיבחרו בו פרופיל. בוחרים שם את הפרופיל הראשי, ואז הוא ישאל אם להעביר. לפתוח אותו?'
+ANEW = 'הבילד הקודם היה פתוח ברקע.[CR]סוגרים אותו ופותחים אותו מחדש, כדי שיוכל לענות…'
 COMES = 'מעבירים לכאן את הדברים שלכם…'
 AGAIN = 'הכול כאן. קודי נסגר עכשיו ונפתח לבד…'
 HERE = 'הכול עבר: החשבונות, המועדפים וההיסטוריה'
@@ -69,6 +76,7 @@ ANYWHERE = '!System.HasActiveModalDialog + !' + ' + !'.join('Window.IsActive(%s)
 NOTHING_OPEN = (0, 9999, 10000)
 GALLERY = 11166                 # Onyx's clock, for somebody who is not there
 OFTEN = 3                       # a window that closed without an answer comes again, but not for ever
+BEGINS = 180                    # so long an old build that we have opened is left in peace: it may be bringing its update
 
 
 def say(text, level=xbmc.LOGINFO):
@@ -79,6 +87,11 @@ def _places():
     """(this Kodi's folder, the device's shared folder)"""
     home = os.path.normpath(xbmcvfs.translatePath('special://home/'))
     return home, home.split('/Android/data/')[0] if '/Android/data/' in home else '/storage/emulated/0'
+
+
+def _post():
+    """What the two gave each other without the Music folder."""
+    return os.path.join(CONFIG.PLUGIN_DATA, 'moving_post')
 
 
 def _music():
@@ -229,7 +242,7 @@ def move(found, monitor=None):
             ident, mine = moving.ask(_music(), _carried())
             moving.keep_state(home, step='waiting', id=ident, mine='%x' % mine, source=where, time=time.time())
             say('note %s for %s' % (ident, where))
-            xbmc.executebuiltin('StartAndroidActivity(%s)' % where)
+            _open_old(where, window, monitor)
             if not _wait(ident, where, window, monitor):
                 return False
             made = _open_pack(home, ident, mine, window)
@@ -249,46 +262,169 @@ class _Refused(Exception):
     """Somebody said no there."""
 
 
-def _open_again(where, window, monitor):
+OPENED = 'povil.opened'         # (of the home: each line of the menu is a Python of its own, and a new try writes the file anew)
+
+
+def _begins(most=BEGINS):
+    """Did the old build begin a moment ago, because of us? (Kept in the file as well: a small device ends this app while the old build is in front.)"""
+    return any(0 <= time.time() - float(at or 0) < most for at in (
+        xbmcgui.Window(10000).getProperty(OPENED), moving.state(_places()[0]).get('opened')))
+
+
+def _keep(**more):
+    home = _places()[0]
+    had = moving.state(home)
+    if had:
+        moving.keep_state(home, **dict(had, **more))
+
+
+def _open_old(where, window, monitor, again=False, shut=False):
+    """One that has been open behind the others goes on with the Wizard it was started with, and that one may not know the app, or not
+    hear it: it ends first, and begins anew. (Not while a question of its own stands there, or something is being done. shut: it has
+    answered, and goes on as it is without giving that answer straight, so nothing more comes of it until it begins with its update.)"""
+    def wait(seconds):
+        window.stopped()
+        if monitor.waitForAbort(seconds):
+            raise _KodiCloses()
+    there, closed = old_build.there(where), False
+    if there and there['window'] not in (old_build.QUESTION, old_build.WORKS, old_build.PICKER) and (again or not there['hears']) and not _begins(BEGINS // 2 if shut else BEGINS):
+        say('the old build is open, with Wizard %s, and does not hear: it begins anew' % '.'.join(map(str, there['version'])))
+        window.text(ANEW)
+        closed = old_build.close(wait)
+        say('it has ended' if closed else 'it did not end')
+        window.text(WAITS)
+    if closed or not there:
+        now = time.time()
+        xbmcgui.Window(10000).setProperty(OPENED, '%.0f' % now)
+        _keep(opened=now)
+    for _ in range(6 if closed else 1):         # (whoever opens an app in its last second opens nothing)
+        xbmc.executebuiltin('StartAndroidActivity(%s)' % where)
+        for _ in range(6 if closed else 0):
+            wait(1)
+            if not _in_front():
+                return
+
+
+def _open_again(ident, where, window, monitor):
+    there = old_build.there(where)
     window.close()
+    shut = _shut(ident)
+    if shut:
+        say('the old build has answered, and Android does not let this app read it')
+    text = {old_build.QUESTION: STILL_ASKS, old_build.WORKS: STILL_WORKS, old_build.PICKER: STILL_PICKS}.get(
+        there['window'] if there else 0, STILL_SHUT if shut else STILL if not there else STILL_BEGINS if _begins() else STILL_OPEN)
     for _ in range(OFTEN):
-        answer = _question(HEADING, STILL, LATER, OPEN)
+        answer = _question(HEADING, text, LATER, OPEN)
         if answer is not None:
             break
         if monitor.waitForAbort(2):
             raise _KodiCloses()
-    if not answer:
+    there = _came(ident)
+    if not answer and not there:
         raise moving.Stopped()
     window._open(0)
-    xbmc.executebuiltin('StartAndroidActivity(%s)' % where)
+    if there:                   # (it came while the question stood here)
+        return
+    had = moving.state(_places()[0])
+    if had.get('id') == ident:                  # (the note as of now: it counts for two hours)
+        moving.ask(_music(), _carried(), ident, int(had['mine'], 16))
+        _keep(time=time.time())
+    _open_old(where, window, monitor, True, shut)
+
+
+def _shut(ident):
+    """Does the answer lie in the Music folder, and may this app not open it? (A television with Android 11, 1 Jan 2027: the old build had
+    answered three times, and here it said each time that it had not.) An old build up to date gives it straight."""
+    path = moving.pack_path(_music(), ident)
+    try:
+        if os.path.getsize(path):
+            with open(path, 'rb'):
+                pass
+    except PermissionError:
+        return True
+    except OSError:
+        pass
+    return False
+
+
+def _its_own(ident, size):
+    """Does what came straight come from the old build? Any app of the device can answer at that port. So the package in the Music folder has to be of
+    this length (that much Android says also of a file that it does not open), or the old build itself has to say so through Kodi's own door."""
+    try:
+        if os.path.getsize(moving.pack_path(_music(), ident)) == size:
+            return True
+    except OSError:
+        pass
+    there = old_build.there(moving.state(_places()[0]).get('source') or '')
+    if there and there.get('gives') == '%s:%d' % (ident, size):
+        return True
+    if ident not in _strange:
+        _strange.add(ident)
+        say('something came that the old build does not know of: it is not opened', xbmc.LOGWARNING)
+    return False
+
+
+_strange = set()
+
+
+def _came(ident):
+    """The folder in which the old build's answer lies, whole, or None. Where Android does not open it for this app in the Music folder, the old
+    build gives it straight, as soon as it is packed."""
+    for folder in (_music(), _post()):
+        if moving.answered(folder, ident):
+            return folder
+    os.makedirs(_post(), exist_ok=True)
+    coming = os.path.join(_post(), 'coming')
+    if old_build.fetch(old_build.ANSWER, ident, coming):
+        if not _its_own(ident, os.path.getsize(coming)):
+            os.remove(coming)
+            return None
+        os.replace(coming, moving.pack_path(_post(), ident))
+        if not moving.answered(_post(), ident):
+            return None
+        say('the answer came straight from the old build' + (': Android does not let this app read it in the Music folder' if _shut(ident) else ''))
+        return _post()
+    return None
 
 
 def _wait(ident, where, window, monitor):
     """Until the old build has answered. Whoever comes back here without an answer can open it again: a build that was not up
     to date brings its update first, and closes."""
-    away, back, tries = False, 0, 0
-    while not moving.answered(_music(), ident):
-        window.stopped()
-        front, tries = _in_front(), tries + 1
-        away, back = away or not front or tries > 20, back + 1 if front and away else 0
-        if back > 4:
-            _open_again(where, window, monitor)
-            away, back, tries = False, 0, 0
-        if monitor.waitForAbort(1):
-            return False
-    if moving.answered(_music(), ident)[1].get('no'):
+    away, back, tries, over = False, 0, 0, threading.Event()
+
+    def gives():        # (the note as well, for an old build that Android does not let read it)
+        try:
+            old_build.hand(old_build.NOTE, 'note', moving.note_path(_music(), ident), lambda: not over.is_set())
+        except OSError as error:
+            say('the note lies in the Music folder alone: %s' % type(error).__name__)
+    threading.Thread(target=gives, name='POVILNote', daemon=True).start()
+    try:
+        folder = _came(ident)
+        while not folder:
+            window.stopped()
+            front, tries = _in_front(), tries + 1
+            away, back = away or not front or tries > 20, back + 1 if front and away else 0
+            if back > 4:
+                _open_again(ident, where, window, monitor)
+                away, back, tries = False, 0, 0
+            if monitor.waitForAbort(1):
+                return False
+            folder = _came(ident)
+    finally:
+        over.set()
+    if moving.answered(folder, ident)[1].get('no'):
         raise _Refused()
     return True
 
 
 def _open_pack(home, ident, mine, window):
     window.text(COMES)
-    return moving.unpack(home, _music(), ident, mine, window)
+    return moving.unpack(home, _came(ident) or _music(), ident, mine, window)
 
 
 def _take_away(ident):
     """The note and the package leave the Music folder. (Where the app may not remove the package, the old build does it when the note is gone.)"""
-    for path in (moving.note_path(_music(), ident), moving.pack_path(_music(), ident)) if ident else ():
+    for path in (moving.note_path(_music(), ident), moving.pack_path(_music(), ident), moving.pack_path(_post(), ident), os.path.join(_post(), 'coming')) if ident else ():
         try:
             os.remove(path)
         except OSError:
@@ -303,13 +439,19 @@ def _drop_note(home):
 def _finish(home, where, made, window, monitor, ident=None):
     if not moving.ready(home):
         raise ValueError('nothing came')
-    from resources.libs import inside_app, old_cache
+    from resources.libs import inside_app, inside_dress, old_cache, patch_engine
     made = moving.switched_on(moving.staging(home), made)
     inside_app.settle_kept(os.path.join(moving.staging(home), 'userdata'))      # (Kodi reads its shortcuts once, when it starts)
     try:
         old_cache.rest_there(moving.staging(home))
     except Exception as error:      # (a message at the start is no reason to lose everything that came)
         say('%s keeps its own start: %s' % (old_cache.IDENT, type(error).__name__))
+    addons = os.path.join(moving.staging(home), 'addons')
+    for one in sorted(os.listdir(addons)) if os.path.isdir(addons) else ():
+        try:
+            inside_dress.hooks_here(moving._far(os.path.join(addons, one)), patch_engine.app_hook)
+        except Exception as error:  # (the hooks are put in anew in the first start, a little later)
+            say('%s keeps its old hooks for now: %s' % (one, type(error).__name__))
     _write_answer(os.path.join(moving.staging(home), 'userdata', 'addon_data', CONFIG.ADDON_ID, 'moved.json'), 'yes', source=where, made=made)
     moving.keep_state(home, step='ready', source=where, made=made, id=ident, time=time.time())
     _take_away(ident)           # (not before: ended up to here, the next start opens the package once more)
@@ -439,8 +581,8 @@ def _late_answer(home, had, monitor):
     ident, where = str(had.get('id')), str(had.get('source'))
     window = _Progress(HEADING, WAITS)
     try:
-        if not moving.answered(_music(), ident) and not monitor.waitForAbort(3) and not moving.answered(_music(), ident):
-            _open_again(where, window, monitor)
+        if not _came(ident) and not monitor.waitForAbort(3) and not _came(ident):
+            _open_again(ident, where, window, monitor)
         if _wait(ident, where, window, monitor):
             _finish(home, where, _open_pack(home, ident, int(had['mine'], 16), window), window, monitor, ident)
     except _KodiCloses:
@@ -582,32 +724,63 @@ def _answered():
         return set()
 
 
+def _hears(word):
+    """The app asks for this word (old_build.py): a build that does not say it is closed and opened anew before it is asked."""
+    xbmcgui.Window(10000).setProperty(old_build.EAR, word)
+
+
 def _old_side(monitor):
     """Looks at one date every three seconds: the Music folder's, which changes when something is laid into it."""
-    seen, music, often = None, _music(), {}
+    seen, music, often, asks = None, _music(), {}, 0
     _clean(music)
+    _clean(_post())
     shutil.rmtree(_packing(), ignore_errors=True)       # (of a package that was cut: everything, and not closed)
+    _hears('1')
     while not monitor.abortRequested():
         try:
             now = os.stat(music).st_mtime_ns
         except OSError:
             now = seen
         if now != seen:
-            known = _answered() | {ident for ident, count in often.items() if count >= OFTEN}
-            waiting = [note for note in moving.notes(music) if note['id'] not in known]
+            folder = music if moving.notes(music) else _post()
+            if folder != music and asks < 20:       # (the app lays its note there a moment before it can give it itself)
+                _ask_for_the_note()
+            waiting = [note for note in moving.notes(folder) if often.get(note['id'], 0) < OFTEN]
             if not waiting:
-                seen = now
+                asks += 1
+                if asks >= 20 or folder == music:
+                    seen, asks = now, 0
+            elif waiting[0]['id'] in _answered() and os.path.isfile(moving.pack_path(folder, waiting[0]['id'])):
+                # (it has its answer, and the app still waits for it; or there is a new note by now, which Android does not show here)
+                _tidy(folder, waiting[0], monitor, moving.FRESH if folder == music else 10)
             # (a note of nobody? Kodi reads the list of apps anew only when it comes back to the screen, and whoever has just installed
             # the app lays the note there a moment before that: so this looks again)
             elif _new_app_here():
                 ident = waiting[0]['id']
                 if xbmcgui.getCurrentWindowDialogId() == GALLERY:
                     xbmc.executebuiltin('Dialog.Close(%d,true)' % (GALLERY - 10000))
-                if _at_rest(monitor, 30, lambda: os.path.exists(moving.note_path(music, ident)), ANYWHERE):
+                if _at_rest(monitor, 30, lambda: os.path.exists(moving.note_path(folder, ident)), ANYWHERE):
                     often[ident] = often.get(ident, 0) + 1
-                    _answer(music, waiting[0], monitor)
+                    _answer(folder, waiting[0], monitor)
         if monitor.waitForAbort(3):
             return
+
+
+def _ask_for_the_note():
+    """The app's note, from the app itself. (Only one that lies in the Music folder as well: the app lays it there, and to see that it does is
+    allowed also where opening it is not. Any app of the device could stand at that port.)"""
+    path = os.path.join(_post(), 'note')
+    os.makedirs(_post(), exist_ok=True)
+    try:
+        if old_build.fetch(old_build.NOTE, 'note', path, 200000):
+            with open(path, encoding='utf-8') as source:
+                ident = str(json.load(source)['id'])
+            if (re.fullmatch('[0-9a-f]{16}', ident) and os.path.getsize(moving.note_path(_music(), ident)) == os.path.getsize(path)
+                    and (ident not in _answered() or os.path.isfile(moving.pack_path(_post(), ident)))):
+                os.replace(path, moving.note_path(_post(), ident))
+                say('the note came straight from the app')
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        say('no note: %s' % type(error).__name__)
 
 
 def _new_app_here():
@@ -676,13 +849,39 @@ def _answer(music, note, monitor):
     _tidy(music, note, monitor)
 
 
-def _tidy(music, note, monitor):
-    """The app takes its note away when it has read the answer; the answer leaves then."""
-    end = time.monotonic() + moving.FRESH
-    while time.monotonic() < end and os.path.exists(moving.note_path(music, note['id'])):
-        if monitor.waitForAbort(5):
-            return
-    _clean(music)
+def _tidy(music, note, monitor, most=moving.FRESH):
+    """The app takes its note away when it has read the answer; the answer leaves then. Until then it lies there, and is given to the app
+    straight, should Android not open it there. (Whatever else changes in the Music folder is looked at by _old_side.)"""
+    def date():
+        try:
+            return os.stat(_music()).st_mtime_ns
+        except OSError:
+            return 0
+    end, was, waits = time.monotonic() + most, date(), moving.note_path(_music(), note['id'])
+
+    def stays():
+        return not monitor.abortRequested() and time.monotonic() < end and date() == was and os.path.exists(waits)
+
+    def given():
+        say('the app has its answer')
+        if _in_front():         # (the viewer stands here, and nothing more happens here)
+            xbmc.executebuiltin('StartAndroidActivity(%s)' % moving.NEW_APP)
+    try:
+        _hears('%s:%d' % (note['id'], os.path.getsize(moving.pack_path(music, note['id']))))
+        old_build.hand(old_build.ANSWER, note['id'], moving.pack_path(music, note['id']), stays, given)
+    except OSError as error:
+        say('the answer lies in the Music folder alone: %s' % type(error).__name__)
+        while stays():
+            if monitor.waitForAbort(5):
+                return
+    _hears('1')                 # (not before the app has taken its note away: it asks whether what it got was this)
+    if not monitor.abortRequested():
+        if music == _post() and not os.path.exists(waits):
+            try:
+                os.remove(moving.note_path(music, note['id']))
+            except OSError:
+                pass
+        _clean(music)
 
 
 def watch(settled=lambda: True):
@@ -694,7 +893,7 @@ def watch(settled=lambda: True):
     from resources.libs.patches import profile_age_guard
     inside = povil_place.inside()
     if profile_age_guard.active_policy() is not None or inside and not build_profiles.is_master():
-        return _asks(False) if inside else None
+        return _asks(False) if inside else _hears('')
     try:
         if inside:
             monitor = xbmc.Monitor()
@@ -706,3 +905,5 @@ def watch(settled=lambda: True):
             _old_side(xbmc.Monitor())
     except Exception as error:
         say('%s: %s' % (type(error).__name__, error), xbmc.LOGERROR)
+        if not inside:
+            _hears('')

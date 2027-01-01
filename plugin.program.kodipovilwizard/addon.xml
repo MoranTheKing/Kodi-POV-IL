@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.131" provider-name="MoranTheKing">
+<addon id="plugin.program.kodipovilwizard" name="[COLOR FFD9B77E]Kodi POV IL Wizard[/COLOR]" version="0.5.132" provider-name="MoranTheKing">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
         <import addon="script.module.requests" />
@@ -16,7 +16,7 @@
         <summary lang="en">[COLOR blue]Kodi POV IL Wizard[/COLOR]</summary>
         <description lang="en">Installs and updates the modular Kodi POV IL build. The new Onyx design is included in fresh installations and updates.</description>
         <platform>all</platform>
-        <news>Kodi 22: the screen does not stand still any more while an update goes in. Kodi 22: updates go in sooner, also on a phone that is open for a minute only. Kodi 22: your own IPTV channels come along too, also for whoever has moved already. The message "Failed to start script.common.plugin.cache" at the start is gone. Windows: the Kodi 22 app brings the accounts, favourites and history of an older build at any time. Windows: a Kodi 21 in whose folder the Kodi 22 app was opened keeps its settings. Kodi 22 on Android: the build's Estuary comes along. Films that stayed in English are asked for in Hebrew again. Windows: the Kodi 22 app always opens on its own folder, and the build of Kodi 21 gets back what left it. Lost, season 1: the last episode has its second part.</news>
+        <news>Kodi 22 on Android: an older build that stood open in the background is closed and opened anew, so that it can hand over the accounts. The accounts come along also where Android does not let the app read what the old build has laid down for it. "יציאה" closes Kodi also in a child's profile. An older film is not left without sources when a provider did not answer for a moment. Kodi 22: the screen does not stand still any more while an update goes in. Kodi 22: updates go in sooner, also on a phone that is open for a minute only. Kodi 22: your own IPTV channels come along too, also for whoever has moved already. The message "Failed to start script.common.plugin.cache" at the start is gone. Windows: the Kodi 22 app brings the accounts, favourites and history of an older build at any time. Windows: a Kodi 21 in whose folder the Kodi 22 app was opened keeps its settings. Kodi 22 on Android: the build's Estuary comes along. Films that stayed in English are asked for in Hebrew again. Windows: the Kodi 22 app always opens on its own folder, and the build of Kodi 21 gets back what left it. Lost, season 1: the last episode has its second part.</news>
         <reuselanguageinvoker>false</reuselanguageinvoker>
         <source>https://www.github.com/a4k-openproject/plugin.program.openwizard/</source>
         <assets>

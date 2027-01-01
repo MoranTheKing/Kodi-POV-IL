@@ -25,7 +25,7 @@ Player.Art(tvshow.clearlogo)  Player.Art(tvshow.fanart)  Player.Art(tvshow.poste
 Player.Volume
 System.AddonUpdateCount  System.AddonVersion(skin.povil.onyx)  System.BuildVersion  System.CurrentControlID  System.OSVersionInfo
 System.CurrentWindow  System.ProfileName  System.Time  Skin.String(focuscolor.name)  Skin.String(gradientcolor.name)
-Window(10000).Property(povil.prebuild)  Window.Property(fentastic.trailer)  Window.Property(xmlfile)
+Window(10000).Property(povil.prebuild)  Window(10000).Property(povil.hears)  Window.Property(fentastic.trailer)  Window.Property(xmlfile)
 VideoPlayer.Artist  VideoPlayer.ChannelGroup  VideoPlayer.ChannelName  VideoPlayer.ChannelNumberLabel  VideoPlayer.Country
 VideoPlayer.DBID  VideoPlayer.Director  VideoPlayer.Episode  VideoPlayer.Genre  VideoPlayer.IMDBNumber  VideoPlayer.OriginalTitle
 VideoPlayer.PlayCount  VideoPlayer.Plot  VideoPlayer.PlotOutline  VideoPlayer.Premiered  VideoPlayer.Rating  VideoPlayer.Season
