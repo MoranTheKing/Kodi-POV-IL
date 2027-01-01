@@ -33,6 +33,14 @@ class Kodi:
         self.port = self.door.getsockname()[1]
         threading.Thread(target=self.serve, daemon=True).start()
 
+    def leave(self):
+        """(On Linux a door that is closed while somebody waits behind it opens once more.)"""
+        try:
+            self.door.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self.door.close()
+
     def serve(self):
         while True:
             try:
@@ -156,7 +164,7 @@ class Door(unittest.TestCase):
 
     def test_nobody_is_there(self):
         kodi, talk = self.kodi()
-        kodi.door.close()
+        kodi.leave()
         begun = time.monotonic()
         self.assertEqual((talk.there(OLD), talk.listens(), talk.close(lambda seconds: None)), (None, False, True))
         self.assertLess(time.monotonic() - begun, 12)
