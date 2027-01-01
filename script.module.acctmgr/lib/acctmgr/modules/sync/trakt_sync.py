@@ -209,7 +209,10 @@ class Auth:
             if "POV" in current and exists(var.chk_pov) and exists(var.chkset_pov):
                 addon = xbmcaddon.Addon("plugin.video.pov")
                 chk_auth = addon.getSetting("trakt.token")
-                if refresh_sync(mode, chk_auth, master_token):
+                from acctmgr.modules import trakt_again
+                if mode in ("refresh", "startup") and trakt_again.pov_has_its_own(): # (Kodi POV IL) signed in to Trakt in POV itself, and that is the newer choice
+                    xbmc.log("AM Lite: POV keeps its own Trakt sign-in", xbmc.LOGINFO)
+                elif refresh_sync(mode, chk_auth, master_token):
                     patched, msg = control.startup_patch(var.path_pov_service)
                     if not patched:
                         raise RuntimeError(f"POV startup patch failed, msg={msg}")

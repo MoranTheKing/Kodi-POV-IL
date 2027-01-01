@@ -24,8 +24,10 @@ from resources.libs.patches import povil_place
 
 POV, UMBRELLA = 'plugin.video.pov', 'plugin.video.umbrella'
 PINS = {POV: 'pov_host_migration', UMBRELLA: 'umbrella_pin'}      # somebody else's: only the version the build was checked with
-SETTLED = 60                # Kodi's first minute belongs to whoever opened it
-REST, REST_SKIN = 5, 30     # nobody has pressed anything for so many seconds; a new skin draws the whole screen again
+# A phone has Kodi open for a minute or two, and then Android ends it without a word: no quiet moment, and no closing either. Until Wizard 0.5.130 an
+# update needed a whole minute first, and half a minute without a touch beside a trailer (the owner's phone, 1 Jan 2027: ready after 17 seconds, never in).
+SETTLED = 20                # Kodi's first moments belong to whoever opened it
+REST, REST_TRAILER, REST_SKIN = 8, 10, 15       # nobody has pressed anything for so many seconds; a trailer has to end for it; a new skin draws the whole screen again
 AGAIN = 6 * 3600            # a streamer that is never switched off looks again
 BACK, AWAY = 1800, 600      # and so does whoever comes back to a Kodi that stayed open: at most twice an hour, after ten minutes away
 NOW = 'povil_update_now'    # NotifyAll of the "quick update" tile
@@ -164,10 +166,10 @@ def quiet(skin, asked=False):
     film: where trailers play the home hardly ever rests without one, and no update came in (the owner's phone, 29 Dec 2026)."""
     import live_swap
     home, plays = xbmcgui.Window(10000), xbmc.getCondVisibility('Player.HasMedia')
-    if home.getProperty('POVIL.ProfilesBusy') or xbmc.getCondVisibility(live_swap.dialog() + ' | Window.IsActive(busydialog)'):
+    if home.getProperty('POVIL.ProfilesBusy') or xbmc.getCondVisibility(live_swap.dialog() + ' | Window.IsActive(busydialog)') or live_swap.looking(asked):
         return False
     if not asked and (time.monotonic() - STARTED <= SETTLED or home.getProperty('living.hello') or home.getProperty('POVIL.RequestedSkin') or
-                      not xbmc.getCondVisibility('Window.IsActive(home) + System.IdleTime(%d)' % (REST_SKIN if skin or plays else REST))):
+                      not xbmc.getCondVisibility('Window.IsActive(home) + System.IdleTime(%d)' % (REST_SKIN if skin else REST_TRAILER if plays else REST))):
         return False
     return not plays or trailer()
 
@@ -476,7 +478,7 @@ def estuary_of_the_build(monitor):
         return True
     if not bring(ESTUARY):
         return False
-    # No first minute here (SETTLED): whoever has just opened it stands before an empty home. Only not under a hand that presses, and not
+    # No waiting for the start here (SETTLED): whoever has just opened it stands before an empty home. Only not under a hand that presses, and not
     # over a window or a film. (Who never rests has it from the next start's first picture on.)
     home = xbmcgui.Window(10000)
     while home.getProperty('POVIL.RequestedSkin') or not (xbmc.getCondVisibility('Window.IsActive(home) + System.IdleTime(2)') and quiet(False, True)):

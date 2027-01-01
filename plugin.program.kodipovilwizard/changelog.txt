@@ -1,3 +1,5 @@
+0.5.130
+- The app of Kodi 22: updates go in sooner. An update that had come down waited a whole minute from the start, and half a minute without a touch beside a trailer. A phone is often put away before that, and Android ends Kodi without closing it: the update waited for the next time, and for the one after it. Now it takes 20 seconds from the start, and then 8 without a touch (10 beside a trailer, 15 for a new skin), and never while a title that was picked looks for its sources
 0.5.129
 - The app of Kodi 22: the viewer's own television channels (IPTV Simple) come along too. IPTV Simple is a program and not a script, each Kodi has its own, so a move brought only its settings; and the order to install it anew was lost, because Kodi looked for it in the list of Kodi 21 and said nothing. It is fetched from Kodi's own repository now, with what it needs, by itself and without a restart, also for whoever has moved already, and where the Windows installer had copied the old one. Once: who takes it out later does not get it back.
 0.5.128

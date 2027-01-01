@@ -9,6 +9,13 @@ addons = translatePath('special://home/addons/')
 addon_data = translatePath('special://profile/addon_data/')
 xmls = addons + translatePath('script.module.acctmgr/resources/xmls/')
 
+def where(ident):
+    """(Kodi POV IL) The folder that Kodi runs an add-on from: POV of the Kodi 22 app lies in the app itself and not in the viewer's folder."""
+    try:
+        return os.path.join(translatePath(xbmcaddon.Addon(ident).getAddonInfo('path')), '')
+    except RuntimeError: # not installed, or switched off
+        return addons + ident + '/'
+
 # AM Lite - Trakt API Keys
 client_am_obs = [33, 39, 117, 118, 119, 117, 36, 39, 115, 39, 118, 112, 36, 114, 123, 123, 115, 123, 32, 119, 117, 115, 117, 115, 39, 123, 115, 123, 116, 115, 114, 123, 117, 115, 117, 118, 117, 118, 32, 35, 38, 119, 32, 115, 113, 32, 112, 35, 117, 114, 123, 119, 123, 35, 39, 36, 112, 36, 122, 39, 119, 116, 112, 118]
 secret_am_obs = [114, 114, 118, 38, 116, 118, 115, 33, 113, 119, 115, 117, 122, 33, 117, 38, 113, 33, 119, 117, 123, 122, 113, 115, 113, 123, 115, 123, 32, 39, 33, 115, 122, 115, 39, 123, 35, 115, 116, 112, 32, 33, 122, 118, 36, 115, 116, 35, 112, 39, 117, 122, 38, 33, 122, 112, 35, 113, 117, 115, 119, 114, 38, 32]
@@ -109,7 +116,7 @@ chk_a4k = addons + translatePath('plugin.video.a4kstreaming/')
 chk_luc = addons + translatePath('plugin.video.luc_kodi/')#----------------luc_kodi
 # Fen & Forks
 chk_fen = addons + translatePath('plugin.video.fen/')#---------------------Fen
-chk_pov = addons + translatePath('plugin.video.pov/')#---------------------Fork / POV
+chk_pov = where('plugin.video.pov')#---------------------------------------Fork / POV
 chk_coal = addons + translatePath('plugin.video.coalition/')#--------------Fork / Coalition
 # Dradis & Forks
 chk_dradis = addons + translatePath('plugin.video.dradis/')#---------------Dradis
@@ -271,7 +278,7 @@ path_seren_service = addons + translatePath('plugin.video.seren/service.py')
 path_luc_service = addons + translatePath('plugin.video.luc_kodi/service.py')
 # Fen & Forks
 path_fen_service = addons + translatePath('plugin.video.fen/resources/lib/service.py')
-path_pov_service = addons + translatePath('plugin.video.pov/resources/lib/service.py')
+path_pov_service = chk_pov + 'resources/lib/service.py'
 path_coal_service = addons + translatePath('plugin.video.coalition/resources/lib/service.py')
 # Dradis & Forks
 path_dradis_service = addons + translatePath('plugin.video.dradis/service.py')
