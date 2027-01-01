@@ -839,7 +839,7 @@ class Swap(unittest.TestCase):
 
     def test_the_big_clock_is_nobodys_window(self):
         asked = []
-        self.modules['xbmc'].getCondVisibility = lambda what: what not in ('true', 'Window.IsActive(extendedprogressdialog)') and asked.append(what)
+        self.modules['xbmc'].getCondVisibility = lambda what: what not in ('true', 'Window.IsActive(extendedprogressdialog)', 'Control.HasFocus(6199)') and asked.append(what)
         self.swap([POV])
         self.assertEqual(asked[0], 'Player.HasMedia | [System.HasActiveModalDialog + !Control.HasFocus(6199)] | !System.IdleTime(3)')
         self.skin = 'skin.fentastic'
@@ -869,11 +869,31 @@ class Swap(unittest.TestCase):
         (self.root / ONYX).mkdir()
         self.swap([ONYX, POV])
         self.assertEqual(self.steps[:5], ['Action(Back)', 'it is over', 'off ' + POV, 'UnloadSkin()', 'swap ' + POV])
-        self.assertEqual((held, self.props['inf.rest']), (['1', '1'], '1'), 'it must not come back in the middle')
-        self.assertEqual(self.steps[-2:], ['load ' + ONYX, 'ClearProperty(inf.rest,home)'], 'and once the skin is there it may')
-        self.steps.clear()
+        self.assertEqual((held, self.props['inf.rest']), (['1', 'update'], 'update'), 'it must not come back in the middle')
+        self.assertEqual(self.steps[-1], 'load ' + ONYX)
+        self.steps.clear(); turns.clear(); self.props['inf.rest'] = '1'
         self.swap([POV])
-        self.assertNotIn('Action(Back)', self.steps, 'without the skin nothing has to close')
+        self.assertEqual(self.steps[:3], ['Action(Back)', 'it is over', 'off ' + POV], 'a key that closes it while something is stopped is as bad as one that opens')
+
+    def test_an_alarm_that_has_just_let_the_clock_go(self):
+        self.swap([POV])
+        self.assertEqual(self.props['inf.rest'], 'update')
+        self.props['inf.rest'] = '1'
+        self.swap([POV])
+        self.assertEqual(self.props['inf.rest'], '1', 'its own')
+
+    def test_the_clock_comes_back_a_while_after_the_change(self):
+        """Kodi stops one service after the other in its own time, and may not be through yet."""
+        plan, said = self.root / 'plan.json', []
+        self.props['inf.rest'] = 'update'
+        self.actor.swap = lambda *a: {'done': [POV]}
+        self.modules['xbmc'].executebuiltin = lambda what, wait=False: said.append((what, 'povil.live.report' in self.props))
+        with patch.dict(sys.modules, dict(self.modules, kodi_command=self.command, loaded_skin=self.loaded, staged_addon_install=self.staged)), patch.object(sys, 'path', list(sys.path)):
+            self.actor.main(str(plan))
+            self.assertEqual(said, [('AlarmClock(povil.clock,ClearProperty(inf.rest,home),00:15,silent)', False)], 'before the report: whoever waits for it holds the clock again')
+            self.props['inf.rest'] = '1'
+            self.actor.main(str(plan))
+        self.assertEqual(len(said), 1, 'a clock that is open has its own mark')
 
     def test_a_scanner_that_holds_a_file(self):
         self.fail = {POV: [PermissionError('busy'), PermissionError('busy')]}
@@ -924,29 +944,42 @@ class Swap(unittest.TestCase):
         self.assertEqual((report['done'], report['later']), ([], True))
         self.assertEqual(self.steps, [])
 
-    def put_in(self, reports, disk=None):
+    def put_in(self, reports, disk=None, ident=POV):
         tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
-        moments, self.copies = [], []
+        moments, self.copies, self.goes = [], [], []
         def started(what):
+            self.goes.append(self.net.going)
             self.props['povil.live.report'] = json.dumps(reports.pop(0))
         def the_moment(skin, monitor):
             self.props.pop('povil.live.on', None)
             return moments.append(skin) is None
         self.plans = []
-        swap = types.SimpleNamespace(GOING='povil.live.on', save=disk or (lambda path, plan: self.plans.append(plan)))
+        self.clock, self.net = [], types.SimpleNamespace(going=False)
+        swap = types.SimpleNamespace(GOING='povil.live.on', save=disk or (lambda path, plan: self.plans.append(plan)),
+                                     hold_the_clock=lambda monitor: self.clock.append('away'), let_the_clock_go=lambda: self.clock.append('free'))
         scope = dict(os=os, json=json, shutil=types.SimpleNamespace(copyfile=lambda a, b: self.copies.append(Path(b).name)), staged=types.SimpleNamespace(__file__='staged.py'), PINS={}, ESTUARY='', OURS='',
                      CONFIG=types.SimpleNamespace(ADDON_ID=WIZ, PLUGIN_DATA=str(self.root)), the_moment=the_moment, plan_path=lambda: 'plan',
-                     povil_place=types.SimpleNamespace(addon=lambda *a: '/'.join(a)), xbmcvfs=self.modules['xbmcvfs'], xbmcgui=self.modules['xbmcgui'],
+                     povil_place=types.SimpleNamespace(addon=lambda *a: '/'.join(a)), xbmcvfs=self.modules['xbmcvfs'], xbmcgui=self.modules['xbmcgui'], closing=self.net,
                      xbmc=types.SimpleNamespace(getSkinDir=lambda: ONYX, executebuiltin=started))
         exec(compile(ast.Module([n for n in tree.body if getattr(n, 'name', '') == 'put_in'], []), 'live_update.py', 'exec'), scope)
         with patch.dict(sys.modules, {'live_swap': swap}):
-            return scope['put_in']([{'id': POV, 'version': '1', 'sha256': 'X'}], self.monitor), len(moments)
+            return scope['put_in']([{'id': ident, 'version': '1', 'sha256': 'X'}], self.monitor), len(moments)
+
+    def test_the_old_wizard_remembers_that_it_gives_its_place(self):
+        """Kodi stops one service after the other. The plan may be gone from the disk before the Wizard hears that it has to stop."""
+        self.put_in([{'refused': {}, 'done': [WIZ]}], ident=WIZ)
+        self.assertEqual((self.goes, self.net.going), ([True], True))
+        self.put_in([{'refused': {'': 'x'}, 'later': True}, {'refused': {WIZ: 'damaged'}, 'done': []}], ident=WIZ)
+        self.assertEqual((self.goes, self.net.going), ([True, True], False), 'it stays: when Kodi closes it makes sure again')
+        self.put_in([{'refused': {}, 'done': [POV]}])
+        self.assertEqual((self.goes, self.net.going), ([False], False))
 
     def test_an_update_that_met_a_film_waits_for_the_next_quiet_moment(self):
         later, done = {'refused': {'': 'x'}, 'later': True}, {'refused': {}}
         self.assertEqual(self.put_in([later, later, done]), (True, 3))
         self.assertEqual(self.put_in([{'refused': {POV: 'damaged'}}]), (False, 1))
         self.assertIs(self.plans[0]['asked'], False)
+        self.assertEqual(self.clock, [], 'the_moment() holds it, and live_swap.py itself lets it go')
         self.monitor.asked = True
         self.put_in([done])
         self.assertIs(self.plans[0]['asked'], True, 'who asked for it is not kept waiting')
@@ -961,6 +994,7 @@ class Swap(unittest.TestCase):
         with self.assertRaises(OSError):
             self.put_in([], full)
         self.assertNotIn('povil.live.on', self.props)
+        self.assertEqual(self.clock, ['free'])
 
     def test_another_viewer_came_in_the_middle(self):
         def turn(*what):
@@ -1098,7 +1132,7 @@ class Screen:
         self.props, self.said, self.sent, self.waits, self.closes, self.at = {}, [], [], 0, None, {}
         self.__dict__.update(state)
         tree = ast.parse((LIBS / 'live_update.py').read_text('utf-8'))
-        window = types.SimpleNamespace(getProperty=lambda k: self.props.get(k, ''))
+        window = types.SimpleNamespace(getProperty=lambda k: self.props.get(k, ''), setProperty=self.props.__setitem__)
         test = self
 
         class Monitor:
@@ -1113,10 +1147,11 @@ class Screen:
                 return test.closes is not None and test.waits >= test.closes
         kodi = types.SimpleNamespace(getCondVisibility=self.asked, getSkinDir=lambda: self.skin, Monitor=Monitor, executebuiltin=self.sent.append,
                                      getGlobalIdleTime=lambda: int(self.idle), Player=lambda: types.SimpleNamespace(getPlayingFile=self.file))
-        self.scope = dict(xbmc=kodi, xbmcgui=types.SimpleNamespace(Window=lambda n: window), tell=self.said.append, STARTED=0,
+        self.frames = {}
+        self.scope = dict(xbmc=kodi, xbmcgui=types.SimpleNamespace(Window=lambda n: window), tell=self.said.append, STARTED=0, sys=types.SimpleNamespace(_current_frames=lambda: self.frames),
                           time=types.SimpleNamespace(time=lambda: self.now, monotonic=lambda: self.ran))
-        names = ('SETTLED', 'REST, REST_TRAILER, REST_SKIN', 'AGAIN', 'BACK, AWAY', 'NOW')
-        body = [n for n in tree.body if getattr(n, 'name', '') in ('trailer', 'quiet', 'the_moment', 'Closing', '_watch', 'estuary_of_the_build') or
+        names = ('SETTLED', 'REST, REST_TRAILER, REST_SKIN', 'AGAIN', 'BACK, AWAY', 'NOW', 'PLAYED')
+        body = [n for n in tree.body if getattr(n, 'name', '') in ('trailer', 'quiet', 'fetching', 'the_moment', 'Closing', '_watch', 'estuary_of_the_build') or
                 isinstance(n, ast.Assign) and ast.unparse(n.targets[0]).strip('()') in names]
         exec(compile(ast.Module(body, []), 'live_update.py', 'exec'), self.scope)
         self.modules = {'live_swap': load(WIZARD / 'live_swap.py', 'live_swap_moment'), 'xbmc': kodi, 'xbmcgui': self.scope['xbmcgui']}
@@ -1217,15 +1252,49 @@ class Moment(unittest.TestCase):
         kodi, sent = Screen().behind_the_home(), []
         kodi.scope['xbmc'].executebuiltin = lambda what: (sent.append(what), kodi.silent())
         self.assertTrue(kodi.the_moment(True))
-        self.assertEqual(sent, ['NotifyAll(povil.trailer,stop)'])
+        self.assertEqual([what for what in sent if 'Alarm' not in what], ['NotifyAll(povil.trailer,stop)'])
         source = (LIBS / 'trailers.py').read_text('utf-8')
         self.assertIn("SENDER = 'povil.trailer'", source)
         self.assertIn("FILE = 'povil.tr.file'", source)
         self.assertRegex(source, r"elif what == 'stop':\s+desk\.stop\(\)")
 
+    def test_the_clock_does_not_open_while_an_update_goes_in(self):
+        """When the trailer ends and nobody has touched the remote for 90 s Onyx's clock comes. A window of Python that opens while an add-on is being stopped: nothing moves any more."""
+        kodi, seen = Screen(idle=100).behind_the_home(), []
+        kodi.scope['xbmc'].executebuiltin = lambda what: (seen.append((what, kodi.props.get('inf.rest'))), kodi.silent())
+        self.assertTrue(kodi.the_moment())
+        self.assertEqual(([one for one in seen if 'Alarm' not in one[0]], kodi.props['inf.rest']), ([('NotifyAll(povil.trailer,stop)', 'update')], 'update'), 'away before the trailer ends, and until live_swap.py is done')
+        text = (WIZARD.parent / ONYX / 'scripts/inf62.py').read_text('utf-8')
+        self.assertRegex(text, r"def rest\(only=''\):\s+if u\.p\('inf\.rest'\):\s+return")
+        self.assertRegex((WIZARD.parent / ONYX / 'scripts/deep62.py').read_text('utf-8'), r"getGlobalIdleTime\(\) < int\(home\.getProperty\('inf\.restafter'\) or 90\) or home\.getProperty\('inf\.rest'\)")
+
+    def hold(self, kodi):
+        swap = kodi.modules['live_swap']
+        with patch.dict(sys.modules, kodi.modules):
+            swap.hold_the_clock(kodi.scope['Closing']())
+            waits = kodi.waits
+            swap.let_the_clock_go()
+        self.assertEqual(kodi.sent.pop(0), 'CancelAlarm(povil.clock,silent)', 'the one of an update a moment ago')
+        return waits, kodi.props.get('inf.rest'), kodi.sent
+
+    def test_a_clock_that_is_just_opening(self):
+        self.assertEqual(self.hold(Screen(idle=20)), (0, 'update', ['CancelAlarm(povil.clock,silent)', 'ClearProperty(inf.rest,home)']), 'it is not due yet: nobody waits')
+        self.assertEqual(self.hold(Screen(idle=100))[0], 24, 'one that began a moment ago would say so within 6 seconds')
+        kodi = Screen(idle=100)
+        kodi.at = {2: [lambda: kodi.props.__setitem__('inf.rest', '1')], 7: [lambda: setattr(kodi, 'clock', True)]}
+        self.assertEqual(self.hold(kodi), (7, '1', ['CancelAlarm(povil.clock,silent)']), 'it stands there now: in nobody\'s way, and its mark is its own')
+        kodi = Screen(idle=100, props={'inf.rest': '1'})
+        kodi.at = {3: [lambda: kodi.props.pop('inf.rest')]}
+        self.assertEqual(self.hold(kodi)[1:], ('update', ['CancelAlarm(povil.clock,silent)', 'ClearProperty(inf.rest,home)']), 'closed again')
+        kodi = Screen(idle=100, props={'inf.rest': '1'}, clock=True)
+        self.assertEqual(self.hold(kodi), (0, '1', ['CancelAlarm(povil.clock,silent)']))
+        self.assertEqual(self.hold(Screen(idle=100, props={'inf.rest': 'update'}))[0], 0, 'put_in() asks a second time')
+        self.assertLessEqual(self.hold(Screen(idle=100, props={'inf.rest': '1'}))[0], 40, 'a mark that was left: not for ever')
+
     def test_a_trailer_that_will_not_stop_is_not_talked_over(self):
         kodi = Screen(closes=60).behind_the_home()
         self.assertFalse(kodi.the_moment())
+        self.assertIn('ClearProperty(inf.rest,home)', kodi.sent)
         self.assertEqual(len(kodi.said), 1, 'told once in a minute')
 
     def test_it_is_not_said_again_when_the_script_sends_it_back(self):
@@ -1245,7 +1314,57 @@ class Moment(unittest.TestCase):
         self.assertTrue(Screen().the_moment())
         kodi = Screen()
         self.assertTrue(kodi.the_moment(True))
-        self.assertEqual((len(kodi.said), kodi.sent), (1, []), 'the whole screen is drawn again: that is said')
+        self.assertEqual((len(kodi.said), kodi.sent), (1, ['CancelAlarm(povil.clock,silent)']), 'the whole screen is drawn again: that is said')
+
+    def test_kodi_closes_while_the_clock_is_waited_for(self):
+        kodi = Screen(idle=100, closes=3)
+        self.assertFalse(kodi.the_moment(), 'the update goes in on the way out')
+
+    def test_a_film_has_just_ended(self):
+        """Some seconds later Onyx asks how it was, and opens a window of Python by itself (living60.py)."""
+        kodi = Screen(idle=5000, playing=Screen.FILM, home=False)
+        self.assertFalse(kodi.quiet())
+        kodi.playing, kodi.home = '', True
+        self.assertFalse(kodi.quiet())
+        self.assertTrue(kodi.quiet(asked=True))
+        kodi.ran += 21
+        self.assertTrue(kodi.quiet())
+        kodi.behind_the_home()
+        self.assertTrue(kodi.quiet(), 'the trailer behind the home is no film')
+
+    def test_an_answer_of_the_network_is_waited_for_a_while(self):
+        """Kodi cannot stop a thread that waits for one: the words of a trailer (the test Android, 1 Jan 2027: five seconds)."""
+        frame = lambda path, back=None: types.SimpleNamespace(f_code=types.SimpleNamespace(co_filename=path), f_back=back)
+        for path in ('special://xbmc/python3.14/http/client.py', r'D:\Kodi\system\python\Lib\http\client.py'):
+            kodi = Screen()
+            kodi.frames = {1: frame('socket.py', frame(path, frame('trailer_subs.py')))}
+            kodi.at = {7: [lambda kodi=kodi: kodi.frames.clear()]}
+            self.assertTrue(kodi.the_moment())
+            self.assertEqual(kodi.waits, 7)
+            kodi = Screen(idle=20)
+            kodi.frames = {1: frame(path)}
+            self.assertTrue(kodi.the_moment())
+            self.assertEqual(kodi.waits, 20, 'not for ever')
+            kodi = Screen(idle=0, dialog=True)          # they are busy for a while first: that does not count
+            kodi.frames = {1: frame(path)}
+            kodi.at = {30: [lambda kodi=kodi: setattr(kodi, 'dialog', False)], 35: [lambda kodi=kodi: kodi.frames.clear()]}
+            self.assertTrue(kodi.the_moment())
+            self.assertEqual(kodi.waits, 35)
+            kodi = Screen()
+            kodi.frames = {1: frame(path)}
+            self.assertTrue(kodi.the_moment(asked=True))
+            self.assertEqual(kodi.waits, 0, 'they pressed the tile')
+        kodi = Screen()
+        kodi.frames = {1: frame('threading.py', frame('socketserver.py'))}
+        self.assertTrue(kodi.the_moment())
+        self.assertEqual(kodi.waits, 0)
+
+    def test_a_list_that_is_asked_for_ahead_is_brought_to_its_end(self):
+        kodi = Screen()
+        for mark, quiet in (('%r\x1fx' % (time.time() + 29), False), ('%r\x1fx' % (time.time() - 1), True), ('%r' % (time.time() + 9999), True), ('x', True)):
+            kodi.props['povil.prebuild'] = mark
+            self.assertEqual((kodi.quiet(), kodi.quiet(asked=True)), (quiet, quiet), mark)
+        self.assertIn("PREBUILD_PROPERTY = 'povil.prebuild'", (LIBS / 'patches/pov_list_snapshot.py').read_text('utf-8'))
 
     def test_somebody_begins_a_film_in_the_last_moment(self):
         for when in (1, 2):                             # (while it is said, and while the trailer ends)
@@ -1255,7 +1374,7 @@ class Moment(unittest.TestCase):
                 kodi.playing, kodi.home, kodi.idle = Screen.FILM, False, 0
             kodi.at = {when: [film]}
             self.assertFalse(kodi.the_moment(), when)
-            self.assertEqual(len(kodi.sent), when - 1, 'nothing is said to the trailers once a film plays')
+            self.assertEqual(len([what for what in kodi.sent if 'trailer' in what]), when - 1, 'nothing is said to the trailers once a film plays')
 
     def test_somebody_presses_a_key_while_the_trailer_ends(self):
         kodi = Screen().behind_the_home()
@@ -1504,23 +1623,63 @@ class Leaving(unittest.TestCase):
 
     def test_only_in_the_app_and_only_when_kodi_itself_closes(self):
         """A profile that changes, or a Wizard that goes into its place while Kodi runs, stops this service just the same."""
-        for app, answer, ends in ((True, '{"id":1,"jsonrpc":"2.0","result":null}', 1), (True, '{"id":1,"jsonrpc":"2.0","result":{"true":true}}', 0),
-                                  (False, '{"id":1,"jsonrpc":"2.0","result":null}', 0), (object(), '{"result":null}', 0), (True, None, 0)):
-            with self.subTest(app=app, answer=answer):
+        for app, answer, ends, swap in (one + (False,) if len(one) == 3 else one for one in ((True, '{"id":1,"jsonrpc":"2.0","result":null}', 1), (True, '{"id":1,"jsonrpc":"2.0","result":{"true":true}}', 0),
+                                  (False, '{"id":1,"jsonrpc":"2.0","result":null}', 0), (object(), '{"result":null}', 0), (True, None, 0),
+                                                                                              (True, '{"id":1,"jsonrpc":"2.0","result":null}', 0, True))):
+            with self.subTest(app=app, answer=answer, swap=swap):
                 told, asked = [], []
-                fakes = {'xbmc': types.SimpleNamespace(executeJSONRPC=lambda text: asked.append(text) or answer), 'xbmcvfs': types.SimpleNamespace(exists=lambda path: app)}
+                fakes = {'xbmc': types.SimpleNamespace(executeJSONRPC=lambda text: asked.append(text) or answer), 'xbmcvfs': types.SimpleNamespace(exists=lambda path: swap if path.endswith('/live_swap.json') else app)}
                 scope = {}
                 with patch.dict(sys.modules, fakes):
                     exec(compile(self.NET.read_text('utf-8'), 'closing.py', 'exec'), scope)
                 scope['close_for_sure'] = lambda: told.append(1)
+                scope['going'] = True
                 scope['make_sure']()
-                self.assertEqual((len(told), len(asked)), (ends, 1 if app is True else 0))
+                self.assertEqual((told, asked), ([], []), 'this Wizard gives its place to a newer one')
+                scope['going'] = False
+                scope['make_sure']()
+                self.assertEqual((len(told), len(asked)), (ends, 1 if app is True and not swap else 0), 'an update that goes in: the main thread waits for us, and must not be asked')
+        self.assertEqual(scope['SWAP'], 'special://profile/addon_data/%s/live_swap.json' % WIZ)
+        self.assertIn("os.path.join(CONFIG.PLUGIN_DATA, 'live_swap.json')", self.LIVE.read_text('utf-8'), 'the same file')
+
+    def test_our_questions_wait_while_add_ons_change_places(self):
+        """Kodi's main thread waits for the add-on that it stops. Whoever asks it something then is waited for, and waits himself."""
+        props, asked, waits, stop = {}, [], [], []
+        def wait(seconds):
+            waits.append(seconds)
+            if len(waits) == 3:
+                props.pop('povil.live.on', None)
+            return bool(stop)
+        xbmc = types.SimpleNamespace(getCondVisibility=lambda what: asked.append(what) or True, Monitor=lambda: types.SimpleNamespace(waitForAbort=wait))
+        straight, scope = xbmc.getCondVisibility, {}
+        with patch.dict(sys.modules, {'xbmc': xbmc, 'xbmcvfs': types.SimpleNamespace(), 'xbmcgui': types.SimpleNamespace(Window=lambda n: types.SimpleNamespace(getProperty=lambda k: props.get(k, '')))}):
+            exec(compile(self.NET.read_text('utf-8'), 'closing.py', 'exec'), scope)
+            scope['patient'](); scope['patient']()
+            self.assertIs(xbmc.getCondVisibility.direct, straight, 'once')
+            self.assertTrue(xbmc.getCondVisibility('a'))
+            self.assertEqual((asked, waits), (['a'], []))
+            props['povil.live.on'] = 'going'
+            self.assertTrue(xbmc.getCondVisibility('b'))
+            self.assertEqual((asked, len(waits)), (['a', 'b'], 3))
+            props['povil.live.on'] = 'going'
+            stop.append(1)
+            self.assertFalse(xbmc.getCondVisibility('c'))
+            self.assertEqual(asked, ['a', 'b'], 'we have to go: Kodi is not asked')
+            stop.clear(); waits[:] = [0] * 5
+            self.assertTrue(xbmc.getCondVisibility('d'), 'a mark that was left behind')
+            self.assertAlmostEqual(sum(waits), 15)
+            self.assertTrue(xbmc.getCondVisibility('e'))
+            self.assertAlmostEqual(sum(waits), 15, msg='one question waits for it, and not each of them')
+            props.clear(); xbmc.getCondVisibility('f'); props['povil.live.on'] = 'asked'; waits.clear()
+            xbmc.getCondVisibility('g')
+            self.assertEqual(len(waits), 3, 'the next update is a new one')
+        self.assertIn("GOING = 'povil.live.on'", (WIZARD / 'live_swap.py').read_text('utf-8'))
 
     def test_whoever_updates_makes_sure_only_after_the_order_to_stop(self):
         for asked in (True, False):
             told = []
             self.piece('watch', Closing=lambda: types.SimpleNamespace(abortRequested=lambda: asked), _watch=lambda m, current: None,
-                       closing=types.SimpleNamespace(make_sure=lambda: told.append(1)))()
+                       closing=types.SimpleNamespace(make_sure=lambda: told.append(1), patient=lambda: None))()
             self.assertEqual(len(told), asked)
 
 

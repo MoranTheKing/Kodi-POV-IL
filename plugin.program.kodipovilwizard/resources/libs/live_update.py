@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import threading
 import time
 
@@ -40,6 +41,7 @@ PARTS = {'skin.fentastic': (('script.fentastic.helper', 'skin.fentastic'), ()),
          ARCTIC: (('repository.jurialmunkey',), (ARCTIC,)),
          'plugin.video.otaku': (('repository.otaku',), ('plugin.video.otaku',))}
 STARTED = time.monotonic()  # (the clock on the wall may be set back meanwhile: a streamer has none of its own)
+PLAYED = []                 # when a film was last seen playing: some seconds after its end Onyx asks how it was, and opens a window for that (living60.py)
 
 
 def say(text, level=xbmc.LOGINFO):
@@ -166,9 +168,11 @@ def quiet(skin, asked=False):
     film: where trailers play the home hardly ever rests without one, and no update came in (the owner's phone, 29 Dec 2026)."""
     import live_swap
     home, plays = xbmcgui.Window(10000), xbmc.getCondVisibility('Player.HasMedia')
+    if plays and not trailer():
+        PLAYED[:] = [time.monotonic()]
     if home.getProperty('POVIL.ProfilesBusy') or xbmc.getCondVisibility(live_swap.dialog() + ' | Window.IsActive(busydialog)') or live_swap.looking(asked):
         return False
-    if not asked and (time.monotonic() - STARTED <= SETTLED or home.getProperty('living.hello') or home.getProperty('POVIL.RequestedSkin') or
+    if not asked and (time.monotonic() - STARTED <= SETTLED or PLAYED and time.monotonic() - PLAYED[0] <= SETTLED or home.getProperty('living.hello') or home.getProperty('POVIL.RequestedSkin') or
                       not xbmc.getCondVisibility('Window.IsActive(home) + System.IdleTime(%d)' % (REST_SKIN if skin else REST_TRAILER if plays else REST))):
         return False
     return not plays or trailer()
@@ -210,14 +214,32 @@ class Closing(xbmc.Monitor):
         return self.closing
 
 
+def fetching():
+    """Does somebody wait for an answer of the network (our own threads: the words of a trailer; but all add-ons share one Python, and they are seen here
+    too)? Kodi could not stop that one before the answer has come, and the screen would stand still meanwhile."""
+    for frame in sys._current_frames().values():
+        while frame:
+            if frame.f_code.co_filename.replace('\\', '/').endswith('http/client.py'):
+                return True
+            frame = frame.f_back
+    return False
+
+
 def the_moment(skin, monitor):
     """Waits until it bothers nobody. False: Kodi wants us to stop."""
+    import live_swap
+    network = 0                                 # seconds of a quiet home that were given to it: a bad one holds no update back for longer than 20
     while True:
-        while not quiet(skin, monitor.asked):
+        while True:
+            if quiet(skin, monitor.asked):
+                if monitor.asked or network >= 20 or not fetching():
+                    break
+                network += 1
             if monitor.waitForAbort(1):
                 return False
         if not skin and not xbmc.getCondVisibility('Player.HasMedia'):
-            return True
+            live_swap.hold_the_clock(monitor)
+            return not monitor.abortRequested()
         if not 0 <= time.time() - monitor.told <= 60:
             tell('נכנס עדכון קטן. עוד רגע ממשיכים.')
             monitor.told = time.time()
@@ -226,6 +248,7 @@ def the_moment(skin, monitor):
         if not quiet(skin, monitor.asked):      # (somebody began something meanwhile)
             continue
         if xbmc.getCondVisibility('Player.HasMedia'):
+            live_swap.hold_the_clock(monitor)
             xbmc.executebuiltin('NotifyAll(povil.trailer,stop)')        # the trailers' own way: Kodi stands still when a player is stopped from here
             for _ in range(20):
                 if monitor.waitForAbort(.25):
@@ -233,10 +256,13 @@ def the_moment(skin, monitor):
                 if not xbmc.getCondVisibility('Player.HasMedia'):
                     break
             else:
+                live_swap.let_the_clock_go()
                 continue
             if not quiet(skin, monitor.asked):
+                live_swap.let_the_clock_go()
                 continue
-        return True
+        live_swap.hold_the_clock(monitor)
+        return not monitor.abortRequested()
 
 
 def put_in(entries, monitor):
@@ -249,14 +275,14 @@ def put_in(entries, monitor):
     home = xbmcgui.Window(10000)
     if home.getProperty(live_swap.GOING):
         return False                    # an earlier one that takes its time
-    stage = os.path.join(CONFIG.PLUGIN_DATA, 'live')
-    os.makedirs(stage, exist_ok=True)
-    for source in (povil_place.addon(CONFIG.ADDON_ID, 'live_swap.py'), staged.__file__,
-                   *(povil_place.addon(CONFIG.ADDON_ID, 'resources', 'libs', name) for name in ('loaded_skin.py', 'kodi_command.py'))):
-        shutil.copyfile(source, os.path.join(stage, os.path.basename(source)))
-    home.clearProperty('povil.live.report')
-    home.setProperty(live_swap.GOING, 'asked')
     try:
+        stage = os.path.join(CONFIG.PLUGIN_DATA, 'live')
+        os.makedirs(stage, exist_ok=True)
+        for source in (povil_place.addon(CONFIG.ADDON_ID, 'live_swap.py'), staged.__file__,
+                       *(povil_place.addon(CONFIG.ADDON_ID, 'resources', 'libs', name) for name in ('loaded_skin.py', 'kodi_command.py'))):
+            shutil.copyfile(source, os.path.join(stage, os.path.basename(source)))
+        home.clearProperty('povil.live.report')
+        home.setProperty(live_swap.GOING, 'asked')
         live_swap.save(plan_path(), {
             'addons': [{'id': e['id'], 'version': str(e['version']), 'sha256': str(e['sha256']).lower(),
                         'stands': (OURS if e['id'] == ESTUARY else '') + str(e['version'])} for e in entries],
@@ -265,13 +291,16 @@ def put_in(entries, monitor):
             'asked': bool(monitor.asked)})
     except Exception:                   # (a full disk)
         home.clearProperty(live_swap.GOING)
+        live_swap.let_the_clock_go()
         raise
+    closing.going = any(e['id'] == CONFIG.ADDON_ID for e in entries)
     root = 'special://profile/addon_data/%s/' % CONFIG.ADDON_ID
     xbmc.executebuiltin('RunScript(%slive/live_swap.py,%s)' % (root, xbmcvfs.translatePath(root + 'live_swap.json').replace('\\', '/')))
     for _ in range(120):                # when the Wizard is one of them this copy ends here, and the new one goes on
         report = home.getProperty('povil.live.report')
         if report:
             report = json.loads(report)
+            closing.going = CONFIG.ADDON_ID in (report.get('done') or ())
             if report.get('later'):
                 return put_in(entries, monitor)         # a film began at the last moment: the next quiet one
             return not report.get('refused')
@@ -279,6 +308,8 @@ def put_in(entries, monitor):
             return False
     if home.getProperty(live_swap.GOING) == 'asked':        # it never began
         home.clearProperty(live_swap.GOING)
+        live_swap.let_the_clock_go()
+        closing.going = False
         os.remove(plan_path())
     return False
 
@@ -300,6 +331,7 @@ def heal():
     import live_swap
     if xbmcgui.Window(10000).getProperty(live_swap.GOING):
         return                          # nothing was cut off: it is going on, and we are its new Wizard
+    live_swap.let_the_clock_go()        # (somebody changed the profile in the moment before an update)
     back = live_swap.heal(plan_path())
     if back:
         say('started again after a swap that was cut off: %s' % ', '.join(back), xbmc.LOGWARNING)
@@ -495,6 +527,7 @@ def watch(current=None):
     """The Wizard's thread for it. `current` is called once, when everything on this device is the newest (the news of an
     update are told only to whoever has it)."""
     monitor = Closing()
+    closing.patient()
     try:
         _watch(monitor, current)
     finally:

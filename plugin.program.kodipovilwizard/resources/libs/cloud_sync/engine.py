@@ -293,6 +293,8 @@ def watch():
         if monitor.waitForAbort(5):
             break
         watching = xbmc.getCondVisibility('Player.HasVideo') and not home.getProperty('povil.tr.on')
+        if monitor.abortRequested():        # (nobody answered any more: common/closing.py, patient)
+            break
         if not schedule.ready(time.time(), xbmc.getGlobalIdleTime(), watching):
             continue
         folder, _stores = kodi_parts()
