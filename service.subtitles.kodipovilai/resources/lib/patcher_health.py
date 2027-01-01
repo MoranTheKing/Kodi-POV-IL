@@ -330,6 +330,20 @@ def host_version(addon_id, root=''):
     return m.group(1) if m else 'installed'
 
 
+class _KodiCloses(BaseException):
+    """(no Exception: nobody on the way takes it for a file that cannot be read)"""
+
+
+def _go_on():
+    """Half a minute of reading on a weak device: Kodi 21 waited five seconds for it when it closed, and ended it by force."""
+    try:
+        from resources.lib import closing
+    except Exception:
+        return
+    if closing.now():
+        raise _KodiCloses
+
+
 def _host_text(addon_id, root='', _cache=None):
     """Every scannable byte of a host add-on, concatenated once."""
     if _cache is not None and addon_id in _cache:
@@ -342,6 +356,7 @@ def _host_text(addon_id, root='', _cache=None):
             for fn in fns:
                 if not fn.endswith(_SCAN_EXT):
                     continue
+                _go_on()
                 try:
                     with io.open(os.path.join(dp, fn), encoding='utf-8',
                                  errors='replace') as fh:
@@ -459,6 +474,7 @@ def collect(lib_dir='', addons_root=''):
         stem = name[:-3]
         if stem in ('__init__', 'patcher_health'):
             continue
+        _go_on()
         try:
             with io.open(os.path.join(lib_dir, name), encoding='utf-8',
                          errors='replace') as fh:
@@ -669,6 +685,8 @@ def run(lib_dir='', addons_root='', notify=True):
             out += (', switched_off={0} (POV patching is off; the Wizard '
                     'patches POV)').format(n_off)
         return out
+    except _KodiCloses:
+        return 'left: Kodi closes'          # (nothing is written down: what was not looked at is not missing)
     except Exception as exc:
         # A health report that breaks the boot is worse than no health report.
         _log('health check failed: {0}'.format(exc), level='WARNING')

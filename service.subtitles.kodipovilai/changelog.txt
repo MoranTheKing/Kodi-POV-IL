@@ -1,3 +1,7 @@
+0.3.142
+- The live channels of Idan Plus came up empty now and then ("the list is empty"), once for a moment and sometimes for up to three hours, and the order and the names a viewer had given the channels could be lost. Idan Plus makes its list anew every three hours, and the home's rows of television and radio ask for it in the same moment: one of them read the file while the other was writing it. The list is written whole now, and one that was left empty is made anew at once.
+- Kodi 21 closes without waiting five seconds more for our own check of the build's repairs, when it is closed soon after it started.
+
 0.3.141
 - Umbrella, when it is added from the build's menu, works at once, without closing Kodi: it is connected to CocoScrapers within half a minute, its menus have their names, its searches and lists open, and an account that is connected afterwards is seen. All of that waited for the next start of Kodi until now; before it every search ended in an error. Its settings, and a few words in its other windows, still need Kodi to be closed once: whoever opens the settings is asked, where wrong names stood before.
 - An Umbrella that is added again after it was removed together with its settings gets the build's settings again, with or without closing Kodi in between.
