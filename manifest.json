@@ -3,16 +3,16 @@
   "name": "Kodi POV IL Build",
   "repo": "MoranTheKing/Kodi-POV-IL",
   "release_tag": "addons-latest",
-  "generated": "2027-01-01T23:09:07Z",
+  "generated": "2027-01-01T23:10:21Z",
   "manifest_url": "https://raw.githubusercontent.com/MoranTheKing/Kodi-POV-IL/main/manifest.json",
   "pov_host_migration": {
     "id": "plugin.video.pov",
-    "version": "6.12.16",
-    "filename": "plugin.video.pov-6.12.16.zip",
-    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.12.16.zip",
-    "size": 799528,
-    "sha256": "97cb0044778621d7247f915e5c9819ff6492d824c8a6a2edcf53a5a79896efea",
-    "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.12.16.zip"
+    "version": "6.13.01",
+    "filename": "plugin.video.pov-6.13.01.zip",
+    "zip": "https://github.com/MoranTheKing/Kodi-POV-IL/releases/download/addons-latest/official-plugin.video.pov-6.13.01.zip",
+    "size": 793895,
+    "sha256": "11294ff4afaa614a42e572f0db32420723ae554dec43d711ab01c8a9a016af06",
+    "upstream_zip": "https://kodifitzwell.github.io/repo/plugin.video.pov/plugin.video.pov-6.13.01.zip"
   },
   "umbrella_pin": {
     "id": "plugin.video.umbrella",
