@@ -2250,7 +2250,7 @@ def prebuild_targets(profile, versions, limit=PREBUILD_PER_MENU, skin_dir=None):
     return targets, len(names)
 
 
-def resign(profile, limit=40, budget_s=3.0):
+def resign(profile, limit=40, budget_s=3.0, stop=lambda: False):
     """Records whose dependency files were written since they were checked
     (Trakt syncs, POV's caches, settings saved on exit) pay the content check
     on their next visit -- half a second each for the first home rows on a
@@ -2265,7 +2265,7 @@ def resign(profile, limit=40, budget_s=3.0):
         return 0
     started, done = time.time(), 0
     for name in names:
-        if time.time() - started > budget_s:
+        if time.time() - started > budget_s or stop():
             break
         path = os.path.join(folder, name)
         try:
@@ -2296,13 +2296,18 @@ def prebuild_tick(xbmc, budget=1):
         if (xbmc.Player().isPlayingVideo() or xbmc.getGlobalIdleTime() < PREBUILD_IDLE_S
                 or os.path.exists(xbmcvfs.translatePath(KILL_SWITCH)) or not _adult_profile()):
             return 0
-        win = xbmcgui.Window(10000)
+        win, monitor = xbmcgui.Window(10000), xbmc.Monitor()
+        def stop():
+            # An update is going in: Kodi waits for whoever it stops, and would not begin with a list before that one is gone
+            return bool(win.getProperty('povil.live.on')) or monitor.abortRequested()
+        if stop():
+            return 0
         profile = _profile_dir(xbmcvfs)
         if time.time() >= _float(win.getProperty(PREBUILD_PROPERTY + '.signed')):
             # Re-check saved lists whose files changed since (a sync, a cache
             # write), so the next start shows them by file times alone.
             win.setProperty(PREBUILD_PROPERTY + '.signed', repr(time.time() + 600))
-            resign(profile)
+            resign(profile, stop=stop)
         if time.time() < _float(win.getProperty(PREBUILD_PROPERTY + '.next')):
             return 0              # nothing was left to build a few minutes ago
         targets, count = prebuild_targets(profile, _versions(xbmcaddon),
@@ -2318,6 +2323,8 @@ def prebuild_tick(xbmc, budget=1):
             win.setProperty(PREBUILD_PROPERTY + '.next', repr(time.time() + 600))
             return 0
         for url, argv2, labels in fresh_targets[:budget]:
+            if stop():
+                break
             _TRIED[(argv2, labels['Container.FolderPath'])] = time.time()
             win.setProperty(PREBUILD_PROPERTY, '\x1f'.join((
                 repr(time.time() + 30), argv2, labels['Container.PluginName'],

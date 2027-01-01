@@ -459,6 +459,8 @@ def watch_login():
             continue
         several = bool(xbmc.getCondVisibility('Integer.IsGreater(System.ProfileCount,1)'))
         shown = bool(xbmc.getCondVisibility('System.HasLoginScreen'))
+        if monitor.abortRequested():    # (nobody answered any more: common/closing.py, patient)
+            return
         if (several, shown) == answered:
             continue
         # (a key pressed while that window is open would be meant for the home. After the first minute one second has to do:

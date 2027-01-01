@@ -1031,18 +1031,27 @@ class SnapshotTests(unittest.TestCase):
         self.assertFalse(self._early())                                    # a real change is still seen
 
     def test_a_list_that_saves_nothing_does_not_hold_up_the_others(self):
-        props, asked = {}, []
+        props, asked, stops = {}, [], []
         win = types.SimpleNamespace(getProperty=lambda k: props.get(k, ''),
                                     setProperty=lambda k, v: props.__setitem__(k, v),
                                     clearProperty=lambda k: props.pop(k, None))
         xbmc = types.SimpleNamespace(
             Player=lambda: types.SimpleNamespace(isPlayingVideo=lambda: False),
-            getGlobalIdleTime=lambda: 100, log=lambda *a: None, LOGINFO=1, LOGWARNING=2,
+            getGlobalIdleTime=lambda: 100, log=lambda *a: None, LOGINFO=1, LOGWARNING=2, Monitor=lambda: types.SimpleNamespace(abortRequested=lambda: bool(stops)),
             executeJSONRPC=lambda req: asked.append(json.loads(req)['params']['directory']))
         targets = [('plugin://plugin.video.pov/?a=%d' % n, '?a=%d' % n, dict(self.m.HOME_LABELS)) for n in (1, 2)]
         with mock.patch.dict(sys.modules, {'xbmcgui': types.SimpleNamespace(Window=lambda wid: win)}),                 mock.patch.object(self.m, 'prebuild_targets', return_value=(targets, 5)),                 mock.patch.object(self.m, 'resign', return_value=0),                 mock.patch.object(self.m, '_adult_profile', return_value=True):
             self.m.prebuild_tick(xbmc); self.m.prebuild_tick(xbmc); self.m.prebuild_tick(xbmc)
-        self.assertEqual(asked, ['plugin://plugin.video.pov/?a=1', 'plugin://plugin.video.pov/?a=2'])
+            self.assertEqual(asked, ['plugin://plugin.video.pov/?a=1', 'plugin://plugin.video.pov/?a=2'])
+            # while an update goes in (live_swap.py: GOING), and when the Wizard has to stop: nothing new is begun
+            for why in ('update', 'stop'):
+                asked.clear(); self.m._TRIED.clear(); props.clear()
+                with mock.patch.object(self.m, 'resign', side_effect=lambda profile, stop: (stops.append(1) if why == 'stop' else props.update({'povil.live.on': 'going'}))):
+                    self.m.prebuild_tick(xbmc)
+                    self.assertEqual((asked, self.m.prebuild_tick(xbmc)), ([], 0), why)
+                stops.clear()
+            props.clear()
+            self.assertEqual((self.m.prebuild_tick(xbmc), len(asked)), (1, 1))
 
     def test_a_rebuild_gives_way_to_an_episode_that_is_starting(self):
         props = {}

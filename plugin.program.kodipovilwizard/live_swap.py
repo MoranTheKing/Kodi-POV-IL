@@ -14,6 +14,7 @@ import time
 WIZARD = 'plugin.program.kodipovilwizard'
 SUBTITLES = 'service.subtitles.kodipovilai'
 GOING = 'povil.live.on'         # of the home window, so it ends together with Kodi, while a plan on the disk does not
+HELD = 'update'                 # in inf.rest, the mark of Onyx's clock (inf62.py: rest): there is an update instead of the clock
 
 
 def rpc(method, **params):
@@ -41,13 +42,18 @@ def dialog():
 
 def looking(asked=False):
     """Was a title picked that still looks for its sources? For some seconds nothing else on the screen says so (pov_play_guard.py takes its mark
-    away when the search is over). asked: whoever wants the update now is not kept waiting by a bar in the corner."""
+    away when the search is over). asked: whoever wants the update now is not kept waiting by a bar in the corner.
+    And a list that the Wizard asks for ahead of its time (pov_list_snapshot.py: prebuild_tick) is brought to its end first."""
     import xbmc
     try:
         picked = 0 <= time.time() - float(home().getProperty('povil.play.started') or 0) < 60
     except ValueError:
         picked = False
-    return picked or not asked and bool(xbmc.getCondVisibility('Window.IsActive(extendedprogressdialog)'))
+    try:
+        ahead = 0 < float(home().getProperty('povil.prebuild').split('\x1f')[0] or 0) - time.time() <= 30
+    except ValueError:
+        ahead = False
+    return picked or ahead or not asked and bool(xbmc.getCondVisibility('Window.IsActive(extendedprogressdialog)'))
 
 
 def save(path, plan):
@@ -97,7 +103,8 @@ def finish(path, plan):
 
 def put_the_clock_away(command, monitor):
     """The window of Onyx's clock belongs to a script that waits for its end, and Kodi taking the skin away does not tell
-    it: the clock would never come again. So it is closed as with the remote, and stays away until the skin is back."""
+    it: the clock would never come again. And a key that closes it while add-ons are being stopped is as bad as one that
+    opens (hold_the_clock). So it is closed first, as with the remote, and stays away until all is in its place."""
     import xbmc
     if not xbmc.getCondVisibility('Control.HasFocus(6199)'):
         return False
@@ -107,8 +114,36 @@ def put_the_clock_away(command, monitor):
             break
         if monitor.waitForAbort(.05):
             break
-    home().setProperty('inf.rest', '1')
+    home().setProperty('inf.rest', HELD)
     return True
+
+
+def hold_the_clock(monitor):
+    """Onyx's clock comes by itself when nobody has touched the remote for a while and nothing plays: also in the moment in which an update has stopped
+    the trailer. A window of Python that opens waits for Kodi's main thread with the lock of Python in its hand (WindowDialogMixin::show), the main
+    thread waits until the add-on that is being stopped has ended, and that one needs the lock: Kodi stood still for good (the test Android, 1 Jan
+    2027). So it stays away until main() lets it go. One that is just opening is waited for, and then closed again (put_the_clock_away)."""
+    import xbmc
+    xbmc.executebuiltin('CancelAlarm(povil.clock,silent)')
+    opening = home().getProperty('inf.rest') != HELD and xbmc.getGlobalIdleTime() >= 80 and not xbmc.getCondVisibility('Player.HasMedia')    # (deep62.py: after 90 s)
+    if not home().getProperty('inf.rest'):
+        home().setProperty('inf.rest', HELD)
+    for turn in range(40):
+        if xbmc.getCondVisibility('Control.HasFocus(6199)') or home().getProperty('inf.rest') == HELD and (not opening or turn >= 24):
+            return
+        if not home().getProperty('inf.rest'):      # (it was closed again)
+            home().setProperty('inf.rest', HELD)
+        if monitor.waitForAbort(.25):
+            return
+
+
+def let_the_clock_go(later=False):
+    """later: after a swap. Kodi stops one service after the other, in its own time, and may not be through yet; and a skin is being loaded anew."""
+    import xbmc
+    if not later:
+        xbmc.executebuiltin('CancelAlarm(povil.clock,silent)')
+    if home().getProperty('inf.rest') == HELD:
+        xbmc.executebuiltin('AlarmClock(povil.clock,ClearProperty(inf.rest,home),00:15,silent)' if later else 'ClearProperty(inf.rest,home)')
 
 
 def swap(path, monitor, staged, loaded_skin, command):
@@ -128,9 +163,10 @@ def swap(path, monitor, staged, loaded_skin, command):
     plan.update(stopped=[i for i in stop if i != skin and details(i).get('enabled')])
     save(path, plan)                    # before anything stops
     times, done, refused = {}, [], {}
-    unloaded = clock = False
+    unloaded = False
     try:
-        clock = bool(skin) and put_the_clock_away(command, monitor)
+        if not put_the_clock_away(command, monitor) and not home().getProperty('inf.rest'):
+            home().setProperty('inf.rest', HELD)        # (the alarm of an update a moment ago has just let it go)
         for ident in plan['stopped']:
             t = time.time()
             switch(ident, False)
@@ -166,8 +202,6 @@ def swap(path, monitor, staged, loaded_skin, command):
             loaded_skin.load(skin)
         elif skin in done:
             xbmc.executebuiltin('ReloadSkin()')
-        if clock:                       # handed to Kodi behind the skin: before that the old home could open it once more
-            xbmc.executebuiltin('ClearProperty(inf.rest,home)')
         if same:
             finish(path, plan)
     return {'done': done, 'refused': {i: why for i, why in refused.items() if i not in done},
@@ -186,6 +220,7 @@ def main(path):
         report = swap(path, xbmc.Monitor(), staged_addon_install, loaded_skin, kodi_command)
     finally:
         xbmc.log('[LiveUpdate] %s' % json.dumps(report), xbmc.LOGINFO)
+        let_the_clock_go(later=True)
         home().setProperty('povil.live.report', json.dumps(report))
         home().clearProperty(GOING)
 
