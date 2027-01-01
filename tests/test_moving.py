@@ -369,6 +369,23 @@ class ThroughTheSharedFolder(Folders):
         self.assertEqual(rows(self.staged('userdata/addon_data/plugin.video.pov/traktcache.db')), ['one', 'two'])
         self.assertFalse(os.path.exists(self.staged('userdata/addon_data/plugin.video.pov/traktcache.db-wal')))
 
+    def test_the_build_s_estuary_comes_along_with_whoever_uses_it(self):
+        """Kodi has an Estuary of its own, under the same name: whoever used the build's had an empty Kodi 22 (a viewer, 1 Jan 2027)."""
+        from test_provisioning_gate import _load_function
+        parts = [('skin.estuary',), ('skin.fentastic',)]
+        for ident in ('skin.estuary', 'skin.fentastic'):
+            addon(self.old, ident, 'xbmc.gui.skin')
+        fn = _load_function(Path(moving.__file__).with_name('moving_talk.py'), '_carried', dict(
+            os=types.SimpleNamespace(listdir=lambda path: ['skin.estuary', 'skin.povil.onyx', 'repository.xbmc.org']), xbmcvfs=types.SimpleNamespace(translatePath=str),
+            povil_place=types.SimpleNamespace(bundle=lambda: {'addons': {'plugin.video.pov': '6.12.16.1'}})))
+        with mock.patch.dict(sys.modules, {'resources.libs.live_update': types.SimpleNamespace(ESTUARY='skin.estuary'),
+                                           'resources.libs.skin_retirement': types.SimpleNamespace(RETIRED=('skin.old',))}):
+            self.carried = fn()
+        self.assertEqual(self.carried, {'skin.povil.onyx', 'repository.xbmc.org', 'plugin.video.pov', 'skin.old'})
+        for skin, comes in (('skin.estuary', True), ('skin.povil.onyx', False), ('skin.fentastic', False)):
+            write(self.old, 'userdata/guisettings.xml', guisettings(skin))
+            self.assertEqual('addons/skin.estuary/addon.xml' in self.names(parts=parts)[0], comes, skin)
+
     def test_only_a_whole_package_of_whoever_was_asked_is_opened(self):
         self.pack()
         path = moving.pack_path(self.music, self.ident)
@@ -689,7 +706,7 @@ class Kodi:
         guard = types.SimpleNamespace(active_policy=lambda: 'child' if self.child else None)
         self.kept = []
         libs = types.SimpleNamespace(
-            moving=moving, live_update=types.SimpleNamespace(PARTS={one[0]: (one, ()) for one in PARTS}),
+            moving=moving, live_update=types.SimpleNamespace(ESTUARY='skin.estuary', PARTS={one[0]: (one, ()) for one in PARTS}),
             build_profiles=types.SimpleNamespace(is_master=lambda: self.master),
             build_skin=types.SimpleNamespace(persist_live_settings=lambda: self.kept.append('settings')),
             inside_app=types.SimpleNamespace(remember=lambda: self.kept.append('remembered'), settle_kept=lambda folder: self.kept.append(

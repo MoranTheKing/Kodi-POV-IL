@@ -468,6 +468,27 @@ def bring(part, step=None):
     return here(part)
 
 
+def estuary_of_the_build(monitor):
+    """Kodi's own Estuary on the screen: an empty home, and nothing but "exit" in its power menu. Until Wizard 0.5.127 whoever had the
+    build's on an Android device and moved to the app got that one (moving_talk._carried() took Kodi's for it; a viewer, 1 Jan 2027).
+    The build's comes by itself and takes its place. Returns False when it could not."""
+    if xbmc.getSkinDir() != ESTUARY or here(ESTUARY):
+        return True
+    if not bring(ESTUARY):
+        return False
+    # No first minute here (SETTLED): whoever has just opened it stands before an empty home. Only not under a hand that presses, and not
+    # over a window or a film. (Who never rests has it from the next start's first picture on.)
+    home = xbmcgui.Window(10000)
+    while home.getProperty('POVIL.RequestedSkin') or not (xbmc.getCondVisibility('Window.IsActive(home) + System.IdleTime(2)') and quiet(False, True)):
+        if monitor.waitForAbort(1):
+            return False
+    if xbmc.getSkinDir() != ESTUARY:    # (somebody has chosen another one meanwhile)
+        return True
+    from resources.libs import build_skin
+    tell('הסקין של הבילד הגיע. עוד רגע הוא נפתח.')
+    return bool(build_skin.refresh_home())
+
+
 def watch(current=None):
     """The Wizard's thread for it. `current` is called once, when everything on this device is the newest (the news of an
     update are told only to whoever has it)."""
@@ -490,7 +511,8 @@ def _watch(monitor, current):
     while True:
         asked = monitor.asked
         try:
-            state = once(monitor)
+            whole = estuary_of_the_build(monitor)
+            state = once(monitor) and whole
         except Exception as error:
             state = None
             say('%s: %s' % (type(error).__name__, error), xbmc.LOGWARNING)

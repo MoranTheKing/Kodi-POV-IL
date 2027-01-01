@@ -6,6 +6,7 @@ remote's keys) and the YouTube add-on asked its set-up question; asked through t
 a thread, nothing is shown and the stream plays in Kodi's preview mode behind the hero.
 """
 import importlib.util
+import json
 import re
 import sys
 import textwrap
@@ -78,6 +79,33 @@ class DeskTests(unittest.TestCase):
         desk = trailers.Desk(home, player, resolve, lambda url, stream: ('item', url), lambda: on, clock=lambda: now[0])
         desk.born = 0.0
         return desk
+
+    def test_on_a_phone_the_trailer_fills_the_screen(self):
+        """Kodi's own zoom, asked for before the skin shows the trailer; another film is left as it is, and a television too."""
+        asked = []
+
+        def rpc(text):
+            asked.append(json.loads(text))
+            return '{"result": "OK"}'
+        self.assertTrue(trailers.fills(lambda label: 'b', rpc))
+        self.assertEqual((asked[0]['method'], asked[0]['params']), ('Player.SetViewMode', {'viewmode': 'zoom'}))
+        self.assertFalse(trailers.fills(lambda label: 'b', lambda text: '{"error": {"code": -32100}}'))
+        self.assertFalse(trailers.fills(lambda label: '', lambda text: self.fail('on a television nothing is changed')))
+
+        def no():
+            raise RuntimeError('Kodi said no')
+        for answer, fill in ((lambda: True, '1'), (lambda: False, ''), (no, '')):
+            home, player = Home(**{trailers.ASK: ADDRESS}), Player()
+            desk = self.desk(home, player)
+            desk.fills = lambda: (self.assertTrue(home.getProperty(trailers.OPENING), 'before the skin shows it'), answer())[1]
+            self.assertTrue(desk.asked()())
+            desk.playback_started()
+            self.assertEqual((home.getProperty(trailers.FILL), home.getProperty(trailers.OPENING)), (fill, ''))
+        home.setProperty(trailers.FILL, '1')
+        player.playing = 'http://127.0.0.1/a film.mkv'
+        desk.fills = lambda: self.fail('a film of the viewer\'s')
+        desk.playback_started()
+        self.assertEqual(home.getProperty(trailers.FILL), '', 'a film is not zoomed')
 
     def test_the_address_pov_gives_names_the_video_and_nothing_else_does(self):
         self.assertEqual(trailers.video_id(ADDRESS), 'hoRHBV0m1hw')

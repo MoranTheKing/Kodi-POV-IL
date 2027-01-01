@@ -95,6 +95,7 @@ able to run it ... it has to work in every situation". What that took, each seen
   * Kodi asked every row of the home again whenever a playback started or stopped: the skin's rows
     now carry an order Kodi does not re-ask for (gen_home.py, follows_no_playback).
 """
+import json
 import os
 import re
 import threading
@@ -111,6 +112,7 @@ FOUND_MAX = 8                   # (the ones read ahead and not asked for: the la
 # address, one for all of them, that no listing shows -- so no poster ever gets a "watched" mark from a trailer
 RECORD = 'plugin://plugin.program.kodipovilwizard/?trailer=home'
 OPENING = 'povil.tr.opening'    # set from the moment the player is told to play until the first picture (or the viewer moving on)
+FILL = 'povil.tr.fill'          # set while the trailer fills a screen that is wider than it (fills(), below)
 OFF_SWITCH = 'POVILNoTrailers'  # the skin's setting: set = the viewer switched the trailers off
 HERO_LABEL = 9809               # the home's hidden label that holds the trailer address of the title in the hero (gen_home.py)
 # THE PLOT GOES WITH THE TRAILER (Onyx 1.0.34; gen_home.py PLOT_CARD). A viewer, Nov 2026: "it feels like a race to
@@ -925,11 +927,12 @@ class Desk(object):
     def __init__(self, home, player, resolve, make_item, enabled, log=lambda text: None, clock=None,
                  ready=lambda stream: stream, halt=None, wanted_now=lambda key: False, look=lambda key: '', settle=0.0,
                  acting=lambda: False, no_picture=None, translated=lambda key: [], repair=lambda: None, subs=None,
-                 plot=None, alone_after=lambda: 4):
+                 plot=None, alone_after=lambda: 4, fills=None):
         import time
         self.home, self.player, self.resolve, self.make_item = home, player, resolve, make_item
         self.plot = plot            # the plot the screen shows over the title (READ); None: not measured
         self.alone_after = alone_after  # ... and when the trailer has the screen to itself (the viewer's choice)
+        self.fills = fills              # on a phone: the trailer that shows its first picture fills the screen (fills(), below)
         self.enabled, self.log, self.ready = enabled, log, ready
         # how the player is told to stop: in Kodi a built-in that returns at once, never the player's own stop
         # (see the module's text); without Kodi, the test's own player
@@ -1368,6 +1371,13 @@ class Desk(object):
         """Something began to play: the trailer (then it is no longer opening, and is stopped now if
         the viewer moved on meanwhile), or something else (then the player is someone else's)."""
         with self.lock:
+            if self.fills is not None:      # (before the skin shows it; a film behind the home is not zoomed)
+                self.home.clearProperty(FILL)
+                try:
+                    if self.ours and self.is_ours() and self.fills():
+                        self.home.setProperty(FILL, '1')
+                except Exception as exc:
+                    self.log('fills: %s' % _why(exc))
             self.home.clearProperty(OPENING)
             if self.ours and self.is_ours():
                 self.failed = 0     # a trailer shows its picture: they work on this device
@@ -1395,6 +1405,15 @@ class Desk(object):
                 threading.Thread(target=self._late_stop, args=late, name='POVILTrailerLook').start()
             else:
                 self._late_stop(*late)
+
+
+def fills(info, rpc):
+    """On a phone, whose screen is wider than a trailer: Kodi's own "zoom", so it has no black at its sides. (By the skin alone,
+    with a window higher than the screen, the second line of a subtitle was under the edge: Kodi sets it by the window.) Whether it did."""
+    if info('Skin.String(Wide5)') != 'b':
+        return False
+    said = json.loads(rpc(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Player.SetViewMode', 'params': {'viewmode': 'zoom'}})))
+    return said.get('result') == 'OK'
 
 
 def watch(data=None, stay=None):
@@ -1714,7 +1733,7 @@ def watch(data=None, stay=None):
                 halt=lambda: xbmc.executebuiltin('PlayerControl(Stop)'),
                 wanted_now=wanted_now, look=look, settle=SETTLE_S, no_picture=no_picture, translated=translated,
                 repair=repair, subs=subs, plot=lambda: xbmc.getInfoLabel('Control.GetLabel(%d)' % PLOT_LABEL),
-                alone_after=alone_after)
+                alone_after=alone_after, fills=lambda: fills(xbmc.getInfoLabel, xbmc.executeJSONRPC))
     subs.waiting = desk.waiting
 
     def run(job):

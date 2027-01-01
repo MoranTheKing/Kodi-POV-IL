@@ -1,3 +1,6 @@
+0.5.127
+- Windows, the app of Kodi 22 that was opened on the folder of Kodi 21 and goes back to its own: Kodi 22 had already written the settings of that folder anew in its own form, which Kodi 21 refuses as a whole: it opened in English, with another skin and with every setting of picture and sound at its default. They are put back into the form of Kodi 21 before the app ends.
+- Kodi 22 on Android: whoever used the build's Estuary in Kodi 21 came to the app without it. Kodi has an Estuary of its own, the hand-over took that one for the build's, and the viewer stood before an empty home with nothing but "exit" in the power menu. It comes along now, and whoever is there already gets it by itself.
 0.5.126
 - Films and series that stayed in English: TMDb's people write the Hebrew name and plot weeks or months after a title comes out, and POV keeps what it was told for half a year. What has no Hebrew yet is asked again after three days (an old title: after thirty). What was kept in English until now is asked again once.
 - Lost, season 1: its last episode has two parts again (the files have 25 episodes, TMDb and TVDB 24). The A-Team, seasons 1 and 4, and Terra Nova: every episode after the first was searched one number too early.
