@@ -44,7 +44,7 @@ _STAYS = re.compile(r'''(?ix)
       | plugin\.video\.themoviedb\.helper/(?:database_|blur|crop|desaturate|colors)
       | plugin\.video\.youtube/.*cache[^/]*$
       | service\.subtitles\.kodipovilai/(?:telethon|engine_cache|subsync_probe|cached_subs|downloaded_subs|temp_)
-      | plugin\.program\.kodipovilwizard/(?:ota-|wizard[^/]*\.log|moving/|moving_answered\.json)
+      | plugin\.program\.kodipovilwizard/(?:ota-|wizard[^/]*\.log|moving/|moving_post/|moving_answered\.json)
     )
   | (?:^|/)(?:cache|cache_f|\.cache|temp|tmp|__pycache__|povil_snapshots)/
   | \.(?:povil-tmp|pyc)$
@@ -337,10 +337,15 @@ def pack_path(music, ident):
     return os.path.join(music, 'kodi-povil-%s.mp3' % ident)
 
 
-def ask(music, carried):
-    """The new app's note. Returns (its number, the secret that opens the answer)."""
-    ident, (mine, told) = secrets.token_hex(8), new_key()
+def ask(music, carried, ident=None, mine=None):
+    """The new app's note. Returns (its number, the secret that opens the answer).
+    With both of them: the same note once more, as of now. An old one is not read any more, and the old build looks when something new lies in the folder."""
+    ident, (mine, told) = ident or secrets.token_hex(8), (mine, pow(2, mine, PRIME)) if mine else new_key()
     os.makedirs(music, exist_ok=True)
+    try:
+        os.remove(note_path(music, ident))
+    except OSError:
+        pass
     with open(note_path(music, ident), 'wb') as out:
         # (pictures: an app before Wizard 0.5.120 refuses a package with something else in it than userdata and add-ons)
         out.write(json.dumps({'what': MAGIC, 'id': ident, 'to': NEW_APP, 'key': '%x' % told, 'has': sorted(carried), 'pictures': True}).encode())

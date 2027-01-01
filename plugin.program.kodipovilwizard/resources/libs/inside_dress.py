@@ -65,6 +65,13 @@ def give_back(folder, settle, hooks):
     return sum(_rewrite(path, change(settle)) for path in _files(folder, READ_BY_KODI)) + sum(_rewrite(path, change(hooks)) for path in _files(folder, ('.py',)))
 
 
+def hooks_here(folder, hooks):
+    """An add-on that comes along from the build of Kodi 21 asks the app's own Wizard from its first start on (patch_engine.app_hook), not the
+    Wizard that stood beside it there: Umbrella's service fell over it in the first start after a move, with Kodi's message on the screen."""
+    return sum(_rewrite(path, lambda raw: hooks(raw.decode('utf-8', 'surrogateescape')).encode('utf-8', 'surrogateescape') if b'special://home/addons/plugin.program.kodipovilwizard/' in raw else raw)
+               for path in _files(folder, ('.py',)))
+
+
 def own_python(folder, ident):
     """Somebody else's add-on that opens its own files by their full address, in the app's copy of it: written out,
     put together from its id ('special://home/addons/%s/...', '...addons/' + ADDON_ID), or written backwards, as POV does
