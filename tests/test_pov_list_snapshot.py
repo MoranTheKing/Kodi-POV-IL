@@ -802,7 +802,7 @@ class SnapshotTests(unittest.TestCase):
         self.routing(types.SimpleNamespace(argv=argv))
         patches = ROOT / 'plugin.program.kodipovilwizard/resources/libs/patches'
         names = []
-        for name, flag in (('pov_rating', 'LISTS_FLAG'), ('pov_trailer_pick', 'PURGE_FLAG'), ('pov_air_time', 'PURGE_FLAG')):
+        for name, flag in (('pov_rating', 'LISTS_FLAG'), ('pov_trailer_pick', 'PURGE_FLAG'), ('pov_air_time', 'PURGE_FLAG'), ('pov_hebrew_later', 'PURGE_FLAG')):
             spec = importlib.util.spec_from_file_location(name + '_once', patches / (name + '.py'))
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)

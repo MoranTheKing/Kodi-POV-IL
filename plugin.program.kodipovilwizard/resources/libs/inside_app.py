@@ -15,6 +15,7 @@ import xbmc
 import xbmcvfs
 
 from resources.libs import kodi_command
+from resources.libs import own_folder
 from resources.libs.common import logging
 from resources.libs.common.config import CONFIG
 from resources.libs.patches import povil_place
@@ -27,6 +28,9 @@ ELSEWHERE = ('guisettings.xml', 'advancedsettings.xml', 'favourites.xml', 'confi
              'addon_data/plugin.video.pov/',        # (its databases, with the build's shortcuts in them: inside_dress.READY)
              'addon_data/script.fentastic.helper/', 'addon_data/plugin.video.otaku/',
              'addon_data/service.subtitles.kodipovilai/widget_baselines/')
+ENGLISH = 'resource.language.en_gb'
+GONE = 'kodipovil.skin-gone'        # the skin that the app took out of Kodi 21's folder, until it is back
+_IN_APP = re.compile(r'special://xbmc/addons/([A-Za-z0-9_.\-]+)/')
 KEPT_TEXTS = ('favourites.xml', 'addon_data/plugin.program.orderfavourites-hebrew/favourites_state.json')
 
 
@@ -97,17 +101,21 @@ def _same(a, b):
     return plain(a) == plain(b)
 
 
+def _of_the_build():
+    """The settings that the build chose: {id: value}."""
+    with zipfile.ZipFile(povil_place.addon(CONFIG.ADDON_ID, 'resources', 'bootstrap', 'config.zip')) as archive:
+        return {node.get('id'): node.text or '' for node in ET.fromstring(archive.read('guisettings.xml')).iter('setting')
+                if node.get('default') != 'true' and not node.get('id').startswith('services.')}
+
+
 def remember():
     """Kodi 21, at the end of the Wizard's start: what the build's settings are set to on this device, for the day it moves.
     The app cannot find out by itself: Kodi 22 writes the settings anew before any add-on runs, and then a choice that
     equals the app's default looks the same as one never made."""
     if xbmc.getInfoLabel('System.BuildVersion').split('.')[0] != '21':
         return 0
-    with zipfile.ZipFile(povil_place.addon(CONFIG.ADDON_ID, 'resources', 'bootstrap', 'config.zip')) as archive:
-        idents = [node.get('id') for node in ET.fromstring(archive.read('guisettings.xml')).iter('setting')
-                  if node.get('default') != 'true' and not node.get('id').startswith('services.')]
     has = {}
-    for ident in idents:
+    for ident in _of_the_build():
         answer = json.loads(xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Settings.GetSettingValue',
                                                             'params': {'setting': ident}})))
         if 'value' in (answer.get('result') or {}):
@@ -201,6 +209,20 @@ def overtaken():
     return found
 
 
+def came_newer():
+    """The build's add-ons that came along from Kodi 21 and are newer than the app's: those run, and nothing had told them that they are in
+    the app (POV looked for a module of the Wizard's in the app's older one; a viewer, 1 Jan 2027). Returns the ones that know it now."""
+    from resources.libs import live_update
+    told = []
+    for ident, own in povil_place.bundle().get('addons', {}).items():
+        folder = os.path.join(CONFIG.ADDONS, ident)
+        theirs = povil_place.version(folder)
+        if theirs and povil_place.newer(theirs, own) and ident not in live_update.PINS and not os.path.exists(os.path.join(folder, 'povil-live.txt')):
+            live_update.dress(folder, ident)
+            told.append(ident)
+    return told
+
+
 def own_lines():
     """The app's own lines in Kodi's advanced settings. On Android another number for the door than the build of Kodi 21 has (inside_dress.py),
     unless the viewer lets other devices in (Kodi's settings, "remote control"): those look for the usual one. And everywhere pictures of
@@ -227,6 +249,14 @@ def tidy():
         own_lines()
     except Exception as error:
         say("the app's lines in Kodi's advanced settings: %s: %s" % (type(error).__name__, error), xbmc.LOGWARNING)
+    try:
+        if os.name == 'nt':
+            own_folder.mend()
+        told = came_newer()
+        if told:
+            say('newer than the app, and they know now that they are in it: %s' % ', '.join(told))
+    except Exception as error:
+        say('%s: %s' % (type(error).__name__, error), xbmc.LOGWARNING)
     if _settled or xbmc.Monitor().waitForAbort(60) or not overtaken():      # (the first minute belongs to the home)
         return []
     if settle_kept():
@@ -255,6 +285,119 @@ def switch_on(mark):
         xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Addons.SetAddonEnabled',
                                         'params': {'addonid': ident, 'enabled': True}}))
     return True
+
+
+def give_back():
+    """Kodi 21, in whose folder the app of Kodi 22 was open once (own_folder.py; it left its receipt there). What the app carries left that
+    folder: the Wizard brings those add-ons again by itself (ModularUpdater.heal_missing_addons), and the skin in skin_back(). Here the
+    texts that point into the app point at this folder again, and what the app had dressed for itself goes back to what it was.
+    Returns whether there was anything."""
+    from resources.libs import inside_dress, patch_engine
+    from resources.libs.live_update import ESTUARY, OURS, PARTS
+    master = xbmcvfs.translatePath('special://masterprofile/')
+    receipt = os.path.join(CONFIG.USERDATA, RECEIPT)            # (every profile has its own, and its own settings)
+    if povil_place.inside() or not os.path.isfile(receipt):
+        return False
+    kodis = xbmcvfs.translatePath('special://xbmc/addons/')
+
+    def back(text):
+        return _IN_APP.sub(lambda found: found.group(0) if os.path.isdir(os.path.join(kodis, found.group(1))) else povil_place.HOME + found.group(1) + '/', text)
+    count = 0
+    for folder in _profiles(master):
+        for name in KEPT_TEXTS:
+            path = os.path.join(folder, *name.split('/'))
+            text = _read(path)
+            if back(text) != text:
+                _write(path, back(text).encode('utf-8'))
+                count += 1
+    dressed = {entry.get('addon_id') for entry in patch_engine.PatchEngine()._raw_config} | {ident for ident in os.listdir(CONFIG.ADDONS) if ident.startswith('skin.')}
+    dressed |= {ident for part in PARTS.values() for some in part for ident in some} | {'plugin.video.umbrella', 'context.otaku'}
+    for ident in os.listdir(CONFIG.ADDONS):
+        folder = os.path.join(CONFIG.ADDONS, ident)
+        live = os.path.join(folder, 'povil-live.txt')
+        if not os.path.isfile(os.path.join(folder, 'addon.xml')):
+            continue
+        if ident in dressed or os.path.exists(live):
+            try:
+                count += inside_dress.give_back(folder, back, patch_engine.home_hook)
+            except (OSError, ValueError) as error:          # (one file of one add-on; the rest matters as much)
+                say('%s: %s' % (ident, error), xbmc.LOGWARNING)
+        if ident == ESTUARY:
+            count += inside_dress.stand_aside(folder, OURS)
+        if os.path.exists(live):
+            os.remove(live)
+    settings = _settings_back(os.path.getmtime(receipt))
+    os.remove(receipt)
+    say('the app of Kodi 22 was open on this folder: %d files point here again, %d settings are back' % (count, settings))
+    return True
+
+
+def _settings_back(since):
+    """Kodi writes "default" beside a setting that stands at its default, and the next Kodi goes by that word and not by the value. The app's
+    defaults are the build's choices: after the app was here, Kodi 21 had them all at its own (English, Estuary). Back to what the Wizard
+    last noted in Kodi 21; where it has noted anew since, to the build's. Returns how many."""
+    from resources.libs import build_skin, fresh_install
+    path, had = os.path.join(CONFIG.USERDATA, 'addon_data', CONFIG.ADDON_ID, REMEMBERED), {}
+    if os.path.isfile(path) and os.path.getmtime(path) < since:
+        try:
+            had = json.loads(_read(path))
+        except ValueError:
+            pass
+    was = had or {ident: value for ident, value in _of_the_build().items() if not ident.startswith(('videoscreen.', 'audiooutput.', 'pictures.'))}
+    root, at_default = ET.Element('settings'), _at_default()
+    for ident, value in was.items():
+        if ident in at_default:
+            ET.SubElement(root, 'setting', id=ident).text = '|'.join(map(str, value)) if isinstance(value, list) else str(value)
+    changed, refused = fresh_install.apply_live_settings(root) or (0, [])
+    if refused:
+        say('settings that stay as they are: %s' % refused, xbmc.LOGWARNING)
+    skin, now = was.get('lookandfeel.skin'), xbmc.getSkinDir()
+    if skin in build_skin.SKINS and skin != now and (had or now == build_skin.ESTUARY):
+        _write(os.path.join(CONFIG.USERDATA, GONE), skin.encode('utf-8'))
+    if changed:
+        build_skin.persist_live_settings()
+    return changed
+
+
+def _language_back():
+    """Kodi started without its language, which was gone, and speaks English. The setting names the right one already, and Kodi
+    loads a language only when the setting changes."""
+    from resources.libs import build_skin
+    wanted = build_skin.rpc('Settings.GetSettingValue', dict(setting='locale.language'))['value']
+    if (wanted.split('.')[-1][:2] == xbmc.getLanguage(xbmc.ISO_639_1) or wanted == ENGLISH
+            or not os.path.isdir(os.path.join(CONFIG.ADDONS, wanted)) or not xbmc.getCondVisibility('System.HasAddon(%s)' % wanted)):
+        return False
+    for language in (ENGLISH, wanted):
+        build_skin.rpc('Settings.SetSettingValue', dict(setting='locale.language', value=language))
+    return True
+
+
+def skin_back(updater):
+    """The language and the skin that left with them, once the rest is here again and while nobody does anything else.
+    Returns whether the skin is back."""
+    path = os.path.join(CONFIG.USERDATA, GONE)
+    skin = _read(path)
+    if not xbmc.getCondVisibility('Window.IsActive(home) + !Player.HasMedia'):
+        return False
+    from resources.libs import build_skin
+    if _language_back():
+        say('the language is back')
+    if not skin:
+        return False
+    if not os.path.isdir(os.path.join(CONFIG.ADDONS, skin)):
+        entry = ((getattr(updater, '_manifest', None) or {}).get('addons') or {}).get(skin)
+        if entry:
+            updater.execute_updates([entry])
+    if not os.path.isdir(os.path.join(CONFIG.ADDONS, skin)):
+        return False                                        # (no network: at the next start)
+    monitor = xbmc.Monitor()
+    for _ in range(60):                                     # (Kodi looks at its add-ons in its own time)
+        if xbmc.getCondVisibility('System.HasAddon(%s)' % skin) or monitor.waitForAbort(.2):
+            break
+    back = xbmc.getSkinDir() not in (skin, 'skin.estuary') or build_skin.activate(skin)         # (somebody has chosen another one since)
+    if back:
+        os.remove(path)
+    return back
 
 
 def run():

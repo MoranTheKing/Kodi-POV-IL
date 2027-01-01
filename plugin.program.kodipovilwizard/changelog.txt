@@ -1,3 +1,12 @@
+0.5.126
+- Films and series that stayed in English: TMDb's people write the Hebrew name and plot weeks or months after a title comes out, and POV keeps what it was told for half a year. What has no Hebrew yet is asked again after three days (an old title: after thirty). What was kept in English until now is asked again once.
+- Lost, season 1: its last episode has two parts again (the files have 25 episodes, TMDb and TVDB 24). The A-Team, seasons 1 and 4, and Terra Nova: every episode after the first was searched one number too early.
+- Windows, the app of Kodi 22: started in another way than with its own shortcut (pinned to the taskbar while it ran, an older Kodi's shortcut), it opened on the folder of the ordinary Kodi: another skin, no accounts, "no build is installed". It opens anew on its own folder now, before it touches anything there, and the shortcuts that lead to it are put right.
+- Kodi 21, where that had happened: what the app took out of its folder comes back (POV, MoranSubs, the skin), its shortcuts and buttons lead to its own files again, and the settings that Kodi had put to its own (language, skin, subtitles) are the viewer's again.
+- Kodi 21, a build that had lost MoranSubs altogether never got it back: Kodi has no answer about an add-on that is not there, and that counted as "it still runs". It comes back in the same start as POV now. So do modules that installed add-ons stand on (without certifi nothing could be downloaded, and nothing said so), and Hebrew speaks again at once.
+- An add-on's settings file that was cut off while Kodi wrote it: Kodi never reads nor writes such a file again, and the add-on forgets whatever it is told. The settings that stand in it whole come back.
+- The installer of the Kodi 22 app hears which build of Kodi 21 it was brought by, for computers that have two.
+- The app: a Wizard that came along from Kodi 21 and was newer than the app's own left POV without some of the build's parts ("No module named 'pov_closing'").
 0.5.125
 - Kodi 21: the question whether to bring the Kodi 22 app comes after the news that tell about it. Whoever read them in the same start in which the Wizard was updated got the news from the old Wizard, and no question. It comes once at the next start now, when the home stands there and nobody is pressing anything.
 0.5.124

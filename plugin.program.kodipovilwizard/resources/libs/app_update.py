@@ -207,10 +207,14 @@ def _to_android(path, monitor):
 
 
 def _to_windows(path):
-    """The installer waits until this Kodi is closed, and opens the new one."""
+    """The installer waits until this Kodi is closed, and opens the new one. Out of the build of Kodi 21 it hears where that build stands:
+    a computer may have two, and the one that was looked at first had nobody's accounts in it (a viewer, 1 Jan 2027)."""
     import subprocess
-    around = {name: value for name, value in os.environ.items() if not name.upper().startswith(('PYTHON', 'KODI_', 'SSL_'))}
-    subprocess.Popen([path], cwd=os.environ.get('SystemRoot') or None, env=around, close_fds=True, creationflags=0x00000008 | 0x00000200)   # (on its own)
+    from resources.libs import own_folder
+    from resources.libs.patches import povil_place
+    old = '' if povil_place.inside() else ' /OLD="%s"' % xbmcvfs.translatePath('special://home/').rstrip('\\/')
+    subprocess.Popen('"%s"%s' % (path, old), cwd=os.environ.get('SystemRoot') or None, env=own_folder.surroundings(), close_fds=True,
+                     creationflags=0x00000008 | 0x00000200)          # (on its own)
 
 
 def bring(listed, monitor=None, heading=HEADING):

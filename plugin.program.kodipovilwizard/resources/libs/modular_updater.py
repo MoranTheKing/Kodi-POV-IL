@@ -928,6 +928,16 @@ class ModularUpdater:
             except Exception as e:
                 logging.log("[OTA-Heal] manifest heal failed: {0}".format(e), level=xbmc.LOGERROR)
 
+        # What they all stand on (certifi, for one) before anything that is downloaded with it.
+        try:
+            from resources.libs.headless_installer import lost_modules, start_services
+            lost = lost_modules()
+            if lost:
+                logging.log("[OTA-Heal] Modules that are gone -> bringing: {0}".format(lost), level=xbmc.LOGWARNING)
+                self.post_install_provisioning(ids=lost)
+        except Exception as e:
+            logging.log("[OTA-Heal] modules: {0}: {1}".format(type(e).__name__, e), level=xbmc.LOGERROR)
+
         # 2. Third-party CONTENT addons (provisioned via native InstallAddon).
         #    post_install_provisioning is idempotent -- present addons are
         #    skipped -- so this re-attempts ONLY what is genuinely missing.
@@ -940,6 +950,17 @@ class ModularUpdater:
                 self.post_install_provisioning()
             except Exception as e:
                 logging.log("[OTA-Heal] provisioning heal failed: {0}".format(e), level=xbmc.LOGERROR)
+            # Our subtitles wait for POV and its hooks (execute_updates): where both were gone they follow now, not at the next
+            # start. Kodi starts no service of an add-on that was laid in beside it.
+            pov, subtitles = 'plugin.video.pov', 'service.subtitles.kodipovilai'
+            if pov in missing_provision and self._on_disk(pov):
+                try:
+                    late = [mod for mod in missing if mod.get('id') == subtitles and not self._on_disk(subtitles)]
+                    if late:
+                        self.execute_updates(late)
+                    start_services([ident for ident in (pov, subtitles) if self._on_disk(ident)])
+                except Exception as e:
+                    logging.log("[OTA-Heal] the subtitles: {0}: {1}".format(type(e).__name__, e), level=xbmc.LOGERROR)
 
     # Hybrid provisioning: third-party content addons are NOT vendored in our
     # manifest. The manifest ships only our private addons + the third-party
@@ -1478,8 +1499,11 @@ class ModularUpdater:
         if (not getattr(self, 'fresh', False)
                 and any(mod.get('id') == 'service.subtitles.kodipovilai'
                         for mod in queue)
+                # (one that is not on the disk at all runs nowhere. Kodi has no answer about it, which counts as "it runs": a
+                # build that had lost it never got it back; 1 Jan 2027)
                 and (not self.background or
-                     self._runtime_addon_enabled('service.subtitles.kodipovilai') or
+                     (self._on_disk('service.subtitles.kodipovilai') and
+                      self._runtime_addon_enabled('service.subtitles.kodipovilai')) or
                      not self._service_update_allowed())):
             queue = [mod for mod in queue
                      if mod.get('id') != 'service.subtitles.kodipovilai']

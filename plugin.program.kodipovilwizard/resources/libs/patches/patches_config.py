@@ -256,6 +256,13 @@ PATCH_CONFIG = [
      'target_file': 'resources/lib/indexers/metadata.py', 'marker': '# WIZARD_POV_AIR_NETWORKS_v1',
      'anchor': "'last_episode_to_air': ei_last_ep", 'action': 'prepend_before',
      'hook': "'povil_networks': [n.get('id') for n in (data.get('networks') or []) if isinstance(n, dict)],\n"},
+    # (1 Jan 2027: a film stood in English on the owner's TV and in Hebrew on the phone: POV keeps a title for half a year, and
+    # TMDb had got its Hebrew in between. patches/pov_hebrew_later.py)
+    {'id': 'pov_hebrew_later', 'name': 'A title TMDb has no Hebrew for yet is asked again soon',
+     'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
+     'target_file': 'resources/lib/indexers/metadata.py', 'marker': '# WIZARD_POV_HEBREW_LATER_v1',
+     'anchor': 'def _adjust_total_aired_eps(meta, current_date):', 'action': 'prepend_before',
+     'hook': "try:\n\timport sys, xbmcvfs\n\t_povil_p = xbmcvfs.translatePath('special://home/addons/plugin.program.kodipovilwizard/resources/libs/patches/')\n\tif _povil_p not in sys.path: sys.path.append(_povil_p)\n\timport pov_hebrew_later\n\tmovie_expiry, tvshow_expiry = pov_hebrew_later.sooner(movie_expiry), pov_hebrew_later.sooner(tvshow_expiry)\nexcept Exception:\n\tpass\n"},
     {'id': 'pov_air_time_season', 'name': "A season's episodes: a streaming service's are out on their date",
      'addon_id': 'plugin.video.pov', 'enabled': True, 'optional': True,
      'target_file': 'resources/lib/menus/seasons.py', 'marker': '# WIZARD_POV_AIR_TIME_SEASON_v1',

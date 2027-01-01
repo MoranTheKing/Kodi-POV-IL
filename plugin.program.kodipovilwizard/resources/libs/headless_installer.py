@@ -29,6 +29,7 @@ import os
 import re
 import shutil
 import threading
+import time
 
 try:
     import xbmc
@@ -159,6 +160,41 @@ def _ask(method, ident, **more):
     reply = json.loads(xbmc.executeJSONRPC(json.dumps(
         {'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': dict(more, addonid=ident)})))
     return 'error' not in reply
+
+
+def lost_modules(again=3 * 86400):
+    """Modules that an add-on in use cannot do without and that are nowhere any more; what was tried is left alone for three days.
+
+    1 Jan 2027: the app of Kodi 22 was opened on the folder of an ordinary Kodi and took its older copies away, certifi among
+    them. Nothing that asks the internet by "requests" worked after that, the Wizard's own downloads neither, and Kodi does not
+    look for what an add-on already installed is missing."""
+    here, needed = set(os.listdir(CONFIG.ADDONS)), {}
+    for ident in here:
+        try:
+            with open(os.path.join(CONFIG.ADDONS, ident, 'addon.xml'), encoding='utf-8', errors='replace') as source:
+                text = re.sub(r'<!--.*?-->', '', source.read(), flags=re.DOTALL)
+        except OSError:
+            continue
+        for line in re.findall(r'<import\b[^>]*>', text):
+            name = _IMPORT_RE.match(line)
+            if name and name.group(1).startswith('script.module.') and name.group(1) not in here and not re.search(r'''optional=["']true''', line):
+                needed.setdefault(name.group(1), set()).add(ident)
+    has = lambda ident: xbmc.getCondVisibility('System.HasAddon(%s)' % ident)
+    lost = [name for name in sorted(needed) if not has(name) and any(has(ident) for ident in needed[name])]
+    if not lost:
+        return []
+    path, now = os.path.join(CONFIG.PLUGIN_DATA, 'lost_modules.json'), time.time()
+    try:
+        with open(path, encoding='utf-8') as source:
+            tried = dict(json.load(source))
+    except (OSError, ValueError, TypeError):
+        tried = {}
+    lost = [name for name in lost if not 0 <= now - tried.get(name, 0) < again]
+    if lost:
+        tried.update(dict.fromkeys(lost, int(now)))
+        with open(path, 'w', encoding='utf-8') as out:
+            json.dump(tried, out)
+    return lost
 
 
 def start_services(idents):
@@ -660,7 +696,7 @@ class HeadlessInstaller:
                 pass
 
     def _download_extract(self, addon_id, meta, tell=None):
-        if Downloader is None or extract is None:
+        if extract is None:
             return False
         url = _zip_url(meta['datadir'], addon_id, meta['version'])
         zp = self._package(addon_id)
@@ -671,7 +707,10 @@ class HeadlessInstaller:
         else:
             tools.remove_file(zp)
             try:
-                Downloader(progress_dialog_bg=True).download(url, zp)
+                if Downloader is not None:
+                    Downloader(progress_dialog_bg=True).download(url, zp)
+                elif not xbmcvfs.copy(url, zp):         # (without certifi there is no "requests": Kodi itself brings it)
+                    raise IOError('Kodi could not bring it')
             except Exception as e:
                 _log('download failed {0}: {1}'.format(addon_id, e),
                      level=xbmc.LOGERROR if xbmc else 0)

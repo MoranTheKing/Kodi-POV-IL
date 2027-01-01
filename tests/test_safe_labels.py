@@ -54,15 +54,15 @@ class SafeLabels(unittest.TestCase):
 
     def loaded(self, name):
         """The Wizard's own modules this file loads, from its first line to its last, wherever the import stands (home_first.py, which
-        lets the home's first row go before all the rest, and closing.py, which makes sure of Kodi's end when it closes before that row
-        is there, read no label and load nothing of the Wizard's)."""
+        lets the home's first row go before all the rest, closing.py, which makes sure of Kodi's end when it closes before that row is
+        there, and own_folder.py, which opens the app on its own folder: none of them, nor what they load, reads a label)."""
         tree = ast.parse((WIZARD / name).read_text('utf-8'))
         found = [(n.lineno, '%s/%s' % (n.module.replace('.', '/'), a.name)) for n in ast.walk(tree)
                  if isinstance(n, ast.ImportFrom) and (n.module or '').startswith('resources') for a in n.names]
-        before = ('resources/libs/patches/home_first', 'resources/libs/common/closing')
+        before = ('resources/libs/patches/home_first', 'resources/libs/common/closing', 'resources/libs/own_folder',
+                  'resources/libs/whole_settings')
         for each in before:
-            text = (WIZARD / (each + '.py')).read_text('utf-8')
-            self.assertFalse('getInfoLabel' in text or 'from resources' in text, each)
+            self.assertFalse(self.reads(each + '.py', set()), each)
         return [n for _, n in sorted(found) if n not in before]
 
     def reads(self, name, seen):

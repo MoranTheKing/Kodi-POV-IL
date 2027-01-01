@@ -106,13 +106,14 @@ class Kodi:
             'resources.libs.common': types.SimpleNamespace(logging=types.SimpleNamespace(log=lambda text, level=1: self.lines.append(text))),
             'resources.libs.common.config': config,
             'resources.libs.patches': types.SimpleNamespace(povil_place=place, profile_age_guard=types.SimpleNamespace(active_policy=lambda: self.child))}
+        self.modules['resources.libs'].own_folder = load(LIBS / 'own_folder.py', self.modules)
         self.up = load(LIBS / 'app_update.py', self.modules)
         self.up._open = self.open
         self.up.time = types.SimpleNamespace(time=lambda: self.now)
         self.up.shutil = types.SimpleNamespace(disk_usage=lambda path: types.SimpleNamespace(free=self.free), rmtree=shutil.rmtree)
 
     def where(self, path):
-        for special, folder in (('special://temp/', 'temp'), ('special://masterprofile/', 'userdata')):
+        for special, folder in (('special://temp/', 'temp'), ('special://masterprofile/', 'userdata'), ('special://home/', '')):
             if path.startswith(special):
                 return os.path.join(self.folder, folder, *path[len(special):].split('/'))
         raise AssertionError(path)
@@ -429,11 +430,20 @@ class IntoItsPlace(unittest.TestCase):
                 mock.patch.dict(os.environ, {'PYTHONHOME': 'x', 'KODI_HOME': 'y', 'POVILTEST': 'z'}):
             self.assertTrue(kodi.offer())
         (command, more), = started
-        self.assertEqual([os.path.basename(one) for one in command], ['Kodi-POV-IL-22-Setup.exe'])        # (not silent: only then it opens Kodi at the end)
-        self.assertEqual(Path(command[0]).read_bytes(), BYTES)
+        path = re.fullmatch(r'"([^"]+)"', command)[1]                    # (not silent: only then it opens Kodi at the end)
+        self.assertEqual((os.path.basename(path), Path(path).read_bytes()), ('Kodi-POV-IL-22-Setup.exe', BYTES))
         self.assertEqual({'PYTHONHOME', 'KODI_HOME', 'POVILTEST'} & set(more['env']), {'POVILTEST'})
         self.assertEqual((kodi.orders, kodi.told), (['Quit'], []))
         self.assertIn('קודי ייסגר', kodi.asked[0])
+
+    def test_out_of_kodi_21_the_installer_hears_which_build_it_is(self):
+        """A computer with two old builds: the installer took the one that nobody uses (a viewer, 1 Jan 2027)."""
+        kodi, started = Kodi(self, number=0, android=False), []
+        with mock.patch('subprocess.Popen', lambda command, **more: started.append(command)):
+            self.assertTrue(kodi.do(lambda: kodi.up.bring(kodi.up.read())), kodi.lines)
+        home = kodi.where('special://home/')
+        self.assertRegex(started[0], r'^"[^"]+-Setup\.exe" /OLD="[^"]*[^"\\/]"$')         # (a \ before the last " would belong to it)
+        self.assertEqual(os.path.normpath(started[0].split('/OLD=')[1].strip('"')), os.path.normpath(home))
 
     def test_windows_that_does_not_let_it_start(self):
         kodi = Kodi(self, android=False)

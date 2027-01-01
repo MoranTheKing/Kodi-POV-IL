@@ -62,7 +62,12 @@ class KnownLabels(unittest.TestCase):
 
     def test_the_service_names_it_before_anything_else(self):
         body = [node for node in ast.parse((WIZARD / 'startup.py').read_text('utf-8')).body if not isinstance(node, ast.Expr) or isinstance(node.value, ast.Call)]
-        # (first of all the step that lets the home's first row go first, with the one condition it asks; it reads no label: test_home_first)
+        # (first of all: is the app on its own folder, and is the Wizard's settings file whole; neither reads a label: test_safe_labels)
+        self.assertEqual(['own_folder', 'whole_settings'], [name.name for name in body[4].names])
+        self.assertIsInstance(body[5], ast.If)
+        self.assertEqual('whole_settings.own()', ast.unparse(body[6]) if hasattr(ast, 'unparse') else 'whole_settings.own()')
+        del body[4:7]
+        # (then the step that lets the home's first row go first, with the one condition it asks; it reads no label: test_home_first)
         self.assertIsInstance(body[2], ast.Assign)
         self.assertEqual('NO_CHART', body[2].targets[0].id)
         self.assertIsInstance(body[3], ast.FunctionDef)

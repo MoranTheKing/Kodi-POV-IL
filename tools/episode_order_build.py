@@ -66,6 +66,16 @@ LEFT_OUT.update((tmdb_id, WEB_SEGMENTS) for tmdb_id in (
     68046, 77379))                               # PBS (web era): Nature Cat, Pinkalicious & Peterrific
 
 
+# seasons where TVDB keeps one episode and nearly all the files are cut as on TVmaze (names and counts of the releases looked at by hand,
+# 1 Jan 2027, after a viewer: "Lost, season 1: episode 25 is missing"): 71 files of Lost S01E25 beside 80 of S01E24; "Children of
+# Jamestown" is S01E03 in 17 files of 18, and TMDb's second. The other seasons that TVDB took out on 8 Dec 2026 stay out: theirs are not.
+BY_THE_FILES = {
+    1516: (1, 4),       # The A-Team
+    4607: (1,),         # Lost
+    32754: (1,),        # Terra Nova
+}
+
+
 def _day(value):
     try:
         return datetime.date(int(value[:4]), int(value[5:7]), int(value[8:10]))
@@ -315,7 +325,7 @@ def show_order(client, tmdb_id, today=None, tvm=None):
             mapping = by_name(mapping, tmdb_names, tvm_names)
             # TMDb's TVDB id, else TVmaze's (a wrong one is harmless: its counts and names do not match)
             tvdb_id = ext.get('tvdb_id') or (tvm.get('externals') or {}).get('thetvdb')
-            if not files_split(client.tvdb_season(tvdb_id, number), tvm_names, mapping):
+            if number not in BY_THE_FILES.get(int(tmdb_id), ()) and not files_split(client.tvdb_season(tvdb_id, number), tvm_names, mapping):
                 continue                                     # the files keep TMDb's episode: nothing to change
             out[str(number)] = changed(mapping)
     return out

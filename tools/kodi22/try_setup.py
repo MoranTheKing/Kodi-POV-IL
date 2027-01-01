@@ -94,9 +94,10 @@ def look(answer, asked):
         if {YES, NO} <= set(buttons):
             asked[window] = words
             say('it asks:', words)
-            need(answer is not None, 'Nobody expected a question here')
+            need(answer not in (None, []), 'Nobody expected a question here')
             warn(user.GetWindowLongW(window, -20) & 0x400000, 'The question is not written from right to left')
-            press(window, buttons[answer], answer)
+            now = answer.pop(0) if isinstance(answer, list) else answer
+            press(window, buttons[now], now)
         elif DETAILS not in buttons:          # (a window that is just closing has lost its buttons already)
             need(time.time() - STRANGE.setdefault(window, time.time()) < 3, 'It says: ' + words)
         elif user.IsWindowEnabled(buttons[CLOSE]):
@@ -133,11 +134,24 @@ def shortcuts():
     return [(place / (APP + '.lnk')).is_file() for place in (Path(desktop), menu)]
 
 
+def shell(*lines):
+    return subprocess.run(['powershell', '-NoProfile', '-Command', '; '.join(lines)], capture_output=True, text=True).stdout.strip()
+
+
+def shortcut(path, program):
+    shell("$made = (New-Object -ComObject WScript.Shell).CreateShortcut('%s')" % path, "$made.TargetPath = '%s'" % program, '$made.Save()')
+
+
+def handed_on(path):
+    return shell("(New-Object -ComObject WScript.Shell).CreateShortcut('%s').Arguments" % path)
+
+
 # --- the installer, its remover, and Kodi
 
 def install(setup, *options, answer=None, over=None):
     """over: the folder of a build that is open when the installer starts. It is closed a little later, and nobody comes back to the installer."""
     asked, began, leave = {}, time.time(), time.time() + 6
+    many = len(answer) if isinstance(answer, list) else answer is not None
     program = start('"%s"%s' % (setup, ''.join(' ' + option for option in options)), str(setup.parent))
     while program.poll() is None:
         need(time.time() - began < 600, 'The installer does not come to an end')
@@ -150,7 +164,7 @@ def install(setup, *options, answer=None, over=None):
             over, leave = here and over, time.time() + 4          # (once more, should Kodi not have heard it)
         time.sleep(.1)
     need(program.poll() == 0, 'The installer ended with %s' % program.poll())
-    need(len(asked) == (answer is not None), 'The installer asked %d questions' % len(asked))
+    need(len(asked) == many, 'The installer asked %d questions' % len(asked))
     say('installed in %.0f s' % (time.time() - began), *options)
 
 
@@ -303,6 +317,7 @@ MARK = 'userdata/kodipovil.provisioned'          # the Wizard writes it when the
 def an_old_build(place):
     for name, words in {'userdata/guisettings.xml': '<settings version="2"></settings>', MARK: '1',
                         'userdata/favourites.xml': '<favourites><favourite name="%s">ActivateWindow(10025,&quot;plugin://plugin.video.pov/?mode=mine&quot;,return)</favourite></favourites>' % FILM,
+                        'addons/plugin.video.pov/addon.xml': '<addon id="plugin.video.pov" version="99.0.0" name="POV" provider-name="x"></addon>',
                         **dict.fromkeys(STAYS, 'x' * 9)}.items():
         (place / name).parent.mkdir(parents=True, exist_ok=True)
         (place / name).write_text(words, 'utf-8')
@@ -355,6 +370,7 @@ def main(setup):
         say('6. The old build moves in')
         install(setup, '/OLD=%s' % old, answer=YES)
         need(SEEN in seen(data) and not [name for name in STAYS if (data / name).exists()], 'The old build did not move in as it should')
+        need(not (data / 'addons/plugin.video.pov').exists(), 'An add-on that the app carries came along from the old build')
         kodi(folder)
         need(SEEN in seen(data), 'What was seen in the old build was lost at the first start')
         need(FILM in (data / 'userdata/favourites.xml').read_text('utf-8'), 'A shortcut of the old build was lost at the first start')
@@ -378,7 +394,43 @@ def main(setup):
         need(SEEN in seen(data), 'The build in an ordinary Kodi did not move in')
         kodi(folder)
         need(files(usual) == before, 'The ordinary Kodi was touched')
+
+        say('8. kodi.exe itself, without what the shortcut hands on: the app opens on its own folder, and shortcuts like that are put right')
+        pin = Path(os.environ['APPDATA'], 'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/Kodi.lnk')
+        pin.parent.mkdir(parents=True, exist_ok=True)
+        shortcut(pin, folder / 'kodi.exe')
+        need(handed_on(pin) == '', 'The made-up shortcut is another one')
+        choices = (usual / 'userdata/guisettings.xml').read_bytes()
+        start('"%s"' % (folder / 'kodi.exe'), str(folder))
+        until = time.time() + 30
+        while not (usual / 'kodi.log').exists() and time.time() < until:
+            time.sleep(.2)
+        need((usual / 'kodi.log').exists(), 'It did not open on the ordinary folder: nothing was tried')
+        first, until = running('kodi.exe'), time.time() + 60
+        while set(running('kodi.exe')) & set(first) and time.time() < until:
+            time.sleep(.2)
+        need(not set(running('kodi.exe')) & set(first), 'The app stays open on the folder of an ordinary Kodi')
+        kodi(folder)
+        need(handed_on(pin) == '-p', 'The shortcut still opens it on another folder')
+        need(SEEN in seen(data) and SEEN in seen(usual), 'Something of the viewer\'s was lost')
+        need(not (usual / 'userdata/kodipovil.inside').exists(), 'The app settled in the folder of an ordinary Kodi')
+        need((usual / 'userdata/guisettings.xml').read_bytes() == choices, 'The app wrote its settings into the folder of an ordinary Kodi')
+        pin.unlink()
         remove(folder, answer=YES)
+
+        say('9. Two old builds: the one that was closed last is asked about first, and after a no the other one')
+        earlier = an_old_build(Path(os.environ['LOCALAPPDATA'], 'Packages/XBMCFoundation.Kodi_4n2hpmxwrvr6p/LocalCache/Roaming/Kodi'))
+        (earlier / 'userdata/favourites.xml').write_text('<favourites></favourites>', 'utf-8')
+        month = time.time() - 30 * 86400
+        for place, when in ((earlier, month), (usual, time.time())):
+            os.utime(place / 'userdata/guisettings.xml', (when, when))
+        install(setup, answer=YES)
+        need(FILM in (data / 'userdata/favourites.xml').read_text('utf-8'), 'The one that nobody uses any more came along')
+        remove(folder, answer=YES)
+        install(setup, answer=[NO, YES])
+        need(FILM not in (data / 'userdata/favourites.xml').read_text('utf-8'), 'After a no the other one does not come')
+        remove(folder, answer=YES)
+        shutil.rmtree(earlier.parents[2])
         shutil.rmtree(usual)
     say('Everything is as it should be')
 

@@ -50,6 +50,11 @@ def _the_row_goes_first():
     return False
 
 
+# Windows: the app opened on the folder of an ordinary Kodi. It opens anew on its own, before anything here is touched.
+from resources.libs import own_folder, whole_settings
+if own_folder.go_home():
+    raise SystemExit
+whole_settings.own()
 if not _the_row_goes_first():
     raise SystemExit
 
@@ -774,6 +779,8 @@ _inside = False
 try:
     from resources.libs import inside_app
     _inside = inside_app.run()
+    if not _inside:
+        inside_app.give_back()
 except Exception as inside_err:
     logging.log('[Inside] {}: {}'.format(type(inside_err).__name__, inside_err), level=xbmc.LOGERROR)
 # A native secondary profile does not include build addon_data/favourites.
@@ -790,6 +797,7 @@ _settled_in.append(True)
 # Resolve the active profile before touching its weekly chart. Do not wait
 # for home rows or update checks, as the first row needs this worker.
 _start_watch('POVILCommunity', _community_watch)
+_start_watch('POVILWholeSettings', whole_settings.others)
 # Ensure that any needed folders are created
 tools.ensure_folders()
 
@@ -1071,6 +1079,7 @@ if CONFIG.get_setting('buildname'):
             _mu = ModularUpdater(background=True)
             _mu.run_update_check()        # version bumps for installed addons + config
             _mu.heal_missing_addons()     # strict HasAddon enforcement -> install missing
+            inside_app.skin_back(_mu)
 
     except Exception as _modular_err:
         logging.log("[ModularUpdater] Startup check failed: {0}".format(_modular_err),
@@ -1275,6 +1284,32 @@ def _air_time_refresh():
 
 
 __import__('threading').Thread(target=_air_time_refresh, name='POVILAirTimes', daemon=True).start()
+
+
+# KODI-POV-IL - a title TMDb had no Hebrew for when POV first met it stayed in English for half a year: those are asked again,
+# once, and the home's rows with them (patches/pov_hebrew_later.py; 1 Jan 2027)
+def _hebrew_later():
+    try:
+        import xbmcgui
+        import xbmcvfs
+        from resources.libs.patches import pov_hebrew_later as _later
+        from resources.libs.patches import rows_again
+
+        def _ready():
+            _details = povil_place.path('special://home/addons/plugin.video.pov/resources/lib/indexers/metadata.py')
+            if not os.path.isfile(_details):        # (no POV at the moment: at a start that has one)
+                return False
+            with open(_details, encoding='utf-8') as _f:
+                return _later.MARK in _f.read()
+        _home = xbmcgui.Window(10000)
+        if _later.purge_once(xbmcvfs.translatePath('special://profile/addon_data/plugin.video.pov/'),
+                             log=lambda text: xbmc.log('[POV IL] ' + text, xbmc.LOGINFO), forget=_home.clearProperty, ready=_ready):
+            rows_again.ask(xbmc, _home)
+    except Exception as _exc:
+        xbmc.log('[POV IL] Hebrew later: %r' % (_exc,), xbmc.LOGWARNING)
+
+
+__import__('threading').Thread(target=_hebrew_later, name='POVILHebrewLater', daemon=True).start()
 
 # KODI-POV-IL - the build's subtitles without the box behind them: a device
 # whose background and border settings are still the ones the build shipped

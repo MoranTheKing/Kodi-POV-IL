@@ -5,6 +5,7 @@ import io
 import json
 import os
 import re
+import runpy
 import sqlite3
 import subprocess
 import sys
@@ -314,7 +315,7 @@ class Dressing(Disk):
         self.assertEqual((data / 'navigator.db').read_bytes(), b'ready navigator.db')
 
 
-class FirstStart(Disk):
+class OneStart(Disk):
     def setUp(self):
         super().setUp()
         self.settings, self.builtins, self.rpc, self.live, self.changed = {}, [], [], [], ()
@@ -329,19 +330,25 @@ class FirstStart(Disk):
         libs.kodi_command = kodi_command_for_tests.of()
         self.said = []
         libs.fresh_install = types.SimpleNamespace(apply_live_settings=lambda root: (self.live.extend((n.get('id'), n.text) for n in root) or len(root), []))
-        libs.build_skin = types.SimpleNamespace(activate=lambda skin: self.live.append(('skin', skin)) or True)
+        libs.build_skin = types.SimpleNamespace(activate=lambda skin: self.live.append(('skin', skin)) or True, SKINS=('skin.estuary', 'skin.fentastic', ONYX), ESTUARY='skin.estuary',
+                                                persist_live_settings=lambda: self.live.append('saved'))
+        libs.own_folder = types.SimpleNamespace(mend=lambda: 0)
         common = types.SimpleNamespace(logging=types.SimpleNamespace(log=lambda text, level=1: self.said.append((level, text))))
         self.modules = {'xbmc': xbmc, 'xbmcvfs': types.SimpleNamespace(translatePath=self.where), 'resources': types.ModuleType('resources'), 'resources.libs': libs,
                         'resources.libs.common': common, 'resources.libs.common.config': types.SimpleNamespace(CONFIG=config),
                         'resources.libs.patches': types.SimpleNamespace(povil_place=self.place),
                         'resources.libs.inside_dress': load(LIBS / 'inside_dress.py', 'inside_dress_first', {}),
-                        'resources.libs.live_update': types.SimpleNamespace(ESTUARY='skin.estuary', OURS='22.', PARTS={
+                        'resources.libs.live_update': types.SimpleNamespace(ESTUARY='skin.estuary', OURS='22.', PINS={POV: 'x'}, dress=self.dress, PARTS={
                             'skin.fentastic': (('skin.fentastic',), ()), 'skin.estuary': (('skin.estuary',), ())}),
                         'resources.libs.fresh_install': libs.fresh_install, 'resources.libs.build_skin': libs.build_skin}
+        libs.live_update, libs.inside_dress = self.modules['resources.libs.live_update'], self.modules['resources.libs.inside_dress']
         self.app_module = load(LIBS / 'inside_app.py', 'inside_app_test', self.modules)
         pack = self.app / 'addons' / WIZ / 'resources/bootstrap'
         pack.mkdir(parents=True)
         (pack / 'config.zip').write_bytes((LIBS.parent / 'bootstrap/config.zip').read_bytes())
+
+    def dress(self, folder, ident):
+        Path(folder, 'povil-live.txt').write_text('x')
 
     def answer(self, text):
         ask = json.loads(text)
@@ -358,6 +365,8 @@ class FirstStart(Disk):
         self.assertEqual([text for level, text in self.said if level == 3], [])
         return got
 
+
+class FirstStart(OneStart):
     def test_somebody_new(self):
         self.assertTrue(self.run_it())
         self.assertEqual({k: self.settings[k] for k in ('buildname', 'installed', 'noteid', 'notedismiss', 'config_applied_version')},
@@ -459,6 +468,17 @@ class FirstStart(Disk):
         self.assertEqual(sorted(p.name for p in (self.home / 'addons').iterdir() if p.name != 'temp'), sorted([WIZ, 'plugin.video.umbrella']))
         self.assertEqual(list((self.home / 'addons/temp').iterdir()), [])
 
+    def test_a_newer_wizard_from_kodi_21_hears_that_it_is_in_the_app(self):
+        """It ran, and POV's hooks looked for its modules in the app's older one: "No module named 'pov_closing'" (a viewer, 1 Jan 2027)."""
+        for ident, version in ((WIZ, '0.5.125'), (POV, '6.12.99'), (SUBS, '0.3.1'), ('plugin.video.mine', '9.0.0')):
+            an_addon(self.home / 'addons' / ident, version)
+        with patch.dict(sys.modules, self.modules):
+            self.assertEqual(self.app_module.came_newer(), [WIZ], 'older ones leave, the pinned ones come anew, and the rest is not ours')
+            self.assertEqual(self.app_module.came_newer(), [])
+            (self.home / 'addons' / WIZ / 'povil-live.txt').unlink()
+            self.app_module.tidy()
+        self.assertTrue((self.home / 'addons' / WIZ / 'povil-live.txt').exists())
+
     def test_on_android_the_app_has_a_door_of_its_own(self):
         """The build of Kodi 21 lives on behind it and has the usual one: "שרת תקשורת מרוחקת: הפעלה נכשלה" greeted the viewer."""
         path = self.app / 'system/advancedsettings.xml'
@@ -538,6 +558,140 @@ class FirstStart(Disk):
             self.kodi, self.has = '22.0', {'locale.language': 'x'}
             self.assertEqual(self.app_module.remember(), 0, 'a Kodi 22 without the build inside has other defaults')
         self.assertEqual(self.settings, {})
+
+
+class GivenBack(OneStart):
+    """Kodi 21, after the app of Kodi 22 was open on its folder (own_folder.py; a viewer, 1 Jan 2027)."""
+    MINE = '<favourites><favourite name="a" thumb="special://%s/addons/%s/icon.png">x</favourite></favourites>'
+
+    def setUp(self):
+        super().setUp()
+        engine = load(LIBS / 'patch_engine.py', 'engine_given_back', {
+            'xbmc': self.modules['xbmc'], 'xbmcaddon': types.ModuleType('xbmcaddon'), 'xbmcvfs': self.modules['xbmcvfs'], 'resources': self.modules['resources'], 'resources.libs': self.modules['resources.libs'],
+            'resources.libs.common': self.modules['resources.libs.common'], 'resources.libs.common.config': self.modules['resources.libs.common.config']})
+        engine.PatchEngine = lambda: types.SimpleNamespace(_raw_config=[{'addon_id': POV}])
+        self.engine = self.modules['resources.libs'].patch_engine = self.modules['resources.libs.patch_engine'] = engine
+        addons = self.home / 'addons'
+        for ident, version in ((WIZ, '0.5.126'), (POV, '6.12.16'), ('skin.fentastic', '1.0.37'), ('skin.estuary', '4.0.11'), ('plugin.video.mine', '1.0.0')):
+            an_addon(addons / ident, version)
+        self.button = '<onclick>RunScript(special://%s/addons/' + WIZ + '/x.py)</onclick><texture>special://xbmc/addons/skin.estuary/a.png</texture>'
+        self.hook = "import xbmcvfs\nsys.path.append(xbmcvfs.translatePath('special://home/addons/%s/resources/libs/patches'))\n" % WIZ
+        for ident in ('skin.fentastic', 'plugin.video.mine'):
+            (addons / ident / 'Home.xml').write_text(self.button % 'xbmc', encoding='utf-8')
+        (addons / POV / 'entry.py').write_text(engine.app_hook(self.hook), encoding='utf-8')
+        self.assertIn('povil-live.txt', (addons / POV / 'entry.py').read_text('utf-8'))
+        (addons / POV / 'povil-live.txt').write_text('x')
+        estuary = addons / 'skin.estuary/addon.xml'
+        estuary.write_text(estuary.read_text('utf-8').replace('"4.0.11"', '"22.4.0.11"'), encoding='utf-8')
+        (self.user / 'favourites.xml').write_text(self.MINE % ('xbmc', POV), encoding='utf-8')
+        # this is Kodi 21 now: its own folder carries Kodi's add-ons and nothing of the build's
+        (self.app / 'system/povil-inside.json').unlink()
+        for ident in self.carried:
+            os.renames(self.app / 'addons' / ident, self.root / 'gone' / ident)
+        os.renames(self.root / 'gone' / WIZ / 'resources', self.home / 'addons' / WIZ / 'resources')
+        an_addon(self.app / 'addons/skin.estuary', '4.0.0')
+        self.place._bundle = None
+        self.kodi, self.receipt = '21.3', self.user / 'kodipovil.inside'
+        self.receipt.write_text('22.0-povil.13')
+        self.modules['xbmc'].getSkinDir = lambda: 'skin.estuary'
+        self.noted({'locale.language': 'resource.language.en_gb', 'subtitles.fontsize': 57, 'subtitles.languages': ['Hebrew'], 'lookandfeel.skin': ONYX}, -100)
+
+    def noted(self, values, after):
+        path, when = self.data / 'kodi21_settings.json', self.receipt.stat().st_mtime + after
+        path.write_text(json.dumps(values))
+        os.utime(path, (when, when))
+
+    def back(self):
+        with patch.dict(sys.modules, self.modules):
+            got = self.app_module.give_back()
+        self.assertEqual([text for level, text in self.said if level != 1], [])
+        return got
+
+    def test_the_texts_and_the_hooks_lead_here_again(self):
+        self.assertTrue(self.back())
+        addons = self.home / 'addons'
+        self.assertEqual((self.user / 'favourites.xml').read_text('utf-8'), self.MINE % ('home', POV))
+        self.assertEqual((addons / 'skin.fentastic/Home.xml').read_text('utf-8'), self.button % 'home', "Kodi's own Estuary stays where it is")
+        self.assertEqual((addons / 'plugin.video.mine/Home.xml').read_text('utf-8'), self.button % 'xbmc', 'not ours')
+        self.assertEqual((addons / POV / 'entry.py').read_text('utf-8'), self.hook)
+        self.assertEqual(self.place.version(str(addons / 'skin.estuary')), '4.0.11')
+        self.assertFalse((addons / POV / 'povil-live.txt').exists())
+        self.assertFalse(self.receipt.exists())
+        self.assertFalse(self.back(), 'once')
+
+    def test_every_hook_of_the_build_finds_its_way_back(self):
+        config = runpy.run_path(str(LIBS / 'patches/patches_config.py'))['PATCH_CONFIG']
+        hooks = [one['hook'] for entry in config for one in [entry] + list(entry.get('alternatives') or ()) if one.get('hook')]
+        self.assertGreater(len([h for h in hooks if self.engine.app_hook(h) != h]), 20)
+        for hook in hooks:
+            self.assertEqual(self.engine.home_hook(self.engine.app_hook(hook)), hook)
+
+    def test_the_settings_are_what_they_were(self):
+        """The app's defaults are the build's choices, and Kodi 21 had put them all to its own."""
+        self.back()
+        self.assertEqual(self.live, [('locale.language', 'resource.language.en_gb'), ('subtitles.fontsize', '57'), ('lookandfeel.skin', ONYX), 'saved'])
+        self.assertEqual((self.user / 'kodipovil.skin-gone').read_text(), ONYX)
+
+    def test_what_stands_elsewhere_stays(self):
+        self.changed = ('locale.language', 'subtitles.fontsize', 'lookandfeel.skin')
+        self.back()
+        self.assertEqual(self.live, [])
+
+    def test_where_kodi_21_was_open_since_the_builds_own_come(self):
+        self.noted({'locale.language': 'resource.language.en_gb', 'lookandfeel.skin': 'skin.estuary'}, 100)
+        self.back()
+        self.assertIn(('locale.language', 'resource.language.he_il'), self.live)
+        self.assertEqual((self.user / 'kodipovil.skin-gone').read_text(), ONYX)
+        self.assertFalse([one for one in self.live if one[0].startswith('videoscreen.')], 'nobody guesses at a screen')
+
+    def test_the_skin_comes_back_when_the_home_rests(self):
+        self.back()
+        self.live.clear()
+        brought, rests = [], [False]
+        self.modules['xbmc'].getCondVisibility = lambda what: rests[0]
+        self.modules['xbmc'].ISO_639_1, self.modules['xbmc'].getLanguage = 0, lambda how: 'en'
+        self.modules['resources.libs'].build_skin.rpc = lambda *_: dict(value='resource.language.en_gb')
+        updater = types.SimpleNamespace(_manifest={'addons': {ONYX: {'id': ONYX}}}, execute_updates=lambda queue: brought.append(queue))
+        with patch.dict(sys.modules, self.modules):
+            self.assertFalse(self.app_module.skin_back(updater))
+            rests[0] = True
+            self.assertFalse(self.app_module.skin_back(updater), 'no network')
+            self.assertTrue((self.user / 'kodipovil.skin-gone').exists())
+            updater.execute_updates = lambda queue: an_addon(self.home / 'addons' / queue[0]['id'], '5.0.11')
+            build_skin, takes = self.modules['resources.libs'].build_skin, [False]
+            turn = build_skin.activate
+            build_skin.activate = lambda skin: takes[0] and turn(skin)
+            self.assertFalse(self.app_module.skin_back(updater), 'Kodi did not take it')
+            self.assertTrue((self.user / 'kodipovil.skin-gone').exists(), 'so it is tried at the next start')
+            takes[0] = True
+            self.assertTrue(self.app_module.skin_back(updater))
+            self.assertEqual((brought, self.live), ([[{'id': ONYX}]], [('skin', ONYX)]))
+            self.assertFalse(self.app_module.skin_back(updater), 'once')
+
+    def test_the_language_speaks_again_at_once(self):
+        """Kodi started without its language and fell back to English; the setting already names the right one, so putting it in changes nothing."""
+        hebrew, asked, speaks = 'resource.language.he_il', [], ['en']
+        self.modules['resources.libs'].build_skin = self.modules['resources.libs.build_skin'] = types.SimpleNamespace(
+            rpc=lambda method, params: dict(value=hebrew) if method.endswith('GetSettingValue') else asked.append(params['value']))
+        self.modules['xbmc'].ISO_639_1, self.modules['xbmc'].getLanguage = 0, lambda how: speaks[0]
+        self.modules['xbmc'].getCondVisibility = lambda what: True
+        with patch.dict(sys.modules, self.modules):
+            self.app_module.skin_back(None)
+            self.assertEqual(asked, [], 'not here yet')
+            an_addon(self.home / 'addons' / hebrew, '11.0.82')
+            self.app_module.skin_back(None)
+            self.assertEqual(asked, ['resource.language.en_gb', hebrew])
+            speaks[0] = 'he'
+            self.app_module.skin_back(None)
+        self.assertEqual(len(asked), 2)
+
+    def test_nothing_of_it_in_the_app_itself_or_where_the_app_never_was(self):
+        self.receipt.unlink()
+        self.assertFalse(self.back())
+        self.receipt.write_text('x')
+        self.place.inside = lambda: True
+        self.assertFalse(self.back())
+        self.assertEqual(self.live, [])
 
 
 class LeavingAProfile(unittest.TestCase):

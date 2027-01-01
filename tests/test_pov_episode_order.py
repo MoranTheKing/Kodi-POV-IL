@@ -131,6 +131,18 @@ class Align(unittest.TestCase):
         table = json.loads((PATCHES / 'episode_order.json').read_text(encoding='utf-8'))
         self.assertFalse(set(table['shows']) & {str(k) for k in build.LEFT_OUT})
 
+    def test_where_the_files_are_cut_otherwise_than_tvdb(self):
+        """A viewer, 1 Jan 2027: "Lost, season 1: episode 25 is missing" -- TVDB has 24, and nearly every release 25."""
+        shows = json.loads((PATCHES / 'episode_order.json').read_text(encoding='utf-8'))['shows']
+        self.assertEqual(shows['4607']['1'], {'24': [24, 25]})
+        self.assertEqual(shows['1516']['1']['2'], [3], 'the files call "Children of Jamestown" S01E03')
+        self.assertEqual((shows['32754']['1']['1'], shows['32754']['1']['11']), ([1, 2], [12, 13]))
+        for show, seasons in build.BY_THE_FILES.items():
+            for season in seasons:
+                self.assertIn(str(season), shows[str(show)], 'built anew, and it is gone')
+        self.assertIn('BY_THE_FILES.get(int(tmdb_id), ())', Path(build.__file__).read_text('utf-8'))
+        self.assertNotIn('136311', shows, 'Shrinking: no file has a twelfth episode')
+
     def test_checking_every_series_resumes_and_retries(self):
         # --all: two TVmaze shows of one TMDb series are checked once; a series with no answer is left undone and
         # checked by the next run with the same --state; the top list adds only what the index did not lead to
